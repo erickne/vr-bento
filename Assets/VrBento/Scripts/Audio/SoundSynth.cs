@@ -36,6 +36,10 @@ namespace VrBento
         public static AudioClip Cat() => Make("cat", 3.0f, t =>
             t < 0.9f ? Tone(650f - 220f * Mathf.Abs(t - 0.35f), t) * Pulse(t, 0.9f) * 0.5f : 0f);
 
+        /// <summary>Sininho: três parciais que somem devagar.</summary>
+        public static AudioClip Bell() => Make("bell", 1.4f, t =>
+            (Tone(1318f, t) * 0.5f + Tone(2637f, t) * 0.25f + Tone(3951f, t) * 0.12f) * Mathf.Exp(-3.5f * t));
+
         public static AudioClip Found() => Make("found", 0.6f, t =>
             Tone(t < 0.2f ? 660f : t < 0.4f ? 880f : 1100f, t) * Pulse(t % 0.2f, 0.2f) * 0.5f);
 

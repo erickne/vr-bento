@@ -13,6 +13,13 @@ namespace VrBento
         private int _id;
         private bool _found;
         private float _groundY;
+        private bool _silent;
+        private float _echoUntil;
+
+        public bool Found => _found;
+
+        /// <summary>Em mundo mudo, o bicho responde ao sininho por alguns segundos.</summary>
+        public void Echo(float seconds) => _echoUntil = Time.time + seconds;
 
         public void Setup(int id, Phase phase, Transform player, AudioClip call)
         {
@@ -30,10 +37,12 @@ namespace VrBento
             _voice.dopplerLevel = 0f;
             _voice.PlayDelayed(id * 0.7f);
             _phase = phase;
+            _silent = ((BiomePhase)phase).Biome.Silent;
         }
 
         private void Update()
         {
+            _voice.mute = _silent && !_found && Time.time > _echoUntil;
             var offset = _player.position - transform.position;
             offset.y = 0f;
 

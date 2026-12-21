@@ -12,6 +12,7 @@ namespace VrBento
         private BiomePhase _phase;
         private PlayerRig _player;
         private Hud _hud;
+        private Hands _hands;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Launch()
@@ -26,6 +27,7 @@ namespace VrBento
             _player = PlayerRig.Create(transform);
             gameObject.AddComponent<CardboardSession>();
             _hud = Hud.Create(_player.Head);
+            _hands = Hands.Create(_player.Head);
 
             var music = gameObject.AddComponent<AudioSource>();
             music.clip = SoundSynth.Music();
@@ -40,18 +42,28 @@ namespace VrBento
             {
                 var biome = Biomes.All[index];
                 var shipParts = index == 0 ? 0 : Biomes.All[index - 1].ShipParts;
-                if (biome.LaunchBefore) yield return Cutscene.Play(_player, "lancamento", shipParts, true);
-                yield return Cutscene.Play(_player, "intro_" + biome.Id, shipParts, false);
+                if (biome.LaunchBefore) yield return Scene("lancamento", shipParts, true);
+                yield return Scene("intro_" + biome.Id, shipParts, false);
                 yield return RunWorld(biome);
 
                 index++;
                 if (index >= Biomes.All.Length)
                 {
-                    yield return Cutscene.Play(_player, "fim", Biomes.All[Biomes.All.Length - 1].ShipParts, false);
+                    yield return Scene("fim", Biomes.All[Biomes.All.Length - 1].ShipParts, false);
                     index = 0;
                 }
                 PlayerPrefs.SetInt(SavedWorld, index);
             }
+        }
+
+        /// <summary>Cena entre os mundos: sem mãos nem inventário na frente da nave.</summary>
+        private IEnumerator Scene(string line, int shipParts, bool launch)
+        {
+            _hands.SetVisible(false);
+            _hud.Show(false);
+            yield return Cutscene.Play(_player, line, shipParts, launch);
+            _hands.SetVisible(true);
+            _hud.Show(true);
         }
 
         private IEnumerator RunWorld(Biome biome)
@@ -66,6 +78,14 @@ namespace VrBento
             _player.ResetTo(Vector3.zero, _phase.PlayRadius);
             _phase.Build(System.Environment.TickCount, _player.Head);
             _hud.Bind(_phase, biome.PieceColor);
+            _hud.ShowRadar(!biome.Blizzard);
+            _hands.Equip(biome.Tools, _phase);
+            Challenge.Attach(_phase, _hands);
+            var tools = biome.Tools;
+            if (tools.Length > 0)
+                _hud.Caption(System.Array.IndexOf(tools, Tool.Sino) < 0
+                    ? "A ferramenta funciona sozinha na sua mão." + (tools.Length > 1 ? "\nY troca de ferramenta." : "")
+                    : "X toca o sininho." + (tools.Length > 1 ? "\nY troca de ferramenta." : ""), 8f);
 
             var done = false;
             _phase.Progress.Completed += () => done = true;

@@ -11,9 +11,9 @@
 | # | Mundo | O que a criança acha | Fala do Bipe na chegada |
 |---|---|---|---|
 | 1 | Floresta | motor (engrenagem dourada) | "Oi! Eu sou o Bipe. Minha nave caiu, e eu perdi umas peças. Os bichos da floresta guardaram o motor. Siga os sons para encontrar cada um deles!" |
-| 2 | Caverna escura | bateria verde | "Muito bem! Agora falta a bateria. Ela está na caverna escura. Siga os sons dos bichinhos que brilham!" |
-| 3 | Lago | antena azul | "Uau, a nave já tem motor e bateria! Agora vamos ao lago. A antena caiu na água, e os bichos do lago sabem onde ela está." |
-| 4 | Montanha nevada | asas vermelhas | "Só faltam as asas da nave! Elas estão na montanha de neve. Está frio, mas os bichinhos vão ajudar." |
+| 2 | Caverna escura | bateria verde | "Muito bem! Agora falta a bateria. Ela está na caverna escura, e lá não se enxerga nada. Pegue a lanterna: ela mostra o caminho!" |
+| 3 | Lago | antena azul | "Uau, a nave já tem motor e bateria! Agora vamos ao lago. Os bichos do lago são tímidos e ficam quietinhos. Toque o sininho, e eles respondem!" |
+| 4 | Montanha nevada | asas vermelhas | "Só faltam as asas da nave! Elas estão na montanha de neve. Tem nevasca, e o radar fica bagunçado. Use a bússola: a setinha vermelha aponta o caminho!" |
 
 **Decolagem** (cena entre a Montanha e a Lua; a nave sobe devagar e acelera): "A nave está pronta! Segure firme. Três, dois, um... decolar! Vamos para o espaço!"
 
@@ -21,11 +21,16 @@
 
 | # | Mundo | O que a criança acha | Fala do Bipe na chegada |
 |---|---|---|---|
-| 5 | Lua | cristais de energia (dos alienzinhos) | "Estamos na Lua! Os alienzinhos perderam os cristais de energia. Siga os sons e ajude eles!" |
-| 6 | Planeta Vermelho (deserto) | pedras de fogo (combustível) | "Agora o Planeta Vermelho. A nave precisa de combustível, e os bichos do deserto guardam as pedras de fogo." |
-| 7 | Planeta dos Doces | doces mágicos | "Que lugar doce! Este é o Planeta dos Doces. Ache os doces mágicos para voltarmos para casa!" |
+| 5 | Lua | cristais de energia (dos alienzinhos) | "Estamos na Lua! É o lado escuro, e os alienzinhos estão quietos. Troque entre a lanterna e o sininho para achar os cristais!" |
+| 6 | Planeta Vermelho (deserto) | pedras de fogo (combustível) | "Agora o Planeta Vermelho. Tem tempestade de areia, e os bichos do deserto estão quietos. Use a bússola e o sininho para achar as pedras de fogo!" |
+| 7 | Planeta dos Doces | doces mágicos | "Que lugar doce! Mas é escuro, quieto e cheio de névoa de açúcar. Use a lanterna, o sininho e a bússola para achar os doces mágicos!" |
 
 **Final:** "Voltamos para casa! Obrigado por ajudar o Bipe. Quer viver tudo de novo?" Depois disso a aventura recomeça na Floresta.
+
+## Desafios e ferramentas
+
+Cada mundo tem um desafio, vencido com uma ferramenta que a criança segura na mão direita (X usa, Y troca):
+Floresta sem ferramenta; Caverna escura com a lanterna; Lago de bichos quietos com o sininho; Montanha com nevasca e a bússola; Lua com lanterna e sininho; Planeta Vermelho com bússola e sininho; Planeta dos Doces com as três.
 
 ## Falas curtas durante o jogo
 

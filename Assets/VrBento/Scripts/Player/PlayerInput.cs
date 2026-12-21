@@ -42,6 +42,16 @@ namespace VrBento
             }
         }
 
+        /// <summary>Usar a ferramenta da mão: botão X/▢, gatilho esquerdo ou F.</summary>
+        public static bool UsePressed =>
+            (Gamepad.current != null && (Gamepad.current.buttonWest.wasPressedThisFrame || Gamepad.current.leftTrigger.wasPressedThisFrame))
+            || (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame);
+
+        /// <summary>Trocar a ferramenta da mão: botão Y/△ ou T.</summary>
+        public static bool NextPressed =>
+            (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)
+            || (Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame);
+
         /// <summary>Analógico direito, para a câmera no tablet.</summary>
         public static Vector2 Look => Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
 

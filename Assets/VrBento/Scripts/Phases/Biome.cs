@@ -33,6 +33,26 @@ namespace VrBento
         public int ShipParts;
         /// <summary>Se a nave decola para o espaço antes deste mundo.</summary>
         public bool LaunchBefore;
+
+        // Desafios do mundo. Cada um se vence com uma ferramenta nas mãos (ver <see cref="Tools"/>).
+        /// <summary>Escuro: só se enxerga bem de perto, a não ser com a lanterna.</summary>
+        public bool Dark;
+        /// <summary>Bichos mudos: só respondem quando se toca o sininho.</summary>
+        public bool Silent;
+        /// <summary>Nevasca ou tempestade: o radar some e a névoa fecha; a bússola aponta o caminho.</summary>
+        public bool Blizzard;
+
+        public Tool[] Tools
+        {
+            get
+            {
+                var tools = new System.Collections.Generic.List<Tool>();
+                if (Dark) tools.Add(Tool.Lanterna);
+                if (Silent) tools.Add(Tool.Sino);
+                if (Blizzard) tools.Add(Tool.Bussola);
+                return tools.ToArray();
+            }
+        }
     }
 
     /// <summary>Sorteio de lugares no mapa (mesma semente = mesmo mundo).</summary>

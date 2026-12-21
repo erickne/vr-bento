@@ -38,6 +38,26 @@ Depois de abrir o projeto pela primeira vez, faça commit dos arquivos `.meta` e
 | Andar (na direção do olhar) | direcional esquerdo ou D-pad | WASD |
 | Girar 30° | direcional direito ou L1/R1 | Q / E |
 | Correr (segurar) | gatilho direito, A/✕ ou clique no analógico esquerdo | Shift |
+| Usar a ferramenta da mão (sininho) | X/▢ ou gatilho esquerdo | F |
+| Trocar de ferramenta | Y/△ | T |
+
+## Ferramentas e desafios
+
+A criança tem mãos na visão. A direita segura a ferramenta do mundo; a lanterna e a bússola
+funcionam sozinhas enquanto seguradas, e o sininho se toca com o botão de usar.
+
+| Mundo | Desafio | Ferramentas |
+|---|---|---|
+| Floresta | aprender a ouvir | nenhuma |
+| Caverna | escuro: só se vê de perto | lanterna alarga a vista |
+| Lago | bichos quietos | sininho faz todos responderem por 5 s |
+| Montanha | nevasca: radar some, névoa fecha | bússola aponta o alvo mais próximo |
+| Lua | escuro e quieto | lanterna + sininho |
+| Planeta Vermelho | tempestade e quieto | bússola + sininho |
+| Planeta dos Doces | tudo junto | as três |
+
+A história inteira, com as falas, está em `docs/historia.md`; o texto das falas (legenda e voz)
+fica em `Assets/VrBento/Resources/Story/lines.txt`.
 
 No tablet (que não cabe no óculos) a tela é inteira e o analógico direito move a câmera, sem giro em passos.
 

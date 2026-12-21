@@ -36,7 +36,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "caverna", Sky = C(0.07f, 0.06f, 0.12f), Ground = C(0.28f, 0.24f, 0.30f), FogNear = 4f, FogFar = 20f,
+                Id = "caverna", Dark = true, Sky = C(0.07f, 0.06f, 0.12f), Ground = C(0.28f, 0.24f, 0.30f), FogNear = 4f, FogFar = 20f,
                 Ambience = () => SoundSynth.Ambience("cave", 0.012f, 70f, true), AmbienceVolume = 0.6f, ShipParts = 2,
                 PieceColor = C(0.3f, 1f, 0.45f), Piece = BatteryPiece,
                 Scenery = (p, r, radius) =>
@@ -59,7 +59,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "lago", Sky = C(0.72f, 0.88f, 0.95f), Ground = C(0.35f, 0.60f, 0.30f),
+                Id = "lago", Silent = true, Sky = C(0.72f, 0.88f, 0.95f), Ground = C(0.35f, 0.60f, 0.30f),
                 Ambience = () => SoundSynth.Ambience("lake", 0.05f), ShipParts = 3,
                 PieceColor = C(0.35f, 0.7f, 1f), Piece = AntennaPiece,
                 Scenery = (p, r, radius) =>
@@ -87,7 +87,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "montanha", Sky = C(0.82f, 0.9f, 1f), Ground = C(0.93f, 0.95f, 1f), FogNear = 6f, FogFar = 26f,
+                Id = "montanha", Blizzard = true, Sky = C(0.82f, 0.9f, 1f), Ground = C(0.93f, 0.95f, 1f), FogNear = 6f, FogFar = 26f,
                 Ambience = () => SoundSynth.Ambience("snow", 0.07f), AmbienceVolume = 0.6f, ShipParts = 4,
                 PieceColor = C(1f, 0.35f, 0.3f), Piece = WingPiece,
                 Scenery = (p, r, radius) =>
@@ -108,7 +108,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "lua", Sky = C(0.02f, 0.02f, 0.07f), Ground = C(0.62f, 0.62f, 0.66f), FogNear = 30f, FogFar = 90f,
+                Id = "lua", Dark = true, Silent = true, Sky = C(0.02f, 0.02f, 0.07f), Ground = C(0.62f, 0.62f, 0.66f), FogNear = 30f, FogFar = 90f,
                 Ambience = () => SoundSynth.Ambience("space", 0.004f, 55f), AmbienceVolume = 0.5f, ShipParts = 4,
                 LaunchBefore = true, CreatureModel = "alien", PieceColor = C(0.4f, 0.9f, 1f), Piece = CrystalPiece,
                 Scenery = (p, r, radius) =>
@@ -132,7 +132,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "deserto", Sky = C(0.96f, 0.62f, 0.45f), Ground = C(0.78f, 0.40f, 0.25f), FogNear = 10f, FogFar = 40f,
+                Id = "deserto", Silent = true, Blizzard = true, Sky = C(0.96f, 0.62f, 0.45f), Ground = C(0.78f, 0.40f, 0.25f), FogNear = 10f, FogFar = 40f,
                 Ambience = () => SoundSynth.Ambience("desert", 0.06f), AmbienceVolume = 0.6f, ShipParts = 4,
                 PieceColor = C(1f, 0.45f, 0.1f), Piece = FireStonePiece,
                 Scenery = (p, r, radius) =>
@@ -156,7 +156,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "doces", Sky = C(1f, 0.80f, 0.90f), Ground = C(0.75f, 0.95f, 0.85f), FogNear = 10f, FogFar = 40f,
+                Id = "doces", Dark = true, Silent = true, Blizzard = true, Sky = C(1f, 0.80f, 0.90f), Ground = C(0.75f, 0.95f, 0.85f), FogNear = 10f, FogFar = 40f,
                 Ambience = () => SoundSynth.Ambience("candy", 0.02f, 330f), AmbienceVolume = 0.3f, ShipParts = 4,
                 PieceColor = C(1f, 0.3f, 0.6f), Piece = CandyPiece,
                 Scenery = (p, r, radius) =>

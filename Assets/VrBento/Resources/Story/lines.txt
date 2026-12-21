@@ -1,0 +1,12 @@
+intro_floresta|Mundo 1 de 7 · Floresta|Oi! Eu sou o Bipe. Minha nave caiu, e eu perdi umas peças. Os bichos da floresta guardaram o motor. Siga os sons para encontrar cada um deles!
+intro_caverna|Mundo 2 de 7 · Caverna escura|Muito bem! Agora falta a bateria. Ela está na caverna escura, e lá não se enxerga nada. Pegue a lanterna: ela mostra o caminho!
+intro_lago|Mundo 3 de 7 · Lago|Uau, a nave já tem motor e bateria! Agora vamos ao lago. Os bichos do lago são tímidos e ficam quietinhos. Toque o sininho, e eles respondem!
+intro_montanha|Mundo 4 de 7 · Montanha nevada|Só faltam as asas da nave! Elas estão na montanha de neve. Tem nevasca, e o radar fica bagunçado. Use a bússola: a setinha vermelha aponta o caminho!
+lancamento||A nave está pronta! Segure firme. Três, dois, um... decolar! Vamos para o espaço!
+intro_lua|Mundo 5 de 7 · Lua|Estamos na Lua! É o lado escuro, e os alienzinhos estão quietos. Troque entre a lanterna e o sininho para achar os cristais!
+intro_deserto|Mundo 6 de 7 · Planeta Vermelho|Agora o Planeta Vermelho. Tem tempestade de areia, e os bichos do deserto estão quietos. Use a bússola e o sininho para achar as pedras de fogo!
+intro_doces|Mundo 7 de 7 · Planeta dos Doces|Que lugar doce! Mas é escuro, quieto e cheio de névoa de açúcar. Use a lanterna, o sininho e a bússola para achar os doces mágicos!
+fim||Voltamos para casa! Obrigado por ajudar o Bipe. Quer viver tudo de novo?
+achou||Você achou! Agora pegue a peça.
+peca||Boa! Mais uma peça.
+completo||Incrível! Você achou todas as peças. Você é um ótimo ajudante!

@@ -69,5 +69,33 @@ namespace VrBento.Tests
                 parts = biome.ShipParts;
             }
         }
+
+        [Test]
+        public void ChallengesStartEmptyHandedAndEscalate()
+        {
+            Assert.IsEmpty(Biomes.All[0].Tools, "o primeiro mundo é só aprender a ouvir");
+            Assert.AreEqual(new[] { Tool.Lanterna }, Biomes.All[1].Tools);
+            Assert.AreEqual(3, Biomes.All[Biomes.All.Length - 1].Tools.Length);
+        }
+
+        [Test]
+        public void LanternOnlyWidensFogInDarkWorlds()
+        {
+            var cave = Biomes.All[1];
+            Assert.Greater(Challenge.FogFor(cave, Tool.Lanterna).y, Challenge.FogFor(cave, null).y);
+            var forest = Biomes.All[0];
+            Assert.AreEqual(Challenge.FogFor(forest, null), Challenge.FogFor(forest, Tool.Lanterna));
+        }
+
+        [Test]
+        public void EveryStoryLineHasVoiceAndText()
+        {
+            foreach (var line in Narrator.Lines())
+            {
+                Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.AudioClip>("Voice/" + line.Key), line.Key);
+                Assert.IsNotEmpty(line.Value.text, line.Key);
+            }
+            foreach (var biome in Biomes.All) Assert.IsTrue(Narrator.Lines().ContainsKey("intro_" + biome.Id), biome.Id);
+        }
     }
 }

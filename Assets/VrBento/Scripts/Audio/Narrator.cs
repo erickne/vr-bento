@@ -1,14 +1,20 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VrBento
 {
     /// <summary>
-    /// Voz do Bipe. As falas são arquivos em Resources/Voice (geradas por tools/voices.sh);
-    /// uma fala nova interrompe a anterior.
+    /// Voz do Bipe. O texto das falas fica em Resources/Story/lines.txt (id|título|texto) e o áudio em
+    /// Resources/Voice (gerado de lá por tools/voices.sh). Uma fala nova interrompe a anterior.
     /// </summary>
     public sealed class Narrator : MonoBehaviour
     {
         private static AudioSource _source;
+        private static Dictionary<string, (string title, string text)> _lines;
+
+        /// <summary>Avisa o que está sendo dito (para legendas): título, texto e duração.</summary>
+        public static event Action<string, string, float> Said;
 
         /// <returns>Duração da fala em segundos (0 se não existir).</returns>
         public static float Say(string line)
@@ -23,7 +29,21 @@ namespace VrBento
             _source.Stop();
             _source.clip = clip;
             _source.Play();
+            var (title, text) = Lines().TryGetValue(line, out var found) ? found : ("", "");
+            Said?.Invoke(title, text, clip.length);
             return clip.length;
+        }
+
+        public static IReadOnlyDictionary<string, (string title, string text)> Lines()
+        {
+            if (_lines != null) return _lines;
+            _lines = new Dictionary<string, (string, string)>();
+            foreach (var row in Resources.Load<TextAsset>("Story/lines").text.Split('\n'))
+            {
+                var parts = row.TrimEnd('\r').Split('|');
+                if (parts.Length == 3) _lines[parts[0]] = (parts[1], parts[2]);
+            }
+            return _lines;
         }
     }
 }
