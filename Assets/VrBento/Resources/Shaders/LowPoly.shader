@@ -1,10 +1,16 @@
 Shader "VrBento/LowPoly"
 {
-    Properties { _Color ("Color", Color) = (1,1,1,1) }
+    Properties
+    {
+        _Color ("Color", Color) = (1,1,1,1)
+        // O HUD usa 8 (Always) para nunca ficar escondido atrás das árvores.
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("ZTest", Float) = 4
+    }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
         Cull Off
+        ZTest [_ZTest]
         Pass
         {
             CGPROGRAM

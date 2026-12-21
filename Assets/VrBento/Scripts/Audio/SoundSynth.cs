@@ -46,14 +46,47 @@ namespace VrBento
                 Tone(notes[Mathf.Min((int)(t / 0.25f), notes.Length - 1)], t) * Pulse(t % 0.25f, 0.25f) * 0.5f);
         }
 
-        public static AudioClip Footstep()
+        /// <summary>Passos na grama: baque do calcanhar e depois o farfalhar.</summary>
+        public static AudioClip[] GrassSteps()
         {
-            var noise = new System.Random(1);
-            var smooth = 0f;
-            return Make("step", 0.18f, t =>
+            var steps = new AudioClip[4];
+            for (var i = 0; i < steps.Length; i++)
             {
-                smooth += 0.25f * ((float)noise.NextDouble() * 2f - 1f - smooth);
-                return smooth * Mathf.Exp(-22f * t) * 1.5f;
+                var noise = new System.Random(10 + i);
+                var low = 0f;
+                var high = 0f;
+                var rustle = 0.04f + i * 0.008f;
+                steps[i] = Make("step" + i, 0.22f, t =>
+                {
+                    var white = (float)noise.NextDouble() * 2f - 1f;
+                    low += 0.08f * (white - low);
+                    high += 0.6f * (white - high);
+                    var thud = low * Mathf.Exp(-35f * t) * 2.5f;
+                    var leaves = t > rustle ? (white - high) * Mathf.Exp(-28f * (t - rustle)) * 0.9f : 0f;
+                    return thud + leaves;
+                });
+            }
+            return steps;
+        }
+
+        /// <summary>Trilha de fundo em loop: melodia pentatônica calma sobre um baixo.</summary>
+        public static AudioClip Music()
+        {
+            const float beat = 0.5f;
+            float[] melody =
+            {
+                523f, 659f, 784f, 659f, 880f, 784f, 659f, 0f, 587f, 659f, 784f, 880f, 784f, 659f, 587f, 0f,
+                523f, 659f, 784f, 1047f, 880f, 784f, 659f, 0f, 587f, 784f, 659f, 587f, 523f, 0f, 523f, 0f,
+            };
+            float[] bass = { 131f, 110f, 87f, 98f, 131f, 110f, 98f, 131f };
+            return Make("music", melody.Length * beat, t =>
+            {
+                var step = (int)(t / beat) % melody.Length;
+                var inBeat = t % beat;
+                var lead = melody[step] > 0f ? Tone(melody[step], t) * Mathf.Exp(-5f * inBeat) * Pulse(inBeat, beat) : 0f;
+                var bar = t % (beat * 4f);
+                var low = Tone(bass[step / 4], t) * Pulse(bar, beat * 4f);
+                return lead * 0.4f + low * 0.3f;
             });
         }
 

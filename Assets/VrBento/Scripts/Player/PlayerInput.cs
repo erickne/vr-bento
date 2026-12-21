@@ -30,6 +30,18 @@ namespace VrBento
             }
         }
 
+        /// <summary>Segurar para correr: gatilho direito, botão A/✕ ou clique no analógico esquerdo.</summary>
+        public static bool Run
+        {
+            get
+            {
+                var pad = Gamepad.current;
+                if (pad != null && (pad.rightTrigger.isPressed || pad.buttonSouth.isPressed || pad.leftStickButton.isPressed))
+                    return true;
+                return Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+            }
+        }
+
         /// <summary>Analógico direito, para a câmera no tablet.</summary>
         public static Vector2 Look => Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
 

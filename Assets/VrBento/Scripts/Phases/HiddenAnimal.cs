@@ -37,11 +37,14 @@ namespace VrBento
             var offset = _player.position - transform.position;
             offset.y = 0f;
 
-            if (!_found && offset.magnitude < FindDistance && _phase.Progress != null && _phase.Progress.MarkFound(_id))
+            if (!_found && offset.magnitude < FindDistance && _phase.Progress != null)
             {
                 _found = true;
                 _voice.Stop();
                 _voice.PlayOneShot(SoundSynth.Found());
+                // O bicho entrega a peça: ela aparece entre ele e a criança.
+                Collectible.Spawn(_id, _phase, _player, transform.position + offset.normalized * 0.8f);
+                Narrator.Say("achou");
             }
 
             if (!_found) return;

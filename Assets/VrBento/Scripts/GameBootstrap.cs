@@ -14,6 +14,7 @@ namespace VrBento
 
         private Phase _phase;
         private PlayerRig _player;
+        private Hud _hud;
         private int _round;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -28,7 +29,15 @@ namespace VrBento
             Application.targetFrameRate = 60;
             _player = PlayerRig.Create(transform);
             gameObject.AddComponent<CardboardSession>();
+            _hud = Hud.Create(_player.Head);
+
+            var music = gameObject.AddComponent<AudioSource>();
+            music.clip = SoundSynth.Music();
+            music.loop = true;
+            music.volume = 0.18f;
+            music.Play();
             LoadPhase();
+            Narrator.Say("intro");
         }
 
         private void LoadPhase()
@@ -40,6 +49,7 @@ namespace VrBento
             _phase.transform.SetParent(transform);
             _player.ResetTo(Vector3.zero, _phase.PlayRadius);
             _phase.Build(Environment.TickCount, _player.Head);
+            _hud.Bind(_phase.Progress);
             _phase.Progress.Completed += () => StartCoroutine(NextRound());
         }
 

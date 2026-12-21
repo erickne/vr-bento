@@ -3,7 +3,10 @@
 Jogo VR casual para criança, em celular dentro de óculos tipo Cardboard (Android e iOS).
 A cabeça é rastreada pelo sensor do celular e o andar vem de um joystick Bluetooth.
 
-**Fase 1, Floresta:** cinco animais escondidos chamam com som 3D. Ache todos e a floresta muda.
+**História:** a nave do robô Bipe caiu. **Fase 1, Floresta:** cinco animais escondidos chamam com som 3D; cada um
+entrega uma peça do motor, que a criança precisa pegar.
+
+As falas do Bipe são geradas por `tools/voices.sh` (macOS).
 
 ## Rodar
 
@@ -34,6 +37,7 @@ Depois de abrir o projeto pela primeira vez, faça commit dos arquivos `.meta` e
 |---|---|---|
 | Andar (na direção do olhar) | direcional esquerdo ou D-pad | WASD |
 | Girar 30° | direcional direito ou L1/R1 | Q / E |
+| Correr (segurar) | gatilho direito, A/✕ ou clique no analógico esquerdo | Shift |
 
 No tablet (que não cabe no óculos) a tela é inteira e o analógico direito move a câmera, sem giro em passos.
 

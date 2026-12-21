@@ -10,9 +10,11 @@ namespace VrBento
         // Conforto: devagar, sem aceleração lateral brusca e sem giro contínuo.
         private const float EyeHeight = 1.1f;
         private const float WalkSpeed = 1.6f;
+        private const float RunSpeed = 3f;
         private const float SnapDegrees = 30f;
         private const float DeadZone = 0.2f;
-        private const float StrideMeters = 0.7f;
+        private const float WalkStride = 0.7f;
+        private const float RunStride = 1f;
         private const float MouseDegreesPerPixel = 0.15f;
         private const float StickYawSpeed = 90f;
         private const float StickPitchSpeed = 60f;
@@ -20,7 +22,8 @@ namespace VrBento
         private CharacterController _body;
         private ComfortVignette _vignette;
         private AudioSource _feet;
-        private AudioClip _step;
+        private AudioClip[] _steps;
+        private int _stepCount;
         private SnapTurn _snap;
         private float _radius = 20f;
         private float _walked;
@@ -83,8 +86,7 @@ namespace VrBento
 
             _vignette = ComfortVignette.Create(Head);
             _feet = gameObject.AddComponent<AudioSource>();
-            _feet.volume = 0.35f;
-            _step = SoundSynth.Footstep();
+            _steps = SoundSynth.GrassSteps();
         }
 
         private void Update()
@@ -102,23 +104,27 @@ namespace VrBento
                 if (turn != 0f) transform.RotateAround(Head.position, Vector3.up, turn);
             }
 
-            var velocity = Locomotion.PlanarVelocity(PlayerInput.Move, Head.eulerAngles.y, WalkSpeed, DeadZone);
+            var velocity = Locomotion.PlanarVelocity(PlayerInput.Move, Head.eulerAngles.y,
+                PlayerInput.Run ? RunSpeed : WalkSpeed, DeadZone);
             var before = transform.position;
             _body.SimpleMove(velocity);
             var clamped = Locomotion.ClampToRadius(transform.position, _radius);
             if (clamped != transform.position) ResetTo(clamped, _radius);
 
-            _vignette.SetStrength(velocity.magnitude / WalkSpeed);
-            Footsteps(Vector3.Distance(before, transform.position));
+            // Correndo, as bordas escurecem por inteiro; andando, só um pouco.
+            _vignette.SetStrength(velocity.magnitude / RunSpeed);
+            Footsteps(Vector3.Distance(before, transform.position), velocity.magnitude > WalkSpeed + 0.1f);
         }
 
-        private void Footsteps(float distance)
+        private void Footsteps(float distance, bool running)
         {
             _walked += distance;
-            if (_walked < StrideMeters) return;
+            if (_walked < (running ? RunStride : WalkStride)) return;
             _walked = 0f;
-            _feet.pitch = Random.Range(0.85f, 1.15f);
-            _feet.PlayOneShot(_step);
+            // Alterna as variações e os pés, para não soar como metrônomo.
+            _feet.pitch = Random.Range(0.9f, 1.1f);
+            _feet.panStereo = _stepCount % 2 == 0 ? -0.15f : 0.15f;
+            _feet.PlayOneShot(_steps[_stepCount++ % _steps.Length], running ? 0.7f : 0.45f);
         }
 
         private void MouseLook()
