@@ -30,6 +30,9 @@ namespace VrBento
             }
         }
 
+        /// <summary>Analógico direito, para a câmera no tablet.</summary>
+        public static Vector2 Look => Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
+
         /// <summary>Direcional direito (ou Q/E) para o giro em passos.</summary>
         public static float Turn
         {

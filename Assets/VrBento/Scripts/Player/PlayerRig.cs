@@ -14,6 +14,8 @@ namespace VrBento
         private const float DeadZone = 0.2f;
         private const float StrideMeters = 0.7f;
         private const float MouseDegreesPerPixel = 0.15f;
+        private const float StickYawSpeed = 90f;
+        private const float StickPitchSpeed = 60f;
 
         private CharacterController _body;
         private ComfortVignette _vignette;
@@ -69,11 +71,14 @@ namespace VrBento
             Head.localRotation = Quaternion.identity;
 
 #if !UNITY_EDITOR
-            var driver = cam.gameObject.AddComponent<TrackedPoseDriver>();
-            driver.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
-            var action = new InputAction("HeadRotation", binding: "<XRHMD>/centerEyeRotation");
-            action.Enable();
-            driver.rotationInput = new InputActionProperty(action);
+            if (!CardboardSession.IsTablet)
+            {
+                var driver = cam.gameObject.AddComponent<TrackedPoseDriver>();
+                driver.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
+                var action = new InputAction("HeadRotation", binding: "<XRHMD>/centerEyeRotation");
+                action.Enable();
+                driver.rotationInput = new InputActionProperty(action);
+            }
 #endif
 
             _vignette = ComfortVignette.Create(Head);
@@ -87,8 +92,15 @@ namespace VrBento
 #if UNITY_EDITOR
             MouseLook();
 #endif
-            var turn = _snap.Step(PlayerInput.Turn, SnapDegrees);
-            if (turn != 0f) transform.RotateAround(Head.position, Vector3.up, turn);
+            if (CardboardSession.IsTablet)
+            {
+                StickLook();
+            }
+            else
+            {
+                var turn = _snap.Step(PlayerInput.Turn, SnapDegrees);
+                if (turn != 0f) transform.RotateAround(Head.position, Vector3.up, turn);
+            }
 
             var velocity = Locomotion.PlanarVelocity(PlayerInput.Move, Head.eulerAngles.y, WalkSpeed, DeadZone);
             var before = transform.position;
@@ -113,7 +125,19 @@ namespace VrBento
         {
             var mouse = Mouse.current;
             if (mouse == null || !mouse.rightButton.isPressed) return;
-            var delta = mouse.delta.ReadValue() * MouseDegreesPerPixel;
+            Look(mouse.delta.ReadValue() * MouseDegreesPerPixel);
+        }
+
+        /// <summary>Tablet: analógico direito gira a câmera, como no Roblox.</summary>
+        private void StickLook()
+        {
+            var stick = PlayerInput.Look;
+            if (stick.magnitude < DeadZone) return;
+            Look(new Vector2(stick.x * StickYawSpeed, stick.y * StickPitchSpeed) * Time.deltaTime);
+        }
+
+        private void Look(Vector2 delta)
+        {
             _look = new Vector2(_look.x + delta.x, Mathf.Clamp(_look.y - delta.y, -80f, 80f));
             Head.localRotation = Quaternion.Euler(_look.y, _look.x, 0f);
         }

@@ -35,6 +35,8 @@ Depois de abrir o projeto pela primeira vez, faça commit dos arquivos `.meta` e
 | Andar (na direção do olhar) | direcional esquerdo ou D-pad | WASD |
 | Girar 30° | direcional direito ou L1/R1 | Q / E |
 
+No tablet (que não cabe no óculos) a tela é inteira e o analógico direito move a câmera, sem giro em passos.
+
 No iOS o joystick precisa ser compatível com o sistema (MFi, Xbox ou PlayStation).
 
 ## Cuidado com a criança
