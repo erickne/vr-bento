@@ -51,6 +51,9 @@ namespace VrBento
             Destroy(fanfare);
             _round++;
             LoadPhase();
+            // A fase antiga só é destruída no fim do quadro; depois disso libera as malhas combinadas.
+            yield return null;
+            yield return Resources.UnloadUnusedAssets();
         }
     }
 }

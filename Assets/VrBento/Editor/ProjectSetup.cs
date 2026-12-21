@@ -72,6 +72,7 @@ namespace VrBento.EditorTools
             if (handler == null || handler.intValue == 1) return;
             handler.intValue = 1;
             settings.ApplyModifiedProperties();
+            Debug.LogWarning("VrBento: Input System ativado. Reinicie o editor antes de continuar.");
         }
 
         private static void EnableCardboard(BuildTargetGroup group)

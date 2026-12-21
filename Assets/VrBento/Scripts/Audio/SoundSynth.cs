@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VrBento
@@ -10,6 +11,9 @@ namespace VrBento
     public static class SoundSynth
     {
         private const int Rate = 22050;
+
+        // Cada som é gerado uma vez só, para a memória não crescer a cada rodada.
+        private static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
 
         public static AudioClip Bird() => Make("bird", 2.4f, t =>
         {
@@ -75,11 +79,14 @@ namespace VrBento
 
         private static AudioClip Make(string name, float seconds, Func<float, float> wave)
         {
+            if (Cache.TryGetValue(name, out var cached) && cached != null) return cached;
+
             var samples = new float[(int)(seconds * Rate)];
             for (var i = 0; i < samples.Length; i++)
                 samples[i] = Mathf.Clamp(wave((float)i / Rate), -1f, 1f);
             var clip = AudioClip.Create(name, samples.Length, 1, Rate, false);
             clip.SetData(samples, 0);
+            Cache[name] = clip;
             return clip;
         }
     }

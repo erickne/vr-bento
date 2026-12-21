@@ -11,9 +11,10 @@ Requisitos: Unity 6000.0.58f2 ou mais novo, com Android Build Support e iOS Buil
 Git no PATH; Xcode para iOS.
 
 1. Abra a pasta no Unity Hub.
-2. Menu **VrBento > Configurar projeto** (cria a cena, ativa o Cardboard e ajusta o build).
+2. Menu **VrBento > Configurar projeto** (cria a cena, ativa o Cardboard e ajusta o build)
+   e reinicie o editor.
 3. Para testar no editor, dê Play: WASD anda, Q/E gira, botão direito do mouse olha.
-4. Menu **VrBento > Build Android (APK)** ou **Build iOS (projeto Xcode)**.
+4. Troque a plataforma em **File > Build Profiles** (Android ou iOS) e use **VrBento > Build Android (APK)** ou **Build iOS (projeto Xcode)**.
 
 Pela linha de comando:
 

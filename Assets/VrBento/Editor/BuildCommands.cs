@@ -15,6 +15,10 @@ namespace VrBento.EditorTools
 
         private static void Run(BuildTarget target, string path)
         {
+            // O ajuste de Gradle só é compilado na plataforma ativa; buildar de outra geraria um APK quebrado.
+            if (EditorUserBuildSettings.activeBuildTarget != target)
+                throw new Exception($"Troque a plataforma para {target} em Build Profiles antes de buildar.");
+
             ProjectSetup.Configure();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
