@@ -17,6 +17,7 @@ namespace VrBento
         private GameObject[] _slots = new GameObject[0];
         private GameObject _radar, _inventory, _captionBack;
         private TextMesh _caption;
+        private GameObject _meterBack, _meterFill;
         private float _captionUntil;
         private bool _visible = true, _radarOn = true, _fit;
         private const int CaptionColumns = 34;
@@ -46,6 +47,7 @@ namespace VrBento
             hud._inventory.transform.SetParent(hud.transform, false);
             hud.BuildRadar();
             hud.BuildCaption();
+            hud.BuildMeter();
             Narrator.Said += hud.OnSaid;
             return hud;
         }
@@ -57,6 +59,30 @@ namespace VrBento
         {
             _visible = visible;
             Apply();
+        }
+
+        private const float MeterWidth = 0.3f;
+
+        private void BuildMeter()
+        {
+            _meterBack = LowPoly.Part(PrimitiveType.Cube, _inventory.transform, new Vector3(0f, -0.065f, 0f), new Vector3(MeterWidth, 0.018f, 0.002f), Empty);
+            Paint(_meterBack, Empty, 4001);
+            _meterFill = LowPoly.Part(PrimitiveType.Cube, _inventory.transform, Vector3.zero, new Vector3(0.001f, 0.012f, 0.002f), Color.white);
+            _meterBack.SetActive(false);
+            _meterFill.SetActive(false);
+        }
+
+        /// <summary>Medidor de frio ou calor, logo abaixo das peças; some quando está vazio.</summary>
+        public void SetMeter(float fraction, Color color)
+        {
+            var show = fraction > 0.02f;
+            _meterBack.SetActive(show);
+            _meterFill.SetActive(show);
+            if (!show) return;
+            var width = MeterWidth * Mathf.Clamp01(fraction);
+            _meterFill.transform.localScale = new Vector3(width, 0.012f, 0.002f);
+            _meterFill.transform.localPosition = new Vector3(-MeterWidth * 0.5f + width * 0.5f, -0.065f, -0.002f);
+            Paint(_meterFill, color, 4002);
         }
 
         /// <summary>Em nevasca o radar some.</summary>

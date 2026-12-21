@@ -10,3 +10,15 @@ fim||Voltamos para casa! Obrigado por ajudar o Bipe. Quer viver tudo de novo?
 achou||Você achou! Agora pegue a peça.
 peca||Boa! Mais uma peça.
 completo||Incrível! Você achou todas as peças. Você é um ótimo ajudante!
+obj_floresta||Os bichos estão com fome e se escondendo! Ache três frutas, e eles vão chamar você.
+obj_caverna||Tem três cristais apagados. Aponte a lanterna para cada um por um tempinho, e eles acendem! Aí os bichos acordam.
+obj_lago||Escute a melodia das bolinhas coloridas e pise nelas na mesma ordem. Aperte X para ouvir de novo.
+obj_montanha||Cuidado com o frio! Se você esfriar demais, eu levo até uma fogueira. Elas estalam: siga o barulhinho.
+obj_lua||Cinco cristais de energia estão apagados. Aponte a lanterna para cada um até acender!
+obj_deserto||Cuidado com o calor! Procure um oásis para se refrescar. Dá para ouvir a água.
+obj_doces||As bolinhas de doce tocam uma melodia maior! Escute e pise nelas na mesma ordem.
+obj_ok||Muito bem! Agora os bichos estão chamando. Siga os sons!
+errou||Ops! Escute de novo.
+frio||Brrr, que frio! Vou levar você até a fogueira.
+calor||Ufa, que calor! Vou levar você até o oásis.
+retomar||Voltamos de onde você parou!

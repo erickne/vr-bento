@@ -17,6 +17,17 @@ namespace VrBento
         public int Found => _found.Count;
         public bool IsComplete => Found >= Total;
 
+        /// <summary>Um bit por alvo achado, para o checkpoint.</summary>
+        public int Mask
+        {
+            get
+            {
+                var mask = 0;
+                foreach (var id in _found) mask |= 1 << id;
+                return mask;
+            }
+        }
+
         public event Action<int> TargetFound;
         public event Action Completed;
 

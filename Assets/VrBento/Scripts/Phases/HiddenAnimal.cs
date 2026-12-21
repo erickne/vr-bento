@@ -42,11 +42,12 @@ namespace VrBento
 
         private void Update()
         {
-            _voice.mute = _silent && !_found && Time.time > _echoUntil;
+            var unlocked = ((BiomePhase)_phase).Unlocked;
+            _voice.mute = !unlocked || (_silent && !_found && Time.time > _echoUntil);
             var offset = _player.position - transform.position;
             offset.y = 0f;
 
-            if (!_found && offset.magnitude < FindDistance && _phase.Progress != null)
+            if (!_found && unlocked && offset.magnitude < FindDistance && _phase.Progress != null)
             {
                 _found = true;
                 _voice.Stop();

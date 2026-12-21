@@ -40,6 +40,24 @@ namespace VrBento
         public static AudioClip Bell() => Make("bell", 1.4f, t =>
             (Tone(1318f, t) * 0.5f + Tone(2637f, t) * 0.25f + Tone(3951f, t) * 0.12f) * Mathf.Exp(-3.5f * t));
 
+        /// <summary>Nota curta de uma bolinha do jogo de melodia.</summary>
+        public static AudioClip Note(float hz) => Make("note" + (int)hz, 0.7f, t => Tone(hz, t) * Mathf.Exp(-4f * t) * 0.8f);
+
+        /// <summary>Resposta errada: zumbido grave e curto.</summary>
+        public static AudioClip Buzz() => Make("buzz", 0.4f, t => Mathf.Sign(Tone(110f, t)) * 0.3f * Mathf.Exp(-5f * t));
+
+        /// <summary>Fogueira: estalos aleatórios sobre um chiado fraco, em loop.</summary>
+        public static AudioClip Crackle()
+        {
+            var noise = new System.Random(11);
+            return Make("crackle", 4f, t =>
+            {
+                var white = (float)noise.NextDouble() * 2f - 1f;
+                var pop = noise.NextDouble() < 0.0015 ? 1.5f : 0f;
+                return white * 0.04f + pop * white;
+            });
+        }
+
         public static AudioClip Found() => Make("found", 0.6f, t =>
             Tone(t < 0.2f ? 660f : t < 0.4f ? 880f : 1100f, t) * Pulse(t % 0.2f, 0.2f) * 0.5f);
 

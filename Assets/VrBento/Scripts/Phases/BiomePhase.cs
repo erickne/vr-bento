@@ -7,6 +7,17 @@ namespace VrBento
     {
         public Biome Biome { get; private set; }
 
+        /// <summary>Mãos e HUD da criança, ligados antes de <see cref="Phase.Build"/>.</summary>
+        public Hands Hands { get; set; }
+        public Hud Hud { get; set; }
+
+        /// <summary>Primeira missão do mundo (null se não tiver); os bichos só chamam depois dela.</summary>
+        public Objective Objective { get; private set; }
+        public bool Unlocked { get; private set; }
+        public event System.Action UnlockedNow;
+
+        private readonly System.Collections.Generic.List<HiddenAnimal> _animals = new System.Collections.Generic.List<HiddenAnimal>();
+
         public override float PlayRadius => Biome.Radius;
 
         public static BiomePhase Create(Biome biome)
@@ -40,7 +51,12 @@ namespace VrBento
             ambience.volume = Biome.AmbienceVolume;
             ambience.Play();
 
-            return HideCreatures(random, player);
+            var count = HideCreatures(random, player);
+            Objective = Objective.Start(this, random, player);
+            if (Objective != null) Objective.Completed += () => Unlock(true);
+            else Unlock(false);
+            if (Biome.Mechanic == Mechanic.Cold || Biome.Mechanic == Mechanic.Heat) Hazard.Attach(this, random, player);
+            return count;
         }
 
         private int HideCreatures(System.Random random, Transform player)
@@ -54,10 +70,38 @@ namespace VrBento
                 var distance = Placement.Range(random, 7f, Biome.Radius - 3f);
                 var body = BuildBody(creatures[i].Color);
                 body.localPosition = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-                body.gameObject.AddComponent<HiddenAnimal>().Setup(i, this, player, creatures[i].Call());
-                Track(body);
+                var animal = body.gameObject.AddComponent<HiddenAnimal>();
+                animal.Setup(i, this, player, creatures[i].Call());
+                _animals.Add(animal);
             }
             return creatures.Length;
+        }
+
+        /// <summary>Missão cumprida: os bichos passam a chamar e aparecem no radar.</summary>
+        private void Unlock(bool announce)
+        {
+            if (Unlocked) return;
+            Unlocked = true;
+            foreach (var animal in _animals) if (!animal.Found) Track(animal.transform);
+            if (announce) Narrator.Say("obj_ok");
+            UnlockedNow?.Invoke();
+        }
+
+        /// <summary>Retoma um checkpoint: bichos que já entregaram a peça somem e a missão conta como cumprida.</summary>
+        public void Restore(int foundMask, bool open)
+        {
+            if (!Unlocked && (open || foundMask != 0))
+            {
+                if (Objective != null) Objective.ForceComplete();
+                Unlock(false);
+            }
+            for (var i = 0; i < _animals.Count; i++)
+            {
+                if ((foundMask & (1 << i)) == 0) continue;
+                Untrack(_animals[i].transform);
+                Destroy(_animals[i].gameObject);
+                Progress.MarkFound(i);
+            }
         }
 
         private Transform BuildBody(Color color)

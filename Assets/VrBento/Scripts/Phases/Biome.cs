@@ -42,6 +42,10 @@ namespace VrBento
         /// <summary>Nevasca ou tempestade: o radar some e a névoa fecha; a bússola aponta o caminho.</summary>
         public bool Blizzard;
 
+        /// <summary>Missão do mundo: de coletar a repetir melodias, ou frio/calor com abrigos.</summary>
+        public Mechanic Mechanic;
+        public int MechanicCount;
+
         public Tool[] Tools
         {
             get

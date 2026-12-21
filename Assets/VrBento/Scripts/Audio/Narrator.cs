@@ -34,6 +34,9 @@ namespace VrBento
             return clip.length;
         }
 
+        /// <summary>Só legenda, sem voz (contadores como "Frutas: 2/3").</summary>
+        public static void Show(string text, float seconds) => Said?.Invoke("", text, seconds);
+
         public static IReadOnlyDictionary<string, (string title, string text)> Lines()
         {
             if (_lines != null) return _lines;

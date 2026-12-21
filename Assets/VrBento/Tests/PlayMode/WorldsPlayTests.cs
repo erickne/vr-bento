@@ -19,6 +19,8 @@ namespace VrBento.Tests
             foreach (var biome in Biomes.All)
             {
                 var phase = BiomePhase.Create(biome);
+                phase.Hands = hands;
+                phase.Hud = hud;
                 player.ResetTo(Vector3.zero, phase.PlayRadius);
                 phase.Build(1, player.Head);
                 hud.Bind(phase, biome.PieceColor);
@@ -28,7 +30,25 @@ namespace VrBento.Tests
                 Narrator.Say("intro_" + biome.Id);
                 yield return null;
                 Assert.AreEqual(5, phase.Progress.Total, biome.Id);
+                Assert.IsFalse(phase.Unlocked && phase.Objective != null, biome.Id + ": bichos só chamam depois da missão");
+                if (phase.Objective != null)
+                {
+                    Assert.Greater(phase.Targets.Count, 0, biome.Id);
+                    phase.Objective.ForceComplete();
+                }
+                Assert.IsTrue(phase.Unlocked, biome.Id);
                 Assert.AreEqual(5, phase.Targets.Count, biome.Id);
+
+                // Checkpoint: retomar com dois bichos já entregues deixa três por achar.
+                var again = BiomePhase.Create(biome);
+                again.Hands = hands;
+                again.Hud = hud;
+                again.Build(1, player.Head);
+                again.Restore(0b00101, true);
+                Assert.AreEqual(2, again.Progress.Found, biome.Id);
+                Assert.AreEqual(3, again.Targets.Count, biome.Id);
+                Object.Destroy(again.gameObject);
+                yield return null;
 
                 // Anda até o primeiro alvo da lista (bicho ou peça) até o mundo terminar. Bichos
                 // próximos podem ser achados juntos, então não se conta passos: só há um limite de segurança.

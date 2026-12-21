@@ -97,5 +97,47 @@ namespace VrBento.Tests
             }
             foreach (var biome in Biomes.All) Assert.IsTrue(Narrator.Lines().ContainsKey("intro_" + biome.Id), biome.Id);
         }
+
+        [Test]
+        public void MelodyMustBeRepeatedInOrderAndMistakesRestart()
+        {
+            var game = new SequenceGame(new[] { 2, 0, 3 });
+            Assert.AreEqual(PadResult.Right, game.Press(2));
+            Assert.AreEqual(PadResult.Wrong, game.Press(1));
+            Assert.AreEqual(PadResult.Right, game.Press(2), "depois do erro recomeça do primeiro");
+            Assert.AreEqual(PadResult.Right, game.Press(0));
+            Assert.AreEqual(PadResult.Complete, game.Press(3));
+        }
+
+        [Test]
+        public void ExposureFillsAwayFromShelterAndRecoversNearIt()
+        {
+            var exposure = new Exposure(10f);
+            Assert.IsFalse(exposure.Tick(6f, false));
+            Assert.AreEqual(0.6f, exposure.Fraction, 0.001f);
+            Assert.IsFalse(exposure.Tick(1f, true));
+            Assert.Less(exposure.Fraction, 0.4f);
+            Assert.IsTrue(exposure.Tick(10f, false));
+            Assert.AreEqual(0f, exposure.Level);
+        }
+
+        [Test]
+        public void ProgressMaskRemembersWhichTargetsWereFound()
+        {
+            var progress = new PhaseProgress(5);
+            progress.MarkFound(0);
+            progress.MarkFound(3);
+            Assert.AreEqual(0b01001, progress.Mask);
+        }
+
+        [Test]
+        public void EveryWorldHasAMissionAndAStoryLineForIt()
+        {
+            foreach (var biome in Biomes.All)
+            {
+                Assert.AreNotEqual(Mechanic.None, biome.Mechanic, biome.Id);
+                Assert.IsTrue(Narrator.Lines().ContainsKey("obj_" + biome.Id), biome.Id);
+            }
+        }
     }
 }

@@ -32,6 +32,11 @@
 Cada mundo tem um desafio, vencido com uma ferramenta que a criança segura na mão direita (X usa, Y troca):
 Floresta sem ferramenta; Caverna escura com a lanterna; Lago de bichos quietos com o sininho; Montanha com nevasca e a bússola; Lua com lanterna e sininho; Planeta Vermelho com bússola e sininho; Planeta dos Doces com as três.
 
+## Missões e checkpoints
+
+Antes de os bichos chamarem, cada mundo pede algo diferente: achar frutas (Floresta), acender cristais com a lanterna (Caverna e Lua), repetir melodias (Lago e Planeta dos Doces). Na Montanha e no Planeta Vermelho o desafio é o frio e o calor, com fogueiras e oásis como abrigo.
+Cada peça entregue planta uma bandeirinha e grava o checkpoint: ao reabrir o jogo, a criança volta dali.
+
 ## Falas curtas durante o jogo
 
 - Ao chegar perto de um bicho: "Você achou! Agora pegue a peça."

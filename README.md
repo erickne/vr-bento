@@ -56,6 +56,24 @@ funcionam sozinhas enquanto seguradas, e o sininho se toca com o botão de usar.
 | Planeta Vermelho | tempestade e quieto | bússola + sininho |
 | Planeta dos Doces | tudo junto | as três |
 
+## Missões e checkpoints
+
+Em cada mundo, antes dos bichos chamarem, há uma missão com mecânica própria. Cada peça entregue
+planta uma bandeirinha e grava o checkpoint (mundo, peças e posição): ao reabrir o jogo, a criança
+volta à última bandeirinha, no mesmo mundo, com os bichos já entregues fora do mapa.
+
+| Mundo | Missão |
+|---|---|
+| Floresta | achar 3 frutas |
+| Caverna | acender 3 cristais apontando a lanterna por 2 s |
+| Lago | repetir uma melodia de 3 notas pisando nas bolinhas (X toca de novo) |
+| Montanha | sem missão inicial; o frio sobe longe das fogueiras, que estalam |
+| Lua | acender 5 cristais |
+| Planeta Vermelho | sem missão inicial; o calor sobe longe dos oásis, que pingam |
+| Planeta dos Doces | repetir uma melodia de 4 notas |
+
+Se o frio ou o calor encher, o Bipe leva a criança ao último abrigo; ninguém perde.
+
 A história inteira, com as falas, está em `docs/historia.md`; o texto das falas (legenda e voz)
 fica em `Assets/VrBento/Resources/Story/lines.txt`.
 
