@@ -31,9 +31,18 @@ namespace VrBento.Tests
                 yield return null;
                 Assert.AreEqual(5, phase.Progress.Total, biome.Id);
                 Assert.IsFalse(phase.Unlocked && phase.Objective != null, biome.Id + ": bichos só chamam depois da missão");
-                if (phase.Objective != null)
+                for (var mission = 0; mission < 4 && !phase.Unlocked; mission++)
                 {
                     Assert.Greater(phase.Targets.Count, 0, biome.Id);
+                    if (phase.Objective is CatchObjective)
+                    {
+                        Assert.AreEqual(biome.Catch, Critter.All.Count, biome.Id);
+                        // A rede lançada em cima de uma borboleta pega.
+                        CaptureNet.Throw(Critter.All[0].transform.position, Vector3.forward);
+                        yield return null;
+                        yield return null;
+                        Assert.AreEqual(biome.Catch - 1, Critter.All.Count, biome.Id + ": rede não pegou");
+                    }
                     phase.Objective.ForceComplete();
                 }
                 Assert.IsTrue(phase.Unlocked, biome.Id);

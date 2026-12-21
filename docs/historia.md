@@ -35,6 +35,7 @@ Floresta sem ferramenta; Caverna escura com a lanterna; Lago de bichos quietos c
 ## Missões e checkpoints
 
 Antes de os bichos chamarem, cada mundo pede algo diferente: achar frutas (Floresta), acender cristais com a lanterna (Caverna e Lua), repetir melodias (Lago e Planeta dos Doces). Na Montanha e no Planeta Vermelho o desafio é o frio e o calor, com fogueiras e oásis como abrigo.
+Lago, Montanha, Planeta Vermelho e Planeta dos Doces também têm borboletas fujonas, que se pegam com a rede (uma bolha, sem violência): elas correm de quem chega perto.
 Cada peça entregue planta uma bandeirinha e grava o checkpoint: ao reabrir o jogo, a criança volta dali.
 
 ## Falas curtas durante o jogo

@@ -16,6 +16,25 @@ namespace VrBento
         public bool Unlocked { get; private set; }
         public event System.Action UnlockedNow;
 
+        private readonly System.Collections.Generic.Queue<(Mechanic mechanic, int count)> _missions =
+            new System.Collections.Generic.Queue<(Mechanic, int)>();
+        private System.Random _random;
+        private Transform _head;
+        private bool _quiet;
+        private bool _firstMission = true;
+
+        /// <summary>Próxima missão da fila; acabando, os bichos passam a chamar.</summary>
+        private void NextMission()
+        {
+            if (_missions.Count == 0) { Unlock(!_quiet && !_firstMission); return; }
+            var (mechanic, count) = _missions.Dequeue();
+            Objective = Objective.Start(this, _random, _head, mechanic, count);
+            Objective.Completed += NextMission;
+            // A primeira missão é anunciada na chegada ao mundo; as seguintes, aqui.
+            if (!_firstMission && !_quiet && mechanic == Mechanic.Catch) Narrator.Say("rede");
+            _firstMission = false;
+        }
+
         private readonly System.Collections.Generic.List<HiddenAnimal> _animals = new System.Collections.Generic.List<HiddenAnimal>();
 
         public override float PlayRadius => Biome.Radius;
@@ -52,9 +71,12 @@ namespace VrBento
             ambience.Play();
 
             var count = HideCreatures(random, player);
-            Objective = Objective.Start(this, random, player);
-            if (Objective != null) Objective.Completed += () => Unlock(true);
-            else Unlock(false);
+            _random = random;
+            _head = player;
+            if (Biome.Mechanic != Mechanic.None && Biome.Mechanic != Mechanic.Cold && Biome.Mechanic != Mechanic.Heat)
+                _missions.Enqueue((Biome.Mechanic, Biome.MechanicCount));
+            if (Biome.Catch > 0) _missions.Enqueue((Mechanic.Catch, Biome.Catch));
+            NextMission();
             if (Biome.Mechanic == Mechanic.Cold || Biome.Mechanic == Mechanic.Heat) Hazard.Attach(this, random, player);
             return count;
         }
@@ -92,6 +114,8 @@ namespace VrBento
         {
             if (!Unlocked && (open || foundMask != 0))
             {
+                _quiet = true;
+                _missions.Clear();
                 if (Objective != null) Objective.ForceComplete();
                 Unlock(false);
             }

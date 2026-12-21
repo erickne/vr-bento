@@ -38,7 +38,7 @@ Depois de abrir o projeto pela primeira vez, faça commit dos arquivos `.meta` e
 | Andar (na direção do olhar) | direcional esquerdo ou D-pad | WASD |
 | Girar 30° | direcional direito ou L1/R1 | Q / E |
 | Correr (segurar) | gatilho direito, A/✕ ou clique no analógico esquerdo | Shift |
-| Usar a ferramenta da mão (sininho) | X/▢ ou gatilho esquerdo | F |
+| Usar a ferramenta da mão (sininho, rede) | X/▢ ou gatilho esquerdo | F |
 | Trocar de ferramenta | Y/△ | T |
 
 ## Ferramentas e desafios
@@ -54,7 +54,9 @@ funcionam sozinhas enquanto seguradas, e o sininho se toca com o botão de usar.
 | Montanha | nevasca: radar some, névoa fecha | bússola aponta o alvo mais próximo |
 | Lua | escuro e quieto | lanterna + sininho |
 | Planeta Vermelho | tempestade e quieto | bússola + sininho |
-| Planeta dos Doces | tudo junto | as três |
+| Planeta dos Doces | tudo junto | as quatro |
+
+A **rede** lança uma bolha que leva uma borboleta fujona (sem violência: ela sai voando feliz). Ela aparece nos mundos com borboletas.
 
 ## Missões e checkpoints
 
@@ -66,11 +68,11 @@ volta à última bandeirinha, no mesmo mundo, com os bichos já entregues fora d
 |---|---|
 | Floresta | achar 3 frutas |
 | Caverna | acender 3 cristais apontando a lanterna por 2 s |
-| Lago | repetir uma melodia de 3 notas pisando nas bolinhas (X toca de novo) |
-| Montanha | sem missão inicial; o frio sobe longe das fogueiras, que estalam |
+| Lago | repetir uma melodia de 3 notas pisando nas bolinhas (X toca de novo), depois pegar 4 borboletas com a rede |
+| Montanha | pegar 3 borboletas com a rede, com o frio subindo longe das fogueiras, que estalam |
 | Lua | acender 5 cristais |
-| Planeta Vermelho | sem missão inicial; o calor sobe longe dos oásis, que pingam |
-| Planeta dos Doces | repetir uma melodia de 4 notas |
+| Planeta Vermelho | pegar 4 borboletas com a rede, com o calor subindo longe dos oásis, que pingam |
+| Planeta dos Doces | repetir uma melodia de 4 notas, depois pegar 5 borboletas |
 
 Se o frio ou o calor encher, o Bipe leva a criança ao último abrigo; ninguém perde.
 

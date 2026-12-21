@@ -45,6 +45,8 @@ namespace VrBento
         /// <summary>Missão do mundo: de coletar a repetir melodias, ou frio/calor com abrigos.</summary>
         public Mechanic Mechanic;
         public int MechanicCount;
+        /// <summary>Borboletas fujonas a pegar com a rede, depois da missão (0 = sem rede neste mundo).</summary>
+        public int Catch;
 
         public Tool[] Tools
         {
@@ -54,6 +56,7 @@ namespace VrBento
                 if (Dark) tools.Add(Tool.Lanterna);
                 if (Silent) tools.Add(Tool.Sino);
                 if (Blizzard) tools.Add(Tool.Bussola);
+                if (Catch > 0) tools.Add(Tool.Rede);
                 return tools.ToArray();
             }
         }

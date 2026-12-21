@@ -75,7 +75,8 @@ namespace VrBento.Tests
         {
             Assert.IsEmpty(Biomes.All[0].Tools, "o primeiro mundo é só aprender a ouvir");
             Assert.AreEqual(new[] { Tool.Lanterna }, Biomes.All[1].Tools);
-            Assert.AreEqual(3, Biomes.All[Biomes.All.Length - 1].Tools.Length);
+            Assert.AreEqual(4, Biomes.All[Biomes.All.Length - 1].Tools.Length);
+            Assert.Contains(Tool.Rede, Biomes.All[2].Tools, "o lago ensina a rede");
         }
 
         [Test]

@@ -59,7 +59,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "lago", Mechanic = Mechanic.Sequence, MechanicCount = 3, Silent = true, Sky = C(0.72f, 0.88f, 0.95f), Ground = C(0.35f, 0.60f, 0.30f),
+                Id = "lago", Catch = 4, Mechanic = Mechanic.Sequence, MechanicCount = 3, Silent = true, Sky = C(0.72f, 0.88f, 0.95f), Ground = C(0.35f, 0.60f, 0.30f),
                 Ambience = () => SoundSynth.Ambience("lake", 0.05f), ShipParts = 3,
                 PieceColor = C(0.35f, 0.7f, 1f), Piece = AntennaPiece,
                 Scenery = (p, r, radius) =>
@@ -87,7 +87,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "montanha", Mechanic = Mechanic.Cold, Blizzard = true, Sky = C(0.82f, 0.9f, 1f), Ground = C(0.93f, 0.95f, 1f), FogNear = 6f, FogFar = 26f,
+                Id = "montanha", Catch = 3, Mechanic = Mechanic.Cold, Blizzard = true, Sky = C(0.82f, 0.9f, 1f), Ground = C(0.93f, 0.95f, 1f), FogNear = 6f, FogFar = 26f,
                 Ambience = () => SoundSynth.Ambience("snow", 0.07f), AmbienceVolume = 0.6f, ShipParts = 4,
                 PieceColor = C(1f, 0.35f, 0.3f), Piece = WingPiece,
                 Scenery = (p, r, radius) =>
@@ -132,7 +132,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "deserto", Mechanic = Mechanic.Heat, Silent = true, Blizzard = true, Sky = C(0.96f, 0.62f, 0.45f), Ground = C(0.78f, 0.40f, 0.25f), FogNear = 10f, FogFar = 40f,
+                Id = "deserto", Catch = 4, Mechanic = Mechanic.Heat, Silent = true, Blizzard = true, Sky = C(0.96f, 0.62f, 0.45f), Ground = C(0.78f, 0.40f, 0.25f), FogNear = 10f, FogFar = 40f,
                 Ambience = () => SoundSynth.Ambience("desert", 0.06f), AmbienceVolume = 0.6f, ShipParts = 4,
                 PieceColor = C(1f, 0.45f, 0.1f), Piece = FireStonePiece,
                 Scenery = (p, r, radius) =>
@@ -156,7 +156,7 @@ namespace VrBento
             },
             new Biome
             {
-                Id = "doces", Mechanic = Mechanic.Sequence, MechanicCount = 4, Dark = true, Silent = true, Blizzard = true, Sky = C(1f, 0.80f, 0.90f), Ground = C(0.75f, 0.95f, 0.85f), FogNear = 10f, FogFar = 40f,
+                Id = "doces", Catch = 5, Mechanic = Mechanic.Sequence, MechanicCount = 4, Dark = true, Silent = true, Blizzard = true, Sky = C(1f, 0.80f, 0.90f), Ground = C(0.75f, 0.95f, 0.85f), FogNear = 10f, FogFar = 40f,
                 Ambience = () => SoundSynth.Ambience("candy", 0.02f, 330f), AmbienceVolume = 0.3f, ShipParts = 4,
                 PieceColor = C(1f, 0.3f, 0.6f), Piece = CandyPiece,
                 Scenery = (p, r, radius) =>

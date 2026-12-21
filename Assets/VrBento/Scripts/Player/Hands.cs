@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace VrBento
 {
-    public enum Tool { Lanterna, Sino, Bussola }
+    public enum Tool { Lanterna, Sino, Bussola, Rede }
 
     /// <summary>
     /// As mãos da criança, sempre no canto da visão. A direita segura a ferramenta atual; Y troca de
@@ -13,8 +13,10 @@ namespace VrBento
     {
         private static readonly Color Skin = new Color(0.95f, 0.72f, 0.55f);
         private const float BellCooldown = 3f;
+        private const float NetCooldown = 0.9f;
 
-        private readonly GameObject[] _models = new GameObject[3];
+        private readonly GameObject[] _models = new GameObject[4];
+        private float _netReady;
         private Tool[] _tools = new Tool[0];
         private int _index;
         private Phase _phase;
@@ -60,6 +62,7 @@ namespace VrBento
             _models[(int)Tool.Lanterna] = Lantern(_right);
             _models[(int)Tool.Sino] = BellModel(_right);
             _models[(int)Tool.Bussola] = Compass(_right);
+            _models[(int)Tool.Rede] = NetModel(_right);
             Refresh();
         }
 
@@ -111,6 +114,16 @@ namespace VrBento
             return root.gameObject;
         }
 
+        private GameObject NetModel(Transform hand)
+        {
+            var root = Holder(hand, "Rede");
+            var handle = LowPoly.Part(PrimitiveType.Cylinder, root, new Vector3(0f, 0.03f, 0.1f), new Vector3(0.025f, 0.11f, 0.025f), new Color(0.55f, 0.35f, 0.2f));
+            handle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var hoop = LowPoly.Part(PrimitiveType.Cylinder, root, new Vector3(0f, 0.05f, 0.25f), new Vector3(0.2f, 0.008f, 0.2f), new Color(0.7f, 0.9f, 1f));
+            hoop.transform.localRotation = Quaternion.Euler(70f, 0f, 0f);
+            return root.gameObject;
+        }
+
         private static Transform Holder(Transform hand, string name)
         {
             var root = new GameObject(name).transform;
@@ -138,6 +151,12 @@ namespace VrBento
                 _swing = 1f;
                 _audio.PlayOneShot(_ring, 0.8f);
                 Rang?.Invoke();
+            }
+
+            if (PlayerInput.UsePressed && Current == Tool.Rede && Time.time >= _netReady)
+            {
+                _netReady = Time.time + NetCooldown;
+                CaptureNet.Throw(_head.position + _head.forward * 0.6f + Vector3.down * 0.15f, _head.forward);
             }
 
             // As mãos balançam um pouco ao andar.

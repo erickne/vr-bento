@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace VrBento
 {
-    public enum Mechanic { None, Fruits, Crystals, Sequence, Cold, Heat }
+    public enum Mechanic { None, Fruits, Crystals, Sequence, Cold, Heat, Catch }
 
     /// <summary>
     /// Primeira missão de um mundo: enquanto não termina, os bichos ficam quietos. Cada tipo é uma
@@ -35,11 +35,12 @@ namespace VrBento
 
         protected abstract void Build(int count);
 
-        public static Objective Start(BiomePhase world, System.Random random, Transform head)
+        public static Objective Start(BiomePhase world, System.Random random, Transform head, Mechanic mechanic, int count)
         {
             Objective objective;
-            switch (world.Biome.Mechanic)
+            switch (mechanic)
             {
+                case Mechanic.Catch: objective = world.gameObject.AddComponent<CatchObjective>(); break;
                 case Mechanic.Fruits: objective = world.gameObject.AddComponent<FruitsObjective>(); break;
                 case Mechanic.Crystals: objective = world.gameObject.AddComponent<CrystalsObjective>(); break;
                 case Mechanic.Sequence: objective = world.gameObject.AddComponent<SequenceObjective>(); break;
@@ -48,7 +49,7 @@ namespace VrBento
             objective.World = world;
             objective.Head = head;
             objective.Random = random;
-            objective.Build(world.Biome.MechanicCount);
+            objective.Build(count);
             return objective;
         }
 

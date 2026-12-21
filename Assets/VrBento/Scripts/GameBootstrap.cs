@@ -127,9 +127,9 @@ namespace VrBento
 
             var tools = biome.Tools;
             if (tools.Length > 0)
-                StartCoroutine(Hint(lead + 3f, System.Array.IndexOf(tools, Tool.Sino) < 0
+                StartCoroutine(Hint(lead + 3f, System.Array.IndexOf(tools, Tool.Sino) < 0 && System.Array.IndexOf(tools, Tool.Rede) < 0
                     ? "A ferramenta funciona sozinha na sua mão." + (tools.Length > 1 ? "\nY troca de ferramenta." : "")
-                    : "X toca o sininho." + (tools.Length > 1 ? "\nY troca de ferramenta." : "")));
+                    : "X usa a ferramenta da mão (sininho ou rede)." + (tools.Length > 1 ? "\nY troca de ferramenta." : "")));
 
             var done = false;
             _phase.Progress.Completed += () => done = true;
