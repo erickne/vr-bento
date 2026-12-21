@@ -1,21 +1,17 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
 namespace VrBento
 {
-    /// <summary>Monta o jogo por código: a cena do Unity fica vazia.</summary>
+    /// <summary>Monta o jogo por código e conduz a história: cena, mundo, peça, cena, mundo...</summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
         private const float CelebrationSeconds = 6f;
+        private const string SavedWorld = "world";
 
-        // Novas temáticas entram aqui.
-        private static readonly Type[] Phases = { typeof(ForestPhase) };
-
-        private Phase _phase;
+        private BiomePhase _phase;
         private PlayerRig _player;
         private Hud _hud;
-        private int _round;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Launch()
@@ -24,7 +20,7 @@ namespace VrBento
             DontDestroyOnLoad(game.gameObject);
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
             Application.targetFrameRate = 60;
             _player = PlayerRig.Create(transform);
@@ -36,34 +32,49 @@ namespace VrBento
             music.loop = true;
             music.volume = 0.18f;
             music.Play();
-            LoadPhase();
-            Narrator.Say("intro");
+
+            // Continua de onde parou; um número inválido recomeça do primeiro mundo.
+            var index = PlayerPrefs.GetInt(SavedWorld, 0);
+            if (index < 0 || index >= Biomes.All.Length) index = 0;
+            while (true)
+            {
+                var biome = Biomes.All[index];
+                var shipParts = index == 0 ? 0 : Biomes.All[index - 1].ShipParts;
+                if (biome.LaunchBefore) yield return Cutscene.Play(_player, "lancamento", shipParts, true);
+                yield return Cutscene.Play(_player, "intro_" + biome.Id, shipParts, false);
+                yield return RunWorld(biome);
+
+                index++;
+                if (index >= Biomes.All.Length)
+                {
+                    yield return Cutscene.Play(_player, "fim", Biomes.All[Biomes.All.Length - 1].ShipParts, false);
+                    index = 0;
+                }
+                PlayerPrefs.SetInt(SavedWorld, index);
+            }
         }
 
-        private void LoadPhase()
+        private IEnumerator RunWorld(Biome biome)
         {
             if (_phase != null) Destroy(_phase.gameObject);
+            // O mundo antigo só some no fim do quadro; depois disso libera as malhas combinadas.
+            yield return null;
+            yield return Resources.UnloadUnusedAssets();
 
-            var type = Phases[_round % Phases.Length];
-            _phase = (Phase)new GameObject(type.Name).AddComponent(type);
+            _phase = BiomePhase.Create(biome);
             _phase.transform.SetParent(transform);
             _player.ResetTo(Vector3.zero, _phase.PlayRadius);
-            _phase.Build(Environment.TickCount, _player.Head);
-            _hud.Bind(_phase.Progress);
-            _phase.Progress.Completed += () => StartCoroutine(NextRound());
-        }
+            _phase.Build(System.Environment.TickCount, _player.Head);
+            _hud.Bind(_phase, biome.PieceColor);
 
-        private IEnumerator NextRound()
-        {
+            var done = false;
+            _phase.Progress.Completed += () => done = true;
+            while (!done) yield return null;
+
             var fanfare = gameObject.AddComponent<AudioSource>();
             fanfare.PlayOneShot(SoundSynth.Fanfare());
             yield return new WaitForSeconds(CelebrationSeconds);
             Destroy(fanfare);
-            _round++;
-            LoadPhase();
-            // A fase antiga só é destruída no fim do quadro; depois disso libera as malhas combinadas.
-            yield return null;
-            yield return Resources.UnloadUnusedAssets();
         }
     }
 }

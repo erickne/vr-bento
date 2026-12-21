@@ -31,6 +31,9 @@ namespace VrBento
 
         public Transform Head { get; private set; }
 
+        /// <summary>Durante as cenas: a criança só olha, não anda nem gira.</summary>
+        public bool Frozen { get; set; }
+
         public static PlayerRig Create(Transform parent)
         {
             var rig = new GameObject("Player").AddComponent<PlayerRig>();
@@ -43,7 +46,7 @@ namespace VrBento
         {
             _radius = radius;
             _body.enabled = false;
-            transform.position = position;
+            transform.SetPositionAndRotation(position, Quaternion.identity);
             _body.enabled = true;
         }
 
@@ -91,6 +94,7 @@ namespace VrBento
 
         private void Update()
         {
+            if (Frozen) return;
 #if UNITY_EDITOR
             MouseLook();
 #endif

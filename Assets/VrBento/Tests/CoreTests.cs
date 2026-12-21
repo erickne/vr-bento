@@ -45,5 +45,29 @@ namespace VrBento.Tests
             Assert.IsTrue(progress.IsComplete);
             Assert.AreEqual(1, completions);
         }
+
+        [Test]
+        public void EveryWorldHasFiveUniqueCreaturesAndABuilder()
+        {
+            var ids = new System.Collections.Generic.HashSet<string>();
+            foreach (var biome in Biomes.All)
+            {
+                Assert.IsTrue(ids.Add(biome.Id), biome.Id);
+                Assert.AreEqual(5, biome.Creatures.Length, biome.Id);
+                Assert.IsNotNull(biome.Scenery, biome.Id);
+                Assert.IsNotNull(biome.Piece, biome.Id);
+            }
+        }
+
+        [Test]
+        public void ShipPartsNeverDecrease()
+        {
+            var parts = 0;
+            foreach (var biome in Biomes.All)
+            {
+                Assert.GreaterOrEqual(biome.ShipParts, parts, biome.Id);
+                parts = biome.ShipParts;
+            }
+        }
     }
 }

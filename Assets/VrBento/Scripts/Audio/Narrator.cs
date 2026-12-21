@@ -10,7 +10,8 @@ namespace VrBento
     {
         private static AudioSource _source;
 
-        public static void Say(string line)
+        /// <returns>Duração da fala em segundos (0 se não existir).</returns>
+        public static float Say(string line)
         {
             if (_source == null)
             {
@@ -18,10 +19,11 @@ namespace VrBento
                 DontDestroyOnLoad(_source.gameObject);
             }
             var clip = Resources.Load<AudioClip>("Voice/" + line);
-            if (clip == null) { Debug.LogWarning($"VrBento: fala '{line}' não encontrada."); return; }
+            if (clip == null) { Debug.LogWarning($"VrBento: fala '{line}' não encontrada."); return 0f; }
             _source.Stop();
             _source.clip = clip;
             _source.Play();
+            return clip.length;
         }
     }
 }

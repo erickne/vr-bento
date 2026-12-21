@@ -43,7 +43,8 @@ namespace VrBento
                 _voice.Stop();
                 _voice.PlayOneShot(SoundSynth.Found());
                 // O bicho entrega a peça: ela aparece entre ele e a criança.
-                Collectible.Spawn(_id, _phase, _player, transform.position + offset.normalized * 0.8f);
+                _phase.Untrack(transform);
+                Collectible.Spawn(_id, (BiomePhase)_phase, _player, transform.position + offset.normalized * 0.8f);
                 Narrator.Say("achou");
             }
 

@@ -90,6 +90,36 @@ namespace VrBento
             });
         }
 
+        /// <summary>
+        /// Chamado de bicho: pulsos de tom que sobem ou descem (sweep, em Hz) a cada "period" segundos.
+        /// Cada bicho usa números diferentes para soar diferente.
+        /// </summary>
+        public static AudioClip Call(string name, float hz, float sweep, float period, float pulse, float seconds, bool harsh = false) =>
+            Make(name, seconds, t =>
+            {
+                var local = t % period;
+                var tone = Tone(hz + sweep * Mathf.Min(local / pulse, 1f), t);
+                if (harsh) tone = 0.5f * tone + 0.5f * Mathf.Sign(tone);
+                return t < seconds * 0.6f ? tone * Pulse(local, pulse) * 0.5f : 0f;
+            });
+
+        /// <summary>Som de ambiente em loop: ruído filtrado (smooth), um zumbido grave (hum) e gotas.</summary>
+        public static AudioClip Ambience(string name, float smooth, float hum = 0f, bool drips = false)
+        {
+            const float seconds = 8f;
+            var noise = new System.Random(name.Length * 7);
+            var low = 0f;
+            return Make(name, seconds, t =>
+            {
+                low += smooth * ((float)noise.NextDouble() * 2f - 1f - low);
+                var edge = Mathf.Min(1f, Mathf.Min(t, seconds - t) / 0.5f);
+                var sound = low * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * t / seconds)) * edge;
+                if (hum > 0f) sound += Tone(hum, t) * 0.12f * edge;
+                if (drips) sound += Tone(1400f - 500f * (t % 1.7f), t) * Mathf.Exp(-40f * (t % 1.7f)) * 0.3f * edge;
+                return sound;
+            });
+        }
+
         /// <summary>Vento de fundo em loop: ruído filtrado com volume ondulando.</summary>
         public static AudioClip Wind()
         {

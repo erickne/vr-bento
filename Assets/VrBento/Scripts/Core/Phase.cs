@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VrBento
@@ -10,6 +11,13 @@ namespace VrBento
     public abstract class Phase : MonoBehaviour
     {
         public PhaseProgress Progress { get; private set; }
+
+        /// <summary>O que ainda falta achar ou pegar; o radar do HUD lê esta lista.</summary>
+        public IReadOnlyList<Transform> Targets => _targets;
+        private readonly List<Transform> _targets = new List<Transform>();
+
+        public void Track(Transform target) => _targets.Add(target);
+        public void Untrack(Transform target) => _targets.Remove(target);
 
         /// <summary>Raio em metros que o jogador pode percorrer.</summary>
         public abstract float PlayRadius { get; }
