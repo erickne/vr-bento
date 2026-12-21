@@ -1,0 +1,94 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.XR.Management;
+
+namespace VrBento.EditorTools
+{
+    /// <summary>
+    /// Aplica todas as configurações do Cardboard. Menu VrBento > Configurar projeto,
+    /// ou -executeMethod VrBento.EditorTools.ProjectSetup.Configure.
+    /// </summary>
+    public static class ProjectSetup
+    {
+        public const string ScenePath = "Assets/Scenes/Main.unity";
+        private const string BundleId = "br.com.erickne.vrbento";
+        private const string XrSettingsPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
+        private const string CardboardLoader = "Google.XR.Cardboard.XRLoader";
+
+        [MenuItem("VrBento/Configurar projeto")]
+        public static void Configure()
+        {
+            CreateScene();
+            PlayerSettings.productName = "VR Bento";
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.forceInternetPermission = true;
+            PlayerSettings.Android.optimizedFramePacing = false;
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.iOS.cameraUsageDescription = "A câmera é usada só para ler o QR code do óculos.";
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.iOS.deferSystemGesturesMode =
+                UnityEngine.iOS.SystemGestureDeferMode.TopEdge |
+                UnityEngine.iOS.SystemGestureDeferMode.LeftEdge |
+                UnityEngine.iOS.SystemGestureDeferMode.RightEdge;
+
+            EnableInputSystem();
+            EnableCardboard(BuildTargetGroup.Android);
+            EnableCardboard(BuildTargetGroup.iOS);
+            AssetDatabase.SaveAssets();
+            Debug.Log("VrBento: projeto configurado. Reinicie o editor se ele pedir.");
+        }
+
+        private static void CreateScene()
+        {
+            if (!File.Exists(ScenePath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorSceneManager.SaveScene(scene, ScenePath);
+            }
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        /// <summary>Liga o Input System novo (o Unity não expõe isso na API pública).</summary>
+        private static void EnableInputSystem()
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            var handler = settings.FindProperty("activeInputHandler");
+            if (handler == null || handler.intValue == 1) return;
+            handler.intValue = 1;
+            settings.ApplyModifiedProperties();
+        }
+
+        private static void EnableCardboard(BuildTargetGroup group)
+        {
+            if (!EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget all))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(XrSettingsPath));
+                all = ScriptableObject.CreateInstance<XRGeneralSettingsPerBuildTarget>();
+                AssetDatabase.CreateAsset(all, XrSettingsPath);
+                EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, all, true);
+            }
+            if (!all.HasSettingsForBuildTarget(group)) all.CreateDefaultSettingsForBuildTarget(group);
+            if (!all.HasManagerSettingsForBuildTarget(group)) all.CreateDefaultManagerSettingsForBuildTarget(group);
+
+            var manager = all.SettingsForBuildTarget(group).AssignedSettings;
+            if (!XRPackageMetadataStore.AssignLoader(manager, CardboardLoader, group))
+                Debug.LogError($"VrBento: não consegui ativar o Cardboard para {group}.");
+        }
+    }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "VrBento.Editor",
+  "references": ["Unity.XR.Management", "Unity.XR.Management.Editor"],
+  "includePlatforms": ["Editor"]
+}
