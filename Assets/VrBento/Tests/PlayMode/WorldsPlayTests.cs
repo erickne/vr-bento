@@ -24,16 +24,13 @@ namespace VrBento.Tests
                 Assert.AreEqual(5, phase.Progress.Total, biome.Id);
                 Assert.AreEqual(5, phase.Targets.Count, biome.Id);
 
-                // Anda até cada bicho: ele entrega a peça, e a peça conta ao encostar.
-                for (var i = 0; i < 5; i++)
+                // Anda até o primeiro alvo da lista (bicho ou peça) até o mundo terminar. Bichos
+                // próximos podem ser achados juntos, então não se conta passos: só há um limite de segurança.
+                for (var step = 0; step < 30 && !phase.Progress.IsComplete; step++)
                 {
-                    var animal = phase.Targets[0];
-                    player.ResetTo(animal.position - animal.forward * 1.75f, phase.PlayRadius);
+                    Assert.Greater(phase.Targets.Count, 0, $"{biome.Id}: sem alvos antes de completar");
+                    player.ResetTo(phase.Targets[0].position, phase.PlayRadius);
                     yield return null;
-                    yield return null;
-                    yield return null;
-                    var piece = phase.Targets[phase.Targets.Count - 1];
-                    player.ResetTo(piece.position, phase.PlayRadius);
                     yield return null;
                     yield return null;
                 }

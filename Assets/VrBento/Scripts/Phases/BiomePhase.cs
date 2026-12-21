@@ -64,6 +64,8 @@ namespace VrBento
         {
             var root = new GameObject("Creature").transform;
             root.SetParent(transform, false);
+            if (Biome.CreatureModel != null && Models.Place(Biome.CreatureModel, root, Vector3.zero, 0.9f, 0f, new Color(color.r, color.g, color.b, 0.75f)) != null)
+                return root;
             LowPoly.Part(PrimitiveType.Sphere, root, new Vector3(0f, 0.3f, 0f), Vector3.one * 0.5f, color);
             LowPoly.Part(PrimitiveType.Sphere, root, new Vector3(0f, 0.65f, 0.1f), Vector3.one * 0.35f, color);
             foreach (var side in new[] { -0.08f, 0.08f })

@@ -22,8 +22,10 @@ namespace VrBento
                 PieceColor = C(1f, 0.82f, 0.15f), Piece = GearPiece,
                 Scenery = (p, r, radius) =>
                 {
-                    Scatter(p, r, 90, Clearing, radius + 6f, (t, at, rnd) => Pines(t, at, rnd, Pine, PineLight, true));
-                    Scatter(p, r, 60, Clearing, radius, (t, at, rnd) => Blob(t, at, rnd, Pine, PineLight, 0.3f, 0.8f));
+                    Models.Props(p, r, 70, Clearing, radius + 6f, new[] { "tree_default", "tree_oak", "tree_pineTallA", "tree_pineTallB", "tree_pineRoundA", "tree_fat" }, 3f, 5.5f, null, true);
+                    Models.Props(p, r, 40, Clearing, radius, new[] { "plant_bush", "plant_bushLarge", "plant_bushDetailed" }, 0.7f, 1.3f);
+                    Models.Props(p, r, 50, Clearing, radius, new[] { "flower_redA", "flower_yellowA", "flower_purpleA", "grass_large", "mushroom_red", "mushroom_tan" }, 0.3f, 0.7f);
+                    Models.Props(p, r, 14, Clearing, radius, new[] { "rock_smallA", "rock_smallB", "log", "stump_old" }, 0.5f, 1.1f);
                 },
                 Creatures = new[]
                 {
@@ -39,11 +41,12 @@ namespace VrBento
                 PieceColor = C(0.3f, 1f, 0.45f), Piece = BatteryPiece,
                 Scenery = (p, r, radius) =>
                 {
-                    Scatter(p, r, 80, Clearing, radius + 6f, (t, at, rnd) =>
-                        LowPoly.Cone(t, at, new Vector3(Range(rnd, 0.5f, 1.2f), Range(rnd, 1.2f, 3.2f), Range(rnd, 0.5f, 1.2f)), C(0.38f, 0.33f, 0.45f)));
+                    var dark = new Color(0.35f, 0.32f, 0.45f, 0.55f);
+                    Models.Props(p, r, 60, Clearing, radius + 6f, new[] { "rock_tallA", "rock_tallB", "rock_tallC", "rock_tallD", "rock_tallE", "rock_tallF" }, 2f, 4.5f, dark, true);
+                    Models.Props(p, r, 30, Clearing, radius, new[] { "rock_largeA", "rock_largeB", "rock_largeC" }, 1f, 2f, dark);
+                    Models.Props(p, r, 30, Clearing, radius, new[] { "mushroom_redTall", "mushroom_tanTall", "mushroom_redGroup" }, 0.5f, 1.2f);
                     Scatter(p, r, 40, Clearing, radius, (t, at, rnd) =>
                         LowPoly.Cone(t, at, new Vector3(0.25f, Range(rnd, 0.5f, 1.2f), 0.25f), rnd.Next(2) == 0 ? C(0.3f, 0.9f, 1f) : C(1f, 0.4f, 0.8f)));
-                    Scatter(p, r, 30, Clearing, radius, (t, at, rnd) => Blob(t, at, rnd, C(0.3f, 0.28f, 0.34f), C(0.24f, 0.22f, 0.28f), 0.4f, 1f));
                 },
                 Creatures = new[]
                 {
@@ -69,9 +72,9 @@ namespace VrBento
                             LowPoly.Part(PrimitiveType.Cylinder, t, at + new Vector3(Range(rnd, -1.5f, 1.5f), 0.06f, Range(rnd, -1.5f, 1.5f)),
                                 new Vector3(0.5f, 0.01f, 0.5f), C(0.2f, 0.65f, 0.3f));
                     });
-                    Scatter(p, r, 50, Clearing, radius, (t, at, rnd) =>
-                        LowPoly.Part(PrimitiveType.Cylinder, t, at + Vector3.up * 0.5f, new Vector3(0.05f, 0.5f, 0.05f), C(0.45f, 0.65f, 0.25f)));
-                    Scatter(p, r, 30, Clearing, radius + 4f, (t, at, rnd) => RoundTree(t, at, rnd));
+                    Models.Props(p, r, 30, Clearing, radius + 4f, new[] { "tree_oak", "tree_default", "tree_fat" }, 3f, 5f, null, true);
+                    Models.Props(p, r, 40, Clearing, radius, new[] { "plant_bush", "plant_bushLarge", "grass_large" }, 0.6f, 1.2f);
+                    Models.Props(p, r, 30, Clearing, radius, new[] { "flower_redA", "flower_yellowA", "flower_purpleA", "rock_smallA", "log" }, 0.3f, 0.8f);
                 },
                 Creatures = new[]
                 {
@@ -89,8 +92,9 @@ namespace VrBento
                 PieceColor = C(1f, 0.35f, 0.3f), Piece = WingPiece,
                 Scenery = (p, r, radius) =>
                 {
-                    Scatter(p, r, 70, Clearing, radius + 6f, (t, at, rnd) => Pines(t, at, rnd, C(0.85f, 0.93f, 0.9f), C(0.7f, 0.85f, 0.85f), false));
-                    Scatter(p, r, 25, Clearing, radius + 4f, (t, at, rnd) => Blob(t, at, rnd, C(0.5f, 0.5f, 0.56f), C(0.42f, 0.42f, 0.5f), 0.6f, 1.6f));
+                    var snow = new Color(0.95f, 0.97f, 1f, 0.7f);
+                    Models.Props(p, r, 60, Clearing, radius + 6f, new[] { "tree_pineTallA", "tree_pineTallB", "tree_pineRoundA" }, 3f, 5.5f, snow, true);
+                    Models.Props(p, r, 25, Clearing, radius + 4f, new[] { "rock_tallA", "rock_tallB", "rock_largeA", "rock_largeB" }, 1.5f, 3.5f, new Color(0.55f, 0.6f, 0.7f, 0.5f), true);
                     Scatter(p, r, 4, 5f, radius - 2f, (t, at, rnd) => Snowman(t, at));
                 },
                 Creatures = new[]
@@ -106,15 +110,13 @@ namespace VrBento
             {
                 Id = "lua", Sky = C(0.02f, 0.02f, 0.07f), Ground = C(0.62f, 0.62f, 0.66f), FogNear = 30f, FogFar = 90f,
                 Ambience = () => SoundSynth.Ambience("space", 0.004f, 55f), AmbienceVolume = 0.5f, ShipParts = 4,
-                LaunchBefore = true, PieceColor = C(0.4f, 0.9f, 1f), Piece = CrystalPiece,
+                LaunchBefore = true, CreatureModel = "alien", PieceColor = C(0.4f, 0.9f, 1f), Piece = CrystalPiece,
                 Scenery = (p, r, radius) =>
                 {
-                    Scatter(p, r, 25, 4f, radius + 8f, (t, at, rnd) =>
-                    {
-                        var size = Range(rnd, 2f, 5f);
-                        LowPoly.Part(PrimitiveType.Cylinder, t, at + Vector3.up * 0.02f, new Vector3(size, 0.01f, size), C(0.45f, 0.45f, 0.5f));
-                    });
-                    Scatter(p, r, 40, Clearing, radius + 4f, (t, at, rnd) => Blob(t, at, rnd, C(0.5f, 0.5f, 0.55f), C(0.4f, 0.4f, 0.45f), 0.3f, 1.2f));
+                    Models.Props(p, r, 25, 4f, radius + 8f, new[] { "crater", "craterLarge" }, 3f, 6f);
+                    Models.Props(p, r, 30, Clearing, radius + 4f, new[] { "rocks", "rocksTall", "rocksSmall", "meteorFull", "meteorHalf" }, 0.8f, 2.2f, null, true);
+                    Models.Props(p, r, 3, 6f, radius, new[] { "satelliteDish" }, 2f, 2.5f);
+                    Models.Props(p, r, 4, 5f, radius, new[] { "barrel" }, 0.8f, 0.9f);
                     Scatter(p, r, 120, 50f, 56f, (t, at, rnd) =>
                         LowPoly.Part(PrimitiveType.Sphere, t, at + Vector3.up * Range(rnd, 3f, 45f), Vector3.one * Range(rnd, 0.15f, 0.4f), Color.white));
                     LowPoly.Part(PrimitiveType.Sphere, p, new Vector3(-30f, 25f, -38f), Vector3.one * 12f, C(0.2f, 0.5f, 0.95f));
@@ -137,8 +139,11 @@ namespace VrBento
                 {
                     Scatter(p, r, 14, 5f, radius + 8f, (t, at, rnd) =>
                         LowPoly.Part(PrimitiveType.Sphere, t, at, new Vector3(Range(rnd, 6f, 12f), Range(rnd, 0.8f, 1.8f), Range(rnd, 6f, 12f)), C(0.84f, 0.46f, 0.3f)));
-                    Scatter(p, r, 45, Clearing, radius + 2f, (t, at, rnd) => Cactus(t, at, rnd));
-                    Scatter(p, r, 35, Clearing, radius + 2f, (t, at, rnd) => Blob(t, at, rnd, C(0.6f, 0.28f, 0.2f), C(0.5f, 0.22f, 0.16f), 0.4f, 1.3f));
+                    var red = new Color(0.75f, 0.35f, 0.22f, 0.6f);
+                    Models.Props(p, r, 45, Clearing, radius + 2f, new[] { "cactus_short", "cactus_tall" }, 1.4f, 3f, null, true);
+                    Models.Props(p, r, 30, Clearing, radius + 2f, new[] { "rock_largeA", "rock_largeB", "rock_largeC", "rock_largeD", "rock_largeE", "rock_largeF" }, 1.2f, 2.8f, red, true);
+                    Models.Props(p, r, 20, Clearing, radius, new[] { "rock_smallA", "rock_smallB", "rock_tallA", "rock_tallB" }, 0.6f, 1.6f, red);
+                    Models.Props(p, r, 8, 8f, radius, new[] { "tree_palm" }, 4f, 5.5f, null, true);
                 },
                 Creatures = new[]
                 {
@@ -160,6 +165,9 @@ namespace VrBento
                     Scatter(p, r, 25, Clearing, radius + 2f, (t, at, rnd) => Cupcake(t, at, rnd));
                     Scatter(p, r, 60, Clearing, radius, (t, at, rnd) =>
                         LowPoly.Part(PrimitiveType.Sphere, t, at + Vector3.up * 0.15f, new Vector3(0.4f, 0.3f, 0.4f), Candy(rnd)));
+                    Models.Props(p, r, 30, Clearing, radius + 4f, new[] { "tree_simple", "tree_blocks", "tree_plateau", "tree_cone" }, 3f, 5f, new Color(1f, 0.55f, 0.75f, 0.85f), true);
+                    Models.Props(p, r, 20, Clearing, radius, new[] { "tree_simple", "tree_cone" }, 2f, 3.5f, new Color(0.55f, 0.9f, 0.75f, 0.85f), true);
+                    Models.Props(p, r, 15, Clearing, radius, new[] { "mushroom_redTall", "mushroom_tanTall", "mushroom_redGroup" }, 1f, 2f, new Color(1f, 0.8f, 0.9f, 0.5f));
                 },
                 Creatures = new[]
                 {

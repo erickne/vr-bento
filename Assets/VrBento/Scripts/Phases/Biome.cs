@@ -25,6 +25,8 @@ namespace VrBento
         /// <summary>Monta o cenário (parent, aleatório, raio da fase).</summary>
         public Action<Transform, System.Random, float> Scenery;
         public Creature[] Creatures;
+        /// <summary>Modelo 3D dos bichos deste mundo (null = o corpo simples de bolinhas).</summary>
+        public string CreatureModel;
         /// <summary>Desenha a peça que o bicho entrega.</summary>
         public Action<Transform> Piece;
         /// <summary>Peças da nave já montadas ao terminar este mundo (a nave é montada nos quatro primeiros).</summary>

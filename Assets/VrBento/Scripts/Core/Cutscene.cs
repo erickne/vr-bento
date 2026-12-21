@@ -82,14 +82,8 @@ namespace VrBento
         {
             var bipe = new GameObject("Bipe").transform;
             bipe.SetParent(root, false);
-            var blue = new Color(0.45f, 0.75f, 0.95f);
-            LowPoly.Part(PrimitiveType.Cube, bipe, new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.5f, 0.4f), blue);
-            LowPoly.Part(PrimitiveType.Sphere, bipe, new Vector3(0f, 0.5f, 0f), Vector3.one * 0.45f, blue);
-            foreach (var side in new[] { -0.1f, 0.1f })
-                LowPoly.Part(PrimitiveType.Sphere, bipe, new Vector3(side, 0.55f, -0.18f), Vector3.one * 0.1f, Color.black);
-            LowPoly.Part(PrimitiveType.Cylinder, bipe, new Vector3(0f, 0.85f, 0f), new Vector3(0.03f, 0.12f, 0.03f), Color.gray);
-            LowPoly.Part(PrimitiveType.Sphere, bipe, new Vector3(0f, 1.0f, 0f), Vector3.one * 0.08f, new Color(1f, 0.3f, 0.3f));
-            bipe.localRotation = Quaternion.Euler(0f, 160f, 0f);
+            Models.Place("robot", bipe, Vector3.zero, 1f);
+            bipe.localRotation = Quaternion.Euler(0f, 200f, 0f);
             return bipe;
         }
     }
