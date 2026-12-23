@@ -35,6 +35,26 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator RecordedMusicRotatesThroughEveryTrack()
+        {
+            var clips = Music.Playlist();
+            Assert.GreaterOrEqual(clips.Length, 3, "faltam as músicas gravadas em Resources/Music");
+            var game = new GameContext();
+            var audio = SynthAudio.Create(game, null);
+            audio.PlayPlaylist(clips);
+            yield return null;
+            Assert.IsNotNull(audio.CurrentMusic);
+            var heard = new System.Collections.Generic.HashSet<string>();
+            for (var i = 0; i < clips.Length; i++)
+            {
+                heard.Add(audio.CurrentMusic.name);
+                audio.NextTrack();
+            }
+            Assert.AreEqual(clips.Length, heard.Count);
+            Object.Destroy(audio.gameObject);
+        }
+
+        [UnityTest]
         public IEnumerator UnknownCueDoesNotThrow()
         {
             var game = new GameContext();

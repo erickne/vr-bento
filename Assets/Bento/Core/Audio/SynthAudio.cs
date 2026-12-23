@@ -14,6 +14,8 @@ namespace Bento.Core
         private AudioSource _music;
         private int _next;
         private float _musicVolume = 0.35f;
+        private AudioClip[] _playlist = System.Array.Empty<AudioClip>();
+        private int _track;
 
         /// <summary>Volume geral dos efeitos (0 a 1).</summary>
         public float SfxVolume { get; set; } = 1f;
@@ -91,10 +93,47 @@ namespace Bento.Core
             src.Play();
         }
 
+        /// <summary>Toca as músicas uma depois da outra, em rodízio, começando por uma sorteada.</summary>
+        public void PlayPlaylist(AudioClip[] clips)
+        {
+            _playlist = clips ?? System.Array.Empty<AudioClip>();
+            if (_playlist.Length == 0 || _music == null) return;
+            _track = Random.Range(0, _playlist.Length);
+            StartTrack();
+        }
+
+        /// <summary>A música que está tocando agora (null se nenhuma).</summary>
+        public AudioClip CurrentMusic => _music != null ? _music.clip : null;
+
+        /// <summary>Passa para a próxima música do rodízio.</summary>
+        public void NextTrack()
+        {
+            if (_playlist.Length == 0) return;
+            _track = (_track + 1) % _playlist.Length;
+            StartTrack();
+        }
+
+        private void StartTrack()
+        {
+            _music.loop = _playlist.Length == 1;
+            _music.clip = _playlist[_track];
+            _music.volume = _musicVolume;
+            _music.Play();
+        }
+
+        private void Update()
+        {
+            // Com o app em segundo plano o som pausa sozinho; só troca quando a faixa acabou de verdade.
+            if (_playlist.Length < 2 || _music == null || _music.isPlaying || !Application.isFocused) return;
+            NextTrack();
+        }
+
         /// <summary>Toca a música em loop.</summary>
         public void PlayMusic(AudioClip clip)
         {
             if (_music == null || clip == null) return;
+            _playlist = System.Array.Empty<AudioClip>();
+            _music.loop = true;
             _music.clip = clip;
             _music.volume = _musicVolume;
             _music.Play();
@@ -103,6 +142,7 @@ namespace Bento.Core
         /// <summary>Para a música.</summary>
         public void StopMusic()
         {
+            _playlist = System.Array.Empty<AudioClip>();
             if (_music != null) _music.Stop();
         }
     }

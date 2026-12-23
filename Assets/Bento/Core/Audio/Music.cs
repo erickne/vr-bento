@@ -16,6 +16,14 @@ namespace Bento.Core
 
         private static AudioClip _calm;
 
+        /// <summary>As músicas gravadas de Resources/Music, em ordem de nome (vazio se não houver).</summary>
+        public static AudioClip[] Playlist()
+        {
+            var clips = Resources.LoadAll<AudioClip>("Music");
+            System.Array.Sort(clips, (a, b) => string.CompareOrdinal(a.name, b.name));
+            return clips;
+        }
+
         /// <summary>Música calma de 16 compassos que emenda sem estalo quando repete.</summary>
         public static AudioClip Calm()
         {

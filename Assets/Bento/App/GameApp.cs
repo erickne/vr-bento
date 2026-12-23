@@ -71,7 +71,8 @@ namespace Bento.App
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
             _audio.SfxVolume = ParentsPanel.SavedSfx;
-            _audio.PlayMusic(Music.Calm());
+            var playlist = Music.Playlist();
+            if (playlist.Length > 0) _audio.PlayPlaylist(playlist); else _audio.PlayMusic(Music.Calm());
 
             InputRouter.CreateDefault(Game, transform);
             _touch = GetComponentInChildren<TouchInput>(true);
