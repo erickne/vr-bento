@@ -1,0 +1,90 @@
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Coisa que a criança pega chegando perto: gira, flutua e pode ser puxada pelo imã.</summary>
+    public class Collectible : MechanicBehaviour
+    {
+        private const float HoverHeight = 0.7f;      // m acima do chão
+        private const float SpinSpeed = 120f;        // graus por segundo
+        private const float BobAmplitude = 0.08f;    // m
+        private const float BobSpeed = 2.5f;         // rad por segundo
+        private const float MagnetRadius = 1.5f;     // m, antes do multiplicador do imã
+        private const float MagnetSpeed = 9f;        // m/s
+
+        private string _kind = "nut";
+        private int _amount = 1;
+        private float _radius = 0.9f;
+        private Transform _visual;
+        private float _phase;
+
+        /// <summary>Tipo fixo dos atalhos (nut, gear). Nulo = vem do argumento kind.</summary>
+        protected virtual string FixedKind => null;
+
+        protected override void OnInit(Params args)
+        {
+            _kind = FixedKind ?? args.GetString("kind", "nut");
+            _amount = Mathf.Max(1, args.GetInt("amount", 1));
+            _radius = args.GetFloat("radius", 0.9f);
+            _phase = Random.value * Mathf.PI * 2f;
+
+            // A raiz fica na altura de flutuar: é ela que voa até a criança.
+            transform.position += Vector3.up * HoverHeight;
+            _visual = new GameObject("Visual").transform;
+            _visual.SetParent(transform, false);
+            BuildVisual(args);
+        }
+
+        private void BuildVisual(Params args)
+        {
+            if (_kind == "gear")
+            {
+                var orange = args.GetColor("color", new Color(1f, 0.55f, 0.1f));
+                var disc = Art.Part(PrimitiveType.Cylinder, _visual, Vector3.zero, new Vector3(0.6f, 0.05f, 0.6f), orange);
+                disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                for (var i = 0; i < 6; i++)
+                {
+                    var angle = i * 60f * Mathf.Deg2Rad;
+                    var tooth = Art.Part(PrimitiveType.Cube, _visual,
+                        new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.32f, new Vector3(0.14f, 0.14f, 0.1f), orange);
+                    tooth.transform.localRotation = Quaternion.Euler(0f, 0f, i * 60f);
+                }
+            }
+            else if (_kind == "nut")
+            {
+                var gold = args.GetColor("color", new Color(1f, 0.8f, 0.2f));
+                var nut = Art.Part(PrimitiveType.Cylinder, _visual, Vector3.zero, new Vector3(0.35f, 0.06f, 0.35f), gold);
+                nut.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+            else
+            {
+                Art.Part(PrimitiveType.Sphere, _visual, Vector3.zero, Vector3.one * 0.4f,
+                    args.GetColor("color", new Color(0.9f, 0.4f, 0.8f)));
+            }
+        }
+
+        private void Update()
+        {
+            if (Player == null) return;
+
+            _visual.Rotate(0f, SpinSpeed * Time.deltaTime, 0f, Space.World);
+            _visual.localPosition = Vector3.up * (Mathf.Sin(Time.time * BobSpeed + _phase) * BobAmplitude);
+
+            // A engrenagem não é puxada: a criança precisa ir buscá-la.
+            if (_kind != "gear")
+            {
+                var pull = MagnetRadius * Player.Abilities.Multiplier(Stat.Magnet);
+                if (PlayerWithin(pull))
+                    transform.position = Vector3.MoveTowards(transform.position, Player.Center, MagnetSpeed * Time.deltaTime);
+            }
+
+            if (!PlayerWithin(_radius)) return;
+
+            var big = _amount > 1 || _kind != "nut";
+            Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
+            Game.Audio.Play(big ? Cue.CollectBig : Cue.Collect, transform.position);
+            Destroy(gameObject);
+        }
+    }
+}
