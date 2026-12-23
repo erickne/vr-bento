@@ -167,7 +167,7 @@ namespace Bento.Core
             // Engrenagem só aparece depois da primeira: um "0" não diz nada a quem não lê.
             _gearPill.SetActive(false);
             // Mochila: vilões que a criança encolheu. Também só aparece depois do primeiro.
-            _packText = Counter("Pack", "bubble", 30f, out _packPill);
+            _packText = Counter("Pack", "backpack", 30f, out _packPill);
             // Embaixo das porcas: ao lado não cabe num iPad sem encostar no cartão da missão.
             ((RectTransform)_packPill.transform).anchoredPosition = new Vector2(30f, -136f);
             _packPill.SetActive(false);

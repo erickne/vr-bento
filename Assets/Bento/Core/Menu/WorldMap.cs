@@ -210,7 +210,7 @@ namespace Bento.Core
                 new Vector2(-110f, -110f), new Vector2(BackPx, BackPx));
             album.color = new Color(1f, 1f, 1f, 0.9f);
             album.raycastTarget = true;
-            var icon = UiKit.Picture("Icon", album.transform, Icons.Get("paw"), c, c, Vector2.zero,
+            var icon = UiKit.Picture("Icon", album.transform, Icons.Get("paw-mono"), c, c, Vector2.zero,
                 new Vector2(BackPx * 0.62f, BackPx * 0.62f));
             icon.color = new Color(0.55f, 0.3f, 0.12f);
             AlbumButton = album.gameObject.AddComponent<Button>();
@@ -221,9 +221,8 @@ namespace Bento.Core
                 new Vector2(-110f - BackPx * 1.2f, -110f), new Vector2(BackPx, BackPx));
             wardrobe.color = new Color(1f, 1f, 1f, 0.9f);
             wardrobe.raycastTarget = true;
-            var star = UiKit.Picture("Icon", wardrobe.transform, Icons.Get("star"), c, c, Vector2.zero,
+            var star = UiKit.Picture("Icon", wardrobe.transform, Icons.Get("hanger"), c, c, Vector2.zero,
                 new Vector2(BackPx * 0.62f, BackPx * 0.62f));
-            star.color = new Color(0.85f, 0.35f, 0.75f);
             WardrobeButton = wardrobe.gameObject.AddComponent<Button>();
             WardrobeButton.targetGraphic = wardrobe;
             WardrobeButton.onClick.AddListener(() => WardrobeRequested?.Invoke());
@@ -232,9 +231,8 @@ namespace Bento.Core
                 new Vector2(-110f - BackPx * 2.4f, -110f), new Vector2(BackPx, BackPx));
             hub.color = new Color(1f, 1f, 1f, 0.9f);
             hub.raycastTarget = true;
-            var house = UiKit.Picture("Icon", hub.transform, Icons.Get("home"), c, c, Vector2.zero,
+            var house = UiKit.Picture("Icon", hub.transform, Icons.Get("ship"), c, c, Vector2.zero,
                 new Vector2(BackPx * 0.62f, BackPx * 0.62f));
-            house.color = new Color(0.2f, 0.45f, 0.85f);
             HubButton = hub.gameObject.AddComponent<Button>();
             HubButton.targetGraphic = hub;
             HubButton.onClick.AddListener(() => HubRequested?.Invoke());

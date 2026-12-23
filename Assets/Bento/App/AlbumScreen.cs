@@ -153,7 +153,7 @@ namespace Bento.App
             var top = new Vector2(0.5f, 1f);
             var pivot = new Vector2(0.5f, 1f);
             var y = -HeaderTopPx;
-            var paw = Picture("Paw", _content, Icons.Get("paw"), top, pivot, new Vector2(-150f, y), new Vector2(110f, 110f));
+            var paw = Picture("Paw", _content, Icons.Get("paw-mono"), top, pivot, new Vector2(-150f, y), new Vector2(110f, 110f));
             paw.color = Gold;
             var label = Label("Progress", _content, top, new Vector2(0f, 1f), new Vector2(-80f, y + 8f), new Vector2(400f, 110f), 96);
             label.text = _done.Count + " / " + _species.Count;

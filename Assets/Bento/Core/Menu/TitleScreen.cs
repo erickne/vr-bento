@@ -183,7 +183,7 @@ namespace Bento.Core
                     new Vector2(eye, eye));
                 UiKit.Picture("EyeR", face.transform, Icons.Get("circle"), c, c, new Vector2(ProfilePx * 0.18f, ProfilePx * 0.08f),
                     new Vector2(eye, eye));
-                var star = UiKit.Picture("Star", face.transform, Icons.Get("star"), c, c,
+                var star = UiKit.Picture("Star", face.transform, Icons.Get("star-mono"), c, c,
                     new Vector2(ProfilePx * 0.36f, ProfilePx * 0.36f), new Vector2(ProfilePx * 0.34f, ProfilePx * 0.34f));
                 star.color = Yellow;
                 _star[i] = star;
@@ -227,7 +227,7 @@ namespace Bento.Core
             back.color = new Color(1f, 1f, 1f, 0.35f);
             back.raycastTarget = true;
             var c = new Vector2(0.5f, 0.5f);
-            var icon = UiKit.Picture("Icon", back.transform, Icons.Get("gear"), c, c, Vector2.zero,
+            var icon = UiKit.Picture("Icon", back.transform, Icons.Get("gear-mono"), c, c, Vector2.zero,
                 new Vector2(GearPx * 0.7f, GearPx * 0.7f));
             icon.color = new Color(0.25f, 0.2f, 0.45f);
 
