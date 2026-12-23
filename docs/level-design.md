@@ -4,7 +4,7 @@ Quem joga tem 6 anos e não lê. A fase precisa se explicar sozinha: a seta amar
 
 ## Formato
 
-Um arquivo `Assets/Bento/Resources/Stories/nave-do-bipe/levels/<id>.json` com os campos de `Core/Level/LevelDef.cs`. Use `floresta.json` como exemplo.
+Um arquivo `Assets/Bento/Resources/Stories/nave-do-bipe/levels/<id>.json` com os campos de `Core/Level/LevelDef.cs`. As fases são geradas por um roteiro Python em `tools/levels/<id com _>.py`, com `tools/levels/levelkit.py`; não edite o JSON à mão.
 
 - `height`: uma linha de texto por fileira, todas do mesmo tamanho. A fileira 0 é o norte. Cada célula tem 2 m; cada degrau, 1 m.
   - `0` a `9` e `a` a `z` (10 a 35): altura do chão em degraus.
@@ -34,7 +34,7 @@ Um arquivo `Assets/Bento/Resources/Stories/nave-do-bipe/levels/<id>.json` com os
 | Altura | Pelo menos um trecho que sobe 8 degraus ou mais, com mola, escada, troncos ou plataformas |
 | Lugar para explorar | Pelo menos uma `house` ou um `tunnel` com algo dentro (baú, bicho, item escondido) |
 | Arvorismo | Pelo menos duas peças entre `zipline`, `ropebridge`, `stumps`, `swing`, `deck`, `ladder` |
-| Itens escondidos | Exatamente 3 `secret`, fora do caminho principal: no topo do parkour, dentro de casa ou túnel, atrás de um botão |
+| Itens escondidos | `secret` com `id=<item do mundo>` de `Core/Cosmetics/CosmeticCatalog.cs`, fora do caminho principal: no topo do parkour, dentro de casa ou túnel, atrás de um botão. Cada mundo tem 6 itens e cada um aparece uma vez só: um em cada uma das fases 1 a 4 e dois na fase 5 |
 | Bichos | 3 ou mais, de pelo menos 2 espécies do mundo, e um `pen` |
 | Porcas | O bastante para pagar a oficina do mundo com folga de 50% |
 
