@@ -18,6 +18,21 @@ namespace Bento.Tests
             g.Events.Publish(new CreatureDelivered { Species = "fox" });
 
         [Test]
+        public void PassingAZoneEarlyDoesNotCountLater()
+        {
+            var game = new GameContext();
+            var runner = new MissionRunner(game, "l1",
+                new[] { Mission("m1", Step("collect:nut", 1), Step("zone:ship", 1)) });
+            runner.Start();
+
+            game.Events.Publish(new ZoneEntered { Zone = "ship" }); // passou pela nave no começo
+            Collect(game, 1);
+            Assert.IsFalse(runner.Finished, "precisa voltar para a nave");
+            game.Events.Publish(new ZoneEntered { Zone = "ship" });
+            Assert.IsTrue(runner.Finished);
+        }
+
+        [Test]
         public void GoalKeyMatches()
         {
             Assert.IsTrue(GoalKey.Matches("collect:nut", "collect:nut"));

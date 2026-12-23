@@ -105,6 +105,23 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator Zone_FiresAgainWhenItsStepStartsWithTheChildInside()
+        {
+            var count = 0;
+            _game.Events.Subscribe<ZoneEntered>(z => { if (z.Zone == "z") count++; });
+            Spawn("zone", Vector3.zero, "id=z");
+            _player.Teleport(Vector3.zero, 0f);
+            yield return null; yield return null; yield return null;
+            Assert.AreEqual(1, count);
+            _game.Events.Publish(new MissionStepStarted { Mission = "m", Icon = "star", Count = 1, Goal = "zone:other" });
+            yield return null; yield return null;
+            Assert.AreEqual(1, count, "passo de outra zona não mexe nesta");
+            _game.Events.Publish(new MissionStepStarted { Mission = "m", Icon = "star", Count = 1, Goal = "zone:z" });
+            yield return null; yield return null;
+            Assert.AreEqual(2, count);
+        }
+
+        [UnityTest]
         public IEnumerator Zone_FiresOncePerEntry()
         {
             var count = 0;

@@ -34,19 +34,14 @@ namespace Bento.Mechanics
 
             Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, 0.45f, 0f), new Vector3(1.6f, 0.9f, 0.8f), new Color(0.4f, 0.5f, 0.7f));
             Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, 0.95f, 0f), new Vector3(1.8f, 0.1f, 0.9f), new Color(0.75f, 0.75f, 0.8f));
-            // Engrenagem: disco em pé com dentes, girando sobre a bancada.
-            _gear = new GameObject("Gear").transform;
+            // Símbolo da habilidade: uma seta verde para cima, igual ao ícone da tarefa.
+            // (Já foi uma engrenagem, mas parecia uma peça de pegar.)
+            _gear = new GameObject("Sign").transform;
             _gear.SetParent(transform, false);
-            _gear.localPosition = new Vector3(0f, 1.4f, 0f);
-            var metal = new Color(0.95f, 0.65f, 0.15f);
-            var disc = Art.Part(PrimitiveType.Cylinder, _gear, Vector3.zero, new Vector3(0.6f, 0.06f, 0.6f), metal);
-            disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            for (var i = 0; i < 6; i++)
-            {
-                var angle = i * 60f * Mathf.Deg2Rad;
-                Art.Part(PrimitiveType.Cube, _gear, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.33f,
-                    Vector3.one * 0.14f, metal);
-            }
+            _gear.localPosition = new Vector3(0f, 1.55f, 0f);
+            var green = new Color(0.25f, 0.8f, 0.35f);
+            Art.Cone(_gear, new Vector3(0f, 0.22f, 0f), new Vector3(0.7f, 0.45f, 0.25f), green);
+            Art.Part(PrimitiveType.Cube, _gear, new Vector3(0f, -0.2f, 0f), new Vector3(0.26f, 0.45f, 0.16f), green);
 
             var body = gameObject.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 0.5f, 0f);
@@ -79,7 +74,7 @@ namespace Bento.Mechanics
         private void Update()
         {
             if (_done) return;
-            _gear.Rotate(0f, 0f, GearSpinDegPerSec * Time.deltaTime, Space.Self);
+            _gear.Rotate(0f, GearSpinDegPerSec * Time.deltaTime, 0f, Space.Self);
             // De longe o preço some: o texto aparece através das paredes e só confunde.
             var missing = PlayerWithin(PriceVisibleM) ? Mathf.Max(0, _cost - Game.Inventory.Get(_currency)) : 0;
             if (missing != _shownMissing)
@@ -97,8 +92,7 @@ namespace Bento.Mechanics
                 Player.Abilities.Grant(_ability);
                 Game.Audio.Play(Cue.PowerUp, transform.position);
                 Game.Events.Publish(new Signal { Name = "workshop_done" });
-                foreach (var part in _gear.GetComponentsInChildren<MeshRenderer>())
-                    part.sharedMaterial = Art.Paint(new Color(0.3f, 0.85f, 0.4f));
+                _gear.gameObject.SetActive(false);   // já entregou: some o símbolo
             }
             else if (!_warned)
             {

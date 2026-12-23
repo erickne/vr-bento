@@ -77,19 +77,27 @@ namespace Bento.Core
         private void Report(string key, int amount)
         {
             if (_disposed || !_started) return;
-            // Tudo conta, mesmo fora de ordem: quem pega as engrenagens antes da hora não pode ficar preso.
-            _seen.TryGetValue(key, out var before);
-            _seen[key] = before + Math.Max(0, amount);
-            if (Finished || CurrentMission == null) return;
-
-            var step = _missions[_missionIndex].steps[CurrentStep];
-            if (!GoalKey.Matches(step.goal, key)) return;
+            var current = !Finished && CurrentMission != null ? _missions[_missionIndex].steps[CurrentStep] : null;
+            var matches = current != null && GoalKey.Matches(current.goal, key);
+            // O que se junta ou se faz conta mesmo fora de ordem: quem pega as engrenagens antes da hora
+            // não pode ficar preso. Já "estar num lugar" (zona, sinal) só vale na hora do passo:
+            // passar pela nave no começo não é voltar para ela no fim.
+            if (!IsMoment(key) || matches)
+            {
+                _seen.TryGetValue(key, out var before);
+                _seen[key] = before + Math.Max(0, amount);
+            }
+            if (!matches) return;
+            var step = current;
             var count = Math.Max(1, step.count);
             Done = Math.Min(count, Available(step.goal));
             _game.Events.Publish(new MissionProgressed
                 { Mission = CurrentMission, Step = CurrentStep, Done = Done, Count = count });
             if (Done >= count) { CloseStep(step); BeginStep(); }
         }
+
+        private static bool IsMoment(string key) =>
+            key.StartsWith("zone:", StringComparison.OrdinalIgnoreCase) || key.StartsWith("signal:", StringComparison.OrdinalIgnoreCase);
 
         // Quanto já aconteceu para este objetivo e ainda não foi gasto por um passo anterior igual.
         private int Available(string goal)
