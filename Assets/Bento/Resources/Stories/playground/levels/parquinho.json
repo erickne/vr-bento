@@ -1,0 +1,110 @@
+{
+  "id": "parquinho",
+  "title": "Parquinho",
+  "theme": "playground",
+  "cell": 2,
+  "step": 1,
+  "height": [
+    "0000000000444400",
+    "0000000000444400",
+    "0000000000444400",
+    "00000..000033000",
+    "00000..000022000",
+    "00000..000011000",
+    "00000..000000000",
+    "00000..000000000",
+    "00000..00~~~0000",
+    "00000..00~~~0000",
+    "0000000000000000",
+    "0000000000000000"
+  ],
+  "things": [
+    "...........n....",
+    "..g.......n..n..",
+    "...f..n...cgn...",
+    "............n...",
+    "........d....nf.",
+    ".n.n............",
+    "..Snm...mc......",
+    ".np.n...n.......",
+    "..n...........n.",
+    "...n....g....bo.",
+    ".n.v..bnn....n..",
+    "................"
+  ],
+  "legend": [
+    {
+      "key": "n",
+      "type": "nut",
+      "args": ""
+    },
+    {
+      "key": "g",
+      "type": "gear",
+      "args": ""
+    },
+    {
+      "key": "m",
+      "type": "spring",
+      "args": "height=5"
+    },
+    {
+      "key": "c",
+      "type": "checkpoint",
+      "args": ""
+    },
+    {
+      "key": "f",
+      "type": "creature",
+      "args": "species=fox;behavior=shy"
+    },
+    {
+      "key": "b",
+      "type": "creature",
+      "args": "species=bunny;behavior=wander"
+    },
+    {
+      "key": "p",
+      "type": "pen",
+      "args": ""
+    },
+    {
+      "key": "v",
+      "type": "powerup",
+      "args": "stat=speed"
+    },
+    {
+      "key": "d",
+      "type": "ability",
+      "args": "id=double_jump"
+    },
+    {
+      "key": "o",
+      "type": "workshop",
+      "args": "ability=glide;cost=10"
+    }
+  ],
+  "entities": [],
+  "missions": [
+    {
+      "id": "comeco",
+      "steps": [
+        {
+          "goal": "collect:nut",
+          "count": 5,
+          "icon": "nut"
+        },
+        {
+          "goal": "deliver:*",
+          "count": 2,
+          "icon": "paw"
+        },
+        {
+          "goal": "collect:gear",
+          "count": 3,
+          "icon": "gear"
+        }
+      ]
+    }
+  ]
+}
