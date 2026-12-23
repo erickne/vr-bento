@@ -23,7 +23,7 @@ namespace Bento.Tests
             Assert.IsTrue(app.Map.Visible, "depois do título vem o mapa");
             if (!string.IsNullOrEmpty(shotPath)) { yield return new WaitForSeconds(0.3f); Capture(app.Game.Camera.Camera, shotPath + ".map.ppm"); }
             // BENTO_LEVEL serve só para fotografar outro nível; o teste em si vale para a floresta.
-            var level = System.Environment.GetEnvironmentVariable("BENTO_LEVEL") ?? "floresta";
+            var level = System.Environment.GetEnvironmentVariable("BENTO_LEVEL") ?? "floresta-1";
             app.Enter(level);
             app.Story.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
             Assert.AreEqual(level, app.CurrentLevel);
@@ -153,13 +153,25 @@ namespace Bento.Tests
                 app.Story.Advance(99f); yield return null;
             }
 
-            game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });
-            game.Events.Publish(new CheckpointReached { Id = "a" });
-            game.Events.Publish(new CheckpointReached { Id = "b" });
-            for (var i = 0; i < 3; i++) game.Events.Publish(new CreatureDelivered { Species = "fox" });
-            game.Events.Publish(new AbilityGranted { Ability = Ability.DoubleJump });
-            game.Events.Publish(new Collected { Kind = "gear", Amount = 3 });
-            game.Events.Publish(new ZoneEntered { Zone = "motor" });
+            // Entrega, na ordem, o que cada passo de cada missão pede: vale para qualquer fase.
+            var def = LevelLoader.Load("nave-do-bipe", level);
+            foreach (var mission in def.missions)
+            foreach (var step in mission.steps)
+            {
+                var parts = step.goal.Split(':');
+                var n = Mathf.Max(1, step.count);
+                for (var k = 0; k < n; k++)
+                    switch (parts[0])
+                    {
+                        case "collect": game.Events.Publish(new Collected { Kind = parts[1], Amount = 1 }); break;
+                        case "checkpoint": game.Events.Publish(new CheckpointReached { Id = mission.id + k }); break;
+                        case "deliver": game.Events.Publish(new CreatureDelivered { Species = parts[1] == "*" ? "fox" : parts[1] }); break;
+                        case "bubble": game.Events.Publish(new CreatureBubbled { Species = parts[1] }); break;
+                        case "zone": game.Events.Publish(new ZoneEntered { Zone = parts[1] }); break;
+                        case "signal": game.Events.Publish(new Signal { Name = parts[1] }); break;
+                        case "ability": game.Events.Publish(new AbilityGranted { Ability = parts[1] }); break;
+                    }
+            }
             yield return null;
             Assert.AreEqual(1, completed);
 

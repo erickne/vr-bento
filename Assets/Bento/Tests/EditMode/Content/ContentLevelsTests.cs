@@ -55,7 +55,7 @@ namespace Bento.Tests
         [Test]
         public void ExisteAoMenosUmNivelDaFloresta()
         {
-            Assert.IsTrue(AllLevels().Any(l => l.id == "floresta"));
+            Assert.IsTrue(AllLevels().Any(l => l.id == "floresta-1"));
         }
 
         [Test]
@@ -184,12 +184,16 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void FlorestaTemCincoMissoesNaOrdemEOsItensPedidos()
+        public void AHistoriaTemVinteFasesEAsNormaisTemOitoMissoesOuMais()
         {
-            var floresta = AllLevels().First(l => l.id == "floresta");
-            CollectionAssert.AreEqual(new[] { "andar", "pular", "bichos", "oficina", "motor" }, floresta.missions.Select(m => m.id).ToArray());
-            Assert.GreaterOrEqual(Supply(floresta, "nut"), 45);
-            Assert.GreaterOrEqual(Supply(floresta, "gear"), 3);
+            var ids = LevelLoader.Levels("nave-do-bipe").ToArray();
+            Assert.AreEqual(20, ids.Length);
+            foreach (var id in ids)
+            {
+                var def = AllLevels().First(l => l.id == id);
+                Assert.GreaterOrEqual(def.missions.Length, 8, id);
+                Assert.GreaterOrEqual(def.Columns, 60, id);
+            }
         }
 
         [Test]
