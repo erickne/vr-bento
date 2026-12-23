@@ -16,7 +16,7 @@ namespace Bento.Tests
             var meshes = TerrainMesher.Build(Def("1"));
             Assert.AreEqual(4, meshes[0].vertexCount);
             Assert.IsTrue(meshes[0].vertices.All(v => Mathf.Approximately(v.y, 1f)));
-            Assert.AreEqual(4 * 6, meshes[1].triangles.Length);
+            Assert.AreEqual(4 * 12, meshes[1].triangles.Length); // cada face são 2 quads (faixa de grama + resto)
             Assert.AreEqual(0, meshes[2].vertexCount);
         }
 
@@ -24,7 +24,7 @@ namespace Bento.Tests
         public void TwoEqualCells_HaveNoSideBetweenThem()
         {
             var meshes = TerrainMesher.Build(Def("11"));
-            Assert.AreEqual(6 * 6, meshes[1].triangles.Length); // 6 faces = 12 triângulos
+            Assert.AreEqual(6 * 12, meshes[1].triangles.Length); // 6 faces, 2 quads cada
         }
 
         [Test]
@@ -32,7 +32,7 @@ namespace Bento.Tests
         {
             var meshes = TerrainMesher.Build(Def("1."));
             Assert.AreEqual(4, meshes[0].vertexCount);
-            Assert.AreEqual(4 * 6, meshes[1].triangles.Length);
+            Assert.AreEqual(4 * 12, meshes[1].triangles.Length); // cada face são 2 quads (faixa de grama + resto)
         }
 
         [Test]

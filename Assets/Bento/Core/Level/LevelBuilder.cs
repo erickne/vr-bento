@@ -16,13 +16,14 @@ namespace Bento.Core
 
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);
-            AddSurface(root, "Tops", meshes[0], theme.Top, true);
-            AddSurface(root, "Sides", meshes[1], theme.Side, true);
+            AddSurface(root, "Tops", meshes[0], Color.white, true); // cor vem dos vértices
+            AddSurface(root, "Sides", meshes[1], Color.white, true);
             AddSurface(root, "Water", meshes[2], theme.Water, false);
             SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
 
             Shader.SetGlobalColor("_VrFogColor", theme.Fog);
             Shader.SetGlobalVector("_VrFogRange", new Vector4(theme.FogStart, theme.FogEnd, 0, 0));
+            LookSetup.Apply(game, theme, root);
             var cam = game.Camera?.Camera;
             if (cam != null)
             {
