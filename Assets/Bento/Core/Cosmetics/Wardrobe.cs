@@ -1,0 +1,103 @@
+using System;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>Guarda o que a criança achou e o que está vestindo, tudo no inventário (que já entra no save).</summary>
+    public sealed class Wardrobe : IDisposable
+    {
+        private readonly GameContext _game;
+        private readonly IDisposable _subscription;
+
+        public Wardrobe(GameContext game)
+        {
+            _game = game;
+            _subscription = game.Events.Subscribe<SecretFound>(e => Unlock(e.Id));
+        }
+
+        /// <summary>Chave do inventário que marca o item como achado.</summary>
+        public static string SkinKey(string id) => "skin:" + id;
+        private static string WearKey(string slot, string id) => "wear:" + slot + ":" + id;
+
+        /// <summary>A criança já achou o item?</summary>
+        public bool Owns(string id) => CosmeticCatalog.Find(id) != null && _game.Inventory.Get(SkinKey(id)) > 0;
+
+        /// <summary>Marca o item como achado. Id desconhecido não faz nada.</summary>
+        public void Unlock(string id)
+        {
+            if (CosmeticCatalog.Find(id) == null || Owns(id)) return;
+            _game.Inventory.Set(SkinKey(id), 1);
+        }
+
+        /// <summary>O id vestido no slot, ou null.</summary>
+        public string Worn(string slot)
+        {
+            foreach (var c in CosmeticCatalog.ForSlot(slot))
+                if (_game.Inventory.Get(WearKey(slot, c.Id)) > 0) return c.Id;
+            return null;
+        }
+
+        /// <summary>Veste o item (e tira o que estava no mesmo slot). Só vale para item achado.</summary>
+        public void Wear(string id)
+        {
+            var item = CosmeticCatalog.Find(id);
+            if (item == null || !Owns(id)) return;
+            Clear(item.Slot);
+            _game.Inventory.Set(WearKey(item.Slot, id), 1);
+        }
+
+        /// <summary>Tira o que está no slot.</summary>
+        public void Clear(string slot)
+        {
+            foreach (var c in CosmeticCatalog.ForSlot(slot))
+                if (_game.Inventory.Get(WearKey(slot, c.Id)) > 0) _game.Inventory.Set(WearKey(slot, c.Id), 0);
+        }
+
+        /// <summary>Quantos itens do mundo já foram achados.</summary>
+        public int OwnedCount(string world)
+        {
+            var n = 0;
+            foreach (var c in CosmeticCatalog.ForWorld(world)) if (Owns(c.Id)) n++;
+            return n;
+        }
+
+        /// <summary>Quantos itens o mundo esconde.</summary>
+        public int TotalCount(string world) => CosmeticCatalog.ForWorld(world).Count;
+
+        /// <summary>Veste o boneco com o que está em uso e tira o resto.</summary>
+        public void Apply(PlayerAvatar avatar)
+        {
+            if (avatar == null) return;
+            avatar.ResetBodyColors();
+            Empty(avatar.HeadAnchor);
+            Empty(avatar.BackAnchor);
+            Empty(avatar.FeetAnchor);
+            foreach (var slot in CosmeticSlot.All)
+            {
+                var item = CosmeticCatalog.Find(Worn(slot));
+                if (item == null) continue;
+                switch (slot)
+                {
+                    case CosmeticSlot.Head: item.Build?.Invoke(avatar.HeadAnchor); break;
+                    case CosmeticSlot.Back: item.Build?.Invoke(avatar.BackAnchor); break;
+                    case CosmeticSlot.Body: avatar.SetBodyColors(item.Main, item.Accent); break;
+                    default: item.Build?.Invoke(avatar.FeetAnchor); break; // feet e trail
+                }
+            }
+        }
+
+        private static void Empty(Transform anchor)
+        {
+            if (anchor == null) return;
+            for (var i = anchor.childCount - 1; i >= 0; i--)
+            {
+                var child = anchor.GetChild(i);
+                child.SetParent(null, false);       // some da contagem na hora; o Destroy vale no fim do quadro
+                child.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
+
+        public void Dispose() => _subscription.Dispose();
+    }
+}
