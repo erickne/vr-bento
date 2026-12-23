@@ -20,7 +20,12 @@ namespace Bento.Tests
             var shotPath = System.Environment.GetEnvironmentVariable("BENTO_SHOT");
             if (!string.IsNullOrEmpty(shotPath)) { yield return new WaitForSeconds(0.5f); Capture(app.Game.Camera.Camera, shotPath + ".title.ppm"); }
             app.Play(0, ViewMode.Screen);
-            Assert.AreEqual("floresta", app.CurrentLevel);
+            Assert.IsTrue(app.Map.Visible, "depois do título vem o mapa");
+            if (!string.IsNullOrEmpty(shotPath)) { yield return new WaitForSeconds(0.3f); Capture(app.Game.Camera.Camera, shotPath + ".map.ppm"); }
+            // BENTO_LEVEL serve só para fotografar outro nível; o teste em si vale para a floresta.
+            var level = System.Environment.GetEnvironmentVariable("BENTO_LEVEL") ?? "floresta";
+            app.Enter(level);
+            Assert.AreEqual(level, app.CurrentLevel);
             var completed = 0;
             app.Game.Events.Subscribe<LevelCompleted>(_ => completed++);
             yield return new WaitForSeconds(2f);
@@ -42,6 +47,26 @@ namespace Bento.Tests
                 game.Events.Publish(new BuffStarted { Stat = Stat.Speed, Seconds = 10f });
                 yield return new WaitForSeconds(0.5f);
                 Capture(game.Camera.Camera, shot);
+                // Foto de perfil do boneco andando, para conferir pernas e braços.
+                var walker = new GameObject("Walker");
+                walker.transform.position = game.Player.Center + new Vector3(0f, 30f, 0f);
+                PlayerAvatar.Create(walker.transform);
+                var lens = game.Camera.Camera.transform;
+                for (var i = 0; i < 3; i++)
+                {
+                    for (var t = 0f; t < 0.17f; t += Time.deltaTime)
+                    {
+                        walker.transform.position += Vector3.right * 4f * Time.deltaTime;
+                        walker.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                        yield return null;
+                    }
+                    var keepPos = lens.position; var keepRot = lens.rotation;
+                    lens.position = walker.transform.position + new Vector3(0f, 0.6f, -2.4f);
+                    lens.rotation = Quaternion.identity;
+                    Capture(game.Camera.Camera, shot + ".walk" + i + ".ppm");
+                    lens.SetPositionAndRotation(keepPos, keepRot);
+                }
+                Object.Destroy(walker);
             }
 
             game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });

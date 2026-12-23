@@ -15,6 +15,8 @@ namespace Bento.Core
         public string title;
         /// <summary>Tema visual: "forest", "cave", "lake", "mountain" ou "playground".</summary>
         public string theme = "playground";
+        /// <summary>Para onde a criança olha ao nascer, em graus (0 = norte, 90 = leste).</summary>
+        public float spawnYaw;
         /// <summary>Lado de cada célula, em metros.</summary>
         public float cell = 2f;
         /// <summary>Altura de cada degrau, em metros.</summary>

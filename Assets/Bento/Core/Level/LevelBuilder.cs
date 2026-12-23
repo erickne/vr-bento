@@ -40,6 +40,7 @@ namespace Bento.Core
 
             if (game.Player != null)
             {
+                level.SpawnYaw = def.spawnYaw;
                 game.Player.Teleport(level.SpawnPoint, level.SpawnYaw);
                 game.Player.RespawnPoint = level.SpawnPoint;
             }

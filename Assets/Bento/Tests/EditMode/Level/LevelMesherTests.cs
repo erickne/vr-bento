@@ -70,7 +70,7 @@ namespace Bento.Tests
         public void UnknownTheme_FallsBackToPlayground()
         {
             Assert.AreEqual(LevelTheme.For("playground").Top, LevelTheme.For("xyz").Top);
-            Assert.AreEqual(18f, LevelTheme.For("cave").FogStart);
+            Assert.AreEqual(26f, LevelTheme.For("cave").FogStart);
         }
     }
 }

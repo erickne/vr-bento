@@ -28,9 +28,13 @@ namespace Bento.App
         private PauseMenu _pause;
         private TitleScreen _title;
         private Hud _hud;
+        private WorldMap _map;
+        private SaveData _saved;
+        private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
 
         public GameContext Game { get; private set; }
         public TitleScreen Title => _title;
+        public WorldMap Map => _map;
         public string CurrentLevel => _level?.Def.id;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -87,6 +91,10 @@ namespace Bento.App
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
             _title.Parents.SfxChanged += v => _audio.SfxVolume = v;
 
+            _map = WorldMap.Create(Game, transform);
+            _map.LevelChosen += Enter;
+            _map.BackRequested += ShowTitle;
+
             Game.Events.Subscribe<LevelCompleted>(done => StartCoroutine(Next(done.Level)));
         }
 
@@ -94,32 +102,49 @@ namespace Bento.App
 
         private void Update()
         {
-            if (_touch != null) _touch.ShowInteract = !_title.Visible && Interactables.AnyNear(Game);
+            if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
         }
 
         private void ShowTitle()
         {
             _pause.Close();
+            _map.Hide();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _title.Show();
         }
 
-        /// <summary>Começa ou continua a historinha no perfil escolhido.</summary>
+        /// <summary>Abre o perfil escolhido e mostra o mapa dos mundos.</summary>
         public void Play(int slot, ViewMode mode)
         {
             _slot = slot;
             _title.Hide();
-            _hud.SetVisible(true);
             _cameras.Switch(mode);
 
             _save?.Dispose();
             _save = new SaveService(Game, _store, _slot, _story);
-            var saved = _store.Load(_slot);
-            if (saved != null && saved.story == _story) _save.Apply(saved); else saved = null;
+            _saved = _store.Load(_slot);
+            if (_saved != null && _saved.story == _story) _save.Apply(_saved); else _saved = null;
 
-            var level = saved != null && System.Array.IndexOf(_levels, saved.level) >= 0 ? saved.level : _levels[0];
-            Open(level, saved);
+            _done.Clear();
+            if (_saved?.completedLevels != null) _done.AddRange(_saved.completedLevels);
+            ShowMap(_saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null);
+        }
+
+        private void ShowMap(string current)
+        {
+            Game.Player.Frozen = true;
+            _hud.SetVisible(false);
+            _map.Show(_levels, _done.ToArray(), current);
+        }
+
+        /// <summary>Entra num nível (continua de onde parou, se o save for dele).</summary>
+        public void Enter(string levelId)
+        {
+            _map.Hide();
+            _hud.SetVisible(true);
+            Open(levelId, _saved);
+            _saved = null;
             Game.Player.Frozen = false;
         }
 
@@ -152,12 +177,13 @@ namespace Bento.App
             _save.Bind(def.id, _missions);
         }
 
-        // Depois da comemoração vai ao próximo nível; no último, volta ao primeiro.
+        // Depois da comemoração volta ao mapa, com o próximo mundo aberto.
         private IEnumerator Next(string finished)
         {
+            if (!_done.Contains(finished)) _done.Add(finished);
             yield return new WaitForSeconds(SecondsAfterLevelDone);
             var index = System.Array.IndexOf(_levels, finished);
-            Open(_levels[(index + 1) % _levels.Length], null);
+            ShowMap(index + 1 < _levels.Length ? _levels[index + 1] : finished);
         }
 
         private void OnDestroy()
