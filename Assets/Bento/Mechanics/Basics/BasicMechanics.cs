@@ -17,6 +17,7 @@ namespace Bento.Mechanics
             registry.Register("zone", c => MechanicBehaviour.Create<Zone>(c, "Zone"));
             registry.Register("hazard", c => MechanicBehaviour.Create<Hazard>(c, "Hazard"));
             registry.Register("block", c => MechanicBehaviour.Create<Block>(c, "Block"));
+            registry.Register("rocket", c => MechanicBehaviour.Create<Rocket>(c, "Rocket"));
             registry.Register("prop", c =>
             {
                 var go = MechanicBehaviour.Create<Prop>(c, "Prop");

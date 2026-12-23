@@ -177,7 +177,7 @@ namespace Bento.Mechanics
 
         private void BuildFox(Color color, Color dark, Color white)
         {
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.42f, 0f), new Vector3(0.3f, 0.28f, 0.52f), color);
+            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.4f, 0f), new Vector3(0.34f, 0.34f, 0.56f), color);
             P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.4f, 0.17f), new Vector3(0.2f, 0.2f, 0.2f), white);
             P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.56f, 0.3f), Vector3.one * 0.28f, color);
             P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.52f, 0.46f), new Vector3(0.13f, 0.11f, 0.2f), white);
@@ -192,7 +192,7 @@ namespace Bento.Mechanics
             _tail = Pivot(Body, "Tail", new Vector3(0f, 0.42f, -0.22f), Vector3.zero);
             P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.04f, -0.18f), new Vector3(0.17f, 0.17f, 0.4f), color);
             P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.04f, -0.36f), Vector3.one * 0.14f, white);
-            FourLegs(0.28f, 0.1f, 0.18f, -0.18f, 0.09f, dark);
+            FourLegs(0.3f, 0.1f, 0.18f, -0.18f, 0.1f, new Color(0.45f, 0.22f, 0.08f));
         }
 
         private void BuildBunny(Color color, Color dark, Color white)

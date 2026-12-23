@@ -12,7 +12,7 @@ namespace Bento.Tests
     {
         private static readonly string[] KnownTypes =
         {
-            "collectible", "nut", "gear", "spring", "checkpoint", "zone", "hazard", "block",
+            "collectible", "nut", "gear", "spring", "checkpoint", "zone", "hazard", "block", "rocket",
             "prop", "creature", "pen", "powerup", "ability", "chest", "workshop"
         };
 

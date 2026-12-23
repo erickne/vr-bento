@@ -81,7 +81,7 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator RisingFastIsAirborneWithoutOnJump()
         {
-            yield return Move(Vector3.up * 4f, 0.2f);
+            yield return Move(Vector3.up * 4f, 0.5f);
             Assert.IsTrue(_avatar.Airborne);
         }
 

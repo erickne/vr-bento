@@ -1,0 +1,95 @@
+using System;
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>
+    /// A nave do Bipe. Com tilt fica caída de lado (o começo da história); com launch=true
+    /// decola quando o nível termina (o fim da história).
+    /// </summary>
+    public sealed class Rocket : MechanicBehaviour
+    {
+        private const float HeightM = 4.5f;            // altura da nave em pé
+        private const float RadiusM = 0.9f;
+        private const float LiftAccel = 6f;            // m/s² na decolagem
+        private const float ShakeSeconds = 1.2f;       // treme antes de subir
+        private const float ShakeM = 0.06f;
+        private const float FlameEverySeconds = 0.08f;
+        private const float GoneAboveM = 80f;          // some depois de subir isso
+
+        private IDisposable _sub;
+        private Transform _ship;
+        private Vector3 _rest;
+        private float _launchTime = -1f;
+        private float _speed;
+        private float _flame;
+
+        /// <summary>Verdadeiro depois que a decolagem começou.</summary>
+        public bool Launched => _launchTime >= 0f;
+        /// <summary>Quanto a nave já subiu, em metros.</summary>
+        public float Climbed => _ship != null ? _ship.localPosition.y - _rest.y : 0f;
+
+        protected override void OnInit(Params args)
+        {
+            _ship = new GameObject("Ship").transform;
+            _ship.SetParent(transform, false);
+            var white = new Color(0.93f, 0.94f, 0.97f);
+            var red = new Color(0.9f, 0.25f, 0.2f);
+            var glass = new Color(0.35f, 0.75f, 0.95f);
+
+            Art.Part(PrimitiveType.Cylinder, _ship, new Vector3(0f, HeightM * 0.45f, 0f), new Vector3(RadiusM * 2f, HeightM * 0.32f, RadiusM * 2f), white);
+            Art.Cone(_ship, new Vector3(0f, HeightM * 0.77f, 0f), new Vector3(RadiusM * 2f, HeightM * 0.23f, RadiusM * 2f), red);
+            Art.Part(PrimitiveType.Cylinder, _ship, new Vector3(0f, HeightM * 0.1f, 0f), new Vector3(RadiusM * 1.3f, HeightM * 0.04f, RadiusM * 1.3f), new Color(0.3f, 0.3f, 0.36f));
+            Art.Part(PrimitiveType.Sphere, _ship, new Vector3(0f, HeightM * 0.55f, RadiusM * 0.9f), new Vector3(0.7f, 0.7f, 0.25f), glass);
+            for (var i = 0; i < 3; i++)
+            {
+                var angle = i * 120f * Mathf.Deg2Rad;
+                var at = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * RadiusM * 1.15f + Vector3.up * HeightM * 0.14f;
+                var fin = Art.Part(PrimitiveType.Cube, _ship, at, new Vector3(0.18f, HeightM * 0.28f, 0.9f), red);
+                fin.transform.localRotation = Quaternion.Euler(0f, i * 120f, 0f);
+            }
+
+            var tilt = args.GetFloat("tilt", 0f);
+            _ship.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            // Caída de lado, apoia no casco em vez de afundar no chão.
+            _ship.localPosition = new Vector3(0f, Mathf.Abs(Mathf.Sin(tilt * Mathf.Deg2Rad)) * RadiusM, 0f);
+            _rest = _ship.localPosition;
+
+            var body = gameObject.AddComponent<CapsuleCollider>();
+            body.radius = RadiusM;
+            body.height = HeightM;
+            body.center = new Vector3(0f, HeightM * 0.5f, 0f);
+            body.direction = Mathf.Abs(tilt) > 45f ? 0 : 1;
+            if (body.direction == 0) body.center = new Vector3(-Mathf.Sign(tilt) * HeightM * 0.5f, RadiusM, 0f);
+
+            if (args.GetString("launch", "false") == "true")
+                _sub = Game.Events.Subscribe<LevelCompleted>(_ => _launchTime = 0f);
+        }
+
+        private void Update()
+        {
+            if (_launchTime < 0f || _ship == null) return;
+            var dt = Time.deltaTime;
+            _launchTime += dt;
+
+            _flame -= dt;
+            if (_flame <= 0f)
+            {
+                _flame = FlameEverySeconds;
+                Burst.Play(transform, _ship.position, new Color(1f, 0.6f, 0.1f), 6, 3f, 0.5f, 0.3f);
+            }
+
+            if (_launchTime < ShakeSeconds)
+            {
+                _ship.localPosition = _rest + new Vector3(Mathf.Sin(_launchTime * 70f), 0f, Mathf.Cos(_launchTime * 55f)) * ShakeM;
+                return;
+            }
+            _speed += LiftAccel * dt;
+            _ship.localPosition += Vector3.up * _speed * dt;
+            if (Climbed > GoneAboveM) _ship.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy() => _sub?.Dispose();
+    }
+}

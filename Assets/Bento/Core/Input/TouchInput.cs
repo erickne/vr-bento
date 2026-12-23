@@ -231,7 +231,7 @@ namespace Bento.Core
             scaler.scaleFactor = 1f;
 
             var root = canvasGo.GetComponent<RectTransform>();
-            _stickBase = MakeImage("StickBase", root, TouchSprites.Circle, new Color(1f, 1f, 1f, 0.25f));
+            _stickBase = MakeImage("StickBase", root, TouchSprites.Circle, new Color(0.08f, 0.08f, 0.16f, 0.3f));
             _stickPin = MakeImage("StickPin", root, TouchSprites.Circle, new Color(1f, 1f, 1f, 0.6f));
             _stickBase.gameObject.SetActive(false);
             _stickPin.gameObject.SetActive(false);
@@ -271,8 +271,8 @@ namespace Bento.Core
         /// <summary>Um botão redondo: posição, teste de toque e cor de apertado.</summary>
         private sealed class Button_
         {
-            public static readonly Color IdleColor = new Color(1f, 1f, 1f, 0.3f);
-            private static readonly Color PressedColor = new Color(1f, 1f, 1f, 0.55f);
+            public static readonly Color IdleColor = new Color(0.08f, 0.08f, 0.16f, 0.42f);
+            private static readonly Color PressedColor = new Color(0.08f, 0.08f, 0.16f, 0.7f);
             public RectTransform Root;
             public Image Back;
             private Vector2 _center;
