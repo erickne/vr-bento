@@ -1,0 +1,35 @@
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Bandeira de checkpoint: grava o ponto seguro na primeira vez que a criança chega perto.</summary>
+    public sealed class Checkpoint : MechanicBehaviour
+    {
+        private static readonly Color Gray = new Color(0.6f, 0.6f, 0.6f);
+        private static readonly Color Green = new Color(0.2f, 0.8f, 0.3f);
+
+        private string _id = "";
+        private float _radius = 1.5f;
+        private bool _reached;
+        private GameObject _flag;
+
+        protected override void OnInit(Params args)
+        {
+            _id = args.GetString("id", "");
+            _radius = args.GetFloat("radius", 1.5f);
+            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 1f, 0f), new Vector3(0.1f, 1f, 0.1f), new Color(0.9f, 0.9f, 0.85f));
+            _flag = Art.Part(PrimitiveType.Cube, transform, new Vector3(0.35f, 1.7f, 0f), new Vector3(0.7f, 0.45f, 0.05f), Gray);
+        }
+
+        private void Update()
+        {
+            if (_reached || !PlayerWithin(_radius)) return;
+            _reached = true;
+            Player.RespawnPoint = transform.position;
+            _flag.GetComponent<MeshRenderer>().sharedMaterial = Art.Paint(Green);
+            Game.Events.Publish(new CheckpointReached { Id = _id, Position = transform.position });
+            Game.Audio.Play(Cue.Checkpoint, transform.position);
+        }
+    }
+}

@@ -1,0 +1,29 @@
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Registra as peças simples de plataforma no catálogo de mecânicas.</summary>
+    public static class BasicMechanics
+    {
+        /// <summary>Acrescenta collectible, nut, gear, spring, checkpoint, zone, hazard, block e prop.</summary>
+        public static void Register(MechanicRegistry registry)
+        {
+            registry.Register("collectible", c => MechanicBehaviour.Create<Collectible>(c, "Collectible"));
+            registry.Register("nut", c => MechanicBehaviour.Create<Nut>(c, "Nut"));
+            registry.Register("gear", c => MechanicBehaviour.Create<Gear>(c, "Gear"));
+            registry.Register("spring", c => MechanicBehaviour.Create<Spring>(c, "Spring"));
+            registry.Register("checkpoint", c => MechanicBehaviour.Create<Checkpoint>(c, "Checkpoint"));
+            registry.Register("zone", c => MechanicBehaviour.Create<Zone>(c, "Zone"));
+            registry.Register("hazard", c => MechanicBehaviour.Create<Hazard>(c, "Hazard"));
+            registry.Register("block", c => MechanicBehaviour.Create<Block>(c, "Block"));
+            registry.Register("prop", c =>
+            {
+                var go = MechanicBehaviour.Create<Prop>(c, "Prop");
+                if (go.GetComponent<Prop>().HasModel) return go;
+                Object.Destroy(go); // modelo inexistente: não cria nada
+                return null;
+            });
+        }
+    }
+}
