@@ -44,6 +44,9 @@ namespace Bento.Core
     /// <summary>A criança achou um item escondido (equipamento ou skin). Id é o nome do item.</summary>
     public struct SecretFound { public string Id; public Vector3 Position; }
 
+    /// <summary>A criança venceu um vilão (pisão ou bolha): ele encolheu e foi para a mochila. Look diz qual.</summary>
+    public struct VillainCaptured { public string Look; public Vector3 Position; }
+
     /// <summary>Um vilão pegou a criança. Ela volta ao último ponto seguro; ninguém se machuca.</summary>
     public struct PlayerCaught { public string By; public Vector3 Position; }
 

@@ -105,10 +105,50 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator Bolha_prende_por_quatro_segundos_e_nao_pega()
+        public IEnumerator Bolha_encolhe_e_manda_para_a_mochila()
         {
             yield return null;
             var villain = Spawn<Villain>("chaser", Vector3.zero);
+            PlayerAt(0f, 20f);
+            var captured = 0;
+            _game.Events.Subscribe<VillainCaptured>(e => captured++);
+            Assert.IsTrue(villain.Answers("collect:villain"));
+            ((IBubbleTarget)villain).OnBubbleHit();
+            Assert.AreEqual(VillainState.Captured, villain.State);
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(1, captured);
+            Assert.IsTrue(villain == null, "some depois de encolher");
+            Assert.AreEqual(1, _game.Inventory.Get("villain"));
+            Assert.AreEqual(1, _game.Inventory.Get("villain:deer"));
+            Assert.AreEqual(0, _player.Respawns);
+        }
+
+        [UnityTest]
+        public IEnumerator Pisao_na_cabeca_captura_e_da_quique()
+        {
+            yield return null;
+            var villain = Spawn<Villain>("chaser", Vector3.zero);
+            yield return null;
+            // Caindo em cima da cabeça dele.
+            _player.Grounded = false;
+            _player.Velocity = new Vector3(0f, -6f, 0f);
+            _player.Teleport(new Vector3(0f, 1.6f, 0f), 0f);
+            _player.Velocity = new Vector3(0f, -6f, 0f);
+            for (var y = 2.2f; y > 0.6f && villain != null && villain.State != VillainState.Captured; y -= 0.1f)
+            {
+                _player.Body.position = new Vector3(0f, y, 0f);
+                yield return null;
+            }
+            Assert.AreEqual(VillainState.Captured, villain.State);
+            Assert.Greater(_player.LastLaunch.y, 5f, "quique para cima");
+            Assert.AreEqual(0, _player.Respawns);
+        }
+
+        [UnityTest]
+        public IEnumerator Bolha_prende_por_quatro_segundos_e_nao_pega()
+        {
+            yield return null;
+            var villain = Spawn<Villain>("chaser", Vector3.zero, "hp=2");
             PlayerAt(0f, 20f);
             yield return null;
             ((IBubbleTarget)villain).OnBubbleHit();
@@ -129,7 +169,7 @@ namespace Bento.Tests
         public IEnumerator Bolha_de_verdade_acerta_o_vilao()
         {
             yield return null;
-            var villain = Spawn<Villain>("chaser", Vector3.zero);
+            var villain = Spawn<Villain>("chaser", Vector3.zero, "hp=2");
             PlayerAt(0f, 40f);
             BubbleProjectile.Launch(_game, null, new Vector3(0f, 0.9f, 6f), Vector3.back, null);
             yield return new WaitForSeconds(0.8f);
@@ -140,7 +180,7 @@ namespace Bento.Tests
         public IEnumerator Atordoado_nao_pega()
         {
             yield return null;
-            var villain = Spawn<Villain>("chaser", Vector3.zero);
+            var villain = Spawn<Villain>("chaser", Vector3.zero, "hp=2");
             PlayerAt(0f, 0.5f);
             var caught = 0;
             _game.Events.Subscribe<PlayerCaught>(e => caught++);
@@ -157,8 +197,8 @@ namespace Bento.Tests
         public IEnumerator Barrigada_perto_atordoa_e_longe_nao()
         {
             yield return null;
-            var near = Spawn<Villain>("chaser", Vector3.zero);
-            var far = Spawn<Villain>("chaser", new Vector3(30f, 0f, 0f));
+            var near = Spawn<Villain>("chaser", Vector3.zero, "hp=2");
+            var far = Spawn<Villain>("chaser", new Vector3(30f, 0f, 0f), "hp=2");
             _game.Events.Publish(new ActionMove { Kind = "pound", Position = new Vector3(0f, 0f, 2f), Power = 1f });
             _game.Events.Publish(new ActionMove { Kind = "pound", Position = new Vector3(35f, 0f, 0f), Power = 1f });
             Assert.AreEqual(VillainState.Stunned, near.State);

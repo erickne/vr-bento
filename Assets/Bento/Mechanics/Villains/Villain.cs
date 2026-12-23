@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    public enum VillainState { Idle, Chase, Stunned, Return }
+    public enum VillainState { Idle, Chase, Stunned, Return, Captured }
 
     /// <summary>Movimento simples rente ao chão, sem navegação, compartilhado por Villain e Thief.</summary>
     internal static class VillainMotion
@@ -105,6 +105,13 @@ namespace Bento.Mechanics
         private const float CalmAfterReturnS = 1.5f;     // folga depois de voltar para casa
         private const float FireScanS = 0.25f;           // de quanto em quanto tempo procura fogueiras
         private const string NutKind = "nut";
+        private const string VillainKind = "villain";     // vale para metas "collect:villain"
+        private const float HitStunS = 2f;               // atordoado depois de um golpe que não bastou
+        private const float StompRadiusM = 1.0f;         // distância no chão para o pisão valer
+        private const float StompAboveM = 0.5f;          // quanto abaixo do topo os pés ainda contam como "em cima"
+        private const float StompFallMps = 1f;           // a criança precisa estar caindo
+        private const float StompBounceMps = 9f;         // quique depois do pisão
+        private const float ShrinkS = 0.6f;              // tempo encolhendo até a mochila
 
         private string _look;
         private float _speed;
@@ -123,6 +130,9 @@ namespace Bento.Mechanics
         private float _calm;
         private float _hover;
         private float _fireClock;
+        private int _hits;
+        private float _shrink;
+        private Vector3 _shrinkFrom;
         private IDisposable _poundSub;
         private readonly List<Campfire> _fires = new List<Campfire>();
 
@@ -135,7 +145,11 @@ namespace Bento.Mechanics
         public bool Warning => _warning;
 
         public Vector3 BubbleCenter => transform.position + Vector3.up * BubbleHitCenterM;
-        public bool CanBeBubbled => State != VillainState.Stunned;
+        public bool CanBeBubbled => State != VillainState.Captured;
+        /// <summary>Golpes (pisão ou bolha) que ainda faltam para ele ir para a mochila.</summary>
+        public int HitsLeft => _hits;
+
+        public override bool Answers(string goal) => State != VillainState.Captured && goal == "collect:" + VillainKind;
 
         protected override void OnInit(Params args)
         {
@@ -143,6 +157,7 @@ namespace Bento.Mechanics
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps));
             _sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));
             _leash = Mathf.Max(0.5f, args.GetFloat("leash", DefaultLeashM));
+            _hits = Mathf.Max(1, args.GetInt("hp", 1));
             // Antes do raycast: força a pose atual do chão recém-criado.
             Physics.SyncTransforms();
             if (VillainMotion.TryGround(transform.position, transform.position.y, 3f, 1f, null, out var y))
@@ -175,17 +190,61 @@ namespace Bento.Mechanics
 
         // ---------- Bolha e barrigada ----------
 
-        /// <summary>A bolha da criança acertou: fica preso e flutuando.</summary>
+        /// <summary>A bolha da criança acertou: conta como um golpe.</summary>
         public void OnBubbleHit()
         {
             Game.Audio.Play(Cue.BubbleCatch, transform.position);
-            Stun(BubbleStunS);
+            Hit(BubbleStunS);
         }
 
         private void OnActionMove(ActionMove move)
         {
-            if (move.Kind != "pound") return;
-            if (Vector3.Distance(move.Position, transform.position) <= PoundRadiusM) Stun(PoundStunS);
+            if (move.Kind != "pound" || State == VillainState.Captured) return;
+            if (Vector3.Distance(move.Position, transform.position) <= PoundRadiusM) Hit(PoundStunS);
+        }
+
+        // Um golpe: se era o último, encolhe e vai para a mochila; senão fica atordoado.
+        private void Hit(float stunSeconds)
+        {
+            if (State == VillainState.Captured) return;
+            _hits--;
+            if (_hits > 0) { Stun(stunSeconds); return; }
+            State = VillainState.Captured;
+            _shrink = 0f;
+            _shrinkFrom = transform.position;
+            CancelWarning();
+            _body.SetEyesClosed(true);
+            _bubble.SetActive(true);
+            Game.Audio.Play(Cue.PowerUp, transform.position);
+        }
+
+        // Pisão: a criança caindo em cima da cabeça dele. Dá um quique para cima.
+        private bool Stomped()
+        {
+            if (Player.Grounded || Player.Velocity.y > -StompFallMps) return false;
+            var feet = Player.Body.position;
+            if (VillainMotion.Planar(feet - transform.position).magnitude > StompRadiusM) return false;
+            var top = transform.position.y + _body.HeightM;
+            if (feet.y < top - StompAboveM || feet.y > top + StompAboveM) return false;
+            var v = Player.Velocity;
+            Player.Launch(new Vector3(v.x, StompBounceMps, v.z));
+            Hit(HitStunS);
+            return true;
+        }
+
+        // Encolhe voando até as costas da criança, some e entra na conta da mochila.
+        private void UpdateCaptured(float dt)
+        {
+            _shrink += dt / ShrinkS;
+            var t = Mathf.Clamp01(_shrink);
+            var pack = Player.Center - Player.Body.forward * 0.3f;
+            transform.position = Vector3.Lerp(_shrinkFrom, pack, t * t);
+            transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.08f, t);
+            if (t < 1f) return;
+            Game.Events.Publish(new VillainCaptured { Look = _look, Position = pack });
+            Game.Events.Publish(new Collected { Kind = VillainKind, Amount = 1, Position = pack });
+            Game.Inventory.Add(VillainKind + ":" + _look, 1);
+            Destroy(gameObject);
         }
 
         private void Stun(float seconds)
@@ -206,6 +265,8 @@ namespace Bento.Mechanics
             var dt = Time.deltaTime;
             RefreshFires(dt);
             _calm -= dt;
+            if (State == VillainState.Captured) { UpdateCaptured(dt); return; }
+            if (Stomped()) return;
             switch (State)
             {
                 case VillainState.Idle: UpdateIdle(dt); break;
