@@ -141,6 +141,40 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator ParentsPanelShowsMinutesAndStepsLimit()
+        {
+            var day = new System.DateTime(2031, 3, 4);
+            var clock = new SessionClock(() => day);
+            PlayerPrefs.DeleteKey(SessionClock.LimitKey);
+            PlayerPrefs.DeleteKey(SessionClock.DayKey(day));
+            clock = new SessionClock(() => day);
+            try
+            {
+                clock.Playing = true;
+                clock.Tick(185f);
+                var panel = ParentsPanel.Create(_store, _root.transform);
+                panel.Bind(clock);
+                panel.Open();
+                yield return null;
+
+                Assert.AreEqual("3", panel.MinutesLabel.text);
+                Assert.AreEqual("-", panel.LimitLabel.text);
+                panel.LimitPlusButton.onClick.Invoke();
+                panel.LimitPlusButton.onClick.Invoke();
+                Assert.AreEqual(20, clock.LimitMinutes);
+                Assert.AreEqual("20", panel.LimitLabel.text);
+                for (var i = 0; i < 5; i++) panel.LimitMinusButton.onClick.Invoke();
+                Assert.AreEqual(0, clock.LimitMinutes);
+                Assert.AreEqual("-", panel.LimitLabel.text);
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey(SessionClock.LimitKey);
+                PlayerPrefs.DeleteKey(SessionClock.DayKey(day));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator HoldingGearOpensParentsPanelAfterTwoSeconds()
         {
             var screen = TitleScreen.Create(_game, _store, _root.transform);

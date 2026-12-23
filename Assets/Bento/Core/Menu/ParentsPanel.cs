@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Área dos pais: volume da música e dos sons e apagar perfis. Único lugar com texto.</summary>
+    /// <summary>Área dos pais: volumes, tempo jogado hoje com limite e apagar perfis. Único lugar com texto.</summary>
     public sealed class ParentsPanel : MonoBehaviour
     {
         public const string MusicKey = "bento.music";
@@ -15,9 +15,12 @@ namespace Bento.Core
         public const int ProfileCount = 3;
 
         private const float PanelWidthPx = 1100f;
-        private const float PanelHeightPx = 920f;
+        private const float PanelHeightPx = 1040f;
         private const float RowWidthPx = 760f;
         private const float RowHeightPx = 96f;
+        private const float ClockRowY = 440f;
+        private const float StepButtonPx = 96f;
+        private const int LimitStepMinutes = 10;
 
         private static readonly Color DeleteColor = new Color(0.35f, 0.3f, 0.5f);
         private static readonly Color ConfirmColor = new Color(0.85f, 0.3f, 0.3f);
@@ -28,6 +31,7 @@ namespace Bento.Core
         private readonly Button[] _delete = new Button[ProfileCount];
         private readonly Text[] _deleteText = new Text[ProfileCount];
         private int _armedSlot = -1;
+        private SessionClock _clock;
 
         /// <summary>Volume da música guardado (0 a 1).</summary>
         public static float SavedMusic => PlayerPrefs.GetFloat(MusicKey, DefaultMusic);
@@ -46,6 +50,14 @@ namespace Bento.Core
         public Slider MusicSlider { get; private set; }
         /// <summary>Controle dos sons (para testes).</summary>
         public Slider SfxSlider { get; private set; }
+        /// <summary>Minutos jogados hoje, em número (para testes).</summary>
+        public Text MinutesLabel { get; private set; }
+        /// <summary>Limite diário em número; traço quando não há limite (para testes).</summary>
+        public Text LimitLabel { get; private set; }
+        /// <summary>Botão que diminui o limite em 10 minutos (para testes).</summary>
+        public Button LimitMinusButton { get; private set; }
+        /// <summary>Botão que aumenta o limite em 10 minutos (para testes).</summary>
+        public Button LimitPlusButton { get; private set; }
         /// <summary>Botão de fechar (para testes).</summary>
         public Button CloseButton { get; private set; }
 
@@ -56,6 +68,13 @@ namespace Bento.Core
             var panel = canvas.gameObject.AddComponent<ParentsPanel>();
             panel.Init(store);
             return panel;
+        }
+
+        /// <summary>Liga a linha do relógio ao tempo de jogo e ao limite diário.</summary>
+        public void Bind(SessionClock clock)
+        {
+            _clock = clock;
+            RefreshClock();
         }
 
         /// <summary>Botão de apagar do perfil (para testes); só ativo se o perfil tem save.</summary>
@@ -69,6 +88,7 @@ namespace Bento.Core
             MusicSlider.SetValueWithoutNotify(SavedMusic);
             SfxSlider.SetValueWithoutNotify(SavedSfx);
             RefreshDeleteButtons();
+            RefreshClock();
             _panel.SetActive(true);
         }
 
@@ -94,6 +114,8 @@ namespace Bento.Core
             UiKit.Panel("Card", _panel.transform, new Color(0.14f, 0.12f, 0.24f, 0.98f), center, center, Vector2.zero,
                 new Vector2(PanelWidthPx, PanelHeightPx));
 
+            BuildClockRow();
+
             AddLabel("MusicLabel", "Música", 340f);
             MusicSlider = MakeSlider("MusicSlider", 250f, SavedMusic);
             MusicSlider.onValueChanged.AddListener(value =>
@@ -118,9 +140,71 @@ namespace Bento.Core
                 _delete[slot].onClick.AddListener(() => OnDeleteClicked(captured));
             }
 
-            CloseButton = MakeButton("CloseButton", "Fechar", -400f, new Color(0.3f, 0.7f, 0.4f), out _);
+            CloseButton = MakeButton("CloseButton", "Fechar", -430f, new Color(0.3f, 0.7f, 0.4f), out _);
             CloseButton.onClick.AddListener(Close);
             _panel.SetActive(false);
+        }
+
+        // Linha dos pais: relógio, minutos jogados hoje e o limite com - e +. Só ícones e números.
+        private void BuildClockRow()
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var face = UiKit.Picture("ClockIcon", _panel.transform, Icons.Get("circle"), center, center,
+                new Vector2(-330f, ClockRowY), new Vector2(84f, 84f));
+            face.color = Color.white;
+            var ink = new Color(0.14f, 0.12f, 0.24f);
+            UiKit.Panel("MinuteHand", face.transform, ink, center, new Vector2(0.5f, 0f),
+                Vector2.zero, new Vector2(8f, 32f));
+            var hourHand = UiKit.Panel("HourHand", face.transform, ink, center, new Vector2(0.5f, 0f),
+                Vector2.zero, new Vector2(8f, 22f));
+            hourHand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+
+            MinutesLabel = UiKit.Label("Minutes", _panel.transform, center, center, new Vector2(-200f, ClockRowY),
+                new Vector2(200f, 80f), TextAnchor.MiddleLeft, 56);
+
+            LimitMinusButton = MakeStepButton("LimitMinus", "-", 40f);
+            LimitLabel = UiKit.Label("Limit", _panel.transform, center, center, new Vector2(200f, ClockRowY),
+                new Vector2(140f, 80f), TextAnchor.MiddleCenter, 56);
+            LimitPlusButton = MakeStepButton("LimitPlus", "+", 360f);
+            LimitMinusButton.onClick.AddListener(() => StepLimit(-LimitStepMinutes));
+            LimitPlusButton.onClick.AddListener(() => StepLimit(LimitStepMinutes));
+            RefreshClock();
+        }
+
+        private Button MakeStepButton(string name, string text, float x)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var back = UiKit.Panel(name, _panel.transform, DeleteColor, center, center, new Vector2(x, ClockRowY),
+                new Vector2(StepButtonPx, StepButtonPx));
+            back.raycastTarget = true;
+            var label = UiKit.Label("Text", back.transform, center, center, Vector2.zero,
+                new Vector2(StepButtonPx, StepButtonPx), TextAnchor.MiddleCenter, 60);
+            label.text = text;
+            var button = back.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            return button;
+        }
+
+        private void StepLimit(int deltaMinutes)
+        {
+            if (_clock == null) return;
+            _clock.LimitMinutes += deltaMinutes;
+            RefreshClock();
+        }
+
+        private void RefreshClock()
+        {
+            if (MinutesLabel == null) return;
+            var minutes = _clock == null ? 0 : Mathf.FloorToInt(_clock.TodaySeconds / 60f);
+            MinutesLabel.text = minutes.ToString();
+            var limit = _clock == null ? 0 : _clock.LimitMinutes;
+            // Sem limite aparece um traço, não um número.
+            LimitLabel.text = limit == 0 ? "-" : limit.ToString();
+        }
+
+        private void Update()
+        {
+            if (IsOpen) RefreshClock();
         }
 
         private void OnDeleteClicked(int slot)
