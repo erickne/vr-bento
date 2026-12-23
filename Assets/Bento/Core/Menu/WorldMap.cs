@@ -8,16 +8,16 @@ namespace Bento.Core
     /// <summary>Mapa dos mundos, sem texto: nós em zigue-zague (terminado, atual, fechado) ligados por uma trilha.</summary>
     public sealed class WorldMap : MonoBehaviour
     {
-        private const float NodePx = 150f;
-        private const float RingPx = 200f;
+        private const float NodePx = 210f;
+        private const float RingPx = 275f;
         /// <summary>Largura útil do canvas num iPad 4:3 (altura de referência 1080).</summary>
         private const float UsableWidthPx = 1440f;
         private const float EdgeMarginPx = 170f;
-        private const float MaxSpacingPx = 220f;
-        private const float ZigzagPx = 80f;
+        private const float MaxSpacingPx = 320f;
+        private const float ZigzagPx = 95f;
         private const float TrailDotPx = 16f;
         private const int TrailDots = 4;
-        private const float NumberDownPx = 125f;
+        private const float NumberDownPx = 165f;
         private const float BackPx = 120f;
         private const int StarCount = 30;
         private const int StarSeed = 19;
