@@ -1,0 +1,217 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Bento.Core
+{
+    /// <summary>Área dos pais: volume da música e dos sons e apagar perfis. Único lugar com texto.</summary>
+    public sealed class ParentsPanel : MonoBehaviour
+    {
+        public const string MusicKey = "bento.music";
+        public const string SfxKey = "bento.sfx";
+        public const float DefaultMusic = 0.35f;
+        public const float DefaultSfx = 1f;
+        /// <summary>Quantos perfis existem (slots 0 a 2).</summary>
+        public const int ProfileCount = 3;
+
+        private const float PanelWidthPx = 1100f;
+        private const float PanelHeightPx = 920f;
+        private const float RowWidthPx = 760f;
+        private const float RowHeightPx = 96f;
+
+        private static readonly Color DeleteColor = new Color(0.35f, 0.3f, 0.5f);
+        private static readonly Color ConfirmColor = new Color(0.85f, 0.3f, 0.3f);
+
+        private ISaveStore _store;
+        private GameObject _panel;
+        private GameObject _eventSystem;
+        private readonly Button[] _delete = new Button[ProfileCount];
+        private readonly Text[] _deleteText = new Text[ProfileCount];
+        private int _armedSlot = -1;
+
+        /// <summary>Volume da música guardado (0 a 1).</summary>
+        public static float SavedMusic => PlayerPrefs.GetFloat(MusicKey, DefaultMusic);
+        /// <summary>Volume dos sons guardado (0 a 1).</summary>
+        public static float SavedSfx => PlayerPrefs.GetFloat(SfxKey, DefaultSfx);
+
+        /// <summary>Verdadeiro com o painel aberto.</summary>
+        public bool IsOpen { get; private set; }
+        /// <summary>Disparado quando o controle da música muda.</summary>
+        public event Action<float> MusicChanged;
+        /// <summary>Disparado quando o controle dos sons muda.</summary>
+        public event Action<float> SfxChanged;
+        /// <summary>Disparado depois que um perfil foi apagado (slot).</summary>
+        public event Action<int> ProfileDeleted;
+        /// <summary>Controle da música (para testes).</summary>
+        public Slider MusicSlider { get; private set; }
+        /// <summary>Controle dos sons (para testes).</summary>
+        public Slider SfxSlider { get; private set; }
+        /// <summary>Botão de fechar (para testes).</summary>
+        public Button CloseButton { get; private set; }
+
+        /// <summary>Cria o painel, fechado, como filho de parent.</summary>
+        public static ParentsPanel Create(ISaveStore store, Transform parent)
+        {
+            var canvas = UiKit.OverlayCanvas("ParentsPanel", parent, 160, true);
+            var panel = canvas.gameObject.AddComponent<ParentsPanel>();
+            panel.Init(store);
+            return panel;
+        }
+
+        /// <summary>Botão de apagar do perfil (para testes); só ativo se o perfil tem save.</summary>
+        public Button DeleteButton(int slot) => _delete[slot];
+
+        public void Open()
+        {
+            if (IsOpen) return;
+            IsOpen = true;
+            _armedSlot = -1;
+            MusicSlider.SetValueWithoutNotify(SavedMusic);
+            SfxSlider.SetValueWithoutNotify(SavedSfx);
+            RefreshDeleteButtons();
+            _panel.SetActive(true);
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            _armedSlot = -1;
+            _panel.SetActive(false);
+        }
+
+        private void Init(ISaveStore store)
+        {
+            _store = store;
+            _eventSystem = MenuKit.EnsureEventSystem(transform);
+
+            var dim = MenuKit.Stretch("Panel", transform);
+            _panel = dim.gameObject;
+            var dimImage = _panel.AddComponent<Image>();
+            dimImage.color = new Color(0.05f, 0.03f, 0.1f, 0.8f);
+
+            var center = new Vector2(0.5f, 0.5f);
+            UiKit.Panel("Card", _panel.transform, new Color(0.14f, 0.12f, 0.24f, 0.98f), center, center, Vector2.zero,
+                new Vector2(PanelWidthPx, PanelHeightPx));
+
+            AddLabel("MusicLabel", "Música", 340f);
+            MusicSlider = MakeSlider("MusicSlider", 250f, SavedMusic);
+            MusicSlider.onValueChanged.AddListener(value =>
+            {
+                PlayerPrefs.SetFloat(MusicKey, value);
+                MusicChanged?.Invoke(value);
+            });
+
+            AddLabel("SfxLabel", "Sons", 150f);
+            SfxSlider = MakeSlider("SfxSlider", 60f, SavedSfx);
+            SfxSlider.onValueChanged.AddListener(value =>
+            {
+                PlayerPrefs.SetFloat(SfxKey, value);
+                SfxChanged?.Invoke(value);
+            });
+
+            for (var slot = 0; slot < ProfileCount; slot++)
+            {
+                var captured = slot;
+                _delete[slot] = MakeButton("Delete" + slot, "Apagar perfil " + (slot + 1), -70f - slot * 120f,
+                    DeleteColor, out _deleteText[slot]);
+                _delete[slot].onClick.AddListener(() => OnDeleteClicked(captured));
+            }
+
+            CloseButton = MakeButton("CloseButton", "Fechar", -400f, new Color(0.3f, 0.7f, 0.4f), out _);
+            CloseButton.onClick.AddListener(Close);
+            _panel.SetActive(false);
+        }
+
+        private void OnDeleteClicked(int slot)
+        {
+            // O primeiro toque só pede confirmação; o segundo, no mesmo perfil, apaga.
+            if (_armedSlot != slot)
+            {
+                _armedSlot = slot;
+                RefreshDeleteButtons();
+                return;
+            }
+            _armedSlot = -1;
+            _store.Delete(slot);
+            RefreshDeleteButtons();
+            ProfileDeleted?.Invoke(slot);
+        }
+
+        private void RefreshDeleteButtons()
+        {
+            for (var slot = 0; slot < ProfileCount; slot++)
+            {
+                var button = _delete[slot];
+                button.gameObject.SetActive(_store != null && _store.Exists(slot));
+                var armed = slot == _armedSlot;
+                _deleteText[slot].text = armed ? "Tem certeza?" : "Apagar perfil " + (slot + 1);
+                ((Image)button.targetGraphic).color = armed ? ConfirmColor : DeleteColor;
+            }
+        }
+
+        private void AddLabel(string name, string text, float y)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var label = UiKit.Label(name, _panel.transform, center, center, new Vector2(0f, y),
+                new Vector2(RowWidthPx, 70f), TextAnchor.MiddleLeft, 46);
+            label.text = text;
+            label.rectTransform.anchoredPosition = new Vector2(0f, y);
+        }
+
+        private Button MakeButton(string name, string text, float y, Color color, out Text label)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var back = UiKit.Panel(name, _panel.transform, color, center, center, new Vector2(0f, y),
+                new Vector2(RowWidthPx, RowHeightPx));
+            back.raycastTarget = true;
+            label = UiKit.Label("Text", back.transform, center, center, Vector2.zero,
+                new Vector2(RowWidthPx, RowHeightPx), TextAnchor.MiddleCenter, 44);
+            label.text = text;
+            var button = back.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            return button;
+        }
+
+        private Slider MakeSlider(string name, float y, float value)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            var rt = UiKit.Anchored(name, _panel.transform, center, center, new Vector2(0f, y), new Vector2(RowWidthPx, 56f));
+            var slider = rt.gameObject.AddComponent<Slider>();
+
+            var back = UiKit.Panel("Background", rt, new Color(0.3f, 0.28f, 0.45f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RowWidthPx, 28f));
+            back.raycastTarget = true;
+
+            var fillArea = MenuKit.Stretch("Fill Area", rt);
+            fillArea.offsetMin = new Vector2(0f, 14f);
+            fillArea.offsetMax = new Vector2(0f, -14f);
+            var fill = UiKit.Panel("Fill", fillArea, new Color(1f, 0.82f, 0.2f), Vector2.zero, new Vector2(0f, 0.5f),
+                Vector2.zero, new Vector2(10f, 0f));
+            fill.rectTransform.anchorMin = new Vector2(0f, 0f);
+            fill.rectTransform.anchorMax = new Vector2(0f, 1f);
+            fill.rectTransform.sizeDelta = new Vector2(10f, 0f);
+
+            var handleArea = MenuKit.Stretch("Handle Slide Area", rt);
+            handleArea.offsetMin = new Vector2(28f, 0f);
+            handleArea.offsetMax = new Vector2(-28f, 0f);
+            var handle = UiKit.Picture("Handle", handleArea, Icons.Get("circle"), new Vector2(0f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
+            handle.raycastTarget = true;
+
+            slider.fillRect = fill.rectTransform;
+            slider.handleRect = handle.rectTransform;
+            slider.targetGraphic = handle;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.SetValueWithoutNotify(value);
+            return slider;
+        }
+
+        private void OnDestroy()
+        {
+            if (_eventSystem != null) Destroy(_eventSystem);
+        }
+    }
+}
