@@ -72,6 +72,10 @@ namespace Bento.Core
         public event Action AlbumRequested;
         /// <summary>A criança tocou no botão do guarda-roupa.</summary>
         public event Action WardrobeRequested;
+        /// <summary>A criança tocou no botão da nave (a base).</summary>
+        public event Action HubRequested;
+        /// <summary>Botão da nave, ao lado do guarda-roupa.</summary>
+        public Button HubButton { get; private set; }
         /// <summary>Botão do guarda-roupa (ao lado do álbum).</summary>
         public Button WardrobeButton { get; private set; }
         /// <summary>O botão do álbum (canto de cima, à direita).</summary>
@@ -223,6 +227,17 @@ namespace Bento.Core
             WardrobeButton = wardrobe.gameObject.AddComponent<Button>();
             WardrobeButton.targetGraphic = wardrobe;
             WardrobeButton.onClick.AddListener(() => WardrobeRequested?.Invoke());
+
+            var hub = UiKit.Picture("HubButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
+                new Vector2(-110f - BackPx * 2.4f, -110f), new Vector2(BackPx, BackPx));
+            hub.color = new Color(1f, 1f, 1f, 0.9f);
+            hub.raycastTarget = true;
+            var house = UiKit.Picture("Icon", hub.transform, Icons.Get("home"), c, c, Vector2.zero,
+                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
+            house.color = new Color(0.2f, 0.45f, 0.85f);
+            HubButton = hub.gameObject.AddComponent<Button>();
+            HubButton.targetGraphic = hub;
+            HubButton.onClick.AddListener(() => HubRequested?.Invoke());
         }
 
         private Button BuildArrow(string name, float anchorX, float x, float turn, int delta)

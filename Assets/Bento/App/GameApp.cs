@@ -15,6 +15,8 @@ namespace Bento.App
         private const float SecondsAfterLevelDone = 5f;
         private const float PlayerShadowRadius = 0.45f;
         private const string AlbumPrefix = "album:";
+        /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
+        public const string HubLevel = "nave";
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
@@ -93,6 +95,7 @@ namespace Bento.App
             AdventureMechanics.Register(Game.Mechanics);
             VillainMechanics.Register(Game.Mechanics);
             MoveMechanics.Register(Game.Mechanics);
+            HubMechanics.Register(Game.Mechanics);
 
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
@@ -134,8 +137,21 @@ namespace Bento.App
             // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.
             _wardrobe = new Wardrobe(Game);
             _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
-            _wardrobeScreen.BackRequested += () => { _wardrobeScreen.Hide(); _wardrobe.Apply(_motor.Avatar); };
+            _wardrobeScreen.BackRequested += () =>
+            {
+                _wardrobeScreen.Hide();
+                _wardrobe.Apply(_motor.Avatar);
+                if (!_map.Visible) Game.Player.Frozen = false;
+            };
             _map.WardrobeRequested += () => _wardrobeScreen.Show(_wardrobe);
+            _map.HubRequested += () => { _map.Hide(); Begin(HubLevel); };
+            // O espelho da nave abre o mesmo guarda-roupa, com a criança parada enquanto escolhe.
+            Game.Events.Subscribe<Signal>(e =>
+            {
+                if (e.Name != "wardrobe" || _wardrobeScreen.Visible) return;
+                Game.Player.Frozen = true;
+                _wardrobeScreen.Show(_wardrobe);
+            });
             // O álbum mora no inventário: assim ele entra no save sem campo novo.
             Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
 
@@ -275,6 +291,8 @@ namespace Bento.App
         // Depois da comemoração volta ao mapa, com o próximo mundo aberto.
         private IEnumerator Next(string finished)
         {
+            // Sair da nave não é terminar fase: só volta ao mapa.
+            if (finished == HubLevel) { ShowMap(null); yield break; }
             if (!_done.Contains(finished)) _done.Add(finished);
             yield return new WaitForSeconds(SecondsAfterLevelDone);
             var index = System.Array.IndexOf(_levels, finished);
