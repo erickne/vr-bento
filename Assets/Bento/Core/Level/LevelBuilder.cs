@@ -19,6 +19,7 @@ namespace Bento.Core
             AddSurface(root, "Tops", meshes[0], theme.Top, true);
             AddSurface(root, "Sides", meshes[1], theme.Side, true);
             AddSurface(root, "Water", meshes[2], theme.Water, false);
+            SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
 
             Shader.SetGlobalColor("_VrFogColor", theme.Fog);
             Shader.SetGlobalVector("_VrFogRange", new Vector4(theme.FogStart, theme.FogEnd, 0, 0));
