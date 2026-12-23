@@ -17,14 +17,32 @@ namespace Bento.Core
         private AudioClip[] _playlist = System.Array.Empty<AudioClip>();
         private int _track;
 
+        private const float AmbienceFadeSeconds = 1f;   // troca de ambiente
+        private const float DuckedLevel = 0.35f;        // fração do volume quando o Bipe fala
+        private const float DuckDownSeconds = 0.25f;    // tempo para abaixar
+        private const float DuckUpSeconds = 0.6f;       // tempo para voltar
+        private AudioSource[] _amb;                     // duas fontes: uma entra enquanto a outra sai
+        private float[] _ambFade;                       // 0 a 1 de cada fonte
+        private int _ambActive = -1;                    // índice da fonte do tema atual
+        private GameObject _ambRoot;
+        private bool _duck;
+
         /// <summary>Volume geral dos efeitos (0 a 1).</summary>
         public float SfxVolume { get; set; } = 1f;
         /// <summary>Volume da música (0 a 1).</summary>
         public float MusicVolume
         {
             get => _musicVolume;
-            set { _musicVolume = value; if (_music != null) _music.volume = value; }
+            set { _musicVolume = value; if (_music != null) _music.volume = value * DuckLevel; }
         }
+        /// <summary>Volume do ambiente (0 a 1), multiplicado por SfxVolume.</summary>
+        public float AmbienceVolume { get; set; } = 0.5f;
+        /// <summary>O tema do ambiente que está tocando (null se nenhum).</summary>
+        public string CurrentAmbience { get; private set; }
+        /// <summary>Verdadeiro enquanto o Bipe fala: música e ambiente descem a 35%.</summary>
+        public bool Duck { get => _duck; set => _duck = value; }
+        /// <summary>Quanto a música e o ambiente estão abaixados agora: 1 normal, 0,35 abaixado.</summary>
+        public float DuckLevel { get; private set; } = 1f;
         /// <summary>Quantos sons já foram pedidos (para testes).</summary>
         public int PlayedCount { get; private set; }
         /// <summary>O último nome tocado (para testes).</summary>
@@ -57,6 +75,18 @@ namespace Bento.Core
             _music = NewSource(m);
             _music.loop = true;
             _music.volume = _musicVolume;
+            // Raiz própria, fora dos filhos: o teste antigo conta as fontes sob SynthAudio (máx. 9).
+            _ambRoot = new GameObject("SynthAudioAmbience");
+            _amb = new AudioSource[2];
+            _ambFade = new float[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var a = new GameObject("Ambience" + i);
+                a.transform.SetParent(_ambRoot.transform, false);
+                _amb[i] = NewSource(a);
+                _amb[i].loop = true;
+                _amb[i].volume = 0f;
+            }
         }
 
         private static AudioSource NewSource(GameObject go)
@@ -117,12 +147,57 @@ namespace Bento.Core
         {
             _music.loop = _playlist.Length == 1;
             _music.clip = _playlist[_track];
-            _music.volume = _musicVolume;
+            _music.volume = _musicVolume * DuckLevel;
             _music.Play();
+        }
+
+        /// <summary>Toca o laço do tema trocando com 1 s de transição; null ou vazio para o ambiente.</summary>
+        public void SetAmbience(string theme)
+        {
+            if (_amb == null) return;
+            string wanted = string.IsNullOrEmpty(theme) ? null : Ambience.Normalize(theme);
+            if (wanted == CurrentAmbience) return;
+            CurrentAmbience = wanted;
+            if (wanted == null) { _ambActive = -1; return; } // a fonte atual some sozinha no Update
+            int next = _ambActive == 0 ? 1 : 0;
+            var src = _amb[next];
+            src.clip = Ambience.Clip(wanted);
+            src.volume = 0f;
+            _ambFade[next] = 0f;
+            src.Play();
+            _ambActive = next;
+        }
+
+        private void OnDestroy()
+        {
+            if (_ambRoot != null) Destroy(_ambRoot);
+        }
+
+        private void UpdateDuck()
+        {
+            float target = _duck ? DuckedLevel : 1f;
+            float rate = (1f - DuckedLevel) / (_duck ? DuckDownSeconds : DuckUpSeconds);
+            DuckLevel = Mathf.MoveTowards(DuckLevel, target, rate * Time.unscaledDeltaTime);
+            if (_music != null) _music.volume = _musicVolume * DuckLevel;
+        }
+
+        private void UpdateAmbience()
+        {
+            if (_amb == null) return;
+            float level = AmbienceVolume * SfxVolume * DuckLevel;
+            float step = Time.unscaledDeltaTime / AmbienceFadeSeconds;
+            for (int i = 0; i < _amb.Length; i++)
+            {
+                _ambFade[i] = Mathf.MoveTowards(_ambFade[i], i == _ambActive ? 1f : 0f, step);
+                _amb[i].volume = Mathf.Clamp01(_ambFade[i] * level);
+                if (i != _ambActive && _ambFade[i] <= 0f && _amb[i].isPlaying) _amb[i].Stop();
+            }
         }
 
         private void Update()
         {
+            UpdateDuck();
+            UpdateAmbience();
             // Com o app em segundo plano o som pausa sozinho; só troca quando a faixa acabou de verdade.
             if (_playlist.Length < 2 || _music == null || _music.isPlaying || !Application.isFocused) return;
             NextTrack();
@@ -135,7 +210,7 @@ namespace Bento.Core
             _playlist = System.Array.Empty<AudioClip>();
             _music.loop = true;
             _music.clip = clip;
-            _music.volume = _musicVolume;
+            _music.volume = _musicVolume * DuckLevel;
             _music.Play();
         }
 
