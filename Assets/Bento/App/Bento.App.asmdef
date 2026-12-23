@@ -1,5 +1,5 @@
 {
   "name": "Bento.App",
   "rootNamespace": "Bento.App",
-  "references": ["Bento.Core", "Bento.Mechanics"]
+  "references": ["Bento.Core", "Bento.Mechanics", "Unity.InputSystem", "UnityEngine.UI"]
 }
