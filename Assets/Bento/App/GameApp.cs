@@ -111,6 +111,7 @@ namespace Bento.App
             MoveMechanics.Register(Game.Mechanics);
             HubMechanics.Register(Game.Mechanics);
             RivalMechanics.Register(Game.Mechanics);
+            BiomeMechanics.Register(Game.Mechanics);
 
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
