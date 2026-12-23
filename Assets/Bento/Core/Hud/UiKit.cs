@@ -9,7 +9,11 @@ namespace Bento.Core
         private const int RoundSize = 64;
         private const int RoundBorder = 24;
 
+        private const int CardSize = 128;
+        private const int CardBorder = 48;
+
         private static Sprite _round;
+        private static Sprite _card;
         private static Font _font;
 
         public static Font Font =>
@@ -28,6 +32,38 @@ namespace Bento.Core
                 _round = Sprite.Create(tex, new Rect(0, 0, RoundSize, RoundSize), new Vector2(0.5f, 0.5f), 100f, 0,
                     SpriteMeshType.FullRect, new Vector4(RoundBorder, RoundBorder, RoundBorder, RoundBorder));
                 return _round;
+            }
+        }
+
+        /// <summary>
+        /// Carta: cantos bem redondos, borda clara e sombra suave (mais forte embaixo), para usar como Sliced.
+        /// A sombra faz parte do sprite, então o corpo da carta fica recuado uns 8 px do retângulo (14 px embaixo).
+        /// O miolo é cinza-claro e a borda branca: com Image.color a borda continua mais clara que o miolo.
+        /// </summary>
+        public static Sprite CardSprite
+        {
+            get
+            {
+                if (_card != null) return _card;
+                const float left = 8f, right = 120f, top = 120f, bottom = 14f, radius = 36f, borderPx = 4.5f;
+                float cx = (left + right) / 2f, cy = (bottom + top) / 2f, hw = (right - left) / 2f, hh = (top - bottom) / 2f;
+                float Body(float x, float y, float dy)
+                {
+                    float qx = Mathf.Abs(x - cx) - (hw - radius), qy = Mathf.Abs(y - dy - cy) - (hh - radius);
+                    var outside = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f));
+                    return outside + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+                }
+                var r = new Raster(CardSize);
+                // Sombra: o corpo deslocado para baixo, com o campo de distância virando transparência suave.
+                var shadow = new Color(0.1f, 0.05f, 0.2f, 0.32f);
+                r.Fill((x, y) => 0.5f - Mathf.Pow(Mathf.Clamp01(1f - Body(x, y, -5f) / 9f), 2f), shadow);
+                r.Fill((x, y) => Body(x, y, 0f), new Color(1f, 1f, 1f));
+                r.Fill((x, y) => Body(x, y, 0f) + borderPx, new Color(0.93f, 0.93f, 0.97f));
+                var tex = r.ToTexture();
+                tex.name = "UiCard";
+                _card = Sprite.Create(tex, new Rect(0, 0, CardSize, CardSize), new Vector2(0.5f, 0.5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(CardBorder, CardBorder, CardBorder, CardBorder));
+                return _card;
             }
         }
 
@@ -57,6 +93,15 @@ namespace Bento.Core
         public static Image Panel(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
             var image = Picture(name, parent, Round, anchor, pivot, position, size);
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            return image;
+        }
+
+        /// <summary>Carta (borda clara, sombra suave, cantos bem redondos) com a cor dada. Não mexe em <see cref="Panel"/>.</summary>
+        public static Image Card(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var image = Picture(name, parent, CardSprite, anchor, pivot, position, size);
             image.type = Image.Type.Sliced;
             image.color = color;
             return image;
