@@ -19,7 +19,9 @@ namespace Bento.Tests
         private const int SpringReachCells = 2;
         private const float SpringMarginM = 0.5f;
 
-        private sealed class Piece { public string Type; public Params Args; public int R, C; }
+        private sealed class Piece { public string Type; public Params Args; public int R, C; public Vector3 At; public float Yaw; }
+        private sealed class Pad { public Vector3 At; public float HalfW, HalfD; }
+        private sealed class Reached { public HashSet<(int, int)> Cells = new HashSet<(int, int)>(); public HashSet<int> Pads = new HashSet<int>(); }
 
         private static IEnumerable<string> Levels() => LevelLoader.Levels(Story);
 
@@ -35,12 +37,12 @@ namespace Bento.Tests
                 var key = def.things[r][c];
                 if (key == 'S') { start = (r, c); continue; }
                 var legend = Array.Find(def.legend, l => l.key.Length == 1 && l.key[0] == key);
-                if (legend != null) pieces.Add(new Piece { Type = legend.type, Args = new Params(legend.args), R = r, C = c });
+                if (legend != null) pieces.Add(new Piece { Type = legend.type, Args = new Params(legend.args), R = r, C = c, At = def.CellCenter(r, c) });
             }
             foreach (var e in def.entities)
                 pieces.Add(new Piece
                 {
-                    Type = e.type, Args = new Params(e.args),
+                    Type = e.type, Args = new Params(e.args), At = new Vector3(e.x, e.y, e.z), Yaw = e.yaw,
                     C = Mathf.RoundToInt(e.x / def.cell + (def.Columns - 1) * 0.5f),
                     R = Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell),
                 });
@@ -53,7 +55,7 @@ namespace Bento.Tests
             foreach (var step in mission.steps)
             {
                 var reach = Reach(def, pieces, start, jump);
-                var near = pieces.Where(p => reach.Contains((p.R, p.C))).ToList();
+                var near = pieces.Where(p => Touches(def, reach, p)).ToList();
                 var parts = step.goal.Split(':');
                 string kind = parts[0], what = parts[1];
                 var count = Mathf.Max(1, step.count);
@@ -96,29 +98,166 @@ namespace Bento.Tests
             : (p.Type == "collectible" || p.Type == "chest") && p.Args.GetString("kind", "nut") == kind ? Mathf.Max(1, p.Args.GetInt("amount", 1))
             : 0);
 
-        private static bool Walkable(LevelDef def, int r, int c) => def.HeightAt(r, c) >= 0 && def.HeightAt(r, c) != Wall;
+        private const float PadReachM = 1.5f;   // m: quanto uma ponta de peça pode estar acima ou abaixo de um deck
+        private const float PieceReachM = 2.0f; // m: quanto uma peça pode estar acima do chão e ainda ser alcançada
 
-        private static HashSet<(int, int)> Reach(LevelDef def, List<Piece> pieces, (int r, int c) start, int jump)
+        private static bool Walkable(LevelDef def, int r, int c)
+        {
+            if (r < 0 || r >= def.Rows || c < 0 || c >= def.height[r].Length) return false;
+            var h = def.HeightAt(r, c);
+            return h >= 0 && def.height[r][c] != '#' && !(h == Wall && IsOldWall(def));
+        }
+
+        // Nas fases antigas o '9' é parede; nas novas (que usam '#' ou letras) é chão.
+        private static bool IsOldWall(LevelDef def) => !def.height.Any(row => row.Any(ch => ch == '#' || (ch >= 'a' && ch <= 'z')));
+
+        private static (int r, int c) CellOf(LevelDef def, Vector3 at) =>
+            (Mathf.RoundToInt((def.Rows - 1) * 0.5f - at.z / def.cell), Mathf.RoundToInt(at.x / def.cell + (def.Columns - 1) * 0.5f));
+
+        private static List<Pad> Pads(List<Piece> pieces) => pieces.Where(p => p.Type == "deck").Select(p =>
+        {
+            float w = p.Args.GetFloat("w", 4f) * 0.5f, d = p.Args.GetFloat("d", 4f) * 0.5f;
+            var turned = Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 90f)) < 45f || Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 270f)) < 45f;
+            return new Pad { At = p.At, HalfW = turned ? d : w, HalfD = turned ? w : d };
+        }).ToList();
+
+        private static int PadAt(List<Pad> pads, Vector3 at, float margin)
+        {
+            for (var i = 0; i < pads.Count; i++)
+                if (Mathf.Abs(at.x - pads[i].At.x) <= pads[i].HalfW + margin && Mathf.Abs(at.z - pads[i].At.z) <= pads[i].HalfD + margin
+                    && Mathf.Abs(at.y - pads[i].At.y) <= PadReachM) return i;
+            return -1;
+        }
+
+        private static bool Touches(LevelDef def, Reached reach, Piece p)
+        {
+            var pads = _pads;
+            var pad = PadAt(pads, p.At, 0.3f);
+            if (pad >= 0) return reach.Pads.Contains(pad);
+            return reach.Cells.Contains((p.R, p.C)) && p.At.y - def.HeightAt(p.R, p.C) * def.step <= PieceReachM;
+        }
+
+        [ThreadStatic] private static List<Pad> _pads;
+
+        private static Vector3 Forward(Piece p)
+        {
+            var yaw = (p.Args.GetFloat("yaw", 0f) + p.Yaw) * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+        }
+
+        // As peças que levam de um lugar a outro: (de, para, vale nos dois sentidos).
+        private static IEnumerable<(Vector3 from, Vector3 to, bool both)> Links(LevelDef def, List<Piece> pieces)
+        {
+            foreach (var p in pieces)
+            {
+                var a = p.Args;
+                switch (p.Type)
+                {
+                    case "zipline":
+                        yield return (p.At, p.At + new Vector3(a.GetFloat("dx", 12f), a.GetFloat("dy", -3f), a.GetFloat("dz", 0f)), false);
+                        break;
+                    case "platform":
+                        yield return (p.At, p.At + new Vector3(a.GetFloat("dx", 6f), a.GetFloat("dy", 0f), a.GetFloat("dz", 0f)), true);
+                        break;
+                    case "bridge":
+                        yield return (p.At - Forward(p) * def.cell, p.At + Forward(p) * (a.GetFloat("length", 4f) + def.cell * 0.5f), true);
+                        break;
+                    case "ropebridge":
+                        yield return (p.At - Forward(p) * def.cell, p.At + Forward(p) * (a.GetFloat("length", 8f) + def.cell * 0.5f), true);
+                        break;
+                    case "stumps":
+                        var n = Mathf.Max(1, a.GetInt("count", 5));
+                        var gap = a.GetFloat("gap", 2.2f);
+                        yield return (p.At - Forward(p) * gap, p.At + Forward(p) * (n * gap) + Vector3.up * (a.GetFloat("rise", 0f) * (n - 1)), true);
+                        break;
+                    case "ladder":
+                        yield return (p.At - Forward(p) * (def.cell * 0.5f), p.At + Forward(p) * def.cell + Vector3.up * a.GetFloat("h", 4f), true);
+                        break;
+                }
+            }
+        }
+
+        private static Reached Reach(LevelDef def, List<Piece> pieces, (int r, int c) start, int jump)
         {
             var springs = pieces.Where(p => p.Type == "spring").ToDictionary(p => (p.R, p.C), p => p.Args.GetFloat("height", 5f));
-            var seen = new HashSet<(int, int)> { start };
-            var queue = new Queue<(int r, int c)>();
-            queue.Enqueue(start);
-            void Visit(int r, int c) { if (seen.Add((r, c))) queue.Enqueue((r, c)); }
-            while (queue.Count > 0)
+            var pads = _pads = Pads(pieces);
+            var links = Links(def, pieces).ToList();
+            var seen = new Reached();
+            var cells = new Queue<(int r, int c)>();
+            var padQueue = new Queue<int>();
+            void Visit(int r, int c) { if (Walkable(def, r, c) && seen.Cells.Add((r, c))) cells.Enqueue((r, c)); }
+            void VisitPad(int i) { if (seen.Pads.Add(i)) padQueue.Enqueue(i); }
+            // Chegar a um ponto do mundo: num deck, se houver um ali; senão no chão, se a altura bate.
+            void Arrive(Vector3 at)
             {
-                var (r, c) = queue.Dequeue();
-                var here = def.HeightAt(r, c);
-                foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                var pad = PadAt(pads, at, 1.2f);
+                if (pad >= 0) { VisitPad(pad); return; }
+                var (r, c) = CellOf(def, at);
+                if (Walkable(def, r, c) && def.HeightAt(r, c) * def.step <= at.y + jump * def.step + 0.5f) Visit(r, c);
+            }
+            bool Standing(Vector3 at)
+            {
+                var pad = PadAt(pads, at, 1.2f);
+                if (pad >= 0) return seen.Pads.Contains(pad);
+                var (r, c) = CellOf(def, at);
+                return seen.Cells.Contains((r, c)) && Mathf.Abs(def.HeightAt(r, c) * def.step - at.y) <= jump * def.step + 0.5f;
+            }
+
+            Visit(start.r, start.c);
+            var grew = true;
+            while (grew)
+            {
+                grew = false;
+                while (cells.Count > 0)
                 {
-                    int r1 = r + dr, c1 = c + dc, r2 = r1 + dr, c2 = c1 + dc;
-                    if (Walkable(def, r1, c1)) { if (def.HeightAt(r1, c1) - here <= jump) Visit(r1, c1); }
-                    else if (def.HeightAt(r1, c1) < 0 && Walkable(def, r2, c2) && def.HeightAt(r2, c2) - here <= jump - 1) Visit(r2, c2);
+                    grew = true;
+                    var (r, c) = cells.Dequeue();
+                    var here = def.HeightAt(r, c);
+                    foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    {
+                        int r1 = r + dr, c1 = c + dc, r2 = r1 + dr, c2 = c1 + dc;
+                        if (Walkable(def, r1, c1)) { if (def.HeightAt(r1, c1) - here <= jump) Visit(r1, c1); }
+                        else if (def.HeightAt(r1, c1) < 0 && Walkable(def, r2, c2) && def.HeightAt(r2, c2) - here <= jump - 1) Visit(r2, c2);
+                    }
+                    // Do chão para um deck vizinho que esteja à altura de um pulo.
+                    var at = def.CellCenter(r, c);
+                    for (var i = 0; i < pads.Count; i++)
+                        if (Mathf.Abs(at.x - pads[i].At.x) <= pads[i].HalfW + def.cell && Mathf.Abs(at.z - pads[i].At.z) <= pads[i].HalfD + def.cell
+                            && pads[i].At.y - at.y <= jump * def.step + 0.3f && pads[i].At.y - at.y >= -0.3f) VisitPad(i);
+                    if (!springs.TryGetValue((r, c), out var lift)) continue;
+                    for (var r1 = r - SpringReachCells; r1 <= r + SpringReachCells; r1++)
+                    for (var c1 = c - SpringReachCells; c1 <= c + SpringReachCells; c1++)
+                        if (Walkable(def, r1, c1) && def.HeightAt(r1, c1) * def.step <= here * def.step + lift - SpringMarginM) Visit(r1, c1);
+                    for (var i = 0; i < pads.Count; i++)
+                        if (Mathf.Abs(at.x - pads[i].At.x) <= pads[i].HalfW + def.cell * SpringReachCells && Mathf.Abs(at.z - pads[i].At.z) <= pads[i].HalfD + def.cell * SpringReachCells
+                            && pads[i].At.y <= at.y + lift - SpringMarginM) VisitPad(i);
                 }
-                if (!springs.TryGetValue((r, c), out var lift)) continue;
-                for (var r1 = r - SpringReachCells; r1 <= r + SpringReachCells; r1++)
-                for (var c1 = c - SpringReachCells; c1 <= c + SpringReachCells; c1++)
-                    if (Walkable(def, r1, c1) && def.HeightAt(r1, c1) * def.step <= here * def.step + lift - SpringMarginM) Visit(r1, c1);
+                while (padQueue.Count > 0)
+                {
+                    grew = true;
+                    var i = padQueue.Dequeue();
+                    var pad = pads[i];
+                    // De um deck desce para qualquer chão em volta, ou sobe um pulo.
+                    for (var r = 0; r < def.Rows; r++)
+                    for (var c = 0; c < def.Columns; c++)
+                    {
+                        var at = def.CellCenter(r, c);
+                        if (Mathf.Abs(at.x - pad.At.x) <= pad.HalfW + def.cell && Mathf.Abs(at.z - pad.At.z) <= pad.HalfD + def.cell
+                            && at.y <= pad.At.y + jump * def.step + 0.3f) Visit(r, c);
+                    }
+                    // De um deck para outro encostado ou a um pulo de distância.
+                    for (var j = 0; j < pads.Count; j++)
+                        if (j != i && Mathf.Abs(pads[j].At.x - pad.At.x) <= pads[j].HalfW + pad.HalfW + 2.5f
+                            && Mathf.Abs(pads[j].At.z - pad.At.z) <= pads[j].HalfD + pad.HalfD + 2.5f
+                            && pads[j].At.y - pad.At.y <= jump * def.step + 0.3f) VisitPad(j);
+                }
+                foreach (var (from, to, both) in links)
+                {
+                    var before = seen.Cells.Count + seen.Pads.Count;
+                    if (Standing(from)) Arrive(to);
+                    if (both && Standing(to)) Arrive(from);
+                    if (seen.Cells.Count + seen.Pads.Count != before) grew = true;
+                }
             }
             return seen;
         }
