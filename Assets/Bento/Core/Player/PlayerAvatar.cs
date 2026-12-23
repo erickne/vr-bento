@@ -40,6 +40,7 @@ namespace Bento.Core
         private const int BlinkSeed = 18;
 
         private static readonly Color Suit = new Color(0.25f, 0.5f, 0.95f);
+        private static readonly Color AccentOrange = new Color(1f, 0.6f, 0.15f);
         private static readonly Color Light = new Color(0.85f, 0.85f, 0.9f);
 
         private float _stretchLeft;
@@ -64,6 +65,31 @@ namespace Bento.Core
         private System.Random _random;
         private float _nextBlink;
         private float _blinkLeft;
+
+        /// <summary>Encaixe no centro da cabeça (chapéus).</summary>
+        public Transform HeadAnchor { get; private set; }
+        /// <summary>Encaixe nas costas (capas, mochilas).</summary>
+        public Transform BackAnchor { get; private set; }
+        /// <summary>Encaixe nos pés, no chão (botas e rastros).</summary>
+        public Transform FeetAnchor { get; private set; }
+
+        private readonly System.Collections.Generic.List<Renderer> _suitParts = new System.Collections.Generic.List<Renderer>();
+        private readonly System.Collections.Generic.List<Renderer> _accentParts = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>Troca o azul e o laranja do macacão.</summary>
+        public void SetBodyColors(Color main, Color accent)
+        {
+            Paint(_suitParts, main);
+            Paint(_accentParts, accent);
+        }
+
+        /// <summary>Volta às cores originais do macacão.</summary>
+        public void ResetBodyColors() => SetBodyColors(Suit, AccentOrange);
+
+        private static void Paint(System.Collections.Generic.List<Renderer> parts, Color color)
+        {
+            foreach (var r in parts) if (r != null) r.sharedMaterial = Art.Paint(color);
+        }
 
         /// <summary>Amplitude atual do balanço de pernas e braços, em graus.</summary>
         public float SwingDegrees;
@@ -93,8 +119,8 @@ namespace Bento.Core
 
             var visor = new Color(0.1f, 0.12f, 0.2f);
             var white = new Color(0.93f, 0.93f, 0.97f);
-            Art.Part(PrimitiveType.Capsule, _upper, new Vector3(0f, 0.55f, 0f), new Vector3(0.44f, 0.27f, 0.4f), Suit);
-            Art.Part(PrimitiveType.Cube, _upper, new Vector3(0f, 0.55f, -0.24f), new Vector3(0.3f, 0.4f, 0.16f), new Color(1f, 0.6f, 0.15f));
+            _suitParts.Add(Art.Part(PrimitiveType.Capsule, _upper, new Vector3(0f, 0.55f, 0f), new Vector3(0.44f, 0.27f, 0.4f), Suit).GetComponent<Renderer>());
+            _accentParts.Add(Art.Part(PrimitiveType.Cube, _upper, new Vector3(0f, 0.55f, -0.24f), new Vector3(0.3f, 0.4f, 0.16f), AccentOrange).GetComponent<Renderer>());
             Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 0.92f, 0f), new Vector3(0.48f, 0.48f, 0.48f), white);
             Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 0.94f, 0.17f), new Vector3(0.34f, 0.24f, 0.16f), visor);
             Art.Part(PrimitiveType.Cylinder, _upper, new Vector3(0f, 1.16f, 0f), new Vector3(0.02f, 0.03f, 0.02f), Light);
@@ -114,6 +140,19 @@ namespace Bento.Core
             // Pernas nos quadris: pés (botas) terminam em y = 0.
             _limbs[2] = Limb(_lean, "LegL", new Vector3(-0.1f, 0.36f, 0f), 0.13f, 0.12f, Suit, false);
             _limbs[3] = Limb(_lean, "LegR", new Vector3(0.1f, 0.36f, 0f), 0.13f, 0.12f, Suit, false);
+            foreach (var limb in _limbs) _suitParts.Add(limb.GetChild(0).GetComponent<Renderer>());
+
+            HeadAnchor = Anchor("HeadAnchor", _upper, new Vector3(0f, 0.92f, 0f));
+            BackAnchor = Anchor("BackAnchor", _upper, new Vector3(0f, 0.55f, -0.24f));
+            FeetAnchor = Anchor("FeetAnchor", _lean, Vector3.zero);
+        }
+
+        private static Transform Anchor(string name, Transform parent, Vector3 position)
+        {
+            var anchor = new GameObject(name).transform;
+            anchor.SetParent(parent, false);
+            anchor.localPosition = position;
+            return anchor;
         }
 
         /// <summary>Pivô vazio com a peça pendurada; arm = mão redonda, senão bota achatada.</summary>

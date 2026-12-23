@@ -11,6 +11,7 @@ namespace Bento.Mechanics
             registry.Register("ability", c => MechanicBehaviour.Create<AbilityPickup>(c, "AbilityPickup"));
             registry.Register("chest", c => MechanicBehaviour.Create<Chest>(c, "Chest"));
             registry.Register("workshop", c => MechanicBehaviour.Create<Workshop>(c, "Workshop"));
+            registry.Register("secret", c => MechanicBehaviour.Create<Secret>(c, "Secret"));
         }
     }
 }
