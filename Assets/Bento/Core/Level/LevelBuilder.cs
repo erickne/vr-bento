@@ -16,9 +16,11 @@ namespace Bento.Core
 
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);
-            AddSurface(root, "Tops", meshes[0], Art.Ground(), true); // cor vem dos vértices
-            AddSurface(root, "Sides", meshes[1], Art.Ground(), true);
-            AddSurface(root, "Water", meshes[2], Art.Paint(theme.Water), false);
+            var ground = Art.Ground(def.theme);
+            AddSurface(root, "Tops", meshes[0], ground, true); // cor vem dos vértices
+            AddSurface(root, "Sides", meshes[1], ground, true);
+            MarkShores(def, meshes[2]);
+            AddSurface(root, "Water", meshes[2], WaterMaterial(def.theme, theme), false);
             SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
 
             Shader.SetGlobalColor("_VrFogColor", theme.Fog);
@@ -61,6 +63,42 @@ namespace Bento.Core
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             if (collide) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        /// <summary>Cor da água da caverna: verde-escuro de gruta, no lugar do azul do tema.</summary>
+        public static readonly Color CaveWater = new Color(0.16f, 0.42f, 0.36f, 1f);
+        /// <summary>Quanto o vale da onda escurece a cor da água, em fração.</summary>
+        public const float WaterDeepDarken = 0.45f;
+
+        private static Material WaterMaterial(string themeName, LevelTheme theme)
+        {
+            var shallow = (themeName ?? "").ToLowerInvariant() == "cave" ? CaveWater : theme.Water;
+            var deep = new Color(shallow.r * (1f - WaterDeepDarken), shallow.g * (1f - WaterDeepDarken), shallow.b * (1f - WaterDeepDarken), 1f);
+            return Art.Water(shallow, deep);
+        }
+
+        // Para a espuma: uv = posição dentro da célula (0..1) e cor = quais lados da célula dão em terra
+        // (r oeste, g leste, b sul, a norte). A malha de água tem 4 vértices por célula.
+        private static void MarkShores(LevelDef def, Mesh water)
+        {
+            var vertices = water.vertices;
+            var uvs = new Vector2[vertices.Length];
+            var colors = new Color32[vertices.Length];
+            for (var q = 0; q + 3 < vertices.Length; q += 4)
+            {
+                var center = (vertices[q] + vertices[q + 1] + vertices[q + 2] + vertices[q + 3]) * 0.25f;
+                var column = Mathf.RoundToInt(center.x / def.cell + (def.Columns - 1) * 0.5f);
+                var row = Mathf.RoundToInt((def.Rows - 1) * 0.5f - center.z / def.cell);
+                byte Land(int r, int c) => def.IsWater(r, c) ? (byte)0 : (byte)255;
+                var shore = new Color32(Land(row, column - 1), Land(row, column + 1), Land(row + 1, column), Land(row - 1, column));
+                for (var k = q; k < q + 4; k++)
+                {
+                    uvs[k] = new Vector2((vertices[k].x - center.x) / def.cell + 0.5f, (vertices[k].z - center.z) / def.cell + 0.5f);
+                    colors[k] = shore;
+                }
+            }
+            water.uv = uvs;
+            water.colors32 = colors;
         }
 
         private static float MinTop(LevelDef def)

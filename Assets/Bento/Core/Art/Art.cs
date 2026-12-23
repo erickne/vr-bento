@@ -143,5 +143,49 @@ namespace Bento.Core
             mesh.RecalculateNormals();
             return mesh;
         }
+
+        // ---- Chão por tema e água (cartão 39) ----
+        private static readonly Dictionary<string, Material> GroundsByTheme = new Dictionary<string, Material>();
+        private static readonly Dictionary<(Color, Color), Material> Waters = new Dictionary<(Color, Color), Material>();
+
+        /// <summary>
+        /// Material do chão ajustado ao tema: a grama fica com cor e manchas (floresta);
+        /// neve, pedra e areia usam só o claro e escuro da textura, mais suave, para não virar chiado.
+        /// </summary>
+        public static Material Ground(string theme)
+        {
+            var key = (theme ?? "").ToLowerInvariant();
+            if (GroundsByTheme.TryGetValue(key, out var material) && material != null) return material;
+            material = new Material(Ground());
+            // detail = força da textura, hue = quanto da cor dela fica, soft = desfoque (mip), patches, snow.
+            float detail = 0.8f, hue = 1f, soft = 0f, patches = 0f, snow = 0f;
+            switch (key)
+            {
+                case "forest": patches = 1f; break;
+                case "night": patches = 0.6f; break;
+                case "mountain": detail = 0.32f; hue = 0f; soft = 2f; snow = 1f; break;
+                case "cave": detail = 0.45f; hue = 0f; soft = 1.5f; break;
+                case "lake": detail = 0.35f; hue = 0f; soft = 1.5f; break;
+                default: patches = 0.4f; break;
+            }
+            material.SetFloat("_Detail", detail);
+            material.SetFloat("_TexHue", hue);
+            material.SetFloat("_Soft", soft);
+            material.SetFloat("_Patches", patches);
+            material.SetFloat("_Snow", snow);
+            GroundsByTheme[key] = material;
+            return material;
+        }
+
+        /// <summary>Material da água com ondinhas: cor das cristas (shallow) e dos vales (deep).</summary>
+        public static Material Water(Color shallow, Color deep)
+        {
+            if (Waters.TryGetValue((shallow, deep), out var material) && material != null) return material;
+            material = new Material(Resources.Load<Shader>("Shaders/Water"));
+            material.SetColor("_Shallow", shallow);
+            material.SetColor("_Deep", deep);
+            Waters[(shallow, deep)] = material;
+            return material;
+        }
     }
 }
