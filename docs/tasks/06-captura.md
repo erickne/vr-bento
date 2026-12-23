@@ -20,7 +20,7 @@ Argumentos: `species` (`fox`), `behavior` (`wander`), `color` (por espécie), `r
 - `public void Deliver(Vector3 penCenter, float penRadius)`: vira `Delivered`, publica `CreatureDelivered`, vai para um ponto aleatório dentro do cercadinho e fica dando pulinhos felizes ali para sempre.
 
 ### `CreatureIndex`
-Classe comum (não estática) com a lista dos bichos vivos de uma partida. Um por `GameContext`: guarde num `Dictionary<GameContext, CreatureIndex>` estático fraco? Não. Faça assim: `CreatureIndex.For(GameContext game)` procura um componente `CreatureIndex` (`MonoBehaviour`) em `game.LevelRoot` e cria se não houver. `Creature` se registra em `OnInit` e sai em `OnDestroy`. `public IReadOnlyList<Creature> All`.
+`MonoBehaviour` com a lista dos bichos vivos do nível. `public static CreatureIndex For(GameContext game)` procura o componente `CreatureIndex` em `game.LevelRoot` e cria um ali se não houver. `Creature` se registra em `OnInit` e sai em `OnDestroy`. `public IReadOnlyList<Creature> All`.
 
 ### `BubblerTool` (`MonoBehaviour`)
 `public static BubblerTool Attach(GameContext game, Transform parent)`. É a ferramenta da mão; o App a liga quando a partida começa.
