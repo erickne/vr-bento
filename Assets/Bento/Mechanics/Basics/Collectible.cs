@@ -59,6 +59,15 @@ namespace Bento.Mechanics
                 var nut = Art.Part(PrimitiveType.Cylinder, _visual, Vector3.zero, new Vector3(0.35f, 0.06f, 0.35f), gold);
                 nut.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
+            else if (_kind == "heart")
+            {
+                // Coração: duas bolas em cima e um cubo virado de ponta embaixo.
+                var red = args.GetColor("color", new Color(0.95f, 0.2f, 0.3f));
+                Art.Part(PrimitiveType.Sphere, _visual, new Vector3(-0.14f, 0.1f, 0f), Vector3.one * 0.32f, red);
+                Art.Part(PrimitiveType.Sphere, _visual, new Vector3(0.14f, 0.1f, 0f), Vector3.one * 0.32f, red);
+                var tip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.06f, 0f), new Vector3(0.3f, 0.3f, 0.22f), red);
+                tip.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            }
             else
             {
                 Art.Part(PrimitiveType.Sphere, _visual, Vector3.zero, Vector3.one * 0.4f,

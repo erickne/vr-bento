@@ -12,6 +12,7 @@ namespace Bento.Mechanics
             registry.Register("collectible", c => MechanicBehaviour.Create<Collectible>(c, "Collectible"));
             registry.Register("nut", c => MechanicBehaviour.Create<Nut>(c, "Nut"));
             registry.Register("gear", c => MechanicBehaviour.Create<Gear>(c, "Gear"));
+            registry.Register("heart", c => MechanicBehaviour.Create<Heart>(c, "Heart"));
             registry.Register("spring", c => MechanicBehaviour.Create<Spring>(c, "Spring"));
             registry.Register("checkpoint", c => MechanicBehaviour.Create<Checkpoint>(c, "Checkpoint"));
             registry.Register("zone", c => MechanicBehaviour.Create<Zone>(c, "Zone"));
