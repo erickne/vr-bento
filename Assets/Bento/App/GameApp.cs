@@ -47,6 +47,7 @@ namespace Bento.App
         private AlbumScreen _album;
         private StoryCard _storyCard;
         private Wardrobe _wardrobe;
+        private readonly SessionClock _clock = new SessionClock();
         private WardrobeScreen _wardrobeScreen;
         private PlayerMotor _motor;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
@@ -65,7 +66,10 @@ namespace Bento.App
         {
             // Os testes de PlayMode montam o que precisam; o jogo inteiro só atrapalharia.
             if (SceneManager.GetActiveScene().name.StartsWith("InitTestScene")) return;
-            Create(new PlayerPrefsSaveStore());
+            // Save em arquivo; o que estava no PlayerPrefs é copiado uma vez e o antigo fica onde está.
+            var files = new FileSaveStore(Application.persistentDataPath);
+            FileSaveStore.Migrate(new PlayerPrefsSaveStore(), files);
+            Create(files);
         }
 
         public static GameApp Create(ISaveStore store, string story = null, string[] levels = null)
@@ -123,6 +127,7 @@ namespace Bento.App
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
+            _title.Parents.Bind(_clock);
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
             _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; };
 
@@ -164,7 +169,13 @@ namespace Bento.App
         private void Update()
         {
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
+            // O tempo de jogo conta só dentro de uma fase.
+            _clock.Playing = !_title.Visible && !_map.Visible;
+            _clock.Tick(Time.unscaledDeltaTime);
         }
+
+        private void OnApplicationPause(bool paused) { if (paused) _clock.Flush(); }
+        private void OnApplicationQuit() => _clock.Flush();
 
         private void ShowTitle()
         {
