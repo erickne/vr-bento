@@ -83,6 +83,8 @@ namespace Bento.App
             CaptureMechanics.Register(Game.Mechanics);
             ItemMechanics.Register(Game.Mechanics);
             NightMechanics.Register(Game.Mechanics);
+            StructureMechanics.Register(Game.Mechanics);
+            AdventureMechanics.Register(Game.Mechanics);
 
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
