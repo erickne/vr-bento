@@ -1,0 +1,35 @@
+using System;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>Tudo que a criança já conquistou num perfil. Vai e volta por JSON.</summary>
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int version = 1;
+        public string story;
+        public string level;
+        public string mission;
+        public int step;
+        public string[] abilities = Array.Empty<string>();
+        public Counter[] inventory = Array.Empty<Counter>();
+        public string[] completedLevels = Array.Empty<string>();
+        public float respawnX, respawnY, respawnZ;
+        public bool hasRespawn;
+
+        /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
+        [Serializable]
+        public struct Counter { public string kind; public int total; }
+
+        public string ToJson() => JsonUtility.ToJson(this);
+
+        /// <summary>Lê o JSON; texto vazio ou inválido devolve null.</summary>
+        public static SaveData FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try { return JsonUtility.FromJson<SaveData>(json); }
+            catch (ArgumentException) { return null; }
+        }
+    }
+}
