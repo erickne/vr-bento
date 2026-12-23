@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.UI;
+using ETouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Controles de toque: direcional flutuante à esquerda, botões grandes à direita, olhar arrastando.
+    /// Sem texto; tudo é círculo e ícone desenhado por código.
+    /// </summary>
+    public sealed class TouchInput : MonoBehaviour, IInputSource
+    {
+        // --- Ajustes (pixels, segundos, graus) ---
+        private const float StickRadiusOfHeight = 0.12f;   // raio do direcional, fração da altura
+        private const float RunStick = 0.9f;               // Move acima disso liga Run
+        private const float ButtonMinCm = 2f;              // diâmetro mínimo dos botões
+        private const float ButtonOfHeight = 0.14f;        // diâmetro dos botões, fração da altura
+        private const float MarginOfHeight = 0.04f;        // margem das bordas, fração da altura
+        private const float PauseScale = 0.5f;             // botão de pausa é metade dos outros
+        private const float LookDegPerPixel = 0.2f;
+        private const float TapMaxSeconds = 0.25f;
+        private const float TapMaxPixels = 20f;
+        private const float EdgeRejectOfWidth = 0.015f;    // palma apoiada nas bordas
+        private const float AimMaxMeters = 60f;
+        private const float DefaultDpi = 160f;
+        private const int CanvasOrder = 100;
+
+        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Pause }
+
+        private sealed class Finger
+        {
+            public Role Role;
+            public Vector2 Start;
+            public Vector2 Last;
+            public float StartTime;
+            public float Travel;
+        }
+
+        private GameContext _game;
+        private Canvas _canvas;
+        private bool _interactVisible;
+        private readonly Dictionary<int, Finger> _fingers = new Dictionary<int, Finger>();
+        private readonly List<int> _seen = new List<int>();
+
+        private RectTransform _stickBase, _stickPin;
+        private Button_ _jump, _use, _interact, _pause;
+        private Vector2Int _layoutSize;
+        private float _buttonDiameter;
+
+        public InputDeviceKind Device => InputDeviceKind.Touch;
+        /// <summary>O canvas próprio dos controles (útil para testes).</summary>
+        public Canvas Canvas => _canvas;
+        /// <summary>O objeto do botão Interagir (útil para testes).</summary>
+        public GameObject InteractButton => _interact.Root.gameObject;
+
+        /// <summary>Mostra o botão Interagir (só quando há algo perto para interagir).</summary>
+        public bool ShowInteract
+        {
+            get => _interactVisible;
+            set { _interactVisible = value; if (_interact != null) _interact.Root.gameObject.SetActive(value); }
+        }
+
+        /// <summary>Cria os controles de toque num canvas próprio, filho de parent.</summary>
+        public static TouchInput Create(GameContext game, Transform parent)
+        {
+            var go = new GameObject("TouchInput");
+            if (parent != null) go.transform.SetParent(parent, false);
+            var touch = go.AddComponent<TouchInput>();
+            touch._game = game;
+            touch.Build();
+            return touch;
+        }
+
+        /// <summary>Mostra ou esconde todos os controles. Os toques continuam sendo lidos.</summary>
+        public void SetVisible(bool visible)
+        {
+            if (_canvas != null) _canvas.gameObject.SetActive(visible);
+        }
+
+        private void OnEnable() => EnhancedTouchSupport.Enable();
+        private void OnDisable() => EnhancedTouchSupport.Disable();
+
+        // ---------------------------------------------------------------- leitura
+
+        /// <summary>Lê os dedos do quadro. Chamado uma vez por quadro pelo roteador.</summary>
+        public InputFrame Read()
+        {
+            var frame = new InputFrame();
+            if (!EnhancedTouchSupport.enabled) return frame;
+            EnsureLayout();
+
+            float w = Screen.width, h = Screen.height;
+            float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
+            float radius = h * StickRadiusOfHeight;
+            _seen.Clear();
+
+            foreach (var t in ETouch.activeTouches)
+            {
+                int id = t.finger.index;
+                _seen.Add(id);
+                Vector2 pos = t.screenPosition;
+                bool ended = t.phase == UnityEngine.InputSystem.TouchPhase.Ended
+                          || t.phase == UnityEngine.InputSystem.TouchPhase.Canceled;
+
+                if (!_fingers.TryGetValue(id, out var f))
+                {
+                    f = new Finger { Start = pos, Last = pos, StartTime = Time.unscaledTime, Role = Classify(pos, w, h) };
+                    _fingers[id] = f;
+                    switch (f.Role)
+                    {
+                        case Role.Jump: frame.JumpPressed = true; break;
+                        case Role.Use: frame.UsePressed = true; break;
+                        case Role.Interact: frame.InteractPressed = true; break;
+                        case Role.Pause: frame.PausePressed = true; break;
+                    }
+                }
+
+                f.Travel += (pos - f.Last).magnitude;
+                var delta = pos - f.Last;
+                f.Last = pos;
+
+                switch (f.Role)
+                {
+                    case Role.Stick:
+                        if (!ended) frame.Move = TouchStickMath.Move(f.Start, pos, radius);
+                        break;
+                    case Role.Look:
+                        if (!ended) frame.Look += delta * LookDegPerPixel / dt;
+                        else if (t.phase == UnityEngine.InputSystem.TouchPhase.Ended) TryTap(f, pos, ref frame);
+                        break;
+                    case Role.Jump: if (!ended) frame.JumpHeld = true; break;
+                    case Role.Use: if (!ended) frame.UseHeld = true; break;
+                }
+            }
+
+            // Dedos que sumiram (ou terminaram) deixam de existir.
+            var gone = new List<int>();
+            foreach (var kv in _fingers) if (!_seen.Contains(kv.Key)) gone.Add(kv.Key);
+            foreach (var t in ETouch.activeTouches)
+                if (t.phase == UnityEngine.InputSystem.TouchPhase.Ended || t.phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                    gone.Add(t.finger.index);
+            foreach (var id in gone) _fingers.Remove(id);
+
+            if (frame.Move.magnitude > RunStick) frame.Run = true;
+            UpdateVisuals(frame);
+            return frame;
+        }
+
+        private Role Classify(Vector2 pos, float w, float h)
+        {
+            if (pos.x < w * EdgeRejectOfWidth || pos.x > w * (1f - EdgeRejectOfWidth)) return Role.Ignored;
+            if (_pause.Hit(pos)) return Role.Pause;
+            if (_jump.Hit(pos)) return Role.Jump;
+            if (_use.Hit(pos)) return Role.Use;
+            if (_interactVisible && _interact.Hit(pos)) return Role.Interact;
+            return pos.x < w * 0.5f ? Role.Stick : Role.Look;
+        }
+
+        private void TryTap(Finger f, Vector2 pos, ref InputFrame frame)
+        {
+            if (Time.unscaledTime - f.StartTime >= TapMaxSeconds || f.Travel >= TapMaxPixels) return;
+            var cam = _game?.Camera?.Camera;
+            if (cam == null) return;
+            var ray = cam.ScreenPointToRay(pos);
+            if (!Physics.Raycast(ray, out var hit, AimMaxMeters)) return;
+            frame.HasAimPoint = true;
+            frame.AimPoint = hit.point;
+            frame.UsePressed = true;
+        }
+
+        // ---------------------------------------------------------------- visual
+
+        private void UpdateVisuals(InputFrame frame)
+        {
+            Finger stick = null;
+            foreach (var f in _fingers.Values) if (f.Role == Role.Stick) { stick = f; break; }
+            bool show = stick != null;
+            if (_stickBase.gameObject.activeSelf != show)
+            {
+                _stickBase.gameObject.SetActive(show);
+                _stickPin.gameObject.SetActive(show);
+            }
+            if (show)
+            {
+                float radius = Screen.height * StickRadiusOfHeight;
+                _stickBase.anchoredPosition = stick.Start;
+                _stickPin.anchoredPosition = stick.Start + Vector2.ClampMagnitude(stick.Last - stick.Start, radius);
+            }
+            _jump.SetPressed(frame.JumpHeld);
+            _use.SetPressed(frame.UseHeld);
+        }
+
+        private void EnsureLayout()
+        {
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _layoutSize) return;
+            Layout();
+        }
+
+        private void Layout()
+        {
+            _layoutSize = new Vector2Int(Screen.width, Screen.height);
+            float w = _layoutSize.x, h = _layoutSize.y;
+            float dpi = Screen.dpi > 0f ? Screen.dpi : DefaultDpi;
+            _buttonDiameter = Mathf.Max(ButtonMinCm / 2.54f * dpi, ButtonOfHeight * h);
+            float d = _buttonDiameter, margin = h * MarginOfHeight;
+
+            var jumpCenter = new Vector2(w - margin - d * 0.5f, margin + d * 0.5f);
+            _jump.Place(jumpCenter, d);
+            _use.Place(jumpCenter + new Vector2(-d * 1.2f, d * 0.45f), d);   // à esquerda e um pouco acima
+            _interact.Place(jumpCenter + new Vector2(0f, d * 1.2f), d);      // acima do Pular
+            float pd = d * PauseScale;
+            _pause.Place(new Vector2(w - margin - pd * 0.5f, h - margin - pd * 0.5f), pd);
+
+            float radius = h * StickRadiusOfHeight;
+            _stickBase.sizeDelta = Vector2.one * radius * 2f;
+            _stickPin.sizeDelta = Vector2.one * radius * 0.8f;
+        }
+
+        private void Build()
+        {
+            var canvasGo = new GameObject("TouchCanvas", typeof(RectTransform));
+            canvasGo.transform.SetParent(transform, false);
+            _canvas = canvasGo.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = CanvasOrder;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; // 1 pixel de tela = 1 unidade
+            scaler.scaleFactor = 1f;
+
+            var root = canvasGo.GetComponent<RectTransform>();
+            _stickBase = MakeImage("StickBase", root, TouchSprites.Circle, new Color(1f, 1f, 1f, 0.25f));
+            _stickPin = MakeImage("StickPin", root, TouchSprites.Circle, new Color(1f, 1f, 1f, 0.6f));
+            _stickBase.gameObject.SetActive(false);
+            _stickPin.gameObject.SetActive(false);
+
+            _jump = MakeButton("Jump", root, TouchSprites.TriangleUp);
+            _use = MakeButton("Use", root, TouchSprites.Ring);
+            _interact = MakeButton("Interact", root, TouchSprites.Hand);
+            _pause = MakeButton("Pause", root, TouchSprites.Bars);
+            _interact.Root.gameObject.SetActive(_interactVisible);
+            Layout();
+        }
+
+        private static RectTransform MakeImage(string name, Transform parent, Sprite sprite, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = Vector2.zero; // ancorado no canto inferior esquerdo
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return rt;
+        }
+
+        private static Button_ MakeButton(string name, Transform parent, Sprite icon)
+        {
+            var back = MakeImage(name, parent, TouchSprites.Circle, Button_.IdleColor);
+            var ic = MakeImage("Icon", back, icon, new Color(1f, 1f, 1f, 0.95f));
+            ic.anchorMin = Vector2.zero; ic.anchorMax = Vector2.one;
+            ic.offsetMin = ic.offsetMax = Vector2.zero;
+            ic.localScale = Vector3.one * 0.7f;
+            return new Button_ { Root = back, Back = back.GetComponent<Image>() };
+        }
+
+        /// <summary>Um botão redondo: posição, teste de toque e cor de apertado.</summary>
+        private sealed class Button_
+        {
+            public static readonly Color IdleColor = new Color(1f, 1f, 1f, 0.3f);
+            private static readonly Color PressedColor = new Color(1f, 1f, 1f, 0.55f);
+            public RectTransform Root;
+            public Image Back;
+            private Vector2 _center;
+            private float _diameter;
+
+            public void Place(Vector2 center, float diameter)
+            {
+                _center = center; _diameter = diameter;
+                Root.anchoredPosition = center;
+                Root.sizeDelta = Vector2.one * diameter;
+            }
+
+            public bool Hit(Vector2 p) => (p - _center).magnitude <= _diameter * 0.5f * 1.1f; // folga de 10%
+            public void SetPressed(bool pressed) => Back.color = pressed ? PressedColor : IdleColor;
+        }
+    }
+}
