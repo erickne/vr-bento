@@ -37,6 +37,9 @@ namespace Bento.App
         private WorldMap _map;
         private SaveData _saved;
         private bool _introSeen;
+        private int _page;
+        /// <summary>Fases por mundo no mapa.</summary>
+        public const int LevelsPerWorld = 5;
         private BipeVoice _voice;
         private AlbumScreen _album;
         private StoryCard _storyCard;
@@ -112,6 +115,7 @@ namespace Bento.App
             _map.LevelChosen += Enter;
             _map.BackRequested += ShowTitle;
             _map.AlbumRequested += ShowAlbum;
+            _map.PageRequested += delta => ShowPage(_page + delta, null);
 
             _album = AlbumScreen.Create(transform);
             _album.BackRequested += _album.Hide;
@@ -157,9 +161,31 @@ namespace Bento.App
 
         private void ShowMap(string current)
         {
+            var index = System.Array.IndexOf(_levels, current);
+            if (index < 0) index = FirstOpen();
+            ShowPage(index / LevelsPerWorld, current);
+        }
+
+        // Um mundo por tela. O próximo mundo só abre com este inteiro terminado.
+        private void ShowPage(int page, string current)
+        {
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
-            _map.Show(_levels, _done.ToArray(), current);
+            var pages = (_levels.Length + LevelsPerWorld - 1) / LevelsPerWorld;
+            _page = Mathf.Clamp(page, 0, pages - 1);
+            var from = _page * LevelsPerWorld;
+            var count = Mathf.Min(LevelsPerWorld, _levels.Length - from);
+            var world = new string[count];
+            System.Array.Copy(_levels, from, world, 0, count);
+            _map.SetPaging(_page, pages, System.Array.TrueForAll(world, _done.Contains), from);
+            _map.Show(world, _done.ToArray(), current);
+        }
+
+        private int FirstOpen()
+        {
+            for (var i = 0; i < _levels.Length; i++)
+                if (!_done.Contains(_levels[i])) return i;
+            return Mathf.Max(0, _levels.Length - 1);
         }
 
         private void ShowAlbum()

@@ -48,6 +48,12 @@ namespace Bento.Core
         private Vector2[] _basePos = new Vector2[0];
         private float[] _shake = new float[0];
         private int _current = -1;
+        private int _pages = 1;
+        private bool _canNext;
+        private int _numberOffset;
+        private readonly List<Image> _pageDots = new List<Image>();
+        private const float PageDotPx = 26f;
+        private const float ArrowPx = 150f;
         private bool _axisArmed = true;
         private bool _jumpWasDown, _interactWasDown;
 
@@ -55,6 +61,13 @@ namespace Bento.Core
         public event Action<string> LevelChosen;
         /// <summary>A criança pediu para voltar.</summary>
         public event Action BackRequested;
+        /// <summary>A criança pediu o mundo anterior (-1) ou o próximo (+1).</summary>
+        public event Action<int> PageRequested;
+        /// <summary>Setas de trocar de mundo (somem quando não há para onde ir).</summary>
+        public Button PrevButton { get; private set; }
+        public Button NextButton { get; private set; }
+        /// <summary>Mundo mostrado agora, a partir de zero.</summary>
+        public int Page { get; private set; }
         /// <summary>A criança tocou no botão do álbum dos bichos.</summary>
         public event Action AlbumRequested;
         /// <summary>O botão do álbum (canto de cima, à direita).</summary>
@@ -104,6 +117,32 @@ namespace Bento.Core
             _axisArmed = Mathf.Abs(frame.Move.x) < AxisRelease;
         }
 
+        /// <summary>
+        /// Diz qual mundo está na tela: page de pages, se dá para ir ao próximo, e quantas fases vêm antes
+        /// (para os números continuarem de um mundo para o outro). Chame antes de Show.
+        /// </summary>
+        public void SetPaging(int page, int pages, bool canNext, int numberOffset)
+        {
+            Page = page;
+            _pages = Mathf.Max(1, pages);
+            _canNext = canNext && page + 1 < _pages;
+            _numberOffset = numberOffset;
+            PrevButton.gameObject.SetActive(page > 0);
+            NextButton.gameObject.SetActive(_canNext);
+            for (var i = 0; i < _pageDots.Count; i++) UiKit.Kill(_pageDots[i].gameObject);
+            _pageDots.Clear();
+            if (_pages < 2) return;
+            var c = new Vector2(0.5f, 0.5f);
+            for (var i = 0; i < _pages; i++)
+            {
+                var size = i == page ? PageDotPx * 1.6f : PageDotPx;
+                var dot = UiKit.Picture("PageDot", transform, Icons.Get("circle"), new Vector2(0.5f, 0f), c,
+                    new Vector2((i - (_pages - 1) / 2f) * PageDotPx * 2.4f, 90f), new Vector2(size, size));
+                dot.color = i == page ? Yellow : new Color(1f, 1f, 1f, 0.45f);
+                _pageDots.Add(dot);
+            }
+        }
+
         /// <summary>Esconde o mapa.</summary>
         public void Hide() => _canvas.gameObject.SetActive(false);
 
@@ -119,6 +158,10 @@ namespace Bento.Core
             BuildStars();
             BuildBack();
             BuildAlbum();
+            PrevButton = BuildArrow("PrevButton", 0f, 100f, 180f, -1);
+            NextButton = BuildArrow("NextButton", 1f, -100f, 0f, 1);
+            PrevButton.gameObject.SetActive(false);
+            NextButton.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
         }
 
@@ -165,6 +208,23 @@ namespace Bento.Core
             AlbumButton = album.gameObject.AddComponent<Button>();
             AlbumButton.targetGraphic = album;
             AlbumButton.onClick.AddListener(() => AlbumRequested?.Invoke());
+        }
+
+        private Button BuildArrow(string name, float anchorX, float x, float turn, int delta)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var face = UiKit.Picture(name, transform, Icons.Get("circle"), new Vector2(anchorX, 0.5f), c,
+                new Vector2(x, 0f), new Vector2(ArrowPx, ArrowPx));
+            face.color = new Color(1f, 1f, 1f, 0.9f);
+            face.raycastTarget = true;
+            var icon = UiKit.Picture("Icon", face.transform, Icons.Get("play"), c, c, Vector2.zero,
+                new Vector2(ArrowPx * 0.55f, ArrowPx * 0.55f));
+            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, turn);
+            icon.color = new Color(0.1f, 0.12f, 0.3f);
+            var button = face.gameObject.AddComponent<Button>();
+            button.targetGraphic = face;
+            button.onClick.AddListener(() => PageRequested?.Invoke(delta));
+            return button;
         }
 
         private void Rebuild(string[] levels, string[] completed, string current)
@@ -249,7 +309,7 @@ namespace Bento.Core
             }
 
             UiKit.Label("Number", face.transform, c, c, new Vector2(0f, -NumberDownPx), new Vector2(120f, 80f),
-                TextAnchor.MiddleCenter).text = (i + 1).ToString();
+                TextAnchor.MiddleCenter).text = (_numberOffset + i + 1).ToString();
 
             var button = face.gameObject.AddComponent<Button>();
             button.targetGraphic = face;
@@ -284,7 +344,13 @@ namespace Bento.Core
             var at = Selected;
             var next = at + step;
             while (next >= 0 && next < _levels.Length && !_isOpen[next]) next += step;
-            if (next < 0 || next >= _levels.Length) return;
+            if (next < 0 || next >= _levels.Length)
+            {
+                // Passou da ponta: troca de mundo, se houver para onde ir.
+                if (step < 0 && Page > 0) PageRequested?.Invoke(-1);
+                else if (step > 0 && _canNext) PageRequested?.Invoke(1);
+                return;
+            }
             Selected = next;
             RefreshRings();
         }
