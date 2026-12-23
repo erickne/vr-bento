@@ -1,7 +1,7 @@
 {
   "name": "Bento.Tests.PlayMode",
   "rootNamespace": "Bento.Tests",
-  "references": ["Bento.Core", "Bento.Mechanics", "Bento.App", "UnityEngine.TestRunner", "Unity.InputSystem"],
+  "references": ["Bento.Core", "Bento.Mechanics", "Bento.App", "UnityEngine.TestRunner", "Unity.InputSystem", "UnityEngine.UI"],
   "includePlatforms": [],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],

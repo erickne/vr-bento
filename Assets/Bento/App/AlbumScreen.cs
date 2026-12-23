@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Generic;
+using Bento.Core;
+using Bento.Mechanics;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace Bento.App
+{
+    /// <summary>Álbum dos bichos em tela cheia: um quadrinho por espécie, colorido se já capturada, silhueta se falta.</summary>
+    public sealed class AlbumScreen : MonoBehaviour
+    {
+        private const int SortingOrder = 150;            // acima do mapa (140)
+        private const int MaxColumns = 4;
+        private const float TilePx = 260f;
+        private const float GapPx = 36f;
+        private const float PortraitPx = 224f;
+        private const float BadgePx = 84f;
+        private const float BackPx = 120f;
+        private const float HeaderTopPx = 40f;           // distância do topo ao cabeçalho
+        private const float HeaderHeightPx = 150f;
+        private const float BottomMarginPx = 40f;
+        private const float ReferenceHeightPx = 1080f;
+        // Retrato
+        private const int PortraitTexels = 256;
+        private const float PhotoY = -500f;              // longe do nível
+        private const float PhotoSpacingM = 4f;          // afastamento entre bichos na linha de fotos
+        private const float PhotoOrthoSize = 0.5f;       // meia-altura vista pela câmera, em metros
+        private const float PhotoCenterY = 0.4f;         // altura do centro do bicho
+        private const float PhotoDistanceM = 3f;
+        private const float SilhouetteAlpha = 0.55f;
+        private const int RoundSize = 64;
+        private const int RoundBorder = 24;
+
+        private static readonly Color Night = new Color(0.1f, 0.14f, 0.3f);
+        private static readonly Color TileDone = new Color(1f, 0.96f, 0.84f);
+        private static readonly Color TileMissing = new Color(0.22f, 0.24f, 0.3f);
+        private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
+        private static readonly Color BadgeInk = new Color(0.35f, 0.2f, 0.02f);
+
+        private static Sprite _round;
+        private static Font _font;
+
+        private Canvas _canvas;
+        private RectTransform _content;
+        private readonly List<RawImage> _portraits = new List<RawImage>();
+        private readonly List<RenderTexture> _textures = new List<RenderTexture>();
+        private readonly List<string> _species = new List<string>();
+        private readonly HashSet<string> _done = new HashSet<string>();
+
+        /// <summary>Botão redondo de voltar, no canto superior esquerdo.</summary>
+        public Button BackButton { get; private set; }
+        /// <summary>Disparado ao apertar o botão de voltar.</summary>
+        public event Action BackRequested;
+
+        /// <summary>Verdadeiro com o álbum visível.</summary>
+        public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
+        /// <summary>Quantos quadrinhos há agora.</summary>
+        public int TileCount => _species.Count;
+        /// <summary>Quantos quadrinhos são de espécie já capturada.</summary>
+        public int CapturedTiles => _done.Count;
+        /// <summary>Retratos (um RawImage por quadrinho), para os testes.</summary>
+        public IReadOnlyList<RawImage> Portraits => _portraits;
+
+        /// <summary>Verdadeiro se a espécie tem quadrinho e já foi capturada.</summary>
+        public bool IsCaptured(string species) => species != null && _done.Contains(species);
+
+        /// <summary>Cria o álbum, escondido, como filho de parent.</summary>
+        public static AlbumScreen Create(Transform parent)
+        {
+            var go = new GameObject("AlbumScreen", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = SortingOrder;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, ReferenceHeightPx);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 1f;
+            go.AddComponent<GraphicRaycaster>();
+            var album = go.AddComponent<AlbumScreen>();
+            album.Init(canvas);
+            return album;
+        }
+
+        /// <summary>Monta a grade de espécies (captured: espécie → quantas vezes) e mostra o álbum.</summary>
+        public void Show(string[] species, IReadOnlyDictionary<string, int> captured)
+        {
+            species = species ?? new string[0];
+            Clear();
+            _content = Stretch("Content", transform);
+
+            for (var i = 0; i < species.Length; i++)
+            {
+                _species.Add(species[i]);
+                if (Count(captured, species[i]) > 0) _done.Add(species[i]);
+            }
+            BuildHeader();
+            var photos = Photograph(species);
+            BuildGrid(species, captured, photos);
+            _canvas.gameObject.SetActive(true);
+        }
+
+        /// <summary>Esconde o álbum e solta os retratos.</summary>
+        public void Hide()
+        {
+            _canvas.gameObject.SetActive(false);
+            ReleaseTextures();
+        }
+
+        private void OnDestroy() => ReleaseTextures();
+
+        // ---------- Montagem ----------
+
+        private void Init(Canvas canvas)
+        {
+            _canvas = canvas;
+            if (EventSystem.current == null)
+            {
+                var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                es.transform.SetParent(transform, false);
+            }
+            var bg = Stretch("Night", transform).gameObject.AddComponent<Image>();
+            bg.color = Night;
+            bg.raycastTarget = true;
+            BuildBack();
+            canvas.gameObject.SetActive(false);
+        }
+
+        private void BuildBack()
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var back = Picture("BackButton", transform, Icons.Get("circle"), new Vector2(0f, 1f), c,
+                new Vector2(110f, -110f), new Vector2(BackPx, BackPx));
+            back.color = new Color(1f, 1f, 1f, 0.35f);
+            back.raycastTarget = true;
+            var icon = Picture("Icon", back.transform, Icons.Get("play"), c, c, Vector2.zero,
+                new Vector2(BackPx * 0.6f, BackPx * 0.6f));
+            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            icon.color = new Color(0.1f, 0.12f, 0.3f);
+            BackButton = back.gameObject.AddComponent<Button>();
+            BackButton.targetGraphic = back;
+            BackButton.onClick.AddListener(() => BackRequested?.Invoke());
+        }
+
+        private void BuildHeader()
+        {
+            var top = new Vector2(0.5f, 1f);
+            var pivot = new Vector2(0.5f, 1f);
+            var y = -HeaderTopPx;
+            var paw = Picture("Paw", _content, Icons.Get("paw"), top, pivot, new Vector2(-150f, y), new Vector2(110f, 110f));
+            paw.color = Gold;
+            var label = Label("Progress", _content, top, new Vector2(0f, 1f), new Vector2(-80f, y + 8f), new Vector2(400f, 110f), 96);
+            label.text = _done.Count + " / " + _species.Count;
+        }
+
+        private void BuildGrid(string[] species, IReadOnlyDictionary<string, int> captured, RenderTexture[] photos)
+        {
+            var n = species.Length;
+            if (n == 0) return;
+            var columns = Mathf.Min(MaxColumns, n);
+            var rows = (n + columns - 1) / columns;
+            var width = columns * TilePx + (columns - 1) * GapPx;
+            var height = rows * TilePx + (rows - 1) * GapPx;
+            var available = ReferenceHeightPx - HeaderTopPx - HeaderHeightPx - BottomMarginPx;
+            var scale = Mathf.Min(1f, available / height);
+
+            var c = new Vector2(0.5f, 0.5f);
+            var grid = Anchored("Grid", _content, c, c, new Vector2(0f, -(HeaderTopPx + HeaderHeightPx - BottomMarginPx) / 2f),
+                new Vector2(width, height));
+            grid.localScale = new Vector3(scale, scale, 1f);
+
+            for (var i = 0; i < n; i++)
+            {
+                var col = i % columns;
+                var row = i / columns;
+                // A última linha, se incompleta, também fica centralizada.
+                var inRow = Mathf.Min(columns, n - row * columns);
+                var rowWidth = inRow * TilePx + (inRow - 1) * GapPx;
+                var x = -rowWidth / 2f + col * (TilePx + GapPx) + TilePx / 2f;
+                var py = height / 2f - row * (TilePx + GapPx) - TilePx / 2f;
+                BuildTile(grid, species[i], Count(captured, species[i]), photos[i], new Vector2(x, py));
+            }
+        }
+
+        private void BuildTile(Transform parent, string species, int count, RenderTexture photo, Vector2 position)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var done = count > 0;
+            var tile = Panel("Tile_" + species, parent, done ? TileDone : TileMissing, c, c, position, new Vector2(TilePx, TilePx));
+
+            var raw = Anchored("Portrait", tile.transform, c, c, Vector2.zero, new Vector2(PortraitPx, PortraitPx))
+                .gameObject.AddComponent<RawImage>();
+            raw.texture = photo;
+            raw.raycastTarget = false;
+            raw.color = done ? Color.white : new Color(0f, 0f, 0f, SilhouetteAlpha);
+            _portraits.Add(raw);
+
+            if (!done) return;
+            var br = new Vector2(1f, 0f);
+            var badge = Picture("Badge", tile.transform, Icons.Get("circle"), br, br, new Vector2(-8f, 8f), new Vector2(BadgePx, BadgePx));
+            badge.color = Gold;
+            var number = Label("Count", badge.transform, c, c, Vector2.zero, new Vector2(BadgePx, BadgePx), 52);
+            number.text = count.ToString();
+            number.alignment = TextAnchor.MiddleCenter;
+            number.color = BadgeInk;
+            number.GetComponent<Outline>().enabled = false;
+        }
+
+        // ---------- Retratos ----------
+
+        private RenderTexture[] Photograph(string[] species)
+        {
+            var photos = new RenderTexture[species.Length];
+            if (species.Length == 0) return photos;
+            var camGo = new GameObject("AlbumPhotoCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.enabled = false;                          // só Render(), nunca desenha sozinha
+            cam.orthographic = true;
+            cam.orthographicSize = PhotoOrthoSize;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = PhotoDistanceM + 2f;
+
+            for (var i = 0; i < species.Length; i++)
+            {
+                var root = new GameObject("AlbumPhoto_" + species[i]);
+                root.transform.position = new Vector3(i * PhotoSpacingM, PhotoY, 0f);
+                // O bicho olha para +Z; a câmera fica à frente e um pouco de lado, para mostrar o rosto de três quartos.
+                CreatureLook.Build(root.transform, species[i], ColorFor(species[i]));
+                var focus = root.transform.position + new Vector3(0f, PhotoCenterY, 0f);
+                camGo.transform.position = focus + Quaternion.Euler(0f, 25f, 0f) * new Vector3(0f, 0f, PhotoDistanceM);
+                camGo.transform.rotation = Quaternion.LookRotation(focus - camGo.transform.position, Vector3.up);
+
+                var rt = new RenderTexture(PortraitTexels, PortraitTexels, 16, RenderTextureFormat.ARGB32) { name = "AlbumPortrait_" + species[i] };
+                rt.Create();
+                cam.targetTexture = rt;
+                cam.Render();
+                cam.targetTexture = null;
+                photos[i] = rt;
+                _textures.Add(rt);
+
+                root.SetActive(false);                    // sai da cena já; o Destroy só vale no fim do quadro
+                Destroy(root);
+            }
+            Destroy(camGo);
+            return photos;
+        }
+
+        private static Color ColorFor(string species)
+        {
+            switch (species)
+            {
+                case "fox": return new Color(0.95f, 0.5f, 0.12f);
+                case "bunny": return new Color(0.96f, 0.96f, 0.96f);
+                case "bird": return new Color(0.25f, 0.55f, 0.95f);
+                case "frog": return new Color(0.3f, 0.75f, 0.3f);
+                default: return new Color(0.8f, 0.6f, 0.9f);
+            }
+        }
+
+        private void ReleaseTextures()
+        {
+            for (var i = 0; i < _portraits.Count; i++)
+                if (_portraits[i] != null) _portraits[i].texture = null;
+            for (var i = 0; i < _textures.Count; i++)
+            {
+                if (_textures[i] == null) continue;
+                _textures[i].Release();
+                Destroy(_textures[i]);
+            }
+            _textures.Clear();
+        }
+
+        private void Clear()
+        {
+            ReleaseTextures();
+            _portraits.Clear();
+            _species.Clear();
+            _done.Clear();
+            if (_content == null) return;
+            // Sai da hierarquia na hora para não sobrar quadrinho velho até o fim do quadro.
+            _content.SetParent(null, false);
+            _content.gameObject.SetActive(false);
+            Destroy(_content.gameObject);
+            _content = null;
+        }
+
+        private static int Count(IReadOnlyDictionary<string, int> captured, string species)
+        {
+            if (captured == null || species == null) return 0;
+            return captured.TryGetValue(species, out var n) ? n : 0;
+        }
+
+        // ---------- Interface por código ----------
+
+        private static Font Font =>
+            _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+
+        /// <summary>Retângulo arredondado branco, para usar como Sliced.</summary>
+        private static Sprite Round
+        {
+            get
+            {
+                if (_round != null) return _round;
+                var tex = new Texture2D(RoundSize, RoundSize, TextureFormat.RGBA32, false) { name = "AlbumRound", wrapMode = TextureWrapMode.Clamp };
+                var half = RoundSize / 2f;
+                var radius = RoundBorder - 2f;
+                var pixels = new Color32[RoundSize * RoundSize];
+                for (var y = 0; y < RoundSize; y++)
+                for (var x = 0; x < RoundSize; x++)
+                {
+                    // Distância ao retângulo arredondado; 1 px de suavização na borda.
+                    var dx = Mathf.Max(Mathf.Abs(x + 0.5f - half) - (half - radius), 0f);
+                    var dy = Mathf.Max(Mathf.Abs(y + 0.5f - half) - (half - radius), 0f);
+                    var d = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+                    pixels[y * RoundSize + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - d));
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply();
+                _round = Sprite.Create(tex, new Rect(0, 0, RoundSize, RoundSize), new Vector2(0.5f, 0.5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(RoundBorder, RoundBorder, RoundBorder, RoundBorder));
+                return _round;
+            }
+        }
+
+        private static RectTransform Stretch(string name, Transform parent)
+        {
+            var rt = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            return rt;
+        }
+
+        private static RectTransform Anchored(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var rt = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        private static Image Picture(string name, Transform parent, Sprite sprite, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var image = Anchored(name, parent, anchor, pivot, position, size).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Image Panel(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var image = Picture(name, parent, Round, anchor, pivot, position, size);
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            return image;
+        }
+
+        private static Text Label(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, int fontSize)
+        {
+            var text = Anchored(name, parent, anchor, pivot, position, size).gameObject.AddComponent<Text>();
+            text.font = Font;
+            text.fontStyle = FontStyle.Bold;
+            text.fontSize = fontSize;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            var outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.08f, 0.05f, 0.12f, 0.9f);
+            outline.effectDistance = new Vector2(3f, -3f);
+            return text;
+        }
+    }
+}
