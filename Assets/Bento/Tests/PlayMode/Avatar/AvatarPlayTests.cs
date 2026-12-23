@@ -81,8 +81,15 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator RisingFastIsAirborneWithoutOnJump()
         {
-            yield return Move(Vector3.up * 4f, 0.5f);
-            Assert.IsTrue(_avatar.Airborne);
+            // Olha durante a subida: no quadro depois de parar a velocidade já é zero.
+            var seen = false;
+            for (var left = 0.5f; left > 0f; left -= Time.deltaTime)
+            {
+                yield return null;
+                _body.transform.position += Vector3.up * 4f * Time.deltaTime;
+                seen |= _avatar.Airborne;
+            }
+            Assert.IsTrue(seen);
         }
 
         [UnityTest]

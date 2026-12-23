@@ -11,8 +11,8 @@ fixed4 _VrGroundTint;
 
 // A mesma direção da luz criada pelo LookSetup (que só existe para fazer a sombra).
 static const float3 BentoSunDir = normalize(float3(0.4, 0.8, 0.3));
-static const float BentoAmbient = 0.64;   // quanto sobra na sombra
-static const float BentoSun = 0.42;       // quanto o sol soma
+static const float BentoAmbient = 0.74;   // quanto sobra na sombra
+static const float BentoSun = 0.40;       // quanto o sol soma
 
 inline float3 BentoShade(float3 n, float shadow)
 {

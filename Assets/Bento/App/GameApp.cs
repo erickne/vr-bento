@@ -14,6 +14,12 @@ namespace Bento.App
     {
         private const float SecondsAfterLevelDone = 5f;
         private const float PlayerShadowRadius = 0.45f;
+        private const string AlbumPrefix = "album:";
+        /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
+        public static readonly string[] AlbumSpecies =
+        {
+            "bunny", "fox", "squirrel", "hedgehog", "frog", "bat", "mole", "bird", "duck", "turtle", "goat", "penguin"
+        };
 
         private string _story = "nave-do-bipe";
         private string[] _levels;
@@ -30,12 +36,17 @@ namespace Bento.App
         private Hud _hud;
         private WorldMap _map;
         private SaveData _saved;
+        private bool _introSeen;
         private BipeVoice _voice;
+        private AlbumScreen _album;
+        private StoryCard _storyCard;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
 
         public GameContext Game { get; private set; }
         public TitleScreen Title => _title;
         public WorldMap Map => _map;
+        public AlbumScreen Album => _album;
+        public StoryCard Story => _storyCard;
         public string CurrentLevel => _level?.Def.id;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -68,6 +79,7 @@ namespace Bento.App
             BasicMechanics.Register(Game.Mechanics);
             CaptureMechanics.Register(Game.Mechanics);
             ItemMechanics.Register(Game.Mechanics);
+            NightMechanics.Register(Game.Mechanics);
 
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
@@ -99,6 +111,13 @@ namespace Bento.App
             _map = WorldMap.Create(Game, transform);
             _map.LevelChosen += Enter;
             _map.BackRequested += ShowTitle;
+            _map.AlbumRequested += ShowAlbum;
+
+            _album = AlbumScreen.Create(transform);
+            _album.BackRequested += _album.Hide;
+            _storyCard = StoryCard.Create(transform, Game.Audio);
+            // O álbum mora no inventário: assim ele entra no save sem campo novo.
+            Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
 
             Game.Events.Subscribe<LevelCompleted>(done => StartCoroutine(Next(done.Level)));
         }
@@ -143,10 +162,29 @@ namespace Bento.App
             _map.Show(_levels, _done.ToArray(), current);
         }
 
+        private void ShowAlbum()
+        {
+            var captured = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var species in AlbumSpecies) captured[species] = Game.Inventory.Get(AlbumPrefix + species);
+            _album.Show(AlbumSpecies, captured);
+        }
+
         /// <summary>Entra num nível (continua de onde parou, se o save for dele).</summary>
         public void Enter(string levelId)
         {
             _map.Hide();
+            // Na primeira vez que a história começa, conta como a nave caiu.
+            if (levelId == _levels[0] && _done.Count == 0 && _saved == null && !_introSeen)
+            {
+                _introSeen = true;
+                _storyCard.PlayIntro(() => Begin(levelId));
+                return;
+            }
+            Begin(levelId);
+        }
+
+        private void Begin(string levelId)
+        {
             _hud.SetVisible(true);
             Open(levelId, _saved);
             _saved = null;
@@ -190,7 +228,11 @@ namespace Bento.App
             if (!_done.Contains(finished)) _done.Add(finished);
             yield return new WaitForSeconds(SecondsAfterLevelDone);
             var index = System.Array.IndexOf(_levels, finished);
-            ShowMap(index + 1 < _levels.Length ? _levels[index + 1] : finished);
+            if (index + 1 < _levels.Length) { ShowMap(_levels[index + 1]); yield break; }
+            // Última fase: a nave consertada vai embora, e só depois volta o mapa.
+            Game.Player.Frozen = true;
+            _hud.SetVisible(false);
+            _storyCard.PlayEnding(() => ShowMap(finished));
         }
 
         private void OnDestroy()

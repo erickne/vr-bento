@@ -55,6 +55,10 @@ namespace Bento.Core
         public event Action<string> LevelChosen;
         /// <summary>A criança pediu para voltar.</summary>
         public event Action BackRequested;
+        /// <summary>A criança tocou no botão do álbum dos bichos.</summary>
+        public event Action AlbumRequested;
+        /// <summary>O botão do álbum (canto de cima, à direita).</summary>
+        public Button AlbumButton { get; private set; }
         /// <summary>Botão de voltar (para testes).</summary>
         public Button BackButton { get; private set; }
         /// <summary>Verdadeiro com o mapa visível.</summary>
@@ -114,6 +118,7 @@ namespace Bento.Core
             bg.raycastTarget = true;
             BuildStars();
             BuildBack();
+            BuildAlbum();
             canvas.gameObject.SetActive(false);
         }
 
@@ -145,6 +150,21 @@ namespace Bento.Core
             BackButton = back.gameObject.AddComponent<Button>();
             BackButton.targetGraphic = back;
             BackButton.onClick.AddListener(() => BackRequested?.Invoke());
+        }
+
+        private void BuildAlbum()
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var album = UiKit.Picture("AlbumButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
+                new Vector2(-110f, -110f), new Vector2(BackPx, BackPx));
+            album.color = new Color(1f, 1f, 1f, 0.9f);
+            album.raycastTarget = true;
+            var icon = UiKit.Picture("Icon", album.transform, Icons.Get("paw"), c, c, Vector2.zero,
+                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
+            icon.color = new Color(0.55f, 0.3f, 0.12f);
+            AlbumButton = album.gameObject.AddComponent<Button>();
+            AlbumButton.targetGraphic = album;
+            AlbumButton.onClick.AddListener(() => AlbumRequested?.Invoke());
         }
 
         private void Rebuild(string[] levels, string[] completed, string current)

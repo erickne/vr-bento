@@ -25,6 +25,7 @@ namespace Bento.Tests
             // BENTO_LEVEL serve só para fotografar outro nível; o teste em si vale para a floresta.
             var level = System.Environment.GetEnvironmentVariable("BENTO_LEVEL") ?? "floresta";
             app.Enter(level);
+            app.Story.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
             Assert.AreEqual(level, app.CurrentLevel);
             var completed = 0;
             app.Game.Events.Subscribe<LevelCompleted>(_ => completed++);
@@ -104,13 +105,13 @@ namespace Bento.Tests
                 // Os quatro bichos lado a lado, de frente, para conferir se dá para reconhecer cada um.
                 var zoo = new GameObject("Zoo");
                 zoo.transform.position = game.Player.Center + new Vector3(0f, 60f, 0f);
-                var species = new[] { "fox", "bunny", "bird", "frog" };
-                var tones = new[] { new Color(0.95f, 0.5f, 0.12f), new Color(0.96f, 0.96f, 0.96f), new Color(0.25f, 0.55f, 0.95f), new Color(0.3f, 0.75f, 0.3f) };
+                var species = new[] { "squirrel", "hedgehog", "bat", "mole", "duck", "turtle", "goat", "penguin" };
+                var tones = new Color[8];
                 for (var i = 0; i < species.Length; i++)
                 {
                     var spot = new GameObject(species[i]).transform;
                     spot.SetParent(zoo.transform, false);
-                    spot.localPosition = new Vector3((i - 1.5f) * 1.1f, 0f, 0f);
+                    spot.localPosition = new Vector3((i % 4 - 1.5f) * 1.1f, i < 4 ? 1.1f : -0.3f, 0f);
                     spot.localRotation = Quaternion.Euler(0f, 150f, 0f);
                     Bento.Mechanics.CreatureLook.Build(spot, species[i], tones[i]);
                 }
@@ -123,6 +124,24 @@ namespace Bento.Tests
                     lens.SetPositionAndRotation(keepPos, keepRot);
                 }
                 Object.Destroy(zoo);
+
+                // Álbum (com dois bichos já capturados) e as cenas de abertura e final.
+                game.Inventory.Add("album:fox", 2);
+                game.Inventory.Add("album:duck", 1);
+                app.Map.AlbumButton.onClick.Invoke();
+                yield return null;
+                Capture(game.Camera.Camera, shot + ".album.ppm");
+                app.Album.Hide();
+                app.Story.PlayIntro(() => { });
+                app.Story.Advance(3f); yield return null;
+                Capture(game.Camera.Camera, shot + ".intro1.ppm");
+                app.Story.Advance(4f); yield return null;
+                Capture(game.Camera.Camera, shot + ".intro2.ppm");
+                app.Story.Advance(99f); yield return null;
+                app.Story.PlayEnding(() => { });
+                app.Story.Advance(5f); yield return null;
+                Capture(game.Camera.Camera, shot + ".ending.ppm");
+                app.Story.Advance(99f); yield return null;
             }
 
             game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });

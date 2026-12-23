@@ -13,7 +13,8 @@ namespace Bento.Tests
         private static readonly string[] KnownTypes =
         {
             "collectible", "nut", "gear", "spring", "checkpoint", "zone", "hazard", "block", "rocket",
-            "prop", "creature", "pen", "powerup", "ability", "chest", "workshop"
+            "prop", "creature", "pen", "powerup", "ability", "chest", "workshop",
+            "platform", "plate", "bridge", "campfire", "hider", "hooded", "saucer"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };
