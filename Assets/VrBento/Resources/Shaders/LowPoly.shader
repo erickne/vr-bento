@@ -45,11 +45,11 @@ Shader "VrBento/LowPoly"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 // Luz fixa calculada no vértice: barata e sem luzes na cena.
                 float3 n = UnityObjectToWorldNormal(v.normal);
-                float light = 0.6 + 0.4 * saturate(dot(n, normalize(float3(0.4, 0.8, 0.3))));
+                float light = 0.72 + 0.28 * saturate(dot(n, normalize(float3(0.4, 0.8, 0.3))));
                 // Céu por cima e chão por baixo, misturados pela altura da normal.
                 float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
                 // O domo do céu (_NoFog = 1) não recebe luz: já tem a cor pintada.
-                float3 shade = lerp(light * hemi, float3(1, 1, 1), _NoFog);
+                float3 shade = lerp(light * lerp(float3(1, 1, 1), hemi, 0.35), float3(1, 1, 1), _NoFog);
                 o.color = v.color.rgb * _Color.rgb * shade;
                 float depth = -UnityObjectToViewPos(v.vertex).z;
                 o.fog = saturate((depth - _VrFogRange.x) / max(_VrFogRange.y - _VrFogRange.x, 0.001)) * (1.0 - _NoFog);

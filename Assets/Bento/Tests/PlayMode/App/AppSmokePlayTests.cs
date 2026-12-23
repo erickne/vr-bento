@@ -67,6 +67,28 @@ namespace Bento.Tests
                     lens.SetPositionAndRotation(keepPos, keepRot);
                 }
                 Object.Destroy(walker);
+                // Os quatro bichos lado a lado, de frente, para conferir se dá para reconhecer cada um.
+                var zoo = new GameObject("Zoo");
+                zoo.transform.position = game.Player.Center + new Vector3(0f, 60f, 0f);
+                var species = new[] { "fox", "bunny", "bird", "frog" };
+                var tones = new[] { new Color(0.95f, 0.5f, 0.12f), new Color(0.96f, 0.96f, 0.96f), new Color(0.25f, 0.55f, 0.95f), new Color(0.3f, 0.75f, 0.3f) };
+                for (var i = 0; i < species.Length; i++)
+                {
+                    var spot = new GameObject(species[i]).transform;
+                    spot.SetParent(zoo.transform, false);
+                    spot.localPosition = new Vector3((i - 1.5f) * 1.1f, 0f, 0f);
+                    spot.localRotation = Quaternion.Euler(0f, 150f, 0f);
+                    Bento.Mechanics.CreatureLook.Build(spot, species[i], tones[i]);
+                }
+                yield return new WaitForSeconds(0.3f);
+                {
+                    var keepPos = lens.position; var keepRot = lens.rotation;
+                    lens.position = zoo.transform.position + new Vector3(0f, 0.5f, -3.4f);
+                    lens.rotation = Quaternion.identity;
+                    Capture(game.Camera.Camera, shot + ".zoo.ppm");
+                    lens.SetPositionAndRotation(keepPos, keepRot);
+                }
+                Object.Destroy(zoo);
             }
 
             game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });
