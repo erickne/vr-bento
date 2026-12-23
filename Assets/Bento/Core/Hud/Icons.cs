@@ -4,11 +4,22 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Os ícones do jogo, desenhados por código em texturas 128x128 e guardados em cache.</summary>
+    /// <summary>
+    /// Os ícones do jogo, desenhados por código em texturas 128x128 e guardados em cache. Todos têm o mesmo estilo:
+    /// contorno escuro arredondado, um toque de luz em cima e sombra suave embaixo. O contorno é escuro de propósito:
+    /// várias telas pintam o ícone com <c>Image.color</c> (a cor multiplica o desenho), e escuro vezes qualquer cor
+    /// continua escuro, então o contorno sobrevive ao tingimento. "circle", "ring" e a bolha ficam de fora do estilo:
+    /// os dois primeiros são fundos/pontos brancos feitos para receber cor, e a bolha é translúcida.
+    /// </summary>
     public static class Icons
     {
         private const int Size = 128;
         private const string Fallback = "circle";
+        private const float OutlinePx = 4.5f;
+        private const float LightAmount = 0.4f;
+        private const float ShadeAmount = 0.2f;
+        private static readonly Color OutlineColor = new Color(0.16f, 0.09f, 0.24f);
+        private static readonly HashSet<string> Flat = new HashSet<string> { "circle", "ring", "bubble" };
 
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
@@ -17,6 +28,10 @@ namespace Bento.Core
             ["nut"] = Nut, ["gear"] = Gear, ["paw"] = Paw, ["bubble"] = Bubble, ["star"] = StarIcon,
             ["flag"] = Flag, ["jump"] = Jump, ["speed"] = Speed, ["magnet"] = Magnet, ["wing"] = Wing,
             ["pause"] = Pause, ["play"] = Play, ["home"] = Home, ["check"] = Check,
+            ["backpack"] = Backpack, ["hanger"] = Hanger, ["ship"] = Ship, ["clock"] = Clock,
+            ["villain"] = Villain, ["hand"] = Hand,
+            ["gear-mono"] = r => Mono(r, Gear), ["paw-mono"] = r => Mono(r, Paw), ["star-mono"] = r => Mono(r, StarIcon),
+            ["home-mono"] = r => Mono(r, Home),
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
@@ -29,9 +44,7 @@ namespace Bento.Core
         {
             if (name == null || !Painters.ContainsKey(name)) name = Fallback;
             if (Cache.TryGetValue(name, out var sprite) && sprite != null) return sprite;
-            var raster = new Raster(Size);
-            Painters[name](raster);
-            var tex = raster.ToTexture();
+            var tex = Paint(name).ToTexture();
             tex.name = "Icon_" + name;
             sprite = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 100f);
             sprite.name = tex.name;
@@ -39,15 +52,41 @@ namespace Bento.Core
             return sprite;
         }
 
-        private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
-        private static readonly Color DarkGold = new Color(0.75f, 0.5f, 0.08f);
+
+        /// <summary>Desenha o ícone num raster novo (sem criar textura; os testes e a folha usam isto).</summary>
+        internal static Raster Paint(string name)
+        {
+            var raster = new Raster(Size);
+            Painters[name](raster);
+            if (!Flat.Contains(name)) raster.Stylize(OutlineColor, OutlinePx, LightAmount, ShadeAmount);
+            return raster;
+        }
+
+        private static readonly Color Gold = new Color(1f, 0.8f, 0.18f);
+        private static readonly Color DarkGold = new Color(0.82f, 0.52f, 0.08f);
+        private static readonly Color Skin = new Color(1f, 0.78f, 0.6f);
+        private static readonly Color Ink = new Color(0.2f, 0.13f, 0.3f);
+
+        /// <summary>Mesmo desenho em branco liso, para telas que pintam o ícone com Image.color (a cor vira o miolo).</summary>
+        private static void Mono(Raster r, Action<Raster> paint)
+        {
+            paint(r);
+            r.Whiten();
+        }
+
+        private static Vector2[] Mirror(params Vector2[] pts)
+        {
+            var m = new Vector2[pts.Length];
+            for (var i = 0; i < pts.Length; i++) m[i] = new Vector2(128f - pts[i].x, pts[i].y);
+            return m;
+        }
 
         private static void Nut(Raster r)
         {
-            r.Poly(Raster.Regular(64, 64, 58, 6, 0), DarkGold);
-            r.Poly(Raster.Regular(64, 64, 50, 6, 0), Gold);
-            r.Circle(64, 64, 19, DarkGold);
-            r.Circle(64, 64, 14, default, true);
+            r.Poly(Raster.Regular(64, 64, 54, 6, 0), Gold);
+            r.Poly(Raster.Regular(64, 64, 41, 6, 0), new Color(1f, 0.9f, 0.4f));
+            r.Circle(64, 64, 22, DarkGold);
+            r.Circle(64, 64, 15, default, true);
         }
 
         private static void Gear(Raster r)
@@ -57,103 +96,205 @@ namespace Bento.Core
             {
                 var theta = i * 45f;
                 var rad = theta * Mathf.Deg2Rad;
-                r.Box(64 + Mathf.Cos(rad) * 44, 64 + Mathf.Sin(rad) * 44, 12, 14, 3, theta - 90f, orange);
+                r.Box(64 + Mathf.Cos(rad) * 43, 64 + Mathf.Sin(rad) * 43, 11, 12, 4, theta - 90f, orange);
             }
-            r.Circle(64, 64, 42, orange);
-            r.Circle(64, 64, 15, default, true);
+            r.Circle(64, 64, 38, orange);
+            r.Ring(64, 64, 25, 5, new Color(0.88f, 0.4f, 0.05f));
+            r.Circle(64, 64, 13, default, true);
         }
 
         private static void Paw(Raster r)
         {
             var brown = new Color(0.55f, 0.35f, 0.2f);
-            r.Circle(64, 38, 28, brown);
-            r.Circle(26, 74, 14, brown);
-            r.Circle(47, 98, 14, brown);
-            r.Circle(81, 98, 14, brown);
-            r.Circle(102, 74, 14, brown);
+            r.SmoothPoly(new[] { new Vector2(64, 62), new Vector2(34, 30), new Vector2(94, 30) }, 6, brown);
+            r.Circle(64, 38, 27, brown);
+            r.Circle(24, 76, 13, brown);
+            r.Circle(46, 99, 13, brown);
+            r.Circle(82, 99, 13, brown);
+            r.Circle(104, 76, 13, brown);
         }
 
         private static void Bubble(Raster r)
         {
-            r.Circle(64, 64, 50, new Color(0.7f, 0.9f, 1f, 0.3f));
-            r.Ring(64, 64, 50, 10, new Color(0.55f, 0.82f, 1f));
-            r.Capsule(new Vector2(40, 86), new Vector2(52, 98), 6, Color.white);
-            r.Circle(36, 76, 5, Color.white);
+            r.Circle(64, 64, 52, new Color(0.7f, 0.9f, 1f, 0.3f));
+            r.Ring(64, 64, 54, 6, OutlineColor);
+            r.Ring(64, 64, 48, 7, new Color(0.55f, 0.82f, 1f));
+            r.Capsule(new Vector2(38, 84), new Vector2(50, 96), 5, Color.white);
+            r.Circle(34, 74, 4.5f, Color.white);
         }
 
         private static void StarIcon(Raster r)
         {
-            r.Poly(Raster.Star(64, 62, 60, 26, 5), new Color(0.85f, 0.65f, 0.05f));
-            r.Poly(Raster.Star(64, 62, 52, 22, 5), new Color(1f, 0.9f, 0.15f));
+            r.SmoothPoly(Raster.Star(64, 62, 56, 24, 5), 4, new Color(1f, 0.9f, 0.15f));
         }
 
         private static void Flag(Raster r)
         {
-            r.Box(36, 64, 5, 56, 2, 0, new Color(0.45f, 0.3f, 0.2f));
-            r.Poly(new[] { new Vector2(41, 116), new Vector2(41, 62), new Vector2(106, 89) }, new Color(0.25f, 0.75f, 0.35f));
+            r.Box(32, 62, 5, 50, 3, 0, new Color(0.55f, 0.35f, 0.22f));
+            r.Circle(32, 112, 7, Gold);
+            r.SmoothPoly(new[] { new Vector2(34, 106), new Vector2(34, 58), new Vector2(104, 82) }, 5, new Color(0.25f, 0.78f, 0.38f));
         }
 
         private static void Jump(Raster r) =>
-            r.Poly(new[]
+            r.SmoothPoly(new[]
             {
-                new Vector2(64, 118), new Vector2(106, 70), new Vector2(80, 70), new Vector2(80, 12),
-                new Vector2(48, 12), new Vector2(48, 70), new Vector2(22, 70),
-            }, new Color(0.3f, 0.8f, 0.4f));
+                new Vector2(64, 114), new Vector2(104, 68), new Vector2(80, 68), new Vector2(80, 14),
+                new Vector2(48, 14), new Vector2(48, 68), new Vector2(24, 68),
+            }, 5, new Color(0.3f, 0.8f, 0.4f));
 
         private static void Speed(Raster r) =>
-            r.Poly(new[]
+            r.SmoothPoly(new[]
             {
-                new Vector2(78, 122), new Vector2(26, 62), new Vector2(58, 62), new Vector2(44, 6),
-                new Vector2(102, 74), new Vector2(70, 74),
-            }, new Color(1f, 0.9f, 0.1f));
+                new Vector2(80, 118), new Vector2(26, 60), new Vector2(58, 60), new Vector2(46, 10),
+                new Vector2(102, 72), new Vector2(70, 72),
+            }, 4, new Color(1f, 0.9f, 0.1f));
 
         private static void Magnet(Raster r)
         {
             var red = new Color(0.9f, 0.2f, 0.2f);
-            r.Ring(64, 72, 36, 28, red);
-            r.Box(64, 28, 70, 44, 0, 0, default, true); // apaga a metade de baixo do anel
-            r.Box(28, 50, 14, 22, 2, 0, red);
-            r.Box(100, 50, 14, 22, 2, 0, red);
+            r.Ring(64, 68, 33, 26, red);
+            r.Box(64, 30, 70, 38, 0, 0, default, true); // apaga a metade de baixo do anel
+            r.Box(31, 48, 13, 22, 3, 0, red);
+            r.Box(97, 48, 13, 22, 3, 0, red);
             var tip = new Color(0.88f, 0.9f, 0.95f);
-            r.Box(28, 34, 14, 7, 2, 0, tip);
-            r.Box(100, 34, 14, 7, 2, 0, tip);
+            r.Box(31, 28, 13, 9, 3, 0, tip);
+            r.Box(97, 28, 13, 9, 3, 0, tip);
         }
 
         private static void Wing(Raster r)
         {
-            r.Poly(new[]
+            // Penas em leque a partir do ombro; cada uma tem uma borda azulada que a separa da vizinha.
+            var rim = new Color(0.66f, 0.74f, 0.94f);
+            var root = new Vector2(28, 34);
+            var angles = new[] { 2f, 19f, 36f, 53f, 70f };
+            var lengths = new[] { 72f, 82f, 84f, 76f, 60f };
+            for (var i = 0; i < angles.Length; i++)
             {
-                new Vector2(14, 34), new Vector2(28, 86), new Vector2(58, 112), new Vector2(100, 118),
-                new Vector2(116, 100), new Vector2(98, 92), new Vector2(112, 76), new Vector2(90, 70),
-                new Vector2(100, 52), new Vector2(76, 50), new Vector2(70, 28), new Vector2(40, 24),
-            }, Color.white);
-            var line = new Color(0.72f, 0.78f, 0.92f);
-            r.Capsule(new Vector2(30, 40), new Vector2(98, 106), 3, line);
-            r.Capsule(new Vector2(46, 38), new Vector2(92, 80), 3, line);
+                var rad = angles[i] * Mathf.Deg2Rad;
+                var tip = root + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * lengths[i];
+                r.Capsule(root, tip, 12.5f, rim);
+                r.Capsule(root, tip, 10f, Color.white);
+            }
+            r.Circle(root.x + 6, root.y + 6, 14f, Color.white);
         }
 
         private static void Pause(Raster r)
         {
-            r.Box(44, 64, 14, 46, 5, 0, Color.white);
-            r.Box(84, 64, 14, 46, 5, 0, Color.white);
+            r.Box(44, 64, 15, 44, 7, 0, Color.white);
+            r.Box(84, 64, 15, 44, 7, 0, Color.white);
         }
 
         private static void Play(Raster r) =>
-            r.Poly(new[] { new Vector2(32, 14), new Vector2(32, 114), new Vector2(112, 64) }, Color.white);
+            r.SmoothPoly(new[] { new Vector2(34, 104), new Vector2(34, 24), new Vector2(104, 64) }, 6, Color.white);
 
         private static void Home(Raster r)
         {
             var wall = new Color(0.98f, 0.82f, 0.55f);
-            r.Box(64, 40, 38, 30, 3, 0, wall);
-            r.Poly(new[] { new Vector2(8, 66), new Vector2(64, 120), new Vector2(120, 66) }, new Color(0.85f, 0.3f, 0.25f));
-            r.Box(64, 30, 11, 20, 3, 0, default, true);
+            r.Box(92, 98, 8, 13, 2, 0, new Color(0.7f, 0.25f, 0.2f));
+            r.Box(64, 44, 38, 30, 5, 0, wall);
+            r.SmoothPoly(new[] { new Vector2(10, 64), new Vector2(64, 116), new Vector2(118, 64) }, 4, new Color(0.85f, 0.3f, 0.25f));
+            r.Box(64, 32, 11, 20, 4, 0, default, true);
         }
 
         private static void Check(Raster r)
         {
             var green = new Color(0.2f, 0.75f, 0.3f);
-            r.Capsule(new Vector2(24, 64), new Vector2(50, 36), 10, green);
-            r.Capsule(new Vector2(50, 36), new Vector2(104, 96), 10, green);
+            r.Capsule(new Vector2(26, 62), new Vector2(50, 38), 11, green);
+            r.Capsule(new Vector2(50, 38), new Vector2(102, 92), 11, green);
+        }
+
+        private static void Backpack(Raster r)
+        {
+            var blue = new Color(0.25f, 0.6f, 0.95f);
+            var navy = new Color(0.17f, 0.45f, 0.82f);
+            r.Ring(64, 94, 15, 7, new Color(0.17f, 0.45f, 0.82f));
+            r.Box(64, 84, 30, 10, 0, 0, default, true);
+            r.Box(24, 38, 10, 18, 5, 0, navy);
+            r.Box(104, 38, 10, 18, 5, 0, navy);
+            r.Box(64, 50, 36, 40, 15, 0, blue);
+            r.Box(64, 80, 34, 17, 13, 0, navy);
+            r.Box(64, 32, 22, 15, 7, 0, Gold);
+            r.Capsule(new Vector2(46, 32), new Vector2(82, 32), 2.5f, DarkGold);
+            r.Circle(64, 78, 6, Gold);
+        }
+
+        private static void Hanger(Raster r)
+        {
+            var wood = new Color(0.86f, 0.58f, 0.3f);
+            var steel = new Color(0.78f, 0.8f, 0.9f);
+            r.Ring(64, 100, 13, 8, steel);
+            r.Box(52, 89, 12, 11, 0, 0, default, true);
+            r.Capsule(new Vector2(64, 88), new Vector2(64, 72), 4.5f, steel);
+            r.SmoothPoly(new[]
+            {
+                new Vector2(64, 78), new Vector2(110, 46), new Vector2(110, 32), new Vector2(18, 32), new Vector2(18, 46),
+            }, 4, wood);
+            r.SmoothPoly(new[] { new Vector2(64, 62), new Vector2(92, 42), new Vector2(36, 42) }, 2, default, true);
+        }
+
+        private static void Ship(Raster r)
+        {
+            var red = new Color(0.92f, 0.25f, 0.25f);
+            r.Poly(new[] { new Vector2(46, 38), new Vector2(82, 38), new Vector2(64, 8) }, new Color(1f, 0.55f, 0.1f));
+            r.Poly(new[] { new Vector2(54, 38), new Vector2(74, 38), new Vector2(64, 20) }, new Color(1f, 0.92f, 0.3f));
+            var leftFin = new[] { new Vector2(44, 70), new Vector2(18, 40), new Vector2(18, 22), new Vector2(44, 38) };
+            r.SmoothPoly(leftFin, 2, red);
+            r.SmoothPoly(Mirror(leftFin), 2, red);
+            r.SmoothPoly(new[]
+            {
+                new Vector2(64, 118), new Vector2(90, 84), new Vector2(90, 34), new Vector2(38, 34), new Vector2(38, 84),
+            }, 6, new Color(0.96f, 0.96f, 1f));
+            r.SmoothPoly(new[] { new Vector2(64, 118), new Vector2(86, 90), new Vector2(42, 90) }, 3, red);
+            r.Circle(64, 66, 15, new Color(0.35f, 0.42f, 0.6f));
+            r.Circle(64, 66, 11, new Color(0.45f, 0.82f, 1f));
+            r.Circle(60, 70, 3.5f, Color.white);
+        }
+
+        private static void Clock(Raster r)
+        {
+            r.Circle(64, 64, 54, new Color(0.3f, 0.6f, 0.95f));
+            r.Circle(64, 64, 43, new Color(1f, 0.99f, 0.92f));
+            for (var i = 0; i < 12; i++)
+            {
+                var rad = i * 30f * Mathf.Deg2Rad;
+                var big = i % 3 == 0;
+                var from = new Vector2(64 + Mathf.Cos(rad) * (big ? 30f : 34f), 64 + Mathf.Sin(rad) * (big ? 30f : 34f));
+                var to = new Vector2(64 + Mathf.Cos(rad) * 38f, 64 + Mathf.Sin(rad) * 38f);
+                r.Capsule(from, to, big ? 3f : 2f, Ink);
+            }
+            r.Capsule(new Vector2(64, 64), new Vector2(64, 94), 4f, Ink);
+            r.Capsule(new Vector2(64, 64), new Vector2(84, 52), 5f, Ink);
+            r.Circle(64, 64, 6.5f, new Color(0.95f, 0.3f, 0.3f));
+        }
+
+        private static void Villain(Raster r)
+        {
+            var purple = new Color(0.62f, 0.36f, 0.86f);
+            var hornA = new[] { new Vector2(24, 84), new Vector2(26, 116), new Vector2(54, 96) };
+            r.SmoothPoly(hornA, 3, Gold);
+            r.SmoothPoly(Mirror(hornA), 3, Gold);
+            r.Circle(64, 56, 47, purple);
+            r.Circle(30, 44, 8, new Color(0.95f, 0.5f, 0.72f));
+            r.Circle(98, 44, 8, new Color(0.95f, 0.5f, 0.72f));
+            r.Circle(46, 62, 12, Color.white);
+            r.Circle(82, 62, 12, Color.white);
+            r.Circle(49, 59, 6, Ink);
+            r.Circle(79, 59, 6, Ink);
+            r.Capsule(new Vector2(34, 83), new Vector2(54, 74), 5, Ink);
+            r.Capsule(new Vector2(94, 83), new Vector2(74, 74), 5, Ink);
+            r.Capsule(new Vector2(48, 32), new Vector2(64, 38), 4, Ink);
+            r.Capsule(new Vector2(64, 38), new Vector2(80, 32), 4, Ink);
+        }
+
+        private static void Hand(Raster r)
+        {
+            r.Box(64, 46, 31, 27, 13, 0, Skin);
+            r.Capsule(new Vector2(36, 50), new Vector2(50, 72), 9, Skin);
+            r.Capsule(new Vector2(54, 68), new Vector2(54, 102), 11, Skin);
+            r.Box(80, 74, 12, 11, 7, 0, Skin);
+            r.Box(94, 66, 9, 10, 6, 0, Skin);
+            r.Capsule(new Vector2(70, 60), new Vector2(98, 60), 1.5f, new Color(0.9f, 0.62f, 0.45f));
+            r.Box(64, 17, 31, 9, 4, 0, new Color(0.3f, 0.6f, 0.95f));
         }
     }
 }
