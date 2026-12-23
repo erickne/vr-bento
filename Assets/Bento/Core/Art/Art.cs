@@ -28,8 +28,8 @@ namespace Bento.Core
         public static GameObject Part(PrimitiveType type, Transform parent, Vector3 localPosition, Vector3 localScale, Color color)
         {
             var part = GameObject.CreatePrimitive(type);
-            var collider = part.GetComponent<Collider>();
-            if (Application.isPlaying) Object.Destroy(collider); else Object.DestroyImmediate(collider);
+            // Na hora, e não no fim do quadro: um colisor fantasma atrapalha raios lançados no mesmo quadro.
+            Object.DestroyImmediate(part.GetComponent<Collider>());
             return Place(part, parent, localPosition, localScale, color);
         }
 
