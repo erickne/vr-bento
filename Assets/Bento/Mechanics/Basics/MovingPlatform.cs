@@ -1,0 +1,106 @@
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Plataforma que vai e volta entre dois pontos e leva a criança que está em cima.</summary>
+    public sealed class MovingPlatform : MechanicBehaviour
+    {
+        private const float Thickness = 0.3f;        // m, espessura do tampo
+        private const float CarryAbove = 0.3f;       // m acima do topo em que os pés ainda contam como "em cima"
+        private const float CarryBelow = 0.1f;       // m abaixo do topo em que ainda contam
+        private const float RimWidth = 0.2f;         // m de borda laranja de cada lado
+
+        private Vector3 _start;
+        private Vector3 _end;
+        private float _seconds = 3f;
+        private float _wait = 1f;
+        private float _w = 3f;
+        private float _d = 3f;
+        private bool _waitingSignal;
+        private float _clock;                        // s andados desde o começo (só conta depois do sinal)
+        private System.IDisposable _sub;
+
+        /// <summary>Onde está no trajeto: 0 no ponto inicial, 1 no final.</summary>
+        public float Progress { get; private set; }
+        /// <summary>Verdadeiro se já foi liberada (sem sinal, sempre).</summary>
+        public bool Running => !_waitingSignal;
+        /// <summary>Verdadeiro se levou a criança neste quadro.</summary>
+        public bool Carrying { get; private set; }
+
+        protected override void OnInit(Params args)
+        {
+            _start = transform.position;
+            _end = _start + new Vector3(args.GetFloat("dx", 6f), args.GetFloat("dy", 0f), args.GetFloat("dz", 0f));
+            _seconds = Mathf.Max(0.1f, args.GetFloat("seconds", 3f));
+            _wait = Mathf.Max(0f, args.GetFloat("wait", 1f));
+            _w = args.GetFloat("w", 3f);
+            _d = args.GetFloat("d", 3f);
+
+            // O topo do tampo fica na posição da peça; o corpo desce 0,3 m.
+            Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -Thickness * 0.5f, 0f),
+                new Vector3(_w, Thickness, _d), new Color(1f, 0.55f, 0.1f));
+            Art.Part(PrimitiveType.Cube, transform, Vector3.zero,
+                new Vector3(Mathf.Max(0.1f, _w - 2f * RimWidth), 0.02f, Mathf.Max(0.1f, _d - 2f * RimWidth)), new Color(1f, 0.85f, 0.15f));
+            var box = gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, -Thickness * 0.5f, 0f);
+            box.size = new Vector3(_w, Thickness, _d);
+            // Corpo cinemático: collider que se mexe precisa disso para a física não recalcular tudo.
+            var body = gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+
+            var signal = args.GetString("signal", "");
+            if (signal != "")
+            {
+                _waitingSignal = true;
+                _sub = Game.Events.Subscribe<Signal>(e =>
+                {
+                    if (string.Equals(e.Name, signal, System.StringComparison.OrdinalIgnoreCase)) _waitingSignal = false;
+                });
+            }
+        }
+
+        private void Update()
+        {
+            if (_waitingSignal) { Carrying = false; return; }
+
+            var before = transform.position;
+            var onTop = PlayerOnTop();
+
+            _clock += Time.deltaTime;
+            Progress = Evaluate(_clock);
+            var after = Vector3.Lerp(_start, _end, Progress);
+            transform.position = after;
+
+            Carrying = onTop;
+            if (!onTop) return;
+            Player.Body.position += after - before;
+            Physics.SyncTransforms(); // o CharacterController lê a posição do transform
+        }
+
+        /// <summary>Trajeto completo: ida, pausa, volta, pausa. Suaviza a partida e a chegada.</summary>
+        private float Evaluate(float t)
+        {
+            var cycle = 2f * (_seconds + _wait);
+            var m = t % cycle;
+            if (m < _seconds) return Smooth(m / _seconds);
+            m -= _seconds;
+            if (m < _wait) return 1f;
+            m -= _wait;
+            if (m < _seconds) return Smooth(1f - m / _seconds);
+            return 0f;
+        }
+
+        private static float Smooth(float x) => x * x * (3f - 2f * x);
+
+        private bool PlayerOnTop()
+        {
+            if (Player == null || !Player.Grounded) return false;
+            var local = transform.InverseTransformPoint(Player.Body.position);
+            return Mathf.Abs(local.x) <= _w * 0.5f && Mathf.Abs(local.z) <= _d * 0.5f
+                && local.y <= CarryAbove && local.y >= -CarryBelow;
+        }
+
+        private void OnDestroy() => _sub?.Dispose();
+    }
+}
