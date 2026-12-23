@@ -170,6 +170,8 @@ namespace Bento.App
         {
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
+            // A música e o ambiente abaixam enquanto o Bipe fala.
+            _audio.Duck = _voice.Busy;
             _clock.Playing = !_title.Visible && !_map.Visible;
             _clock.Tick(Time.unscaledDeltaTime);
         }
@@ -281,6 +283,7 @@ namespace Bento.App
             var def = LevelLoader.Load(_story, levelId);
             if (def == null) return;
             _level = LevelBuilder.Build(Game, def, transform);
+            _audio.SetAmbience(def.theme);
             Game.Camera.Follow(Game.Player);
             Game.Camera.Snap();
 
