@@ -1,0 +1,113 @@
+using UnityEngine;
+#if !UNITY_EDITOR
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
+#endif
+
+namespace Bento.Core
+{
+    /// <summary>Câmera de primeira pessoa para o óculos: a cabeça segue o sensor do aparelho (ou o Look, no editor).</summary>
+    public sealed class FirstPersonCamera : MonoBehaviour, ICameraRig
+    {
+        private const float NearClip = 0.05f;
+        private const float FarClip = 120f;
+        private const float EyeHeight = 1.05f;       // m acima dos pés
+        private const float MaxPitch = 70f;          // graus, só no editor
+        // Giro em degraus: giro contínuo dá enjoo.
+        private const float SnapDegrees = 30f;
+        private const float SnapTrigger = 60f;       // graus/s no Look.x para disparar
+        private const float SnapRelease = 20f;       // graus/s para poder girar de novo
+
+        private GameContext _game;
+        private IPlayer _player;
+        private Transform _head;
+        private Camera _camera;
+        private float _pitch;
+        private bool _snapReady = true;
+
+        public static FirstPersonCamera Create(GameContext game, Transform parent)
+        {
+            var go = new GameObject("FirstPersonPivot");
+            go.transform.SetParent(parent, false);
+            var rig = go.AddComponent<FirstPersonCamera>();
+            rig._game = game;
+
+            var head = new GameObject("Head");
+            head.transform.SetParent(go.transform, false);
+            head.transform.localPosition = new Vector3(0f, EyeHeight, 0f);
+            rig._head = head.transform;
+            rig._camera = head.AddComponent<Camera>();
+            rig._camera.nearClipPlane = NearClip;
+            rig._camera.farClipPlane = FarClip;
+            head.AddComponent<AudioListener>();
+
+#if !UNITY_EDITOR
+            // No aparelho a cabeça gira com o sensor; a posição fica por conta do pivô.
+            var driver = head.AddComponent<TrackedPoseDriver>();
+            driver.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
+            var action = new InputAction("HeadRotation", binding: "<XRHMD>/centerEyeRotation");
+            action.Enable();
+            driver.rotationInput = new InputActionProperty(action);
+#endif
+            return rig;
+        }
+
+        public Camera Camera => _camera;
+        public bool FirstPerson => true;
+
+        public Vector3 PlanarForward
+        {
+            get
+            {
+                var f = Vector3.ProjectOnPlane(_head.forward, Vector3.up);
+                return f.sqrMagnitude < 1e-6f ? transform.forward : f.normalized;
+            }
+        }
+
+        public Vector3 AimOrigin => _head.position;
+        public Vector3 AimDirection => _head.forward;
+
+        public void Follow(IPlayer player)
+        {
+            _player = player;
+            if (player == null) return;
+            transform.rotation = Quaternion.Euler(0f, player.Body.eulerAngles.y, 0f);
+            Snap();
+        }
+
+        public void Snap()
+        {
+            if (_player == null || _player.Body == null) return;
+            transform.position = _player.Body.position;
+        }
+
+        private void LateUpdate()
+        {
+            if (_player == null || _player.Body == null) return;
+            transform.position = _player.Body.position;
+
+            var look = _game != null && _game.Input != null ? _game.Input.Frame.Look : Vector2.zero;
+#if UNITY_EDITOR
+            // Sem sensor: o Look vira cabeça, direto.
+            transform.Rotate(0f, look.x * Time.deltaTime, 0f, Space.World);
+            _pitch = Mathf.Clamp(_pitch - look.y * Time.deltaTime, -MaxPitch, MaxPitch);
+            _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+#else
+            transform.Rotate(0f, StepTurn(look.x, ref _snapReady), 0f, Space.World);
+#endif
+        }
+
+        /// <summary>
+        /// Giro em degraus: passou de 60 graus/s, gira 30 de uma vez; só gira de novo depois que o Look voltar a menos de 20.
+        /// Devolve quantos graus girar neste quadro.
+        /// </summary>
+        public static float StepTurn(float lookX, ref bool ready)
+        {
+            var speed = Mathf.Abs(lookX);
+            if (speed < SnapRelease) ready = true;
+            if (!ready || speed <= SnapTrigger) return 0f;
+            ready = false;
+            return Mathf.Sign(lookX) * SnapDegrees;
+        }
+    }
+}
