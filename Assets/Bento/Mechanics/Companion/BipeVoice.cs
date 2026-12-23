@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>
+    /// A voz do Bipe: como a criança não lê, ele fala o que fazer nos momentos importantes.
+    /// Uma fala por vez; fala importante espera a atual acabar, fala de enfeite é descartada.
+    /// </summary>
+    public sealed class BipeVoice : MonoBehaviour
+    {
+        private const float RepeatAfterSeconds = 25f;   // a mesma fala não repete antes disso
+        private const float GapSeconds = 0.4f;          // respiro entre duas falas
+        private const float DefaultVolume = 1f;
+
+        private readonly List<IDisposable> _subs = new List<IDisposable>();
+        private readonly Dictionary<string, float> _lastSaid = new Dictionary<string, float>();
+        private AudioSource _source;
+        private string _waiting;
+        private float _quietUntil;
+
+        /// <summary>Volume das falas (0 a 1).</summary>
+        public float Volume { get => _source.volume; set => _source.volume = Mathf.Clamp01(value); }
+        /// <summary>A última fala que começou a tocar ("" se nenhuma).</summary>
+        public string LastLine { get; private set; } = "";
+        /// <summary>Quantas falas já começaram a tocar.</summary>
+        public int SpokenCount { get; private set; }
+
+        public static BipeVoice Attach(GameContext game, Transform parent)
+        {
+            var go = new GameObject("BipeVoice");
+            go.transform.SetParent(parent, false);
+            var voice = go.AddComponent<BipeVoice>();
+            voice._source = go.AddComponent<AudioSource>();
+            voice._source.playOnAwake = false;
+            voice._source.spatialBlend = 0f;
+            voice._source.volume = DefaultVolume;
+            voice.Listen(game);
+            return voice;
+        }
+
+        private void Listen(GameContext game)
+        {
+            var e = game.Events;
+            _subs.Add(e.Subscribe<MissionStepStarted>(s => Say(LineFor(s.Goal), true)));
+            _subs.Add(e.Subscribe<CreatureBubbled>(_ => Say("caught", false)));
+            _subs.Add(e.Subscribe<CreatureEscaped>(_ => Say("escaped", false)));
+            _subs.Add(e.Subscribe<CreatureDelivered>(_ => Say("delivered", false)));
+            _subs.Add(e.Subscribe<Signal>(s => { if (s.Name == "workshop_need") Say("need_nuts", true); }));
+            _subs.Add(e.Subscribe<AbilityGranted>(a => Say(a.Ability == Ability.Glide ? "glide" : "double_jump", true)));
+            _subs.Add(e.Subscribe<LevelCompleted>(_ => Say("done", true)));
+            _subs.Add(e.Subscribe<PlayerRespawned>(_ => Say("again", false)));
+        }
+
+        /// <summary>A fala que explica um objetivo de missão ("" se não há).</summary>
+        public static string LineFor(string goal)
+        {
+            if (string.IsNullOrEmpty(goal)) return "";
+            if (GoalKey.Matches(goal, "collect:nut")) return "nuts";
+            if (GoalKey.Matches(goal, "collect:gear")) return "gears";
+            if (goal.StartsWith("checkpoint:")) return "flags";
+            if (goal.StartsWith("deliver:") || goal.StartsWith("bubble:")) return "animals";
+            if (goal.StartsWith("ability:")) return "workshop";
+            if (goal.StartsWith("zone:") || goal.StartsWith("signal:")) return "ship";
+            return "";
+        }
+
+        /// <summary>Pede uma fala. As importantes esperam a vez; as outras só tocam se o Bipe estiver calado.</summary>
+        public void Say(string line, bool important)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            if (_lastSaid.TryGetValue(line, out var when) && Time.time - when < RepeatAfterSeconds) return;
+            if (Busy) { if (important) _waiting = line; return; }
+            Play(line);
+        }
+
+        // Só o relógio: uma fonte recém-criada pode dizer que está tocando no primeiro quadro.
+        private bool Busy => Time.time < _quietUntil;
+
+        private void Play(string line)
+        {
+            var clip = Voice.Line(line);
+            _lastSaid[line] = Time.time;
+            LastLine = line;
+            SpokenCount++;
+            if (clip == null) return;
+            _source.clip = clip;
+            _source.Play();
+            _quietUntil = Time.time + clip.length + GapSeconds;
+        }
+
+        private void Update()
+        {
+            if (_waiting == null || Busy) return;
+            var line = _waiting;
+            _waiting = null;
+            Play(line);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var sub in _subs) sub.Dispose();
+            _subs.Clear();
+        }
+    }
+}

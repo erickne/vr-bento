@@ -30,6 +30,7 @@ namespace Bento.App
         private Hud _hud;
         private WorldMap _map;
         private SaveData _saved;
+        private BipeVoice _voice;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
 
         public GameContext Game { get; private set; }
@@ -84,6 +85,8 @@ namespace Bento.App
             _pause.HomeRequested += ShowTitle;
             BubblerTool.Attach(Game, transform);
             Bipe.Attach(Game, transform);
+            _voice = BipeVoice.Attach(Game, transform);
+            _voice.Volume = ParentsPanel.SavedSfx;
             FxDirector.Create(Game, transform);
             GoalGuide.Create(Game, transform);
 
@@ -91,7 +94,7 @@ namespace Bento.App
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
-            _title.Parents.SfxChanged += v => _audio.SfxVolume = v;
+            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; };
 
             _map = WorldMap.Create(Game, transform);
             _map.LevelChosen += Enter;
@@ -165,6 +168,7 @@ namespace Bento.App
             Game.Camera.Follow(Game.Player);
             Game.Camera.Snap();
 
+            _voice.Say("start", true);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
