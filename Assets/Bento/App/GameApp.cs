@@ -43,6 +43,9 @@ namespace Bento.App
         private BipeVoice _voice;
         private AlbumScreen _album;
         private StoryCard _storyCard;
+        private Wardrobe _wardrobe;
+        private WardrobeScreen _wardrobeScreen;
+        private PlayerMotor _motor;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
 
         public GameContext Game { get; private set; }
@@ -50,6 +53,8 @@ namespace Bento.App
         public WorldMap Map => _map;
         public AlbumScreen Album => _album;
         public StoryCard Story => _storyCard;
+        public Wardrobe Wardrobe => _wardrobe;
+        public WardrobeScreen WardrobeScreen => _wardrobeScreen;
         public string CurrentLevel => _level?.Def.id;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -97,6 +102,7 @@ namespace Bento.App
             InputRouter.CreateDefault(Game, transform);
             _touch = GetComponentInChildren<TouchInput>(true);
             var player = PlayerMotor.Create(Game, transform);
+            _motor = player;
             BlobShadow.Attach(player.transform, PlayerShadowRadius);
             _cameras = CameraDirector.Create(Game, transform, ViewMode.Screen);
             _hud = Hud.Create(Game, transform);
@@ -124,6 +130,11 @@ namespace Bento.App
             _album = AlbumScreen.Create(transform);
             _album.BackRequested += _album.Hide;
             _storyCard = StoryCard.Create(transform, Game.Audio);
+            // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.
+            _wardrobe = new Wardrobe(Game);
+            _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
+            _wardrobeScreen.BackRequested += () => { _wardrobeScreen.Hide(); _wardrobe.Apply(_motor.Avatar); };
+            _map.WardrobeRequested += () => _wardrobeScreen.Show(_wardrobe);
             // O álbum mora no inventário: assim ele entra no save sem campo novo.
             Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
 
@@ -216,6 +227,7 @@ namespace Bento.App
         private void Begin(string levelId)
         {
             _hud.SetVisible(true);
+            _wardrobe.Apply(_motor.Avatar);
             Open(levelId, _saved);
             _saved = null;
             Game.Player.Frozen = false;

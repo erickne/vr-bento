@@ -70,6 +70,10 @@ namespace Bento.Core
         public int Page { get; private set; }
         /// <summary>A criança tocou no botão do álbum dos bichos.</summary>
         public event Action AlbumRequested;
+        /// <summary>A criança tocou no botão do guarda-roupa.</summary>
+        public event Action WardrobeRequested;
+        /// <summary>Botão do guarda-roupa (ao lado do álbum).</summary>
+        public Button WardrobeButton { get; private set; }
         /// <summary>O botão do álbum (canto de cima, à direita).</summary>
         public Button AlbumButton { get; private set; }
         /// <summary>Botão de voltar (para testes).</summary>
@@ -208,6 +212,17 @@ namespace Bento.Core
             AlbumButton = album.gameObject.AddComponent<Button>();
             AlbumButton.targetGraphic = album;
             AlbumButton.onClick.AddListener(() => AlbumRequested?.Invoke());
+
+            var wardrobe = UiKit.Picture("WardrobeButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
+                new Vector2(-110f - BackPx * 1.2f, -110f), new Vector2(BackPx, BackPx));
+            wardrobe.color = new Color(1f, 1f, 1f, 0.9f);
+            wardrobe.raycastTarget = true;
+            var star = UiKit.Picture("Icon", wardrobe.transform, Icons.Get("star"), c, c, Vector2.zero,
+                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
+            star.color = new Color(0.85f, 0.35f, 0.75f);
+            WardrobeButton = wardrobe.gameObject.AddComponent<Button>();
+            WardrobeButton.targetGraphic = wardrobe;
+            WardrobeButton.onClick.AddListener(() => WardrobeRequested?.Invoke());
         }
 
         private Button BuildArrow(string name, float anchorX, float x, float turn, int delta)

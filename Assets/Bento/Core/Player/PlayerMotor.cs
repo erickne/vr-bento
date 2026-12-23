@@ -19,6 +19,8 @@ namespace Bento.Core
         private CharacterController _controller;
         private MotorModel _model;
         private PlayerAvatar _avatar;
+        /// <summary>O boneco da criança, para vestir os itens do guarda-roupa.</summary>
+        public PlayerAvatar Avatar => _avatar;
         private bool _grounded;
         private bool _hasRespawnPoint;
         private float _stepDistance;

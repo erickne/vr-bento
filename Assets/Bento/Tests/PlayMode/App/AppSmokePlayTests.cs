@@ -132,6 +132,14 @@ namespace Bento.Tests
                 yield return null;
                 Capture(game.Camera.Camera, shot + ".album.ppm");
                 app.Album.Hide();
+                // Guarda-roupa com três itens achados e um vestido.
+                var first = Bento.Core.CosmeticCatalog.All;
+                for (var i = 0; i < first.Count; i += 5) app.Wardrobe.Unlock(first[i].Id);
+                app.Wardrobe.Wear(first[0].Id);
+                app.Map.WardrobeButton.onClick.Invoke();
+                yield return null; yield return null;
+                Capture(game.Camera.Camera, shot + ".wardrobe.ppm");
+                app.WardrobeScreen.Hide();
                 app.Story.PlayIntro(() => { });
                 app.Story.Advance(3f); yield return null;
                 Capture(game.Camera.Camera, shot + ".intro1.ppm");
