@@ -107,6 +107,20 @@ namespace Bento.Core
             return image;
         }
 
+        /// <summary>Imagem de textura (foto de câmera) que ocupa o pai inteiro.</summary>
+        public static RawImage Backdrop(string name, Transform parent, Texture texture)
+        {
+            var rt = Anchored(name, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            var raw = rt.gameObject.AddComponent<RawImage>();
+            raw.texture = texture;
+            raw.raycastTarget = false;
+            return raw;
+        }
+
         /// <summary>Número grande, branco, negrito, com contorno escuro.</summary>
         public static Text Label(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size,
             TextAnchor align = TextAnchor.MiddleLeft, int fontSize = 56)

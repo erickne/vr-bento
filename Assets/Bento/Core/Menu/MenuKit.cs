@@ -28,5 +28,21 @@ namespace Bento.Core
             rt.offsetMax = Vector2.zero;
             return rt;
         }
+
+        /// <summary>Curva de "chegar quicando": passa um pouco de 1 e volta (t de 0 a 1).</summary>
+        public static float BackOut(float t)
+        {
+            t = Mathf.Clamp01(t);
+            const float overshoot = 2.2f;
+            var u = t - 1f;
+            return 1f + (overshoot + 1f) * u * u * u + overshoot * u * u;
+        }
+
+        /// <summary>Converte um ponto de viewport (0 a 1) para posição ancorada no centro do retângulo dado.</summary>
+        public static Vector2 ViewportToLocal(RectTransform area, Vector2 viewport)
+        {
+            var r = area.rect;
+            return new Vector2((viewport.x - 0.5f) * r.width, (viewport.y - 0.5f) * r.height);
+        }
     }
 }
