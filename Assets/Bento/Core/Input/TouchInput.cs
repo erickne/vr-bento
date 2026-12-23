@@ -27,7 +27,7 @@ namespace Bento.Core
         private const float DefaultDpi = 160f;
         private const int CanvasOrder = 100;
 
-        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Pause }
+        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause }
 
         private sealed class Finger
         {
@@ -45,7 +45,7 @@ namespace Bento.Core
         private readonly List<int> _seen = new List<int>();
 
         private RectTransform _stickBase, _stickPin;
-        private Button_ _jump, _use, _interact, _pause;
+        private Button_ _jump, _use, _interact, _action, _pause;
         private Vector2Int _layoutSize;
         private float _buttonDiameter;
 
@@ -113,6 +113,7 @@ namespace Bento.Core
                         case Role.Jump: frame.JumpPressed = true; break;
                         case Role.Use: frame.UsePressed = true; break;
                         case Role.Interact: frame.InteractPressed = true; break;
+                        case Role.Action: frame.ActionPressed = true; break;
                         case Role.Pause: frame.PausePressed = true; break;
                     }
                 }
@@ -132,6 +133,7 @@ namespace Bento.Core
                         break;
                     case Role.Jump: if (!ended) frame.JumpHeld = true; break;
                     case Role.Use: if (!ended) frame.UseHeld = true; break;
+                    case Role.Action: if (!ended) frame.ActionHeld = true; break;
                 }
             }
 
@@ -154,6 +156,7 @@ namespace Bento.Core
             if (_pause.Hit(pos)) return Role.Pause;
             if (_jump.Hit(pos)) return Role.Jump;
             if (_use.Hit(pos)) return Role.Use;
+            if (_action.Hit(pos)) return Role.Action;
             if (_interactVisible && _interact.Hit(pos)) return Role.Interact;
             return pos.x < w * 0.5f ? Role.Stick : Role.Look;
         }
@@ -190,6 +193,7 @@ namespace Bento.Core
             }
             _jump.SetPressed(frame.JumpHeld);
             _use.SetPressed(frame.UseHeld);
+            _action.SetPressed(frame.ActionHeld);
         }
 
         private void EnsureLayout()
@@ -211,6 +215,7 @@ namespace Bento.Core
             _jump.Place(jumpCenter, d);
             _use.Place(jumpCenter + new Vector2(-d * 1.2f, d * 0.45f), d);   // à esquerda e um pouco acima
             _interact.Place(jumpCenter + new Vector2(0f, d * 1.2f), d);      // acima do Pular
+            _action.Place(jumpCenter + new Vector2(-d * 1.2f, d * 1.5f), d); // acima e à esquerda do Pular
             float pd = d * PauseScale;
             _pause.Place(new Vector2(w - margin - pd * 0.5f, h - margin - pd * 0.5f), pd);
 
@@ -239,6 +244,7 @@ namespace Bento.Core
             _jump = MakeButton("Jump", root, TouchSprites.TriangleUp);
             _use = MakeButton("Use", root, TouchSprites.Ring);
             _interact = MakeButton("Interact", root, TouchSprites.Hand);
+            _action = MakeButton("Action", root, TouchSprites.Bolt);
             _pause = MakeButton("Pause", root, TouchSprites.Bars);
             _interact.Root.gameObject.SetActive(_interactVisible);
             Layout();

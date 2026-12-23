@@ -12,6 +12,8 @@ namespace Bento.Core
         private const float CenterHeight = 0.6f;       // m, meio do peito
         private const float StepSoundDistance = 1.4f;  // m andados entre dois sons de passo
         private const float MaxDeltaTime = 0.05f;      // s, evita saltos depois de um engasgo
+        private const float RollHeight = 0.6f;         // m, altura do corpo ao rolar
+        private const float StandClearance = 0.95f;    // fração do raio usada para ver se há espaço para levantar
 
         private GameContext _game;
         private CharacterController _controller;
@@ -20,6 +22,8 @@ namespace Bento.Core
         private bool _grounded;
         private bool _hasRespawnPoint;
         private float _stepDistance;
+        private bool _crouched;
+        private readonly Collider[] _overlaps = new Collider[8];
 
         public MotorSettings Settings { get; private set; }
 
@@ -62,6 +66,8 @@ namespace Bento.Core
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _controller.enabled = true;
             _model.Velocity = Vector3.zero;
+            _model.CancelMoves();
+            SetCrouched(false);
             _grounded = true; // a física corrige no quadro seguinte se não for verdade
             _stepDistance = 0f;
             if (!_hasRespawnPoint)
@@ -105,7 +111,9 @@ namespace Bento.Core
                 command.Run = frame.Run;
                 command.JumpPressed = frame.JumpPressed;
                 command.JumpHeld = frame.JumpHeld;
+                command.ActionPressed = frame.ActionPressed;
             }
+            command.Facing = transform.forward;
 
             Abilities.Tick(dt);
             if (Held)
@@ -122,10 +130,14 @@ namespace Bento.Core
                 _model.Velocity = new Vector3(velocity.x, 0f, velocity.z);
 
             if (_model.JumpedThisStep || _model.DoubleJumpedThisStep) OnJumped(_model.DoubleJumpedThisStep);
+            if (_model.DashStartedThisStep) OnAction("dash", 1f);
+            if (_model.RollStartedThisStep) OnAction("roll", 1f);
+            UpdateCrouch();
 
             var wasGrounded = _grounded;
             _grounded = _controller.isGrounded;
             if (_grounded && !wasGrounded && !_model.JumpedThisStep) OnLanded(-velocity.y);
+            if (_model.PoundLandedThisStep) OnAction("pound", _model.PoundPower);
 
             Rotate(command, firstPerson, forward, dt);
             Footsteps(before);
@@ -136,6 +148,39 @@ namespace Bento.Core
             _avatar.OnJump();
             _game.Events.Publish(new PlayerJumped { Double = isDouble, Position = transform.position });
             _game.Audio.Play(isDouble ? Cue.DoubleJump : Cue.Jump, transform.position);
+        }
+
+        private void OnAction(string kind, float power)
+        {
+            _game.Events.Publish(new ActionMove { Kind = kind, Position = transform.position, Power = power });
+            if (kind == "pound") _game.Audio.Play(Cue.Land, transform.position);
+        }
+
+        /// <summary>Baixa o corpo ao rolar; só volta ao normal se não houver nada em cima.</summary>
+        private void UpdateCrouch()
+        {
+            if (_model.Rolling) SetCrouched(true);
+            else if (_crouched && HasRoomToStand()) SetCrouched(false);
+        }
+
+        private void SetCrouched(bool crouched)
+        {
+            _crouched = crouched;
+            var height = crouched ? RollHeight : ControllerHeight;
+            _controller.height = height;
+            _controller.center = new Vector3(0f, height * 0.5f, 0f);
+        }
+
+        private bool HasRoomToStand()
+        {
+            var radius = ControllerRadius * StandClearance;
+            var bottom = transform.position + Vector3.up * (RollHeight);
+            var top = transform.position + Vector3.up * (ControllerHeight - ControllerRadius);
+            if (top.y < bottom.y) return true;
+            var count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _overlaps, ~0, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+                if (_overlaps[i] != _controller) return false;
+            return true;
         }
 
         private void OnLanded(float fallSpeed)
