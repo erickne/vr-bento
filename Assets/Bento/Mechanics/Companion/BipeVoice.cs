@@ -77,7 +77,8 @@ namespace Bento.Mechanics
         }
 
         // Só o relógio: uma fonte recém-criada pode dizer que está tocando no primeiro quadro.
-        private bool Busy => Time.time < _quietUntil;
+        /// <summary>Verdadeiro enquanto o Bipe está falando.</summary>
+        public bool Busy => Time.time < _quietUntil;
 
         private void Play(string line)
         {
