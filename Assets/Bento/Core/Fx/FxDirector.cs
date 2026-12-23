@@ -12,18 +12,20 @@ namespace Bento.Core
         private const float MinLandFallSpeed = 3f; // m/s: abaixo disso o pouso não levanta poeira
 
         private static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
-        private static readonly Color Sand = new Color(0.9f, 0.82f, 0.65f);
         private static readonly Color Cyan = new Color(0.3f, 0.9f, 1f);
         private static readonly Color LightBlue = new Color(0.6f, 0.85f, 1f);
 
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
         private readonly List<Burst> _bursts = new List<Burst>();
         private readonly List<Ring> _rings = new List<Ring>();
+        private readonly List<Dust> _dust = new List<Dust>();
+        private readonly List<Sparkle> _sparkles = new List<Sparkle>();
         private GameContext _game;
         private Transform _fx;
+        private Ambient _ambient;
 
         /// <summary>Efeitos ainda vivos agora.</summary>
-        public int Live { get { Prune(); return _bursts.Count + _rings.Count; } }
+        public int Live { get { Prune(); return _bursts.Count + _rings.Count + _dust.Count + _sparkles.Count; } }
         /// <summary>Quantos efeitos já foram disparados (os ignorados por excesso não contam).</summary>
         public int Played { get; private set; }
 
@@ -36,8 +38,15 @@ namespace Bento.Core
             director._game = game;
             // Raiz da cena: se fosse filho do nível, morreria junto no meio da animação.
             director._fx = new GameObject("Fx").transform;
+            director._ambient = Ambient.Create(game, director._fx);
             director.Listen();
             return director;
+        }
+
+        /// <summary>Tema da fase ("forest", "cave", "lake", "mountain", "night"); troca as partículas de ambiente. O app chama ao abrir a fase.</summary>
+        public void SetTheme(string theme)
+        {
+            if (_ambient != null) _ambient.SetTheme(theme);
         }
 
         private void Listen()
@@ -63,6 +72,9 @@ namespace Bento.Core
             _subscriptions.Add(e.Subscribe<CheckpointReached>(v => Ring_(v.Position, Color.green, 1.5f, 0.8f)));
             _subscriptions.Add(e.Subscribe<PlayerRespawned>(v => Ring_(v.Position, Color.white, 1.2f, 0.6f)));
             _subscriptions.Add(e.Subscribe<BuffStarted>(OnBuff));
+            _subscriptions.Add(e.Subscribe<ActionMove>(OnAction));
+            _subscriptions.Add(e.Subscribe<SecretFound>(v => Sparkle_(v.Position + Vector3.up * 0.5f, 12)));
+            _subscriptions.Add(e.Subscribe<VillainCaptured>(v => Sparkle_(v.Position + Vector3.up * 0.6f, 14)));
         }
 
         private void OnCollected(Collected v)
@@ -74,7 +86,26 @@ namespace Bento.Core
         private void OnLanded(PlayerLanded v)
         {
             if (Mathf.Abs(v.FallSpeed) < MinLandFallSpeed) return;
-            Burst_(v.Position, Sand, 6, 1.5f, 0.5f, flat: true);
+            if (!HasRoom()) return;
+            _dust.Add(Dust.Land(_fx, v.Position));
+            Played++;
+        }
+
+        // Barrigada solta um anel de poeira; arrancada deixa um rastro atrás da criança.
+        private void OnAction(ActionMove v)
+        {
+            if (!HasRoom()) return;
+            if (v.Kind == "pound") _dust.Add(Dust.Ring(_fx, v.Position, v.Power));
+            else if (v.Kind == "dash") _dust.Add(Dust.Trail(_fx, v.Position, _game.Player != null ? -_game.Player.Velocity : Vector3.back));
+            else return;
+            Played++;
+        }
+
+        private void Sparkle_(Vector3 position, int count)
+        {
+            if (!HasRoom()) return;
+            _sparkles.Add(Sparkle.Play(_fx, position, count));
+            Played++;
         }
 
         private void OnBuff(BuffStarted v)
@@ -116,6 +147,8 @@ namespace Bento.Core
         {
             _bursts.RemoveAll(b => b == null || b.Finished);
             _rings.RemoveAll(r => r == null || r.Finished);
+            _dust.RemoveAll(d => d == null || d.Finished);
+            _sparkles.RemoveAll(x => x == null || x.Finished);
         }
 
         private void Update() => Prune();

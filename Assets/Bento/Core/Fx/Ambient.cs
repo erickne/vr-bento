@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>Partículas de ambiente por tema, numa caixa que segue a câmera. No máximo 120 vivas.</summary>
+    public sealed class Ambient : MonoBehaviour
+    {
+        /// <summary>Teto de partículas vivas somando todas as camadas do tema.</summary>
+        public const int MaxParticles = 120;
+        private const float BoxWidthM = 15f;       // largura e fundo da caixa, em metros
+        private const float AheadM = 4.5f;           // a caixa fica à frente da câmera, onde a criança aparece
+        private static Material _material;
+
+        private readonly List<ParticleSystem> _layers = new List<ParticleSystem>();
+        private GameContext _game;
+        private float _waterY = float.NaN;
+
+        /// <summary>Tema atual ("forest", "cave", "lake", "mountain", "night"); vazio se não há partículas.</summary>
+        public string Theme { get; private set; } = "";
+        /// <summary>Partículas vivas agora, em todas as camadas.</summary>
+        public int Alive
+        {
+            get
+            {
+                var total = 0;
+                foreach (var layer in _layers) if (layer != null) total += layer.particleCount;
+                return total;
+            }
+        }
+        /// <summary>Soma do teto de partículas das camadas (o que o tema pode chegar a ter vivo).</summary>
+        public int Capacity
+        {
+            get
+            {
+                var total = 0;
+                foreach (var layer in _layers) if (layer != null) total += layer.main.maxParticles;
+                return total;
+            }
+        }
+
+        /// <summary>Cria o ambiente sob parent. Sem tema, não solta nada até SetTheme.</summary>
+        public static Ambient Create(GameContext game, Transform parent)
+        {
+            var go = new GameObject("Ambient");
+            // Raiz da cena como o Fx: as partículas vivem em espaço do mundo e não podem morrer com o nível.
+            if (parent != null) go.transform.SetParent(parent, false);
+            var ambient = go.AddComponent<Ambient>();
+            ambient._game = game;
+            return ambient;
+        }
+
+        /// <summary>Material sem luz, de cor por vértice, para todos os efeitos de partícula (compartilhado).</summary>
+        public static Material ParticleMaterial()
+        {
+            if (_material != null) return _material;
+            // Sprites/Default faz parte dos shaders sempre incluídos no build e pinta pelo vértice, sem textura.
+            var shader = Shader.Find("Sprites/Default");
+            _material = shader != null ? new Material(shader) : new Material(Art.Paint(Color.white));
+            _material.name = "BentoParticles";
+            return _material;
+        }
+
+        /// <summary>Troca as partículas pelo tema da fase. Tema desconhecido limpa tudo.</summary>
+        public void SetTheme(string theme)
+        {
+            theme = (theme ?? "").ToLowerInvariant();
+            if (theme == Theme && _layers.Count > 0) return;
+            foreach (var layer in _layers) if (layer != null) Destroy(layer.gameObject);
+            _layers.Clear();
+            _heights.Clear();
+            Theme = theme;
+            switch (theme)
+            {
+                case "forest":
+                    // folhas caindo devagar e pólen boiando
+                    Layer(new Spec("Leaves", 40, 5f, 8f, 0.22f, 0.36f, -0.7f, 0.9f, 0.35f, BoxHeight.Tall, Tint(0.95f, new Color(0.55f, 0.8f, 0.25f), new Color(0.9f, 0.55f, 0.15f))) { Spin = true });
+                    Layer(new Spec("Pollen", 50, 8f, 6f, 0.17f, 0.29f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))));
+                    break;
+                case "cave":
+                    // poeira brilhante subindo
+                    Layer(new Spec("Motes", 70, 10f, 7f, 0.09f, 0.17f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))));
+                    break;
+                case "lake":
+                    // brilhos que piscam rente à água
+                    Layer(new Spec("Glints", 60, 10f, 6f, 0.26f, 0.46f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
+                    break;
+                case "mountain":
+                    Layer(new Spec("Snow", 100, 18f, 8f, 0.2f, 0.36f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))));
+                    break;
+                case "night":
+                    // vaga-lumes
+                    Layer(new Spec("Fireflies", 36, 5f, 7f, 0.29f, 0.43f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true });
+                    break;
+            }
+        }
+
+        // Ajuste de uma camada de partículas (tudo em metros e segundos).
+        private sealed class Spec
+        {
+            public string Name; public int Max; public float PerSecond, Life, MinSize, MaxSize, Fall, Spread, Sway;
+            public BoxHeight Height; public ParticleSystem.MinMaxGradient Color; public bool Spin, Blink;
+            public Spec(string name, int max, float perSecond, float life, float minSize, float maxSize, float fall, float spread, float sway,
+                BoxHeight height, ParticleSystem.MinMaxGradient color)
+            {
+                Name = name; Max = max; PerSecond = perSecond; Life = life; MinSize = minSize; MaxSize = maxSize;
+                Fall = fall; Spread = spread; Sway = sway; Height = height; Color = color;
+            }
+        }
+
+        private enum BoxHeight { Low, Mid, Tall, Water }
+
+        // Sorteia a cor de cada partícula entre duas, com a transparência dada.
+        private static ParticleSystem.MinMaxGradient Tint(float alpha, Color a, Color b)
+        {
+            a.a = alpha; b.a = alpha;
+            return new ParticleSystem.MinMaxGradient(a, b);
+        }
+
+        private void Layer(Spec spec)
+        {
+            var go = new GameObject(spec.Name, typeof(ParticleSystem));
+            go.transform.SetParent(transform, false);
+            var ps = go.GetComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = spec.Max;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(spec.Life * 0.7f, spec.Life);
+            main.startSize = new ParticleSystem.MinMaxCurve(spec.MinSize, spec.MaxSize);
+            main.startColor = spec.Color;
+            main.startSpeed = 0f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 0f;
+
+            var emission = ps.emission;
+            emission.rateOverTime = spec.PerSecond;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-spec.Spread * 0.3f, spec.Spread * 0.3f);
+            velocity.y = new ParticleSystem.MinMaxCurve(Mathf.Min(spec.Fall * 0.8f, spec.Fall * 1.2f), Mathf.Max(spec.Fall * 0.8f, spec.Fall * 1.2f));
+            velocity.z = new ParticleSystem.MinMaxCurve(-spec.Spread * 0.3f, spec.Spread * 0.3f);
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = spec.Sway;
+            noise.frequency = 0.3f;
+            noise.scrollSpeed = 0.3f;
+            noise.quality = ParticleSystemNoiseQuality.Low;
+
+            // Entra e sai encolhendo; vaga-lume e brilho de lago piscam várias vezes na vida.
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, spec.Blink
+                ? new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.1f, 1f), new Keyframe(0.25f, 0.1f), new Keyframe(0.4f, 1f),
+                    new Keyframe(0.55f, 0.1f), new Keyframe(0.7f, 1f), new Keyframe(0.85f, 0.1f), new Keyframe(1f, 0f))
+                : new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f)));
+
+            if (spec.Spin)
+            {
+                var rotation = ps.rotationOverLifetime;
+                rotation.enabled = true;
+                rotation.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+            }
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = ParticleMaterial();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            _heights[ps] = spec.Height;
+            _layers.Add(ps);
+            Place(ps, spec.Height);
+            // Já começa cheio: o primeiro quadro não pode ser um ar vazio.
+            ps.Simulate(spec.Life * 0.6f, true, true, true);
+            ps.Play();
+        }
+
+        private readonly Dictionary<ParticleSystem, BoxHeight> _heights = new Dictionary<ParticleSystem, BoxHeight>();
+
+        private void LateUpdate()
+        {
+            foreach (var layer in _layers)
+                if (layer != null) Place(layer, _heights[layer]);
+        }
+
+        // Põe a caixa à frente da câmera; a altura depende do tipo de camada.
+        private void Place(ParticleSystem ps, BoxHeight height)
+        {
+            var rig = _game != null ? _game.Camera : null;
+            var eye = rig != null && rig.Camera != null ? rig.Camera.transform : null;
+            var center = eye != null ? eye.position + rig.PlanarForward * AheadM : Vector3.zero;
+            var feetY = _game != null && _game.Player != null ? _game.Player.Body.position.y : 0f;
+            float y, tall;
+            switch (height)
+            {
+                case BoxHeight.Water: y = TerrainMesher.WaterSurfaceY + 0.12f; tall = 0.25f; break;
+                case BoxHeight.Low: y = feetY + 0.4f; tall = 2.2f; break;
+                case BoxHeight.Mid: y = feetY + 0.6f; tall = 5f; break;
+                default: y = feetY + 3.5f; tall = 5f; break; // folhas e neve nascem no alto
+            }
+            ps.transform.position = new Vector3(center.x, y, center.z);
+            var shape = ps.shape;
+            shape.scale = new Vector3(BoxWidthM, tall, BoxWidthM);
+        }
+    }
+}
