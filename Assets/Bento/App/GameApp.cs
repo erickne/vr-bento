@@ -16,7 +16,7 @@ namespace Bento.App
         private const float PlayerShadowRadius = 0.45f;
 
         private string _story = "nave-do-bipe";
-        private string[] _levels = { "floresta" };
+        private string[] _levels;
         private int _slot;
         private ISaveStore _store;
         private LevelInstance _level;
@@ -58,6 +58,7 @@ namespace Bento.App
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
+            _levels ??= LevelLoader.Levels(_story);
             Game = new GameContext();
             BasicMechanics.Register(Game.Mechanics);
             CaptureMechanics.Register(Game.Mechanics);
@@ -78,6 +79,7 @@ namespace Bento.App
             _pause.HomeRequested += ShowTitle;
             BubblerTool.Attach(Game, transform);
             Bipe.Attach(Game, transform);
+            FxDirector.Create(Game, transform);
 
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
