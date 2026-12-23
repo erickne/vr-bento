@@ -1,0 +1,9 @@
+{
+  "name": "Bento.Tests.EditMode",
+  "rootNamespace": "Bento.Tests",
+  "references": ["Bento.Core", "Bento.Mechanics", "Bento.App", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Bento.Mechanics",
+  "rootNamespace": "Bento.Mechanics",
+  "references": ["Bento.Core"]
+}

@@ -1,0 +1,26 @@
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>O personagem da criança, como as mecânicas o enxergam.</summary>
+    public interface IPlayer
+    {
+        /// <summary>Transform do corpo. A posição é a dos pés.</summary>
+        Transform Body { get; }
+        /// <summary>Ponto no meio do peito, para mirar, imãs e câmera.</summary>
+        Vector3 Center { get; }
+        Vector3 Velocity { get; }
+        bool Grounded { get; }
+        PlayerAbilities Abilities { get; }
+        /// <summary>Parado durante cenas e menus.</summary>
+        bool Frozen { get; set; }
+        /// <summary>Último ponto seguro. Checkpoints escrevem aqui.</summary>
+        Vector3 RespawnPoint { get; set; }
+
+        void Teleport(Vector3 position, float yaw);
+        /// <summary>Troca a velocidade atual por esta (molas, canhões, vento).</summary>
+        void Launch(Vector3 velocity);
+        /// <summary>Volta ao RespawnPoint e publica PlayerRespawned. Sem punição.</summary>
+        void Respawn();
+    }
+}

@@ -1,9 +1,0 @@
-{
-  "name": "VrBento.PlayModeTests",
-  "rootNamespace": "VrBento.Tests",
-  "references": ["VrBento", "UnityEngine.TestRunner"],
-  "includePlatforms": [],
-  "overrideReferences": true,
-  "precompiledReferences": ["nunit.framework.dll"],
-  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
-}

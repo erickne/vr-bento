@@ -11,3 +11,5 @@
 *.apk
 *.aab
 *.ipa
+/.worktrees/
+/tools/.out/

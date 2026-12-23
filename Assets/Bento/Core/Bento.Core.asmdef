@@ -1,0 +1,5 @@
+{
+  "name": "Bento.Core",
+  "rootNamespace": "Bento.Core",
+  "references": ["Unity.InputSystem", "Unity.XR.Management", "Google.XR.Cardboard", "UnityEngine.UI"]
+}

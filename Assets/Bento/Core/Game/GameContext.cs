@@ -1,0 +1,28 @@
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Os serviços de uma partida. Criado pelo App e entregue a cada mecânica no SpawnContext.
+    /// Não é estático de propósito: cada teste monta o seu.
+    /// </summary>
+    public sealed class GameContext
+    {
+        public GameContext()
+        {
+            Events = new EventBus();
+            Inventory = new Inventory(Events);
+            Mechanics = new MechanicRegistry();
+        }
+
+        public EventBus Events { get; }
+        public Inventory Inventory { get; }
+        public MechanicRegistry Mechanics { get; }
+        public IAudio Audio { get; set; } = new NullAudio();
+        public IInput Input { get; set; }
+        public IPlayer Player { get; set; }
+        public ICameraRig Camera { get; set; }
+        /// <summary>Raiz do nível atual. Destruí-la remove o nível inteiro.</summary>
+        public Transform LevelRoot { get; set; }
+    }
+}

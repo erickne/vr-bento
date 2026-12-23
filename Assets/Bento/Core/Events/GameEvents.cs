@@ -1,0 +1,54 @@
+using UnityEngine;
+
+namespace Bento.Core
+{
+    // Todos os eventos do jogo. Mecânicas publicam; missões, HUD, som e save escutam.
+    // Para um evento novo, acrescente uma struct aqui e documente quem publica.
+
+    /// <summary>A criança pegou um coletável. Kind: "nut", "gear" ou outro nome livre.</summary>
+    public struct Collected { public string Kind; public int Amount; public Vector3 Position; }
+
+    /// <summary>O total de um tipo no inventário mudou. Publicado pelo Inventory.</summary>
+    public struct InventoryChanged { public string Kind; public int Total; }
+
+    /// <summary>Um bicho foi envolvido por uma bolha (ainda falta levar ao cercadinho).</summary>
+    public struct CreatureBubbled { public string Species; public GameObject Creature; }
+
+    /// <summary>Um bicho escapou da bolha antes de ser entregue.</summary>
+    public struct CreatureEscaped { public string Species; public GameObject Creature; }
+
+    /// <summary>Um bicho na bolha chegou ao cercadinho.</summary>
+    public struct CreatureDelivered { public string Species; public Vector3 Position; }
+
+    /// <summary>A criança ganhou uma habilidade permanente (ver Ability).</summary>
+    public struct AbilityGranted { public string Ability; }
+
+    /// <summary>Um efeito temporário começou (ver Stat).</summary>
+    public struct BuffStarted { public string Stat; public float Multiplier; public float Seconds; }
+
+    public struct PlayerJumped { public bool Double; public Vector3 Position; }
+    public struct PlayerLanded { public float FallSpeed; public Vector3 Position; }
+    /// <summary>A criança foi lançada por uma mola ou parecido.</summary>
+    public struct PlayerLaunched { public Vector3 Position; }
+    /// <summary>A criança caiu num buraco ou perigo e voltou ao último ponto seguro. Nunca há "morte".</summary>
+    public struct PlayerRespawned { public Vector3 Position; }
+
+    public struct CheckpointReached { public string Id; public Vector3 Position; }
+
+    /// <summary>A criança entrou numa zona nomeada do nível.</summary>
+    public struct ZoneEntered { public string Zone; }
+
+    /// <summary>Sinal genérico de uma mecânica (alavanca, botão, porta). Missões podem esperar por ele.</summary>
+    public struct Signal { public string Name; }
+
+    /// <summary>A ferramenta da mão foi usada. Tool: "bubbler", "lantern"...</summary>
+    public struct ToolUsed { public string Tool; public Vector3 Origin; public Vector3 Direction; }
+
+    public struct MissionStepStarted { public string Mission; public int Step; public string Icon; public int Count; }
+    public struct MissionProgressed { public string Mission; public int Step; public int Done; public int Count; }
+    public struct MissionCompleted { public string Mission; }
+    public struct LevelCompleted { public string Level; }
+
+    /// <summary>O jeito de jogar mudou: toque, joystick ou teclado.</summary>
+    public struct InputDeviceChanged { public InputDeviceKind Device; }
+}

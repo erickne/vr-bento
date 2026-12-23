@@ -1,5 +1,0 @@
-{
-  "name": "VrBento",
-  "rootNamespace": "VrBento",
-  "references": ["Unity.InputSystem", "Unity.XR.Management", "Google.XR.Cardboard"]
-}
