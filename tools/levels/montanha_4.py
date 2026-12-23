@@ -35,6 +35,8 @@ skirt(L)
 
 # ---------- começo ----------
 L.spawn(35, 3, yaw=90)
+# Zuca aposta corrida pela borda sul, no plano: quem ganha leva porcas e um amigo.
+L.put(39, 5, "racer", "id=corrida;speed=3.6;start=5;path=14,0|28,0")
 L.line(36, 5, 36, 9, "nut")
 L.put(34, 8, "zone", "id=nave;w=8;h=4;d=8")
 L.entity(34, 8, "rocket", "tilt=40", yaw=-50)
