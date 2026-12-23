@@ -9,7 +9,7 @@ using UnityEngine.TestTools;
 namespace Bento.Tests
 {
     /// <summary>Testes dos cinco biomas novos: cores, céu, cenário, partículas, som e as fases de amostra.</summary>
-    public class BiomesPlayTests
+    public class BiomesLookPlayTests
     {
         private static readonly string[] New = { "desert", "volcano", "ice", "swamp", "clouds" };
         private static readonly string[] Old = { "forest", "cave", "night", "lake", "mountain", "dusk", "playground" };
