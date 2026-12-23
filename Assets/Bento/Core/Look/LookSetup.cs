@@ -19,35 +19,55 @@ namespace Bento.Core
         /// <summary>Define os tons de hemisfério do tema e cria o domo do céu sob root.</summary>
         public static void Apply(GameContext game, LevelTheme theme, Transform root)
         {
-            var sky = Color.Lerp(theme.Sky, Color.white, 0.7f);
+            var sky = Color.Lerp(theme.Sky, Color.white, 0.7f) * theme.LightTint;
             // Chão: cor do topo escurecida e puxada um pouco para o azul (sombra fria).
             var ground = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
             ground.b = Mathf.Min(1f, ground.b * 1.1f + 0.04f);
+            ground *= theme.LightTint;
             ground.a = 1f;
+            sky.a = 1f;
             Shader.SetGlobalColor(SkyTintId, sky);
+            // Os shaders do jogo não leem a luz ambiente do Unity, mas o que vier de fora (partículas, UI 3D) lê.
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.Lerp(sky, ground, 0.5f) * (1f - 0.6f * theme.Dark);
             Shader.SetGlobalColor(GroundTintId, ground);
 
-            AddSun(root);
+            AddSun(root, theme);
             GlowField.Apply(game, root, theme.Dark);
 
             var dome = SkyDome.Create(root, theme.Fog, Zenith(theme.Sky));
+            // Troca o material liso do domo pelo céu da hora; o domo continua dono do material (e o destrói).
+            var renderer = dome.GetComponent<MeshRenderer>();
+            var flat = renderer.sharedMaterial;
+            renderer.sharedMaterial = Sky.Apply(theme);
+            if (flat != null)
+            {
+                if (Application.isPlaying) Object.Destroy(flat);
+                else Object.DestroyImmediate(flat);
+            }
             var cam = game.Camera?.Camera;
             if (cam != null) dome.Follow(cam.transform);
         }
 
         /// <summary>Direção de onde vem o sol. A mesma que os shaders usam (BentoLight.cginc).</summary>
-        public static readonly Vector3 SunDirection = new Vector3(0.4f, 0.8f, 0.3f).normalized;
+        public static readonly Vector3 SunDirection = LevelTheme.DefaultSun;
 
-        // A luz só existe para o Unity desenhar a sombra: a cor e a força vêm dos shaders.
-        private static void AddSun(Transform root)
+        /// <summary>Força da sombra à noite e na caverna, onde a luz principal é fraca.</summary>
+        private const float DimShadowStrength = 0.5f;
+
+        // A luz existe para o Unity desenhar a sombra; segue a hora do tema (baixa no entardecer, lua à noite).
+        // O sombreado dos objetos vem dos shaders, com o sol no mesmo rumo.
+        private static void AddSun(Transform root, LevelTheme theme)
         {
             var go = new GameObject("Sun");
             go.transform.SetParent(root, false);
-            go.transform.rotation = Quaternion.LookRotation(-SunDirection);
+            go.transform.rotation = Quaternion.LookRotation(-theme.SunDirection.normalized);
             var sun = go.AddComponent<Light>();
             sun.type = LightType.Directional;
+            sun.color = theme.SunColor * theme.LightTint;
+            sun.intensity = 1f - 0.6f * theme.Dark;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 1f;
+            sun.shadowStrength = theme.Dark > 0f ? DimShadowStrength : 1f;
             sun.shadowBias = 0.05f;
             sun.shadowNormalBias = 0.4f;
 
