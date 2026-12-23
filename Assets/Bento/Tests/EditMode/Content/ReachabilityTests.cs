@@ -95,6 +95,8 @@ namespace Bento.Tests
 
         private static int Supply(List<Piece> pieces, string kind) => pieces.Sum(p =>
             p.Type == kind ? Mathf.Max(1, p.Args.GetInt("amount", 1))
+            : kind == "villain" && (p.Type == "chaser" || p.Type == "patrol") ? 1
+            : p.Type == "thief" && p.Args.GetString("steal", "gear") == kind ? 1
             : (p.Type == "collectible" || p.Type == "chest") && p.Args.GetString("kind", "nut") == kind ? Mathf.Max(1, p.Args.GetInt("amount", 1))
             : 0);
 
