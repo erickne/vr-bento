@@ -29,7 +29,7 @@ namespace Bento.Core
             ["flag"] = Flag, ["jump"] = Jump, ["speed"] = Speed, ["magnet"] = Magnet, ["wing"] = Wing,
             ["pause"] = Pause, ["play"] = Play, ["home"] = Home, ["check"] = Check,
             ["backpack"] = Backpack, ["hanger"] = Hanger, ["ship"] = Ship, ["clock"] = Clock,
-            ["villain"] = Villain, ["hand"] = Hand,
+            ["villain"] = Villain, ["hand"] = Hand, ["heart"] = Heart,
             ["gear-mono"] = r => Mono(r, Gear), ["paw-mono"] = r => Mono(r, Paw), ["star-mono"] = r => Mono(r, StarIcon),
             ["home-mono"] = r => Mono(r, Home),
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
@@ -194,6 +194,16 @@ namespace Bento.Core
             r.Box(64, 44, 38, 30, 5, 0, wall);
             r.SmoothPoly(new[] { new Vector2(10, 64), new Vector2(64, 116), new Vector2(118, 64) }, 4, new Color(0.85f, 0.3f, 0.25f));
             r.Box(64, 32, 11, 20, 4, 0, default, true);
+        }
+
+        private static void Heart(Raster r)
+        {
+            // Dois gomos em cima e uma ponta embaixo (y cresce para cima na textura).
+            var red = new Color(0.95f, 0.22f, 0.32f);
+            r.Circle(41, 78, 29, red);
+            r.Circle(87, 78, 29, red);
+            r.SmoothPoly(new[] { new Vector2(14, 70), new Vector2(114, 70), new Vector2(64, 14) }, 5, red);
+            r.Capsule(new Vector2(34, 92), new Vector2(46, 100), 5, new Color(1f, 0.75f, 0.8f));
         }
 
         private static void Check(Raster r)

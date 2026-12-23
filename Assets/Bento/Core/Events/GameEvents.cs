@@ -33,6 +33,12 @@ namespace Bento.Core
     /// <summary>A criança caiu num buraco ou perigo e voltou ao último ponto seguro. Nunca há "morte".</summary>
     public struct PlayerRespawned { public Vector3 Position; }
 
+    /// <summary>Os corações da criança mudaram (perdeu, achou ou encheu de novo). Max 0 = corações infinitos (fácil). Publicado por Lives.</summary>
+    public struct LivesChanged { public int Left; public int Max; }
+
+    /// <summary>Acabaram os corações: o app recomeça a fase. Ninguém morre. Publicado uma vez só por Lives, até o Reset.</summary>
+    public struct OutOfLives { public int Max; }
+
     public struct CheckpointReached { public string Id; public Vector3 Position; }
 
     /// <summary>A criança entrou numa zona nomeada do nível.</summary>

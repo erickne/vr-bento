@@ -18,6 +18,16 @@ namespace Bento.Core
         private const float DotPx = 32f;
         private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
 
+        // Corações (só nos níveis com vidas).
+        private const float HeartPx = 52f;
+        private const float HeartGapPx = 4f;
+        private const float HeartPadPx = 10f;
+        private const float HeartsRightPx = PauseCornerPx + 10f;
+        private const float HeartShakeSeconds = 0.6f;
+        private const float HeartShakePx = 10f;
+        private const float HeartBlinkHz = 8f;
+        private static readonly Color EmptyHeart = new Color(0.2f, 0.16f, 0.26f, 0.6f);
+
         private static readonly string[] EffectStats = { Stat.Speed, Stat.Jump, Stat.Magnet };
 
         private sealed class Effect
@@ -58,6 +68,11 @@ namespace Bento.Core
         /// <summary>Quantas missões a lista mostra.</summary>
         public int ChecklistCount => _checkIcons.Length;
 
+        private RectTransform _hearts;
+        private readonly List<Image> _heartIcons = new List<Image>();
+        private float _heartShake = HeartShakeSeconds;
+        private int _heartLost = -1;
+
         private RectTransform _abilityRow, _effectStack;
         private readonly HashSet<string> _abilityIcons = new HashSet<string>();
         private readonly List<Effect> _effects = new List<Effect>();
@@ -74,6 +89,14 @@ namespace Bento.Core
         public int MissionDotsDone { get; private set; }
         /// <summary>Quantos efeitos temporários estão na tela.</summary>
         public int ActiveEffects => _effects.Count;
+        /// <summary>Quantos corações cheios aparecem (0 se a fileira está escondida).</summary>
+        public int ShownHearts { get; private set; }
+        /// <summary>Quantos lugares de coração a fileira tem (0 no nível fácil, que não mostra nada).</summary>
+        public int ShownHeartSlots { get; private set; }
+        /// <summary>Verdadeiro enquanto a fileira de corações aparece.</summary>
+        public bool HeartsVisible => _hearts != null && _hearts.gameObject.activeSelf;
+        /// <summary>Verdadeiro enquanto a fileira treme e o coração perdido pisca.</summary>
+        public bool HeartsShaking => _heartShake < HeartShakeSeconds;
         /// <summary>Quantas habilidades permanentes têm ícone fixo.</summary>
         public int AbilityIcons => _abilityIcons.Count;
         /// <summary>Verdadeiro enquanto as três estrelas de fim de nível aparecem.</summary>
@@ -99,6 +122,7 @@ namespace Bento.Core
             BuildMissionCard();
             BuildLevelStars();
             BuildRightColumn();
+            BuildHearts();
             _checklist = UiKit.Anchored("Checklist", transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -146f), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));
@@ -106,6 +130,7 @@ namespace Bento.Core
             _subs.Add(game.Events.Subscribe<MissionProgressed>(OnProgressed));
             _subs.Add(game.Events.Subscribe<MissionCompleted>(OnMissionCompleted));
             _subs.Add(game.Events.Subscribe<LevelCompleted>(OnLevelCompleted));
+            _subs.Add(game.Events.Subscribe<LivesChanged>(OnLivesChanged));
             _subs.Add(game.Events.Subscribe<BuffStarted>(OnBuff));
             _subs.Add(game.Events.Subscribe<AbilityGranted>(e => AddAbilityIcon(e.Ability)));
 
@@ -216,6 +241,15 @@ namespace Bento.Core
             _levelStars.SetActive(false);
         }
 
+        private void BuildHearts()
+        {
+            // No alto, à esquerda do botão de pausa; escondida até o app dizer que há corações (LivesChanged com Max > 0).
+            var topRight = new Vector2(1f, 1f);
+            _hearts = UiKit.Panel("Hearts", transform, Glass, topRight, topRight,
+                new Vector2(-HeartsRightPx, -30f), new Vector2(100f, HeartPx + HeartPadPx * 2f)).rectTransform;
+            _hearts.gameObject.SetActive(false);
+        }
+
         private void BuildRightColumn()
         {
             var topRight = new Vector2(1f, 1f);
@@ -276,6 +310,54 @@ namespace Bento.Core
             ShownGears = total;
             _gearText.text = total.ToString();
             if (total > 0) _gearPill.SetActive(true);
+        }
+
+        private void OnLivesChanged(LivesChanged e)
+        {
+            if (e.Max <= 0)
+            {
+                ShownHearts = 0;
+                ShownHeartSlots = 0;
+                _hearts.gameObject.SetActive(false);
+                return;
+            }
+            if (_heartIcons.Count != e.Max)
+            {
+                foreach (var icon in _heartIcons) UiKit.Kill(icon.gameObject);
+                _heartIcons.Clear();
+                var left = new Vector2(0f, 0.5f);
+                for (var i = 0; i < e.Max; i++)
+                {
+                    var x = HeartPadPx + i * (HeartPx + HeartGapPx);
+                    _heartIcons.Add(UiKit.Picture("Heart" + i, _hearts, Icons.Get("heart"), left, left, new Vector2(x, 0f), new Vector2(HeartPx, HeartPx)));
+                }
+                _hearts.sizeDelta = new Vector2(HeartPadPx * 2f + e.Max * HeartPx + (e.Max - 1) * HeartGapPx, HeartPx + HeartPadPx * 2f);
+            }
+            var leftHearts = Mathf.Clamp(e.Left, 0, e.Max);
+            // Perdeu: o último coração cheio que ficou vazio pisca e a fileira treme.
+            if (leftHearts < ShownHearts && ShownHeartSlots == e.Max)
+            {
+                _heartLost = leftHearts;
+                _heartShake = 0f;
+            }
+            ShownHearts = leftHearts;
+            ShownHeartSlots = e.Max;
+            for (var i = 0; i < _heartIcons.Count; i++) _heartIcons[i].color = i < leftHearts ? Color.white : EmptyHeart;
+            _hearts.gameObject.SetActive(true);
+        }
+
+        private void UpdateHearts(float dt)
+        {
+            if (_heartShake >= HeartShakeSeconds) return;
+            _heartShake += dt;
+            var done = _heartShake >= HeartShakeSeconds;
+            var x = done ? 0f : Mathf.Sin(_heartShake * 60f) * HeartShakePx * (1f - _heartShake / HeartShakeSeconds);
+            _hearts.anchoredPosition = new Vector2(-HeartsRightPx + x, -30f);
+            if (_heartLost >= 0 && _heartLost < _heartIcons.Count)
+            {
+                var blink = !done && Mathf.Sin(_heartShake * HeartBlinkHz * Mathf.PI * 2f) > 0f;
+                _heartIcons[_heartLost].color = blink ? Color.white : EmptyHeart;
+            }
         }
 
         private void OnStepStarted(MissionStepStarted e)
@@ -394,6 +476,7 @@ namespace Bento.Core
             var dt = Time.deltaTime;
             _nutPop = Pop(_nutText, _nutPop, dt);
             _gearPop = Pop(_gearText, _gearPop, dt);
+            UpdateHearts(dt);
 
             if (_cardTimer > 0f)
             {
