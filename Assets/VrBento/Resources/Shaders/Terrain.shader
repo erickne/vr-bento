@@ -68,7 +68,7 @@ Shader "VrBento/Terrain"
                 // As texturas têm média cinza (0.5): vezes 2 mantém a cor do tema.
                 fixed3 albedo = i.color * lerp(fixed3(1, 1, 1), tex * 2.0, _Detail);
                 fixed shadow = SHADOW_ATTENUATION(i);
-                return fixed4(lerp(albedo * BentoShade(n, shadow), _VrFogColor.rgb, i.fog), 1);
+                return fixed4(lerp(albedo * BentoShade(n, shadow, i.world), _VrFogColor.rgb, i.fog), 1);
             }
             ENDCG
         }

@@ -38,6 +38,7 @@ Shader "VrBento/LowPoly"
                 fixed3 color : TEXCOORD0;
                 float3 normal : TEXCOORD1;
                 fixed fog : TEXCOORD2;
+                float3 world : TEXCOORD4;
                 SHADOW_COORDS(3)
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -50,6 +51,7 @@ Shader "VrBento/LowPoly"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color.rgb * _Color.rgb;
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z) * (1.0 - _NoFog);
                 TRANSFER_SHADOW(o);
                 return o;
@@ -59,7 +61,7 @@ Shader "VrBento/LowPoly"
             {
                 fixed shadow = SHADOW_ATTENUATION(i);
                 // O domo do céu (_NoFog = 1) não recebe luz: já tem a cor pintada.
-                float3 shade = lerp(BentoShade(normalize(i.normal), shadow), float3(1, 1, 1), _NoFog);
+                float3 shade = lerp(BentoShade(normalize(i.normal), shadow, i.world), float3(1, 1, 1), _NoFog);
                 return fixed4(lerp(i.color * shade, _VrFogColor.rgb, i.fog), 1);
             }
             ENDCG

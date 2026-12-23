@@ -28,6 +28,7 @@ namespace Bento.Core
             Shader.SetGlobalColor(GroundTintId, ground);
 
             AddSun(root);
+            GlowField.Apply(game, root, theme.Dark);
 
             var dome = SkyDome.Create(root, theme.Fog, Zenith(theme.Sky));
             var cam = game.Camera?.Camera;
