@@ -47,6 +47,7 @@ namespace Bento.App
         private AlbumScreen _album;
         private StoryCard _storyCard;
         private Wardrobe _wardrobe;
+        private FxDirector _fx;
         private TutorialCoach _coach;
         private const string TutorialDone = "tutorial:done";
         public TutorialCoach Coach => _coach;
@@ -124,7 +125,7 @@ namespace Bento.App
             Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
             _voice.Volume = ParentsPanel.SavedSfx;
-            FxDirector.Create(Game, transform);
+            _fx = FxDirector.Create(Game, transform);
             GoalGuide.Create(Game, transform);
 
             _title = TitleScreen.Create(Game, _store, transform);
@@ -294,6 +295,7 @@ namespace Bento.App
             if (def == null) return;
             _level = LevelBuilder.Build(Game, def, transform);
             _audio.SetAmbience(def.theme);
+            _fx.SetTheme(def.theme);
             Game.Camera.Follow(Game.Player);
             Game.Camera.Snap();
 
