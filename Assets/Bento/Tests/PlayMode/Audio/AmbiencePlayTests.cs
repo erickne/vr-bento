@@ -25,7 +25,7 @@ namespace Bento.Tests
                 Assert.Less(Mathf.Abs(data[0]), 0.01f, t);
                 Assert.Less(Mathf.Abs(data[data.Length - 1]), 0.01f, t);
             }
-            Assert.AreSame(Ambience.Clip("forest"), Ambience.Clip("desert"));
+            Assert.AreSame(Ambience.Clip("forest"), Ambience.Clip("playground"));
         }
 
         [UnityTest]

@@ -19,7 +19,8 @@ namespace Bento.Core
         {
             switch (theme)
             {
-                case "forest": case "cave": case "lake": case "mountain": case "night": return theme;
+                case "forest": case "cave": case "lake": case "mountain": case "night":
+                case "desert": case "volcano": case "ice": case "swamp": case "clouds": return theme;
                 default: return "forest";
             }
         }
@@ -48,6 +49,11 @@ namespace Bento.Core
                 case "lake": Lake(data); break;
                 case "mountain": Mountain(data); break;
                 case "night": Night(data); break;
+                case "desert": Desert(data); break;
+                case "volcano": Volcano(data); break;
+                case "ice": Ice(data); break;
+                case "swamp": Swamp(data); break;
+                case "clouds": CloudIslands(data); break;
                 default: Forest(data); break;
             }
             Finish(data);
@@ -130,6 +136,91 @@ namespace Bento.Core
             AddWrap(d, Synth.Sweep(400f, 330f, 0.5f, 0.45f), (int)(2.1f * Synth.SampleRate));
             AddWrap(d, Synth.Sweep(420f, 380f, 0.35f, 0.45f), (int)(5.6f * Synth.SampleRate));
             AddWrap(d, Synth.Sweep(400f, 330f, 0.5f, 0.45f), (int)(6.2f * Synth.SampleRate));
+        }
+
+        private static void Desert(float[] d)
+        {
+            // vento seco: chiado mais agudo que o da montanha, em rajadas, e grãos de areia batendo
+            Wind(d, 7, 0.35f, 2, 0.35f);
+            Wind(d, 8, 0.06f, 1, 0.5f, 0.3f);
+            var rng = new System.Random(404);
+            for (int i = 0; i < 40; i++)
+            {
+                float at = (float)(rng.NextDouble() * LoopSeconds);
+                AddWrap(d, Synth.Noise(0.012f, 0.18f, 0.7f), (int)(at * Synth.SampleRate));
+            }
+        }
+
+        private static void Volcano(float[] d)
+        {
+            // ronco grave: 40 Hz * 8 s = ciclos inteiros
+            Hum(d, 40f, 0.45f, 1);
+            Hum(d, 60f, 0.15f, 2);
+            Wind(d, 9, 0.015f, 2, 0.35f);
+            var rng = new System.Random(505);
+            // borbulhas: "blob" que sobe de altura, às vezes duas seguidas
+            for (int i = 0; i < 12; i++)
+            {
+                float at = i * (LoopSeconds / 12f) + (float)rng.NextDouble() * 0.4f;
+                float f = 90f + (float)rng.NextDouble() * 80f;
+                AddWrap(d, Synth.Sweep(f, f * 2.2f, 0.09f, 0.55f), (int)(at * Synth.SampleRate));
+                if (rng.Next(2) == 0) AddWrap(d, Synth.Sweep(f * 1.3f, f * 2.8f, 0.07f, 0.4f), (int)((at + 0.12f) * Synth.SampleRate));
+            }
+        }
+
+        private static void Ice(float[] d)
+        {
+            Wind(d, 10, 0.18f, 3, 0.5f);
+            // vento agudo: 1440 e 1920 Hz * 8 s = ciclos inteiros, cada um sobe e desce num ritmo
+            int n = d.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Synth.SampleRate;
+                float a = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 2f * t / LoopSeconds);
+                float b = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 3f * t / LoopSeconds + 2f);
+                d[i] += 0.07f * a * a * Mathf.Sin(2f * Mathf.PI * 1440f * t) + 0.05f * b * b * Mathf.Sin(2f * Mathf.PI * 1920f * t);
+            }
+            // estalinhos de gelo
+            var rng = new System.Random(606);
+            for (int i = 0; i < 5; i++)
+                AddWrap(d, Synth.Sweep(5200f, 3800f, 0.03f, 0.3f), (int)((float)rng.NextDouble() * LoopSeconds * Synth.SampleRate));
+        }
+
+        private static void Swamp(float[] d)
+        {
+            Wind(d, 11, 0.02f, 1, 0.1f);
+            var rng = new System.Random(707);
+            // sapos: "croac" grave que desce, em pares
+            for (int i = 0; i < 7; i++)
+            {
+                float at = i * (LoopSeconds / 7f) + (float)rng.NextDouble() * 0.5f;
+                float f = 150f + (float)rng.NextDouble() * 90f;
+                var croak = Synth.Sweep(f * 1.3f, f, 0.16f, 0.6f);
+                AddWrap(d, croak, (int)(at * Synth.SampleRate));
+                AddWrap(d, croak, (int)((at + 0.22f) * Synth.SampleRate));
+            }
+            // grilos, mais baixos que na noite
+            for (int i = 0; i < 8; i++)
+            {
+                float at = i * (LoopSeconds / 8f) + 0.3f + (float)rng.NextDouble() * 0.3f;
+                var pulse = Synth.Tone(3900f, 0.025f, 0.18f);
+                for (int p = 0; p < 4; p++) AddWrap(d, pulse, (int)((at + p * 0.05f) * Synth.SampleRate));
+            }
+        }
+
+        private static void CloudIslands(float[] d)
+        {
+            Wind(d, 12, 0.05f, 2, 0.3f);
+            // sininhos: notas da escala pentatônica, curtinhas e com eco suave
+            float[] notes = { 1568f, 1760f, 2093f, 2349f, 2637f };
+            var rng = new System.Random(808);
+            for (int i = 0; i < 10; i++)
+            {
+                float at = i * (LoopSeconds / 10f) + (float)rng.NextDouble() * 0.3f;
+                var bell = Synth.Tone(notes[rng.Next(notes.Length)], 0.35f, 0.35f);
+                for (int k = 0; k < bell.Length; k++) bell[k] *= Mathf.Exp(-k / (0.08f * Synth.SampleRate));
+                AddWrap(d, bell, (int)(at * Synth.SampleRate));
+            }
         }
 
         /// <summary>Ruído filtrado cujo volume oscila "cycles" vezes no laço (emenda perfeita no ritmo).</summary>

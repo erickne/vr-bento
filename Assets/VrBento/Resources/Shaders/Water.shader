@@ -12,6 +12,9 @@ Shader "VrBento/Water"
         _Glint ("Sun glint", Range(0,1)) = 0.35
         _Foam ("Foam strength", Range(0,1)) = 0.7
         _FoamWidth ("Foam width (cell fraction)", Range(0.01,0.5)) = 0.16
+        _FoamColor ("Foam colour", Color) = (0.92, 0.96, 1.0, 1)
+        // Lava: 1 = a cor brilha sozinha (não escurece na sombra nem some tanto na neblina).
+        _Glow ("Self glow", Range(0,1)) = 0
     }
     SubShader
     {
@@ -27,8 +30,10 @@ Shader "VrBento/Water"
             #include "AutoLight.cginc"
             #include "BentoLight.cginc"
 
-            fixed4 _Shallow, _Deep;
-            float _WaveSpeed, _WaveHeight, _Glint, _Foam, _FoamWidth;
+            fixed4 _Shallow, _Deep, _FoamColor;
+            float _WaveSpeed, _WaveHeight, _Glint, _Foam, _FoamWidth, _Glow;
+            static const float GlowBoost = 1.25;   // lava acesa: um pouco acima da cor pura nas cristas
+            static const float GlowFogKeep = 0.5;  // a neblina cobre só metade do brilho
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -97,17 +102,17 @@ Shader "VrBento/Water"
                 edge = lerp(edge, min(edge, 1.0 - c.y), step(0.5, i.shore.a));
                 float wobble = (fine.x * 0.5 + 0.5) * 0.4 + 0.8;
                 float foam = (1.0 - smoothstep(_FoamWidth * 0.5 * wobble, _FoamWidth * wobble, edge)) * _Foam;
-                albedo = lerp(albedo, fixed3(0.92, 0.96, 1.0), foam);
+                albedo = lerp(albedo, _FoamColor.rgb, foam);
 
                 fixed shadow = SHADOW_ATTENUATION(i);
-                float3 lit = albedo * BentoShade(n, shadow, i.world);
+                float3 lit = lerp(albedo * BentoShade(n, shadow, i.world), albedo * GlowBoost, _Glow);
 
                 // Brilho do sol: some na sombra, no escuro e na espuma.
                 float3 h = normalize(BentoSunDir + view);
                 float glint = pow(saturate(dot(n, h)), 160.0) * _Glint * shadow * (1.0 - _VrDark) * (1.0 - foam);
                 lit += glint;
 
-                return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1);
+                return fixed4(lerp(lit, _VrFogColor.rgb, i.fog * (1.0 - _Glow * GlowFogKeep)), 1);
             }
             ENDCG
         }

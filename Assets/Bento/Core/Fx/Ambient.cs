@@ -16,7 +16,7 @@ namespace Bento.Core
         private GameContext _game;
         private float _waterY = float.NaN;
 
-        /// <summary>Tema atual ("forest", "cave", "lake", "mountain", "night"); vazio se não há partículas.</summary>
+        /// <summary>Tema atual ("forest", "cave", "lake", "mountain", "night", "desert", "volcano", "ice", "swamp", "clouds"); vazio se não há partículas.</summary>
         public string Theme { get; private set; } = "";
         /// <summary>Partículas vivas agora, em todas as camadas.</summary>
         public int Alive
@@ -92,6 +92,29 @@ namespace Bento.Core
                     // vaga-lumes
                     Layer(new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true });
                     break;
+                case "desert":
+                    // areia soprada de lado, rente ao chão
+                    Layer(new Spec("Sand", 90, 16f, 4f, 0.05f, 0.10f, -0.1f, 0.3f, 0.4f, BoxHeight.Low, Tint(0.85f, new Color(1f, 0.82f, 0.55f), new Color(0.92f, 0.66f, 0.40f))) { Wind = 3.2f });
+                    break;
+                case "volcano":
+                    // fagulhas subindo, que piscam
+                    Layer(new Spec("Sparks", 70, 11f, 5f, 0.06f, 0.12f, 1.1f, 0.5f, 0.6f, BoxHeight.Low, Tint(1f, new Color(1f, 0.55f, 0.12f), new Color(1f, 0.86f, 0.30f))) { Blink = true });
+                    Layer(new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))));
+                    break;
+                case "ice":
+                    // flocos finos caindo de lado e brilhos de gelo que piscam
+                    Layer(new Spec("Flakes", 70, 12f, 7f, 0.06f, 0.11f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f))) { Wind = 0.8f });
+                    Layer(new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
+                    break;
+                case "swamp":
+                    // vaga-lumes no meio da névoa e bolhas subindo da água
+                    Layer(new Spec("Fireflies", 40, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true });
+                    Layer(new Spec("Bubbles", 40, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))));
+                    break;
+                case "clouds":
+                    // brilhinhos subindo devagar
+                    Layer(new Spec("Sparkles", 70, 10f, 6f, 0.07f, 0.14f, 0.5f, 0.4f, 0.4f, BoxHeight.Mid, Tint(1f, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.80f, 0.95f))) { Blink = true });
+                    break;
             }
         }
 
@@ -100,6 +123,8 @@ namespace Bento.Core
         {
             public string Name; public int Max; public float PerSecond, Life, MinSize, MaxSize, Fall, Spread, Sway;
             public BoxHeight Height; public ParticleSystem.MinMaxGradient Color; public bool Spin, Blink;
+            /// <summary>Vento de lado, em m/s pelo eixo x do mundo (areia do deserto).</summary>
+            public float Wind;
             public Spec(string name, int max, float perSecond, float life, float minSize, float maxSize, float fall, float spread, float sway,
                 BoxHeight height, ParticleSystem.MinMaxGradient color)
             {
@@ -144,7 +169,7 @@ namespace Bento.Core
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(-spec.Spread * 0.3f, spec.Spread * 0.3f);
+            velocity.x = new ParticleSystem.MinMaxCurve(spec.Wind - spec.Spread * 0.3f, spec.Wind + spec.Spread * 0.3f);
             velocity.y = new ParticleSystem.MinMaxCurve(Mathf.Min(spec.Fall * 0.8f, spec.Fall * 1.2f), Mathf.Max(spec.Fall * 0.8f, spec.Fall * 1.2f));
             velocity.z = new ParticleSystem.MinMaxCurve(-spec.Spread * 0.3f, spec.Spread * 0.3f);
 

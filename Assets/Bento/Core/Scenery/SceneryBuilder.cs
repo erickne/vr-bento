@@ -16,6 +16,14 @@ namespace Bento.Core
         private const float CloudMaxHeight = 40f;    // m
         private const float CloudSpread = 1.5f;      // vezes o tamanho do nível
         private const int SpawnClearCells = 1;       // células vizinhas do S que ficam vazias
+        private const int BelowCloudCount = 10;      // nuvens embaixo do chão (ilhas no céu)
+        private const float BelowMinHeight = -24f;   // m
+        private const float BelowMaxHeight = -10f;   // m
+        private const float LilyLift = 0.05f;        // m acima da água: as ondinhas não cobrem a folha
+        private const float RainbowRadius = 34f;     // m, do centro do arco à faixa de fora
+        private const float RainbowBand = 1.8f;      // m, largura de cada cor
+        private const int RainbowSegments = 14;      // pedaços retos por faixa
+        private const float RainbowBehind = 18f;     // m além da borda norte do nível
 
         /// <summary>Seed estável a partir do id (string.GetHashCode muda entre execuções).</summary>
         public static int StableSeed(string id)
@@ -39,9 +47,11 @@ namespace Bento.Core
             for (var r = 0; r < def.Rows && !hasWalls; r++) hasWalls = def.height[r].IndexOf('9') >= 0;
             var free = new List<Vector2Int>();
             var edge = new List<Vector2Int>();
+            var water = new List<Vector2Int>();
             for (var r = 0; r < def.Rows; r++)
                 for (var c = 0; c < def.height[r].Length; c++)
                 {
+                    if (def.HeightAt(r, c) >= 0 && def.IsWater(r, c) && ThingAt(def, r, c) == '.') water.Add(new Vector2Int(r, c));
                     if (def.HeightAt(r, c) < 0 || def.IsWater(r, c)) continue;
                     if (ThingAt(def, r, c) != '.' || NearSpawn(spawns, r, c)) continue;
                     var cell = new Vector2Int(r, c);
@@ -59,10 +69,13 @@ namespace Bento.Core
 
             var total = def.Rows * def.Columns;
             var used = new HashSet<Vector2Int>();
-            info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true);
-            info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells, total), set.RockSize, true);
-            info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells, total), set.SmallSize, false);
-            if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng);
+            info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint);
+            info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells, total), set.RockSize, true, set.RockTint);
+            info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells, total), set.SmallSize, false, set.SmallTint);
+            info.Small += Scatter(def, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
+            if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng, CloudCount, CloudMinHeight, CloudMaxHeight, set.CloudTint);
+            if (set.CloudsBelow) info.Clouds += MakeClouds(def, go.transform, rng, BelowCloudCount, BelowMinHeight, BelowMaxHeight, set.CloudTint);
+            if (set.Rainbow) MakeRainbow(def, go.transform);
             return go.transform;
         }
 
@@ -89,7 +102,7 @@ namespace Bento.Core
 
         // Sorteia células de candidates ainda não usadas e põe um modelo em cada uma.
         private static int Scatter(LevelDef def, Transform parent, System.Random rng, List<Vector2Int> candidates,
-            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid)
+            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false)
         {
             if (names.Length == 0 || wanted <= 0) return 0;
             var pool = new List<Vector2Int>();
@@ -106,10 +119,13 @@ namespace Bento.Core
                 var scale = 1f + (float)(rng.NextDouble() * 2 - 1) * SizeVariation;
                 var name = names[rng.Next(names.Length)];
                 var at = def.CellCenter(cell.x, cell.y);
-                at.y = TerrainMesher.TopY(def, cell.x, cell.y);
+                at.y = onWater ? TerrainMesher.WaterSurfaceY + LilyLift : TerrainMesher.TopY(def, cell.x, cell.y);
                 at += new Vector3(dx, 0f, dz);
                 used.Add(cell);
-                if (Art.Model(name, parent, at, size * scale, yaw, null, solid) != null) placed++;
+                var made = name.StartsWith("@")
+                    ? Prop(name, parent, at, size * scale, yaw, rng, solid)
+                    : Art.Model(name, parent, at, size * scale, yaw, tint, solid);
+                if (made != null) placed++;
             }
             return placed;
         }
@@ -123,17 +139,17 @@ namespace Bento.Core
             }
         }
 
-        private static int MakeClouds(LevelDef def, Transform parent, System.Random rng)
+        private static int MakeClouds(LevelDef def, Transform parent, System.Random rng, int count, float minY, float maxY, Color tint)
         {
             var halfX = def.Columns * def.cell * CloudSpread * 0.5f;
             var halfZ = def.Rows * def.cell * CloudSpread * 0.5f;
-            for (var i = 0; i < CloudCount; i++)
+            for (var i = 0; i < count; i++)
             {
                 var cloud = new GameObject("Cloud").transform;
                 cloud.SetParent(parent, false);
                 cloud.localPosition = new Vector3(
                     (float)(rng.NextDouble() * 2 - 1) * halfX,
-                    CloudMinHeight + (float)rng.NextDouble() * (CloudMaxHeight - CloudMinHeight),
+                    minY + (float)rng.NextDouble() * (maxY - minY),
                     (float)(rng.NextDouble() * 2 - 1) * halfZ);
                 var puffs = 3 + rng.Next(3);
                 for (var p = 0; p < puffs; p++)
@@ -141,13 +157,275 @@ namespace Bento.Core
                     var w = 5f + (float)rng.NextDouble() * 4f;
                     var puff = Art.Part(PrimitiveType.Sphere, cloud,
                         new Vector3(p * 3.5f - puffs * 1.75f, (float)rng.NextDouble() * 1.2f, (float)(rng.NextDouble() - 0.5) * 2f),
-                        new Vector3(w, w * 0.4f, w * 0.8f), Color.white);
+                        new Vector3(w, w * 0.4f, w * 0.8f), tint);
                     // Nuvem não faz sombra: a mancha escura cobria o chão onde a criança joga.
                     var puffRenderer = puff.GetComponent<Renderer>();
                     if (puffRenderer != null) puffRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             }
-            return CloudCount;
+            return count;
+        }
+            // ---- Enfeites montados por código (cartão 44) ----
+        // Cada um é desenhado com altura perto de 1 e escalado por size; colisor só nos grandes (solid).
+
+        private static readonly Color Bone = new Color(0.96f, 0.93f, 0.84f);
+        private static readonly Color DryWood = new Color(0.60f, 0.46f, 0.30f);
+        private static readonly Color Charcoal = new Color(0.17f, 0.14f, 0.13f);
+        private static readonly Color HotCrystal = new Color(1.00f, 0.55f, 0.16f);
+        private static readonly Color IceCrystal = new Color(0.62f, 0.90f, 1.00f);
+        private static readonly Color IceBlock = new Color(0.74f, 0.90f, 1.00f);
+        private static readonly Color PineGreen = new Color(0.16f, 0.40f, 0.34f);
+        private static readonly Color SnowWhite = new Color(0.95f, 0.97f, 1.00f);
+        private static readonly Color Bark = new Color(0.32f, 0.25f, 0.18f);
+        private static readonly Color MossLeaf = new Color(0.26f, 0.40f, 0.20f);
+        private static readonly Color Vine = new Color(0.34f, 0.54f, 0.24f);
+        private static readonly Color Reed = new Color(0.42f, 0.60f, 0.26f);
+        private static readonly Color Cattail = new Color(0.44f, 0.27f, 0.14f);
+        private static readonly Color Lily = new Color(0.30f, 0.62f, 0.28f);
+        private static readonly Color Gold = new Color(1.00f, 0.86f, 0.26f);
+        private static readonly Color[] ShroomCaps = { new Color(0.62f, 0.36f, 0.72f), new Color(0.26f, 0.62f, 0.62f), new Color(0.86f, 0.42f, 0.30f) };
+        private static readonly Color[] PuffColors = { new Color(1f, 1f, 1f), new Color(1f, 0.90f, 0.95f), new Color(0.94f, 0.95f, 1f) };
+        private static readonly Color[] BalloonColors =
+        {
+            new Color(1f, 0.36f, 0.42f), new Color(1f, 0.80f, 0.22f), new Color(0.36f, 0.70f, 1f),
+            new Color(0.56f, 0.86f, 0.40f), new Color(0.82f, 0.50f, 1f)
+        };
+        private static readonly Color[] RainbowColors =
+        {
+            new Color(1f, 0.38f, 0.38f), new Color(1f, 0.66f, 0.30f), new Color(1f, 0.92f, 0.36f),
+            new Color(0.46f, 0.86f, 0.46f), new Color(0.40f, 0.66f, 1f), new Color(0.66f, 0.48f, 0.96f)
+        };
+
+        // Enfeite pelo nome com "@"; null (com aviso) se o nome não existe.
+        private static GameObject Prop(string name, Transform parent, Vector3 at, float size, float yaw, System.Random rng, bool solid)
+        {
+            var root = new GameObject(name.Substring(1));
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = at;
+            root.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            root.transform.localScale = Vector3.one * size;
+            var t = root.transform;
+            var radius = 0.25f; // raio do colisor, em fração do tamanho
+            switch (name)
+            {
+                case "@bones": Bones(t); radius = 0.3f; break;
+                case "@drybush": DryBush(t, rng); break;
+                case "@burnt": Burnt(t, rng); radius = 0.08f; break;
+                case "@crystal_hot": Crystals(t, rng, HotCrystal); break;
+                case "@crystal_ice": Crystals(t, rng, IceCrystal); break;
+                case "@iceblock": IceBlocks(t, rng); radius = 0.4f; break;
+                case "@snowpine": SnowPine(t); radius = 0.08f; break;
+                case "@igloo": Igloo(t); radius = 0.42f; break;
+                case "@twisted": Twisted(t); radius = 0.08f; break;
+                case "@bigshroom": BigShroom(t, rng); radius = 0.1f; break;
+                case "@reeds": Reeds(t, rng); break;
+                case "@lilypad": LilyPad(t, rng); break;
+                case "@puff": Puff(t, rng); radius = 0.4f; break;
+                case "@star": Star(t); break;
+                case "@balloon": Balloon(t, rng); solid = false; break; // balão é ar: ninguém tromba nele
+                default:
+                    Debug.LogWarning($"Bento: enfeite '{name}' não existe.");
+                    UnityEngine.Object.Destroy(root);
+                    return null;
+            }
+            if (solid)
+            {
+                var body = root.AddComponent<CapsuleCollider>();
+                body.radius = radius;
+                body.height = 1f;
+                body.center = new Vector3(0f, 0.5f, 0f);
+            }
+            return root;
+        }
+
+        private static GameObject Tilted(GameObject go, float x, float y, float z)
+        {
+            go.transform.localRotation = Quaternion.Euler(x, y, z);
+            return go;
+        }
+
+        private static void NoShadow(GameObject go)
+        {
+            var r = go.GetComponent<Renderer>();
+            if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // Esqueleto grande deitado na areia: espinha, costelas em arco e o crânio.
+        private static void Bones(Transform t)
+        {
+            Tilted(Art.Part(PrimitiveType.Capsule, t, new Vector3(0f, 0.08f, 0f), new Vector3(0.09f, 0.6f, 0.09f), Bone), 0f, 0f, 90f);
+            for (var i = 0; i < 4; i++)
+            {
+                var x = -0.42f + i * 0.24f;
+                var h = 0.36f - i * 0.04f;
+                Tilted(Art.Part(PrimitiveType.Capsule, t, new Vector3(x, h * 0.9f, 0.16f), new Vector3(0.06f, h, 0.06f), Bone), -28f, 0f, 0f);
+                Tilted(Art.Part(PrimitiveType.Capsule, t, new Vector3(x, h * 0.9f, -0.16f), new Vector3(0.06f, h, 0.06f), Bone), 28f, 0f, 0f);
+            }
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(0.68f, 0.14f, 0f), new Vector3(0.34f, 0.26f, 0.28f), Bone);
+        }
+
+        // Arbusto seco: galhos finos abertos em leque.
+        private static void DryBush(Transform t, System.Random rng)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                var a = i * 72f + (float)rng.NextDouble() * 30f;
+                Tilted(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.3f, 0f), new Vector3(0.05f, 0.34f, 0.05f), DryWood), 34f, a, 0f);
+            }
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(0f, 0.08f, 0f), new Vector3(0.36f, 0.16f, 0.36f), DryWood * 0.8f);
+        }
+
+        // Árvore queimada: tronco preto e galhos sem folha.
+        private static void Burnt(Transform t, System.Random rng)
+        {
+            Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.42f, 0f), new Vector3(0.08f, 0.42f, 0.08f), Charcoal);
+            for (var i = 0; i < 3; i++)
+            {
+                var a = i * 120f + (float)rng.NextDouble() * 40f;
+                var y = 0.5f + i * 0.13f;
+                var go = Art.Part(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.04f, 0.16f, 0.04f), Charcoal);
+                go.transform.localRotation = Quaternion.Euler(0f, a, 50f);
+                go.transform.localPosition = new Vector3(0f, y, 0f) + go.transform.localRotation * new Vector3(0f, 0.15f, 0f);
+            }
+        }
+
+        // Cristais: pontas compridas saindo do chão, inclinadas.
+        private static void Crystals(Transform t, System.Random rng, Color color)
+        {
+            var count = 3 + rng.Next(2);
+            for (var i = 0; i < count; i++)
+            {
+                var a = i * 360f / count + (float)rng.NextDouble() * 40f;
+                var h = i == 0 ? 1f : 0.45f + (float)rng.NextDouble() * 0.35f;
+                var dir = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                Tilted(Art.Cone(t, dir * (i == 0 ? 0f : 0.12f), new Vector3(0.26f, h, 0.26f), color), i == 0 ? 0f : 22f, a, 0f);
+            }
+        }
+
+        // Blocos de gelo empilhados, meio tortos.
+        private static void IceBlocks(Transform t, System.Random rng)
+        {
+            Tilted(Art.Part(PrimitiveType.Cube, t, new Vector3(0f, 0.32f, 0f), new Vector3(0.8f, 0.64f, 0.7f), IceBlock), 0f, (float)rng.NextDouble() * 30f, 4f);
+            Tilted(Art.Part(PrimitiveType.Cube, t, new Vector3(0.12f, 0.8f, 0.05f), new Vector3(0.46f, 0.36f, 0.42f), Color.Lerp(IceBlock, Color.white, 0.4f)), 0f, 25f, -6f);
+        }
+
+        // Pinheiro com neve: três andares de cone verde, cada um com chapéu branco.
+        private static void SnowPine(Transform t)
+        {
+            Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.08f, 0f), new Vector3(0.08f, 0.08f, 0.08f), Bark);
+            for (var i = 0; i < 3; i++)
+            {
+                var w = 0.62f - i * 0.16f;
+                var y = 0.14f + i * 0.24f;
+                Art.Cone(t, new Vector3(0f, y, 0f), new Vector3(w, 0.42f, w), PineGreen);
+                Art.Cone(t, new Vector3(0f, y + 0.2f, 0f), new Vector3(w * 0.56f, 0.24f, w * 0.56f), SnowWhite);
+            }
+        }
+
+        // Iglu pequeno: meia bola (a outra metade fica sob o chão) e a entradinha.
+        private static void Igloo(Transform t)
+        {
+            Art.Part(PrimitiveType.Sphere, t, Vector3.zero, new Vector3(1f, 0.9f, 1f), SnowWhite);
+            Tilted(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.14f, 0.48f), new Vector3(0.36f, 0.16f, 0.36f), SnowWhite), 90f, 0f, 0f);
+            Tilted(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.12f, 0.64f), new Vector3(0.24f, 0.01f, 0.24f), new Color(0.22f, 0.32f, 0.48f)), 90f, 0f, 0f);
+        }
+
+        // Árvore torta do pântano: tronco em zigue-zague, copa baixa e cipós pendurados.
+        private static void Twisted(Transform t)
+        {
+            Tilted(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0.04f, 0.2f, 0f), new Vector3(0.12f, 0.21f, 0.12f), Bark), 0f, 0f, -12f);
+            Tilted(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0.04f, 0.56f, 0f), new Vector3(0.1f, 0.2f, 0.1f), Bark), 0f, 0f, 16f);
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(-0.08f, 0.82f, 0f), new Vector3(0.7f, 0.3f, 0.62f), MossLeaf);
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(0.18f, 0.9f, 0.1f), new Vector3(0.46f, 0.24f, 0.44f), MossLeaf * 1.15f);
+            for (var i = 0; i < 3; i++)
+            {
+                var x = -0.3f + i * 0.28f;
+                var go = Art.Part(PrimitiveType.Cylinder, t, new Vector3(x, 0.58f, i == 1 ? -0.22f : 0.18f), new Vector3(0.025f, 0.18f, 0.025f), Vine);
+                NoShadow(go);
+            }
+        }
+
+        // Cogumelo gigante: pé claro, chapéu colorido com bolinhas.
+        private static void BigShroom(Transform t, System.Random rng)
+        {
+            var cap = ShroomCaps[rng.Next(ShroomCaps.Length)];
+            Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.32f, 0f), new Vector3(0.14f, 0.32f, 0.14f), new Color(0.92f, 0.90f, 0.80f));
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(0f, 0.7f, 0f), new Vector3(0.8f, 0.34f, 0.8f), cap);
+            for (var i = 0; i < 3; i++)
+            {
+                var a = i * 2.1f;
+                NoShadow(Art.Part(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * 0.22f, 0.83f, Mathf.Sin(a) * 0.22f), Vector3.one * 0.1f, Color.white));
+            }
+        }
+
+        // Juncos: talos finos de alturas diferentes, dois com a pontinha marrom.
+        private static void Reeds(Transform t, System.Random rng)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                var h = 0.5f + (float)rng.NextDouble() * 0.5f;
+                var p = new Vector3((float)(rng.NextDouble() - 0.5) * 0.3f, h * 0.5f, (float)(rng.NextDouble() - 0.5) * 0.3f);
+                NoShadow(Art.Part(PrimitiveType.Cylinder, t, p, new Vector3(0.03f, h * 0.5f, 0.03f), Reed));
+                if (i < 2) NoShadow(Art.Part(PrimitiveType.Capsule, t, new Vector3(p.x, h * 0.9f, p.z), new Vector3(0.06f, 0.1f, 0.06f), Cattail));
+            }
+        }
+
+        // Vitória-régia: folha redonda chata e, às vezes, uma flor rosa.
+        private static void LilyPad(Transform t, System.Random rng)
+        {
+            NoShadow(Art.Part(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(1f, 0.02f, 1f), Lily));
+            if (rng.Next(2) == 0) NoShadow(Art.Part(PrimitiveType.Sphere, t, new Vector3(0.15f, 0.08f, 0.1f), new Vector3(0.24f, 0.16f, 0.24f), new Color(1f, 0.62f, 0.80f)));
+        }
+
+        // Nuvenzinha fofa: bolas brancas e rosadas juntas.
+        private static void Puff(Transform t, System.Random rng)
+        {
+            var count = 3 + rng.Next(2);
+            for (var i = 0; i < count; i++)
+            {
+                var a = i * 6.28f / count;
+                var w = 0.45f + (float)rng.NextDouble() * 0.25f;
+                Art.Part(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * 0.25f, 0.3f + (float)rng.NextDouble() * 0.15f, Mathf.Sin(a) * 0.25f),
+                    new Vector3(w, w * 0.8f, w), PuffColors[rng.Next(PuffColors.Length)]);
+            }
+        }
+
+        // Estrela de enfeite: cinco pontas douradas em pé, boiando um pouco acima do chão.
+        private static void Star(Transform t)
+        {
+            var center = new Vector3(0f, 0.65f, 0f);
+            Art.Part(PrimitiveType.Sphere, t, center, new Vector3(0.26f, 0.26f, 0.14f), Gold);
+            for (var i = 0; i < 5; i++)
+                Tilted(Art.Cone(t, center, new Vector3(0.2f, 0.34f, 0.1f), Gold), 0f, 0f, i * 72f);
+        }
+
+        // Balão preso por um fio: bola colorida no alto, fio fino até o chão.
+        private static void Balloon(Transform t, System.Random rng)
+        {
+            NoShadow(Art.Part(PrimitiveType.Cylinder, t, new Vector3(0f, 0.36f, 0f), new Vector3(0.012f, 0.36f, 0.012f), new Color(0.9f, 0.9f, 0.9f)));
+            Art.Part(PrimitiveType.Sphere, t, new Vector3(0f, 0.86f, 0f), new Vector3(0.3f, 0.36f, 0.3f), BalloonColors[rng.Next(BalloonColors.Length)]);
+        }
+
+        // Arco-íris ao fundo, ao norte: seis faixas de pedaços retos, sem sombra.
+        private static void MakeRainbow(LevelDef def, Transform parent)
+        {
+            var arc = new GameObject("Rainbow").transform;
+            arc.SetParent(parent, false);
+            arc.localPosition = new Vector3(0f, -6f, def.Rows * def.cell * 0.5f + RainbowBehind);
+            for (var band = 0; band < RainbowColors.Length; band++)
+            {
+                var r = RainbowRadius - band * RainbowBand;
+                var piece = Mathf.PI * r / RainbowSegments * 1.08f; // um pouco mais: sem fresta entre os pedaços
+                for (var i = 0; i < RainbowSegments; i++)
+                {
+                    var a = Mathf.PI * (i + 0.5f) / RainbowSegments;
+                    var go = Art.Part(PrimitiveType.Cube, arc, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f),
+                        new Vector3(RainbowBand, piece, 0.4f), RainbowColors[band]);
+                    go.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
+                    NoShadow(go);
+                    go.GetComponent<Renderer>().receiveShadows = false;
+                }
+            }
         }
     }
 }

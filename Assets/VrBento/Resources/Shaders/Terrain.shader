@@ -17,6 +17,14 @@ Shader "VrBento/Terrain"
         _Patches ("Large patches", Range(0,1)) = 0
         // 1 = neve: azulado leve onde o sol não bate.
         _Snow ("Snow", Range(0,1)) = 0
+        // Tons das manchas (multiplicam a cor): o padrão é grama funda e grama seca; areia e lama trocam.
+        _PatchDark ("Patch dark tint", Color) = (0.80, 0.96, 0.88, 1)
+        _PatchLight ("Patch light tint", Color) = (1.16, 1.10, 0.74, 1)
+        // Gelo: reflexo do sol e brilho de borda, de 0 a 1.
+        _Gloss ("Ice gloss", Range(0,1)) = 0
+        // Vulcão: veios finos que brilham sozinhos (não escurecem na sombra).
+        _Veins ("Glowing veins", Range(0,1)) = 0
+        _VeinColor ("Vein colour", Color) = (1, 0.45, 0.1, 1)
     }
     SubShader
     {
@@ -34,10 +42,14 @@ Shader "VrBento/Terrain"
 
             sampler2D _TopTex;
             sampler2D _SideTex;
-            float _TopScale, _SideScale, _Detail, _TexHue, _Soft, _Patches, _Snow;
+            float _TopScale, _SideScale, _Detail, _TexHue, _Soft, _Patches, _Snow, _Gloss, _Veins;
+            fixed4 _PatchDark, _PatchLight, _VeinColor;
             static const fixed3 LumaWeights = fixed3(0.30, 0.59, 0.11);
-            static const fixed3 PatchDry = fixed3(1.16, 1.10, 0.74);   // grama seca, amarelada
-            static const fixed3 PatchLush = fixed3(0.80, 0.96, 0.88);  // grama funda, azulada
+            static const float VeinScale = 2.3;      // veios mais finos que as manchas
+            static const float VeinWidth = 0.016;    // meia largura do veio, em unidades do ruído (fino: não parece rio de lava)
+            static const float GlossPower = 40.0;    // reflexo do sol no gelo: largo e macio
+            static const float GlossSun = 0.38;      // força do reflexo
+            static const float GlossRim = 0.22;      // brilho do céu na borda
             static const fixed3 SnowShadow = fixed3(0.84, 0.90, 1.02); // neve onde o sol não bate
             static const float SnowMax = 0.86;                         // teto da neve: não estoura de branco
 
@@ -92,11 +104,20 @@ Shader "VrBento/Terrain"
                 fixed3 albedo = i.color * lerp(fixed3(1, 1, 1), tex * 2.0, _Detail);
                 // Manchas só no que olha para cima.
                 float blob = Blobs(i.world.xz);
-                albedo *= lerp(fixed3(1, 1, 1), lerp(PatchLush, PatchDry, blob), _Patches * saturate(n.y));
+                albedo *= lerp(fixed3(1, 1, 1), lerp(_PatchDark.rgb, _PatchLight.rgb, blob), _Patches * saturate(n.y));
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float sun = saturate(dot(n, BentoSunDir)) * shadow;
                 albedo = lerp(albedo, min(albedo, SnowMax) * lerp(SnowShadow, fixed3(1, 1, 1), sun), _Snow);
-                return fixed4(lerp(albedo * BentoShade(n, shadow, i.world), _VrFogColor.rgb, i.fog), 1);
+                float3 lit = albedo * BentoShade(n, shadow, i.world);
+                // Gelo: reflexo do sol e o céu na borda. Desligado (_Gloss = 0) não custa nada visível.
+                float3 view = normalize(_WorldSpaceCameraPos - i.world);
+                float spec = pow(saturate(dot(n, normalize(BentoSunDir + view))), GlossPower) * GlossSun * shadow;
+                float rim = pow(1.0 - saturate(dot(n, view)), 3.0) * GlossRim;
+                lit += (spec + rim * _VrSkyTint.rgb) * _Gloss;
+                // Vulcão: veios quentes nas linhas onde o ruído passa pelo meio.
+                float vein = 1.0 - smoothstep(VeinWidth * 0.4, VeinWidth, abs(Blobs(i.world.xz * VeinScale + 7.0) - 0.5));
+                lit = lerp(lit, _VeinColor.rgb, vein * _Veins * 0.85);
+                return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1);
             }
             ENDCG
         }

@@ -31,7 +31,7 @@ namespace Bento.Core
             m.SetColor("_Zenith", theme.Zenith);
             m.SetColor("_SunColor", theme.SunColor);
             m.SetVector("_SunDir", theme.SunDirection.normalized);
-            m.SetFloat("_SunSize", theme.Moon ? MoonSize : SunSize);
+            m.SetFloat("_SunSize", (theme.Moon ? MoonSize : SunSize) * Mathf.Max(0.1f, theme.SunScale));
             m.SetFloat("_SunAmount", theme.HasSky ? 1f : 0f);
             m.SetFloat("_Halo", theme.Moon ? MoonHalo : SunHalo);
             m.SetFloat("_Moon", theme.Moon ? 1f : 0f);

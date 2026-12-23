@@ -28,7 +28,7 @@ namespace Bento.Tests
             for (int a = 0; a < Themes.Length; a++)
                 for (int b = a + 1; b < Themes.Length; b++)
                     Assert.AreNotEqual(Ambience.Build(Themes[a]), Ambience.Build(Themes[b]), Themes[a] + " x " + Themes[b]);
-            Assert.AreEqual(Ambience.Build("forest"), Ambience.Build("desert"));
+            Assert.AreEqual(Ambience.Build("forest"), Ambience.Build("playground"));
         }
     }
 }
