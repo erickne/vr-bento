@@ -43,12 +43,32 @@ namespace Bento.Core
             return new Vector3(x, HeightAt(row, column) * step, z);
         }
 
-        /// <summary>Altura em degraus; -1 para buraco ou fora do mapa; 0 para água.</summary>
+        /// <summary>Quantos degraus uma parede '#' passa do chão mais alto do nível: mais que qualquer pulo.</summary>
+        public const int WallAboveSteps = 5;
+        [NonSerialized] private int _wallSteps = -1;
+
+        /// <summary>Altura das paredes '#', em degraus: o chão mais alto do nível mais WallAboveSteps.</summary>
+        public int WallSteps
+        {
+            get
+            {
+                if (_wallSteps >= 0) return _wallSteps;
+                var top = 0;
+                foreach (var row in height)
+                    foreach (var c in row)
+                        top = Mathf.Max(top, c >= 'a' && c <= 'z' ? 10 + (c - 'a') : c >= '0' && c <= '9' ? c - '0' : 0);
+                return _wallSteps = top + WallAboveSteps;
+            }
+        }
+
+        /// <summary>Altura em degraus ('0'..'9', 'a'..'z' = 10..35, '#' = parede); -1 para buraco ou fora do mapa; 0 para água.</summary>
         public int HeightAt(int row, int column)
         {
             if (row < 0 || row >= Rows || column < 0 || column >= height[row].Length) return -1;
             var c = height[row][column];
             if (c == '~') return 0;
+            if (c == '#') return WallSteps;
+            if (c >= 'a' && c <= 'z') return 10 + (c - 'a');
             return c >= '0' && c <= '9' ? c - '0' : -1;
         }
 

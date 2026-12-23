@@ -14,6 +14,8 @@ namespace Bento.Core
         PlayerAbilities Abilities { get; }
         /// <summary>Parado durante cenas e menus.</summary>
         bool Frozen { get; set; }
+        /// <summary>Segurado por uma peça (tirolesa, corda, rede): sem gravidade e sem andar; a peça move o Body.</summary>
+        bool Held { get; set; }
         /// <summary>Último ponto seguro. Checkpoints escrevem aqui.</summary>
         Vector3 RespawnPoint { get; set; }
 

@@ -38,6 +38,15 @@ namespace Bento.Core
     /// <summary>A criança entrou numa zona nomeada do nível.</summary>
     public struct ZoneEntered { public string Zone; }
 
+    /// <summary>A criança fez um movimento especial. Kind: "pound" (barrigada ao bater no chão), "dash", "roll" ou "walljump".</summary>
+    public struct ActionMove { public string Kind; public Vector3 Position; public float Power; }
+
+    /// <summary>A criança achou um item escondido (equipamento ou skin). Id é o nome do item.</summary>
+    public struct SecretFound { public string Id; public Vector3 Position; }
+
+    /// <summary>Um vilão pegou a criança. Ela volta ao último ponto seguro; ninguém se machuca.</summary>
+    public struct PlayerCaught { public string By; public Vector3 Position; }
+
     /// <summary>Sinal genérico de uma mecânica (alavanca, botão, porta). Missões podem esperar por ele.</summary>
     public struct Signal { public string Name; }
 

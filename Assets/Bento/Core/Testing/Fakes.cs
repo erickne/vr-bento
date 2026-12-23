@@ -23,6 +23,7 @@ namespace Bento.Core.Testing
         public bool Grounded { get; set; } = true;
         public PlayerAbilities Abilities { get; }
         public bool Frozen { get; set; }
+        public bool Held { get; set; }
         public Vector3 RespawnPoint { get; set; }
         public int Respawns { get; private set; }
         public Vector3 LastLaunch { get; private set; }

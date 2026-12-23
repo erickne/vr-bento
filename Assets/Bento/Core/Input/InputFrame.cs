@@ -20,6 +20,9 @@ namespace Bento.Core
         public bool UsePressed;
         public bool UseHeld;
         public bool InteractPressed;
+        /// <summary>Botão de ação: barrigada no ar, arrancada andando, rolar parado.</summary>
+        public bool ActionPressed;
+        public bool ActionHeld;
         public bool SwitchToolPressed;
         public bool PausePressed;
         /// <summary>Verdadeiro quando a criança tocou num ponto do mundo (só no toque). AimPoint é esse ponto.</summary>

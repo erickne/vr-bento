@@ -29,6 +29,7 @@ namespace Bento.Core
         public bool Grounded => _grounded;
         public PlayerAbilities Abilities { get; private set; }
         public bool Frozen { get; set; }
+        public bool Held { get; set; }
         public Vector3 RespawnPoint { get; set; }
 
         /// <summary>Cria a criança como filha de parent e a registra em game.Player.</summary>
@@ -107,6 +108,13 @@ namespace Bento.Core
             }
 
             Abilities.Tick(dt);
+            if (Held)
+            {
+                // Quem segura move o corpo; aqui só zera a velocidade para a queda recomeçar do zero ao soltar.
+                _model.Velocity = Vector3.zero;
+                _grounded = false;
+                return;
+            }
             var velocity = _model.Step(command, _grounded, dt);
             var before = transform.position;
             var flags = _controller.Move(velocity * dt);

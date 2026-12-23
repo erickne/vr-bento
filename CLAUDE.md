@@ -1,6 +1,6 @@
 # VR Bento: regras para quem programa aqui
 
-Jogo de plataforma e captura (sem violência) para uma criança de 6 anos que ainda não lê.
+Jogo de plataforma e captura (vilões de desenho animado, sem sangue e sem morte) para uma criança de 6 anos que ainda não lê.
 Unity 6000.3.31f1, Built-in RP, Input System, C# 9. Joga-se na tela (toque ou joystick, terceira pessoa)
 e, opcionalmente, no óculos Cardboard (primeira pessoa). O plano completo está em `docs/tasks/README.md`.
 
@@ -37,7 +37,7 @@ Acrescentar um evento novo em `GameEvents.cs` ou uma constante nova em `Cue` é 
 1. Tudo é montado por código. Não crie cenas, prefabs, ScriptableObjects nem assets binários. Só `.cs`, `.json` e os `.meta` que o Unity gerar.
 2. Nada de estado estático de jogo (singletons, listas estáticas de objetos). Tudo chega pelo `GameContext`. Cache estático de material ou malha pode.
 3. Nenhum texto para a criança ler. Só ícones, formas, cores e números.
-4. Sem violência: bichos nunca se machucam, a criança nunca "morre". Cair ou encostar num perigo chama `Player.Respawn()`.
+4. Vilões existem (perseguem, assustam, roubam peças), mas sem sangue e sem morte: bichos nunca se machucam, a criança nunca "morre". Cair, encostar num perigo ou ser pega chama `Player.Respawn()`.
 5. Mecânica percebe a criança por distância (`PlayerWithin`), não por `OnTriggerEnter`.
 6. Números de ajuste (velocidades, raios, tempos) ficam em constantes ou campos no topo da classe, com nome e unidade.
 7. Sem `Find`, sem `FindObjectOfType`, sem `Camera.main`, sem `Time.timeScale`, sem `Resources.Load` fora de `Art` e do carregador de nível.
