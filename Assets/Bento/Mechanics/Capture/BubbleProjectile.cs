@@ -1,8 +1,20 @@
+using System.Collections.Generic;
 using Bento.Core;
 using UnityEngine;
 
 namespace Bento.Mechanics
 {
+    /// <summary>Quem não é bicho mas pode ser acertado pela bolha da criança (vilões ficam presos um tempo).</summary>
+    public interface IBubbleTarget
+    {
+        /// <summary>Meio do corpo, usado para medir o acerto.</summary>
+        Vector3 BubbleCenter { get; }
+        /// <summary>Falso enquanto já está preso: a bolha passa direto.</summary>
+        bool CanBeBubbled { get; }
+        /// <summary>A bolha acertou.</summary>
+        void OnBubbleHit();
+    }
+
     /// <summary>A bolha lançada pelo BubblerTool: voa reto (ou atrás do alvo) e envolve o primeiro bicho livre.</summary>
     public sealed class BubbleProjectile : MonoBehaviour
     {
@@ -18,6 +30,7 @@ namespace Bento.Mechanics
         private Creature _target;
         private Vector3 _direction;
         private float _travelled;
+        private readonly List<IBubbleTarget> _targets = new List<IBubbleTarget>();
 
         public static BubbleProjectile Launch(GameContext game, BubblerTool tool, Vector3 origin, Vector3 direction, Creature target)
         {
@@ -55,11 +68,38 @@ namespace Bento.Mechanics
                 return;
             }
 
+            var hit = FindTarget(from, to);
+            if (hit != null)
+            {
+                hit.OnBubbleHit();
+                Destroy(gameObject);
+                return;
+            }
+
             if (_travelled >= RangeM)
             {
                 _game.Audio.Play(Cue.BubblePop, transform.position, PopVolume);
                 Destroy(gameObject);
             }
+        }
+
+        /// <summary>Vilão (ou outro alvo de bolha) do nível a menos de CatchRadiusM do trecho from-to.</summary>
+        private IBubbleTarget FindTarget(Vector3 from, Vector3 to)
+        {
+            if (_game.LevelRoot == null) return null;
+            _game.LevelRoot.GetComponentsInChildren(_targets);
+            var segment = to - from;
+            var length = segment.sqrMagnitude;
+            IBubbleTarget best = null;
+            var bestSqr = CatchRadiusM * CatchRadiusM;
+            foreach (var target in _targets)
+            {
+                if (!target.CanBeBubbled) continue;
+                var t = length > 0.0001f ? Mathf.Clamp01(Vector3.Dot(target.BubbleCenter - from, segment) / length) : 0f;
+                var sqr = (target.BubbleCenter - (from + segment * t)).sqrMagnitude;
+                if (sqr <= bestSqr) { bestSqr = sqr; best = target; }
+            }
+            return best;
         }
     }
 }
