@@ -12,6 +12,7 @@ namespace Bento.Core
     {
         private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
         private static Mesh _cone;
+        private static Material _ground;
 
         /// <summary>Material da cor pedida, compartilhado entre todas as peças dessa cor.</summary>
         public static Material Paint(Color color)
@@ -22,6 +23,16 @@ namespace Bento.Core
                 Materials[color] = material;
             }
             return material;
+        }
+
+        /// <summary>Material do chão: grama por cima e pedra dos lados, tingidas pela cor dos vértices.</summary>
+        public static Material Ground()
+        {
+            if (_ground != null) return _ground;
+            _ground = new Material(Resources.Load<Shader>("Shaders/Terrain"));
+            _ground.SetTexture("_TopTex", Resources.Load<Texture2D>("Textures/grass"));
+            _ground.SetTexture("_SideTex", Resources.Load<Texture2D>("Textures/rock"));
+            return _ground;
         }
 
         /// <summary>Cubo, esfera, cilindro ou cápsula, sem colisor, em posição e escala locais.</summary>

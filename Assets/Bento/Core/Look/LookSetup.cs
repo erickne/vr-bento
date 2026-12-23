@@ -27,9 +27,34 @@ namespace Bento.Core
             Shader.SetGlobalColor(SkyTintId, sky);
             Shader.SetGlobalColor(GroundTintId, ground);
 
+            AddSun(root);
+
             var dome = SkyDome.Create(root, theme.Fog, Zenith(theme.Sky));
             var cam = game.Camera?.Camera;
             if (cam != null) dome.Follow(cam.transform);
+        }
+
+        /// <summary>Direção de onde vem o sol. A mesma que os shaders usam (BentoLight.cginc).</summary>
+        public static readonly Vector3 SunDirection = new Vector3(0.4f, 0.8f, 0.3f).normalized;
+
+        // A luz só existe para o Unity desenhar a sombra: a cor e a força vêm dos shaders.
+        private static void AddSun(Transform root)
+        {
+            var go = new GameObject("Sun");
+            go.transform.SetParent(root, false);
+            go.transform.rotation = Quaternion.LookRotation(-SunDirection);
+            var sun = go.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 1f;
+            sun.shadowBias = 0.05f;
+            sun.shadowNormalBias = 0.4f;
+
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowDistance = 45f;
         }
 
         // Céu do alto: 25% mais escuro e mais saturado que o do horizonte.

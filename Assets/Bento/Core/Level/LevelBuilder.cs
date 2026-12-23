@@ -16,9 +16,9 @@ namespace Bento.Core
 
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);
-            AddSurface(root, "Tops", meshes[0], Color.white, true); // cor vem dos vértices
-            AddSurface(root, "Sides", meshes[1], Color.white, true);
-            AddSurface(root, "Water", meshes[2], theme.Water, false);
+            AddSurface(root, "Tops", meshes[0], Art.Ground(), true); // cor vem dos vértices
+            AddSurface(root, "Sides", meshes[1], Art.Ground(), true);
+            AddSurface(root, "Water", meshes[2], Art.Paint(theme.Water), false);
             SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
 
             Shader.SetGlobalColor("_VrFogColor", theme.Fog);
@@ -54,12 +54,12 @@ namespace Bento.Core
             game.LevelRoot = null;
         }
 
-        private static void AddSurface(Transform root, string name, Mesh mesh, Color color, bool collide)
+        private static void AddSurface(Transform root, string name, Mesh mesh, Material material, bool collide)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = Art.Paint(color);
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
             if (collide) go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 

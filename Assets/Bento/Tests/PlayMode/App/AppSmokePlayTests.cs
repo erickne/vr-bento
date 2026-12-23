@@ -63,6 +63,22 @@ namespace Bento.Tests
                         Capture(game.Camera.Camera, shot + ".top.ppm");
                     }
                     else Debug.Log("GUIDE sem alvo");
+                    // Vistas largas do nível, sem as telas por cima, para conferir chão, sombras e cenário.
+                    var ground = game.LevelRoot.Find("Tops").GetComponent<Renderer>().bounds;
+                    var views = new[]
+                    {
+                        (new Vector3(0f, 34f, -30f), Vector3.zero),
+                        (new Vector3(-18f, 14f, 6f), new Vector3(-6f, 0f, 14f)),
+                        (new Vector3(-22f, 12f, -4f), new Vector3(-8f, 2f, 0f)),
+                        (new Vector3(4f, 16f, -20f), new Vector3(8f, 2f, -8f)),
+                        (new Vector3(-24f, 7f, 14f), new Vector3(-14f, 1f, 6f)),
+                    };
+                    for (var i = 0; i < views.Length; i++)
+                    {
+                        eye.position = ground.center + views[i].Item1;
+                        eye.rotation = Quaternion.LookRotation(ground.center + views[i].Item2 - eye.position);
+                        Capture(game.Camera.Camera, shot + ".wide" + i + ".ppm", 2, false);
+                    }
                     eye.SetPositionAndRotation(keepPos, keepRot);
                 }
                 // Foto de perfil do boneco andando, para conferir pernas e braços.
@@ -123,16 +139,16 @@ namespace Bento.Tests
             yield return null;
         }
 
-        private static void Capture(Camera camera, string path)
+        private static void Capture(Camera camera, string path, int scale = 1, bool screens = true)
         {
-            int width = Screen.width, height = Screen.height;
+            int width = Screen.width * scale, height = Screen.height * scale;
             var target = new RenderTexture(width, height, 24);
             camera.targetTexture = target;
             // As telas por cima do jogo não passam pela câmera; para a foto, passam.
             var moved = new System.Collections.Generic.List<Canvas>();
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
-                if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                if (!screens || !canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = camera;
                 canvas.planeDistance = 0.4f + 0.0005f * (200 - canvas.sortingOrder);
