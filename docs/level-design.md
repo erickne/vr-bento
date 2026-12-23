@@ -52,6 +52,33 @@ Os argumentos de cada peça estão nos cartões em `docs/tasks/` e no topo de ca
 - Noite: `campfire`, `wood` (um `collectible` com `kind=wood`), `hider`, `hooded`, `saucer`.
 - Vilões: `chaser`, `patrol`, `thief`.
 
+## Peças dos biomas
+
+Registradas por `BiomeMechanics.Register(Game.Mechanics)`. Temas novos: `desert`, `volcano`, `ice`, `swamp`, `clouds`.
+`size=LxC` é largura x comprimento em **células** (2 m cada), com a peça no centro. Todas percebem a criança por distância; só `lava`, `icicle` e `cactus hurt=1` mandam ao ponto seguro.
+
+| Peça | Bioma | O que faz | Argumentos (padrão) |
+|---|---|---|---|
+| `quicksand` | deserto | areia movediça: 40% da velocidade e pulo baixo; sai andando | `size=2x2` |
+| `cactus` | deserto | empurra para trás com um pulinho; com `hurt=1` dá respawn | `hurt=0` |
+| `sandwind` | deserto | corredor de vento que empurra de lado em rajadas, com grãos voando | `dir=1,0` (x,z no mundo); `length=8`; `force=3` m/s; `on=2`; `off=2` s; `offset=0` s |
+| `lava` | vulcão | poça ou rio que borbulha; encostar dá respawn (pular por cima livra) | `size=2x2` |
+| `geyser` | vulcão | a cada `period` liga um jato por `on` s que lança como mola; avisa 1 s antes com tremor e som | `height=7` m; `period=5`; `on=1.6`; `offset=0` |
+| `crumble` | vulcão | plataforma de pedra: treme e cai `delay` s depois de pisada e volta depois de `respawn` s | `w=2.5`; `d=2.5`; `delay=1`; `respawn=4` |
+| `ice` | geleira | gelo: a criança escorrega (acelera e freia devagar) | `size=2x2` |
+| `icicle` | geleira | estalactite: treme 0,8 s quando a criança passa embaixo, cai, dá respawn se acertar, renasce em 3 s | `h=3` m (altura da raiz) |
+| `snowball` | geleira | bola que rola indo e voltando; empurra de lado sem machucar; pular em cima quica | `path=8,0` (dx,dz em m); `r=0.8`; `speed=3` |
+| `mud` | pântano | lama: 55% da velocidade, borbulha | `size=2x2` |
+| `lilypad` | pântano | folha na água que afunda enquanto pisada e sobe depois; serve de ponte | `sink=3` s; `r=1.2` m |
+| `vinewall` | pântano | parede de cipó que se sobe como a `ladder` (é uma `ladder` com visual de cipó) | `height=4` m; `yaw=0` |
+| `cloudbounce` | nuvens | nuvem-trampolim; segurando o pulo quica 1,5x mais alto | `height=4.5` m; `radius=1.2` |
+| `updraft` | nuvens | coluna de vento: sobe devagar (2,5 m/s) e, planando (precisa da habilidade), rápido (6,5 m/s) | `height=8` m; `radius=1.5` m |
+| `drift` | nuvens | nuvem-plataforma que anda devagar e leva a criança (é uma `platform`) | `path=6,0,0` (dx,dy,dz em m); `seconds=6`; `wait=1.5`; `w=3`; `d=3` |
+
+Como o teste de alcance enxerga cada uma: `lava` é chão que não se pisa; `lilypad` e `crumble` valem como `deck`;
+`cloudbounce`, `geyser` e `updraft` valem como `spring` (leva até `height` menos meio metro); `vinewall` como `ladder`; `drift` como `platform`.
+Ponha sempre uma volta sem a peça perigosa à vista, ou um checkpoint antes dela: ninguém "morre", mas voltar cansa.
+
 ## Regras que o teste confere
 
 `tools/test.sh edit` roda `ContentLevelsTests` e `ReachabilityTests`:

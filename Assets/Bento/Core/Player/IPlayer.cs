@@ -22,6 +22,13 @@ namespace Bento.Core
         void Teleport(Vector3 position, float yaw);
         /// <summary>Troca a velocidade atual por esta (molas, canhões, vento).</summary>
         void Launch(Vector3 velocity);
+        /// <summary>
+        /// Chão especial por um passo: multiplicadores da velocidade, do pulo e da aderência (1 = normal).
+        /// Quem pede repete a cada quadro enquanto vale; pedidos juntos ficam com o menor de cada.
+        /// </summary>
+        void RequestTerrain(float speed, float jump, float grip);
+        /// <summary>Vento para cima por um passo: velocidade de subida em m/s. Repetir a cada quadro; vale o maior.</summary>
+        void RequestRise(float upSpeed);
         /// <summary>Volta ao RespawnPoint e publica PlayerRespawned. Sem punição.</summary>
         void Respawn();
     }

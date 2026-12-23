@@ -54,6 +54,14 @@ namespace Bento.Core
         }
 
         public Vector3 Velocity { get; set; }
+        /// <summary>Chão especial neste passo: multiplicador da velocidade andando (areia, lama). 1 = normal.</summary>
+        public float SpeedScale { get; set; } = 1f;
+        /// <summary>Chão especial neste passo: multiplicador da altura do pulo. 1 = normal.</summary>
+        public float JumpScale { get; set; } = 1f;
+        /// <summary>Chão especial neste passo: aderência. Multiplica a aceleração no chão; abaixo de 1 escorrega (gelo).</summary>
+        public float Grip { get; set; } = 1f;
+        /// <summary>Vento para cima neste passo: velocidade de subida que a corrente busca, em m/s (0 = sem vento).</summary>
+        public float Rise { get; set; }
         /// <summary>Verdadeiro só no passo em que um pulo começou.</summary>
         public bool JumpedThisStep { get; private set; }
         public bool DoubleJumpedThisStep { get; private set; }
@@ -114,13 +122,13 @@ namespace Bento.Core
             // Horizontal: vai até a velocidade alvo; no ar com menos controle.
             // Os movimentos da ação mandam na velocidade horizontal enquanto duram.
             var speed = command.Run ? _s.RunSpeed : _s.WalkSpeed;
-            var target = move * (speed * _abilities.Multiplier(Stat.Speed));
+            var target = move * (speed * _abilities.Multiplier(Stat.Speed) * SpeedScale);
             var horizontal = new Vector3(velocity.x, 0f, velocity.z);
-            var accel = _s.Acceleration * (grounded ? 1f : _s.AirControl);
+            var accel = _s.Acceleration * (grounded ? Grip : _s.AirControl);
             horizontal = Vector3.MoveTowards(horizontal, target, accel * deltaTime);
             var vertical = velocity.y;
 
-            var jumpMultiplier = _abilities.Multiplier(Stat.Jump);
+            var jumpMultiplier = _abilities.Multiplier(Stat.Jump) * JumpScale;
             if (_bufferLeft > 0f && _coyoteLeft > 0f && !_pounding)
             {
                 var height = _s.JumpHeight;
@@ -184,6 +192,9 @@ namespace Bento.Core
                     vertical = Mathf.Max(vertical, -_s.GlideFallSpeed);
                 vertical = Mathf.Max(vertical, -_s.MaxFallSpeed);
             }
+
+            // Corrente de ar: puxa a subida até a velocidade da coluna, sem cortar o pulo nem a planagem.
+            if (Rise > 0f && vertical < Rise) vertical = Mathf.MoveTowards(vertical, Rise, _s.RiseAcceleration * deltaTime);
 
             horizontal = ActionHorizontal(horizontal, deltaTime);
             Velocity = new Vector3(horizontal.x, vertical, horizontal.z);
@@ -256,14 +267,14 @@ namespace Bento.Core
                 Dashing = true;
                 _dashLeft -= deltaTime;
                 if (_dashLeft <= 0f) EndDash();
-                return _dashDir * _s.DashSpeed;
+                return _dashDir * (_s.DashSpeed * SpeedScale);
             }
             if (_rollLeft > 0f)
             {
                 Rolling = true;
                 _rollLeft -= deltaTime;
                 if (_rollLeft <= 0f) { _rollLeft = 0f; _rollJustEnded = true; }
-                return _rollDir * (_s.RollDistance / _s.RollSeconds);
+                return _rollDir * (_s.RollDistance / _s.RollSeconds * SpeedScale);
             }
             return _longJump ? _longJumpVelocity : horizontal;
         }

@@ -47,6 +47,7 @@ namespace Bento.Tests
                     R = Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell),
                 });
             Assert.GreaterOrEqual(start.r, 0, "sem ponto de partida");
+            _lava = LavaCells(def, pieces);
 
             var jump = 1;
             var spent = new Dictionary<string, int>();
@@ -107,7 +108,31 @@ namespace Bento.Tests
         {
             if (r < 0 || r >= def.Rows || c < 0 || c >= def.height[r].Length) return false;
             var h = def.HeightAt(r, c);
+            if (_lava != null && _lava.Contains((r, c))) return false; // lava não se pisa
             return h >= 0 && def.height[r][c] != '#' && !(h == Wall && IsOldWall(def));
+        }
+
+        [ThreadStatic] private static HashSet<(int, int)> _lava;
+
+        // Células cobertas por poças de lava ("size=LxC" em células, centrada na peça).
+        private static HashSet<(int, int)> LavaCells(LevelDef def, List<Piece> pieces)
+        {
+            var cells = new HashSet<(int, int)>();
+            foreach (var p in pieces.Where(p => p.Type == "lava"))
+            {
+                var size = p.Args.GetString("size", "2x2").ToLowerInvariant().Split('x');
+                float.TryParse(size[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var w);
+                float.TryParse(size.Length > 1 ? size[1] : "0", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var l);
+                if (w <= 0f || l <= 0f) { w = 2f; l = 2f; }
+                if (Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 90f)) < 45f || Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 270f)) < 45f) { var t = w; w = l; l = t; }
+                for (var r = 0; r < def.Rows; r++)
+                for (var c = 0; c < def.Columns; c++)
+                {
+                    var at = def.CellCenter(r, c);
+                    if (Mathf.Abs(at.x - p.At.x) <= w * def.cell * 0.5f - 0.01f && Mathf.Abs(at.z - p.At.z) <= l * def.cell * 0.5f - 0.01f) cells.Add((r, c));
+                }
+            }
+            return cells;
         }
 
         // Nas fases antigas o '9' é parede; nas novas (que usam '#' ou letras) é chão.
@@ -116,9 +141,11 @@ namespace Bento.Tests
         private static (int r, int c) CellOf(LevelDef def, Vector3 at) =>
             (Mathf.RoundToInt((def.Rows - 1) * 0.5f - at.z / def.cell), Mathf.RoundToInt(at.x / def.cell + (def.Columns - 1) * 0.5f));
 
-        private static List<Pad> Pads(List<Piece> pieces) => pieces.Where(p => p.Type == "deck").Select(p =>
+        // Deck, pedra que cai e folha de vitória-régia valem como chão na altura deles.
+        private static List<Pad> Pads(List<Piece> pieces) => pieces.Where(p => p.Type == "deck" || p.Type == "crumble" || p.Type == "lilypad").Select(p =>
         {
-            float w = p.Args.GetFloat("w", 4f) * 0.5f, d = p.Args.GetFloat("d", 4f) * 0.5f;
+            float w = p.Args.GetFloat("w", p.Type == "crumble" ? 2.5f : 4f) * 0.5f, d = p.Args.GetFloat("d", p.Type == "crumble" ? 2.5f : 4f) * 0.5f;
+            if (p.Type == "lilypad") w = d = p.Args.GetFloat("r", 1.2f) * 0.75f;
             var turned = Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 90f)) < 45f || Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 270f)) < 45f;
             return new Pad { At = p.At, HalfW = turned ? d : w, HalfD = turned ? w : d };
         }).ToList();
@@ -175,13 +202,23 @@ namespace Bento.Tests
                     case "ladder":
                         yield return (p.At - Forward(p) * (def.cell * 0.5f), p.At + Forward(p) * def.cell + Vector3.up * a.GetFloat("h", 4f), true);
                         break;
+                    case "vinewall":
+                        yield return (p.At - Forward(p) * (def.cell * 0.5f), p.At + Forward(p) * def.cell + Vector3.up * a.GetFloat("height", 4f), true);
+                        break;
+                    case "drift":
+                        var path = a.GetString("path", "6,0,0").Split(',');
+                        float Part(int i) => i < path.Length && float.TryParse(path[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
+                        yield return (p.At, p.At + new Vector3(Part(0), Part(1), Part(2)), true);
+                        break;
                 }
             }
         }
 
         private static Reached Reach(LevelDef def, List<Piece> pieces, (int r, int c) start, int jump)
         {
-            var springs = pieces.Where(p => p.Type == "spring").ToDictionary(p => (p.R, p.C), p => p.Args.GetFloat("height", 5f));
+            // Mola, nuvem-trampolim, gêiser e coluna de vento lançam para cima do mesmo jeito.
+            var springs = pieces.Where(p => p.Type == "spring" || p.Type == "cloudbounce" || p.Type == "geyser" || p.Type == "updraft")
+                .ToDictionary(p => (p.R, p.C), p => p.Args.GetFloat("height", p.Type == "spring" ? 5f : p.Type == "cloudbounce" ? 4.5f : p.Type == "geyser" ? 7f : 8f));
             var pads = _pads = Pads(pieces);
             var links = Links(def, pieces).ToList();
             var seen = new Reached();

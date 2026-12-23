@@ -1,0 +1,104 @@
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Plataforma de pedra que treme e cai depois de pisada, e volta depois de um tempo.</summary>
+    public sealed class Crumble : MechanicBehaviour
+    {
+        private const float Thickness = 0.4f;        // m, espessura do tampo
+        private const float OnTopAbove = 0.35f;      // m acima do topo em que os pés ainda contam como "em cima"
+        private const float OnTopBelow = 0.15f;      // m abaixo do topo em que ainda contam
+        private const float ShakeMeters = 0.06f;     // m de tremor
+        private const float FallGravity = 20f;       // m/s² da queda do visual
+        private const float FallSeconds = 1f;        // s de queda antes de sumir
+
+        private float _w = 2.5f;
+        private float _d = 2.5f;
+        private float _delay = 1f;                   // s de tremor até cair
+        private float _respawn = 4f;                 // s até voltar
+        private BoxCollider _box;
+        private Transform _visual;
+        private Renderer _strip;
+        private float _timer;
+        private float _fallSpeed;
+
+        /// <summary>Verdadeiro enquanto treme, antes de cair.</summary>
+        public bool Shaking { get; private set; }
+        /// <summary>Verdadeiro enquanto está caída (sem chão).</summary>
+        public bool Fallen { get; private set; }
+
+        protected override void OnInit(Params args)
+        {
+            _w = args.GetFloat("w", 2.5f);
+            _d = args.GetFloat("d", 2.5f);
+            _delay = Mathf.Max(0.1f, args.GetFloat("delay", 1f));
+            _respawn = Mathf.Max(0.5f, args.GetFloat("respawn", 4f));
+            _visual = new GameObject("Visual").transform;
+            _visual.SetParent(transform, false);
+            Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
+            _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.02f, 0f),
+                new Vector3(Mathf.Max(0.1f, _w - 0.4f), 0.04f, Mathf.Max(0.1f, _d - 0.4f)), new Color(0.55f, 0.4f, 0.32f)).GetComponent<Renderer>();
+            _box = gameObject.AddComponent<BoxCollider>();
+            _box.center = new Vector3(0f, -Thickness * 0.5f, 0f);
+            _box.size = new Vector3(_w, Thickness, _d);
+        }
+
+        private void Update()
+        {
+            var dt = Time.deltaTime;
+            if (Fallen)
+            {
+                _timer += dt;
+                if (_timer < FallSeconds)
+                {
+                    _fallSpeed += FallGravity * dt;
+                    _visual.localPosition += Vector3.down * (_fallSpeed * dt);
+                }
+                else if (_visual.gameObject.activeSelf) _visual.gameObject.SetActive(false);
+                if (_timer >= _respawn) Restore();
+                return;
+            }
+            if (Shaking)
+            {
+                _timer += dt;
+                _visual.localPosition = new Vector3(Mathf.Sin(Time.time * 80f) * ShakeMeters, 0f, Mathf.Cos(Time.time * 71f) * ShakeMeters);
+                if (_timer >= _delay) Fall();
+            }
+            else if (PlayerOnTop())
+            {
+                Shaking = true;
+                _timer = 0f;
+                _strip.sharedMaterial = Art.Paint(new Color(1f, 0.45f, 0.1f)); // rachaduras laranja: vai cair
+                Game.Audio.Play(Cue.Land, transform.position, 0.6f);
+            }
+        }
+
+        private void Fall()
+        {
+            Shaking = false;
+            Fallen = true;
+            _timer = 0f;
+            _fallSpeed = 0f;
+            _box.enabled = false;
+        }
+
+        private void Restore()
+        {
+            Fallen = false;
+            _timer = 0f;
+            _visual.localPosition = Vector3.zero;
+            _visual.gameObject.SetActive(true);
+            _strip.sharedMaterial = Art.Paint(new Color(0.55f, 0.4f, 0.32f));
+            _box.enabled = true;
+        }
+
+        private bool PlayerOnTop()
+        {
+            if (Player == null || !Player.Grounded) return false;
+            var local = transform.InverseTransformPoint(Player.Body.position);
+            return Mathf.Abs(local.x) <= _w * 0.5f && Mathf.Abs(local.z) <= _d * 0.5f
+                && local.y <= OnTopAbove && local.y >= -OnTopBelow;
+        }
+    }
+}
