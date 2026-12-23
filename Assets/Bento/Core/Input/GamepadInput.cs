@@ -30,8 +30,11 @@ namespace Bento.Core
 
                 frame.JumpPressed = pad.buttonSouth.wasPressedThisFrame;
                 frame.JumpHeld = pad.buttonSouth.isPressed;
-                frame.UsePressed = pad.buttonWest.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame;
-                frame.UseHeld = pad.buttonWest.isPressed || pad.rightTrigger.isPressed;
+                // Oeste (X/quadrado) é a ação; o Usar fica no gatilho direito.
+                frame.UsePressed = pad.rightTrigger.wasPressedThisFrame;
+                frame.UseHeld = pad.rightTrigger.isPressed;
+                frame.ActionPressed = pad.buttonWest.wasPressedThisFrame;
+                frame.ActionHeld = pad.buttonWest.isPressed;
                 frame.InteractPressed = pad.buttonEast.wasPressedThisFrame;
                 frame.SwitchToolPressed = pad.buttonNorth.wasPressedThisFrame;
                 frame.PausePressed = pad.startButton.wasPressedThisFrame;

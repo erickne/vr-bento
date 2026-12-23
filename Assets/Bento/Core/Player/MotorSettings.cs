@@ -31,5 +31,28 @@ namespace Bento.Core
         public float MaxFallSpeed = 20f;
         /// <summary>Giro do corpo, em graus por segundo.</summary>
         public float TurnSpeed = 720f;
+
+        /// <summary>Barrigada: tempo parado no ar antes de descer, em segundos.</summary>
+        public float PoundHoldSeconds = 0.12f;
+        /// <summary>Barrigada: velocidade de descida, em m/s.</summary>
+        public float PoundSpeed = 22f;
+        /// <summary>Quique: tempo depois de a barrigada pousar em que o pulo ainda vira quique, em segundos.</summary>
+        public float PoundBounceWindow = 0.25f;
+        /// <summary>Quique: altura do pulo, em metros.</summary>
+        public float PoundBounceHeight = 2.6f;
+        /// <summary>Arrancada: velocidade, em m/s.</summary>
+        public float DashSpeed = 11f;
+        /// <summary>Arrancada: duração, em segundos.</summary>
+        public float DashSeconds = 0.3f;
+        /// <summary>Arrancada: espera para repetir, contada a partir do fim, em segundos.</summary>
+        public float DashCooldown = 0.6f;
+        /// <summary>Tamanho mínimo do direcional para a ação virar arrancada em vez de rolar (0..1).</summary>
+        public float DashMinInput = 0.3f;
+        /// <summary>Pulo longo: altura do pulo dado durante a arrancada, em metros.</summary>
+        public float LongJumpHeight = 1.3f;
+        /// <summary>Rolar: distância andada, em metros.</summary>
+        public float RollDistance = 2.5f;
+        /// <summary>Rolar: duração, em segundos.</summary>
+        public float RollSeconds = 0.4f;
     }
 }

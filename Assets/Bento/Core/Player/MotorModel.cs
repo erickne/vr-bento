@@ -10,6 +10,10 @@ namespace Bento.Core
         public bool Run;
         public bool JumpPressed;
         public bool JumpHeld;
+        /// <summary>Botão de ação apertado neste passo: barrigada no ar, arrancada andando, rolar parado.</summary>
+        public bool ActionPressed;
+        /// <summary>Para onde o corpo olha; é a direção de rolar quando a criança está parada.</summary>
+        public Vector3 Facing;
     }
 
     /// <summary>
@@ -29,6 +33,20 @@ namespace Bento.Core
         private bool _jumping;
         private bool _cutApplied;
 
+        // Movimentos do botão de ação.
+        private bool _pounding;
+        private float _poundHold;
+        private float _poundPower = 1f;
+        private float _bounceLeft;
+        private float _dashLeft;
+        private float _dashCooldown;
+        private Vector3 _dashDir;
+        private float _rollLeft;
+        private Vector3 _rollDir;
+        private bool _longJump;
+        private Vector3 _longJumpVelocity;
+        private bool _rollJustEnded;   // o rolar acabou: a velocidade dele não escorrega para o passo seguinte
+
         public MotorModel(MotorSettings settings, PlayerAbilities abilities)
         {
             _s = settings;
@@ -39,25 +57,62 @@ namespace Bento.Core
         /// <summary>Verdadeiro só no passo em que um pulo começou.</summary>
         public bool JumpedThisStep { get; private set; }
         public bool DoubleJumpedThisStep { get; private set; }
+        /// <summary>Em barrigada (parado no ar ou descendo).</summary>
+        public bool Pounding => _pounding;
+        /// <summary>A arrancada está valendo neste passo.</summary>
+        public bool Dashing { get; private set; }
+        /// <summary>O rolar está valendo neste passo.</summary>
+        public bool Rolling { get; private set; }
+        /// <summary>Verdadeiro só no passo em que a barrigada tocou o chão.</summary>
+        public bool PoundLandedThisStep { get; private set; }
+        /// <summary>Força da última barrigada que pousou: 1, ou 2 se veio depois de um pulo duplo.</summary>
+        public float PoundPower { get; private set; } = 1f;
+        /// <summary>Verdadeiro só no passo em que uma arrancada começou.</summary>
+        public bool DashStartedThisStep { get; private set; }
+        /// <summary>Verdadeiro só no passo em que um rolar começou.</summary>
+        public bool RollStartedThisStep { get; private set; }
 
         /// <summary>Avança um passo. grounded é o que a física disse no fim do passo anterior.</summary>
         public Vector3 Step(MotorCommand command, bool grounded, float deltaTime)
         {
             JumpedThisStep = false;
             DoubleJumpedThisStep = false;
+            PoundLandedThisStep = false;
+            DashStartedThisStep = false;
+            RollStartedThisStep = false;
             var velocity = Velocity;
+            if (_rollJustEnded)
+            {
+                _rollJustEnded = false;
+                velocity = new Vector3(0f, velocity.y, 0f);
+            }
 
             // Tempos de perdão: coiote (pular logo depois de sair do chão) e pulo guardado.
             if (grounded)
             {
                 _coyoteLeft = _s.CoyoteTime;
                 _usedDouble = false;
+                _longJump = false;
             }
             else _coyoteLeft = Mathf.Max(0f, _coyoteLeft - deltaTime);
             _bufferLeft = command.JumpPressed ? _s.JumpBuffer : Mathf.Max(0f, _bufferLeft - deltaTime);
+            _bounceLeft = Mathf.Max(0f, _bounceLeft - deltaTime);
+            _dashCooldown = Mathf.Max(0f, _dashCooldown - deltaTime);
+
+            // A barrigada terminou: tocou o chão. Abre a janela do quique.
+            if (_pounding && grounded)
+            {
+                _pounding = false;
+                PoundLandedThisStep = true;
+                PoundPower = _poundPower;
+                _bounceLeft = _s.PoundBounceWindow;
+            }
+
+            var move = Vector3.ClampMagnitude(new Vector3(command.MoveWorld.x, 0f, command.MoveWorld.z), 1f);
+            if (command.ActionPressed) StartAction(command, move, grounded);
 
             // Horizontal: vai até a velocidade alvo; no ar com menos controle.
-            var move = Vector3.ClampMagnitude(new Vector3(command.MoveWorld.x, 0f, command.MoveWorld.z), 1f);
+            // Os movimentos da ação mandam na velocidade horizontal enquanto duram.
             var speed = command.Run ? _s.RunSpeed : _s.WalkSpeed;
             var target = move * (speed * _abilities.Multiplier(Stat.Speed));
             var horizontal = new Vector3(velocity.x, 0f, velocity.z);
@@ -66,18 +121,34 @@ namespace Bento.Core
             var vertical = velocity.y;
 
             var jumpMultiplier = _abilities.Multiplier(Stat.Jump);
-            if (_bufferLeft > 0f && _coyoteLeft > 0f)
+            if (_bufferLeft > 0f && _coyoteLeft > 0f && !_pounding)
             {
-                vertical = Mathf.Sqrt(2f * _s.Gravity * _s.JumpHeight * jumpMultiplier);
+                var height = _s.JumpHeight;
+                if (_bounceLeft > 0f)
+                {
+                    height = _s.PoundBounceHeight;
+                    _bounceLeft = 0f;
+                }
+                else if (_dashLeft > 0f)
+                {
+                    // Pulo longo: leva a velocidade da arrancada para o ar.
+                    height = _s.LongJumpHeight;
+                    _longJump = true;
+                    _longJumpVelocity = _dashDir * _s.DashSpeed;
+                    EndDash();
+                }
+                _rollLeft = 0f;
+                vertical = Mathf.Sqrt(2f * _s.Gravity * height * jumpMultiplier);
                 BeginJump();
                 JumpedThisStep = true;
             }
-            else if (command.JumpPressed && !grounded && _coyoteLeft <= 0f && !_usedDouble
+            else if (command.JumpPressed && !grounded && _coyoteLeft <= 0f && !_usedDouble && !_pounding
                      && _abilities.Has(Ability.DoubleJump))
             {
                 // Zera a vertical antes: o segundo pulo sobe sempre a mesma altura.
                 vertical = Mathf.Sqrt(2f * _s.Gravity * _s.DoubleJumpHeight * jumpMultiplier);
                 _usedDouble = true;
+                _longJump = false;
                 BeginJump();
                 DoubleJumpedThisStep = true;
             }
@@ -91,7 +162,17 @@ namespace Bento.Core
                 _cutApplied = true;
             }
 
-            if (grounded && vertical <= 0f && !JumpedThisStep)
+            if (_pounding)
+            {
+                // Para no ar um instante e depois despenca, sem gravidade nem limite de queda.
+                if (_poundHold > 0f)
+                {
+                    _poundHold -= deltaTime;
+                    vertical = 0f;
+                }
+                else vertical = -_s.PoundSpeed;
+            }
+            else if (grounded && vertical <= 0f && !JumpedThisStep)
             {
                 vertical = GroundStick;
             }
@@ -104,17 +185,93 @@ namespace Bento.Core
                 vertical = Mathf.Max(vertical, -_s.MaxFallSpeed);
             }
 
+            horizontal = ActionHorizontal(horizontal, deltaTime);
             Velocity = new Vector3(horizontal.x, vertical, horizontal.z);
             return Velocity;
         }
 
-        /// <summary>Troca a velocidade e cancela coiote e pulo guardado.</summary>
+        /// <summary>Troca a velocidade e cancela coiote, pulo guardado e movimentos da ação.</summary>
         public void Launch(Vector3 velocity)
         {
+            CancelMoves();
             Velocity = velocity;
             _coyoteLeft = 0f;
             _bufferLeft = 0f;
             _jumping = false;
+        }
+
+        /// <summary>Interrompe barrigada, arrancada, rolar e pulo longo (ao ser lançada ou voltar ao ponto seguro).</summary>
+        public void CancelMoves()
+        {
+            _pounding = false;
+            _bounceLeft = 0f;
+            _dashLeft = 0f;
+            _rollLeft = 0f;
+            _longJump = false;
+            Dashing = false;
+            Rolling = false;
+        }
+
+        /// <summary>Decide o que o botão de ação faz agora: barrigada no ar, arrancada andando, rolar parado.</summary>
+        private void StartAction(MotorCommand command, Vector3 move, bool grounded)
+        {
+            if (_pounding) return;
+            if (!grounded)
+            {
+                _pounding = true;
+                _poundHold = _s.PoundHoldSeconds;
+                _poundPower = _usedDouble ? 2f : 1f;
+                _coyoteLeft = 0f;
+                _jumping = false;
+                _longJump = false;
+                _dashLeft = 0f;
+                _rollLeft = 0f;
+                return;
+            }
+            if (_dashLeft > 0f || _rollLeft > 0f) return;
+            if (move.magnitude >= _s.DashMinInput)
+            {
+                if (_dashCooldown > 0f) return;
+                _dashDir = move.normalized;
+                _dashLeft = _s.DashSeconds;
+                DashStartedThisStep = true;
+            }
+            else
+            {
+                var facing = new Vector3(command.Facing.x, 0f, command.Facing.z);
+                _rollDir = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector3.forward;
+                _rollLeft = _s.RollSeconds;
+                RollStartedThisStep = true;
+            }
+        }
+
+        /// <summary>Aplica a velocidade horizontal fixa de cada movimento da ação e gasta o tempo dele.</summary>
+        private Vector3 ActionHorizontal(Vector3 horizontal, float deltaTime)
+        {
+            Dashing = false;
+            Rolling = false;
+            if (_pounding) return Vector3.zero;
+            if (_dashLeft > 0f)
+            {
+                Dashing = true;
+                _dashLeft -= deltaTime;
+                if (_dashLeft <= 0f) EndDash();
+                return _dashDir * _s.DashSpeed;
+            }
+            if (_rollLeft > 0f)
+            {
+                Rolling = true;
+                _rollLeft -= deltaTime;
+                if (_rollLeft <= 0f) { _rollLeft = 0f; _rollJustEnded = true; }
+                return _rollDir * (_s.RollDistance / _s.RollSeconds);
+            }
+            return _longJump ? _longJumpVelocity : horizontal;
+        }
+
+        private void EndDash()
+        {
+            _dashLeft = 0f;
+            _dashCooldown = _s.DashCooldown;
         }
 
         private void BeginJump()

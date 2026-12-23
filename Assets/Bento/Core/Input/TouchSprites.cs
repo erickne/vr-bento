@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Sprites 128x128 desenhados por código (círculo, aro, triângulo, mão, barras), com borda suave.</summary>
+    /// <summary>Sprites 128x128 desenhados por código (círculo, aro, triângulo, mão, barras, raio), com borda suave.</summary>
     internal static class TouchSprites
     {
         private const int Size = 128;
         private const float Edge = 1.5f; // largura da borda suavizada, em pixels
 
         // Cache estático de sprites é permitido (não é estado de jogo).
-        private static Sprite _circle, _ring, _triangle, _hand, _bars;
+        private static Sprite _circle, _ring, _triangle, _hand, _bars, _bolt;
 
         public static Sprite Circle => _circle != null ? _circle : _circle = Make((x, y) => Disc(x, y, 62f));
         public static Sprite Ring => _ring != null ? _ring : _ring = Make((x, y) =>
@@ -22,6 +22,15 @@ namespace Bento.Core
         public static Sprite Bars => _bars != null ? _bars : _bars = Make((x, y) =>
             Mathf.Max(Box(x, y, 40f, 64f, 12f, 40f), Box(x, y, 88f, 64f, 12f, 40f)));
 
+        /// <summary>Ícone de ação: um raio.</summary>
+        public static Sprite Bolt => _bolt != null ? _bolt : _bolt = Make(BoltCoverage);
+
+        private static readonly Vector2[] BoltShape =
+        {
+            new Vector2(84f, 112f), new Vector2(36f, 60f), new Vector2(60f, 60f),
+            new Vector2(50f, 14f), new Vector2(96f, 74f), new Vector2(72f, 74f),
+        };
+
         private static float Disc(float x, float y, float radius) =>
             Mathf.Clamp01((radius - Vector2.Distance(new Vector2(x, y), new Vector2(Size / 2f, Size / 2f))) / Edge);
 
@@ -29,6 +38,32 @@ namespace Bento.Core
         {
             float dx = halfW - Mathf.Abs(x - cx), dy = halfH - Mathf.Abs(y - cy);
             return Mathf.Clamp01(Mathf.Min(dx, dy) / Edge);
+        }
+
+        // Cobertura do raio: 4x4 amostras por pixel dão a borda suave sem calcular distância ao polígono.
+        private static float BoltCoverage(float x, float y)
+        {
+            const int Samples = 4;
+            int inside = 0;
+            for (int i = 0; i < Samples; i++)
+                for (int j = 0; j < Samples; j++)
+                {
+                    var p = new Vector2(x - 0.5f + (i + 0.5f) / Samples, y - 0.5f + (j + 0.5f) / Samples);
+                    if (InPolygon(p, BoltShape)) inside++;
+                }
+            return inside / (float)(Samples * Samples);
+        }
+
+        private static bool InPolygon(Vector2 p, Vector2[] poly)
+        {
+            bool result = false;
+            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            {
+                if ((poly[i].y > p.y) != (poly[j].y > p.y)
+                    && p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x)
+                    result = !result;
+            }
+            return result;
         }
 
         // Triângulo apontando para cima: base embaixo, ponta em cima.

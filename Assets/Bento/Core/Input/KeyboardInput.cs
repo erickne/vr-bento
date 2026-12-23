@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace Bento.Core
 {
-    /// <summary>Teclado e mouse (para testar no Mac): WASD/setas, Espaço, F, E, Q, Esc, Shift.</summary>
+    /// <summary>Teclado e mouse (para testar no Mac): WASD/setas, Espaço, F (ação), E, Q, Esc, Shift.</summary>
     public sealed class KeyboardInput : IInputSource
     {
         private const float LookDegPerPixel = 0.15f; // sensibilidade do mouse com botão direito apertado
@@ -26,8 +26,9 @@ namespace Bento.Core
 
                 frame.JumpPressed = kb.spaceKey.wasPressedThisFrame;
                 frame.JumpHeld = kb.spaceKey.isPressed;
-                frame.UsePressed = kb.fKey.wasPressedThisFrame;
-                frame.UseHeld = kb.fKey.isPressed;
+                // F é o botão de ação (o Usar fica com o mouse), como o X do joystick.
+                frame.ActionPressed = kb.fKey.wasPressedThisFrame;
+                frame.ActionHeld = kb.fKey.isPressed;
                 frame.InteractPressed = kb.eKey.wasPressedThisFrame;
                 frame.SwitchToolPressed = kb.qKey.wasPressedThisFrame;
                 frame.PausePressed = kb.escapeKey.wasPressedThisFrame;
