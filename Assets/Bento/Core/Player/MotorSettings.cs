@@ -12,9 +12,9 @@ namespace Bento.Core
         /// <summary>Fração da aceleração que vale no ar (0..1).</summary>
         public float AirControl = 0.6f;
         /// <summary>Altura do pulo, em metros.</summary>
-        public float JumpHeight = 1.7f;
+        public float JumpHeight = 2.2f;
         /// <summary>Altura do segundo pulo, em metros.</summary>
-        public float DoubleJumpHeight = 1.4f;
+        public float DoubleJumpHeight = 1.7f;
         /// <summary>Gravidade, em m/s².</summary>
         public float Gravity = 25f;
         /// <summary>Gravidade extra ao cair: queda mais firme que a subida.</summary>
@@ -43,7 +43,7 @@ namespace Bento.Core
         /// <summary>Arrancada: velocidade, em m/s.</summary>
         public float DashSpeed = 11f;
         /// <summary>Arrancada: duração, em segundos.</summary>
-        public float DashSeconds = 0.3f;
+        public float DashSeconds = 0.5f;
         /// <summary>Arrancada: espera para repetir, contada a partir do fim, em segundos.</summary>
         public float DashCooldown = 0.6f;
         /// <summary>Tamanho mínimo do direcional para a ação virar arrancada em vez de rolar (0..1).</summary>
