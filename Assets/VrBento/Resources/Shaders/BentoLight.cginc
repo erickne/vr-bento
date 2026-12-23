@@ -43,4 +43,44 @@ inline float BentoFog(float viewDepth)
 {
     return saturate((viewDepth - _VrFogRange.x) / max(_VrFogRange.y - _VrFogRange.x, 0.001));
 }
+// ---- Visual de desenho (cartão 40): luz em faixas, brilho de borda e contorno. ----
+static const float BentoBandSoft = 0.06;   // meia largura da transição entre faixas (0 = degrau duro)
+static const float BentoBandLow = 0.12;    // onde começa a meia luz do sol
+static const float BentoBandHigh = 0.55;   // onde começa a luz cheia
+static const float BentoRimStart = 0.58;   // 1 - n·v onde a borda começa a brilhar
+static const float BentoRimEnd = 0.92;     // 1 - n·v onde a borda brilha toda
+static const float BentoRimAmount = 0.16;  // quanto a borda clareia
+static const float BentoOutlineDark = 0.32;  // cor do contorno = cor do objeto vezes isto
+static const float BentoOutlineSat = 1.35;   // e um pouco mais saturada, para não virar cinza
+
+// Sol em três faixas (sombra, meia luz, cheia) com borda macia.
+inline float BentoToonSun(float sun)
+{
+    return 0.5 * (smoothstep(BentoBandLow - BentoBandSoft, BentoBandLow + BentoBandSoft, sun)
+                + smoothstep(BentoBandHigh - BentoBandSoft, BentoBandHigh + BentoBandSoft, sun));
+}
+
+// Igual a BentoShade, mas com o sol em faixas.
+inline float3 BentoToonShade(float3 n, float shadow, float3 world)
+{
+    float sun = BentoToonSun(saturate(dot(n, BentoSunDir)) * shadow);
+    float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
+    float3 day = (BentoAmbient + BentoSun * sun) * lerp(float3(1, 1, 1), hemi, 0.35);
+    return day * lerp(float3(1, 1, 1), lerp(BentoNight, BentoWarm, BentoGlow(world)), _VrDark);
+}
+
+// Brilho de borda: quanto somar à cor onde a superfície vira de lado para a câmera. À noite fica azulado.
+inline float3 BentoRim(float3 n, float3 toCamera)
+{
+    float edge = 1.0 - abs(dot(n, toCamera));  // abs: as faces de trás (Cull Off) também contam
+    float rim = smoothstep(BentoRimStart, BentoRimEnd, edge) * BentoRimAmount;
+    return rim * lerp(float3(1, 1, 1), BentoNight, _VrDark);
+}
+
+// Cor do contorno: a cor do objeto escurecida e mais saturada (nunca preto puro).
+inline float3 BentoOutlineColor(float3 color)
+{
+    float gray = dot(color, float3(0.3, 0.59, 0.11));
+    return saturate(lerp(gray.xxx, color, BentoOutlineSat)) * BentoOutlineDark;
+}
 #endif
