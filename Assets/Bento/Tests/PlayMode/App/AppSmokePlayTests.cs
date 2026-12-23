@@ -14,8 +14,11 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Jogo_liga_e_abre_o_parquinho()
         {
-            new PlayerPrefsSaveStore().Delete(0);
-            var app = GameApp.Create();
+            var app = GameApp.Create(new MemorySaveStore());
+            yield return null;
+            Assert.IsTrue(app.Title.Visible, "o jogo começa no título");
+            app.Play(0, ViewMode.Screen);
+            Assert.AreEqual("floresta", app.CurrentLevel);
             var completed = 0;
             app.Game.Events.Subscribe<LevelCompleted>(_ => completed++);
             yield return new WaitForSeconds(2f);
@@ -29,18 +32,19 @@ namespace Bento.Tests
             Assert.AreEqual(0, completed);
 
             // Entregar o que a missão pede termina o nível.
-            game.Events.Publish(new Collected { Kind = "nut", Amount = 5 });
-            game.Events.Publish(new CreatureDelivered { Species = "fox" });
-            game.Events.Publish(new CreatureDelivered { Species = "bunny" });
-            game.Events.Publish(new Collected { Kind = "gear", Amount = 3 });
-            yield return null;
-            Assert.AreEqual(1, completed);
-
-            // Com BENTO_SHOT=arquivo.ppm, grava o que a câmera vê (para revisão visual fora do teste).
             var shot = System.Environment.GetEnvironmentVariable("BENTO_SHOT");
             if (!string.IsNullOrEmpty(shot)) Capture(game.Camera.Camera, shot);
 
-            new PlayerPrefsSaveStore().Delete(0);
+            game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });
+            game.Events.Publish(new CheckpointReached { Id = "a" });
+            game.Events.Publish(new CheckpointReached { Id = "b" });
+            for (var i = 0; i < 3; i++) game.Events.Publish(new CreatureDelivered { Species = "fox" });
+            game.Events.Publish(new AbilityGranted { Ability = Ability.DoubleJump });
+            game.Events.Publish(new Collected { Kind = "gear", Amount = 3 });
+            game.Events.Publish(new ZoneEntered { Zone = "motor" });
+            yield return null;
+            Assert.AreEqual(1, completed);
+
             Object.Destroy(app.gameObject);
             yield return null;
         }

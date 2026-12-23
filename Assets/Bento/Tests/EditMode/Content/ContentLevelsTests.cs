@@ -21,8 +21,8 @@ namespace Bento.Tests
         // Alcance da mola, em células: ela precisa estar perto da borda que sobe demais.
         private const int SpringReachCells = 2;
         // Diferença de degraus que o pulo simples vence (acima disso só mola ou pulo duplo).
-        private const int SingleJumpSteps = 2;
-        private const int DoubleJumpSteps = 3;
+        private const int SingleJumpSteps = 1;
+        private const int DoubleJumpSteps = 2;
 
         private static List<LevelDef> AllLevels()
         {
@@ -213,11 +213,14 @@ namespace Bento.Tests
             var len = 0;
             var rr = r; var cc = c;
             while (InMap(def, rr, cc) && def.HeightAt(rr, cc) < 0) { len++; rr += dr; cc += dc; }
-            var groundBefore = InMap(def, r - dr, c - dc) && def.HeightAt(r - dr, c - dc) >= 0;
-            var groundAfter = InMap(def, rr, cc) && def.HeightAt(rr, cc) >= 0;
+            // Parede de cenário (altura 9) não é chão de onde se pula.
+            var groundBefore = InMap(def, r - dr, c - dc) && Walkable(def, r - dr, c - dc);
+            var groundAfter = InMap(def, rr, cc) && Walkable(def, rr, cc);
             if (len > 1 && groundBefore && groundAfter)
                 errors.Add($"{def.id}: buraco de {len} células em linha {r}, coluna {c} ({(dr == 0 ? "leste-oeste" : "norte-sul")})");
         }
+
+        private static bool Walkable(LevelDef def, int r, int c) => def.HeightAt(r, c) >= 0 && def.HeightAt(r, c) != 9;
 
         private static bool InMap(LevelDef def, int r, int c) => r >= 0 && r < def.Rows && c >= 0 && c < def.height[r].Length;
 
@@ -241,6 +244,8 @@ namespace Bento.Tests
         private static void CheckStep(LevelDef def, List<string> errors, List<(int r, int c)> springs, int r, int c, int r2, int c2)
         {
             if (!InMap(def, r2, c2) || def.HeightAt(r2, c2) < 0) return;
+            // Altura 9 é parede de cenário: ninguém precisa subir nela.
+            if (def.HeightAt(r, c) == 9 || def.HeightAt(r2, c2) == 9) return;
             var diff = Mathf.Abs(def.HeightAt(r, c) - def.HeightAt(r2, c2));
             if (diff <= SingleJumpSteps || diff == DoubleJumpSteps) return;
             var near = springs.Any(s => Cheb(s, (r, c)) <= SpringReachCells || Cheb(s, (r2, c2)) <= SpringReachCells);

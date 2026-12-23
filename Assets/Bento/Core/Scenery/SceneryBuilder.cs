@@ -7,6 +7,8 @@ namespace Bento.Core
     /// <summary>Espalha árvores, pedras, flores e nuvens num nível, de forma determinística pelo seed.</summary>
     public static class SceneryBuilder
     {
+        private const int WallHeight = 9;             // degraus: parede de cenário, ninguém sobe
+
         private const float MaxOffset = 0.3f;        // fração do lado da célula
         private const float SizeVariation = 0.2f;    // ±20% no tamanho
         private const int CloudCount = 12;
@@ -33,6 +35,8 @@ namespace Bento.Core
             var rng = new System.Random(seed);
 
             var spawns = SpawnCells(def);
+            var hasWalls = false;
+            for (var r = 0; r < def.Rows && !hasWalls; r++) hasWalls = def.height[r].IndexOf('9') >= 0;
             var free = new List<Vector2Int>();
             var edge = new List<Vector2Int>();
             for (var r = 0; r < def.Rows; r++)
@@ -41,6 +45,13 @@ namespace Bento.Core
                     if (def.HeightAt(r, c) < 0 || def.IsWater(r, c)) continue;
                     if (ThingAt(def, r, c) != '.' || NearSpawn(spawns, r, c)) continue;
                     var cell = new Vector2Int(r, c);
+                    // Nível com paredes de cenário (altura 9): as árvores ficam em cima delas, fora do
+                    // caminho e da câmera. Sem paredes, ficam na borda do mapa.
+                    if (hasWalls)
+                    {
+                        if (def.HeightAt(r, c) == WallHeight) edge.Add(cell); else free.Add(cell);
+                        continue;
+                    }
                     free.Add(cell);
                     var border = Mathf.Min(Mathf.Min(r, c), Mathf.Min(def.Rows - 1 - r, def.Columns - 1 - c));
                     if (border <= 1) edge.Add(cell);
