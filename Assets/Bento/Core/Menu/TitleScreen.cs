@@ -9,22 +9,32 @@ namespace Bento.Core
     public sealed class TitleScreen : MonoBehaviour
     {
         private const int ProfileCount = ParentsPanel.ProfileCount;
-        private const float ProfilePx = 260f;
-        private const float ProfileGapPx = 340f;
-        private const float ProfileBottomPx = 210f;
-        private const float PlayPx = 480f;
-        private const float PlayUpPx = 90f;
-        private const float GogglesWidthPx = 280f;
-        private const float GogglesHeightPx = 170f;
+        /// <summary>Área de toque de cada pedestal (robô e pedestal), em px da tela de referência.</summary>
+        private static readonly Vector2 ProfileHitPx = new Vector2(300f, 400f);
+        private static readonly Vector2 BadgePx = new Vector2(190f, 84f);
+        /// <summary>Quanto o selo de estrelas fica abaixo do meio do robô.</summary>
+        private const float BadgeDownPx = 110f;
+        private const float PlayPx = 300f;
+        private static readonly Vector2 PlayAtPx = new Vector2(400f, 150f);   // a partir do meio da tela
+        /// <summary>Pulso do botão de jogar: quanto cresce e quantas vezes por segundo.</summary>
+        private const float PlayPulse = 0.06f;
+        private const float PlayPulseHz = 1.1f;
+        /// <summary>O botão de jogar chega quicando depois do palco.</summary>
+        private const float PlayPopDelay = 1.1f;
+        private const float PlayPopSeconds = 0.5f;
+        /// <summary>Lugar livre embaixo dos pedestais (o seletor de dificuldade de outro cartão).</summary>
+        private static readonly Vector2 ExtraSlotPx = new Vector2(420f, 110f);
+        private const float ExtraSlotUpPx = 72f;
+        private const float GogglesWidthPx = 210f;
+        private const float GogglesHeightPx = 130f;
         private const float GearPx = 110f;
-        private const float GearRingPx = 160f;
+        private const float GearRingPx = 150f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
         private const float GearHoldSeconds = 2f;
         /// <summary>O eixo precisa passar daqui para trocar de perfil e voltar abaixo de AxisRelease para trocar de novo.</summary>
         private const float AxisPush = 0.5f;
         private const float AxisRelease = 0.3f;
 
-        private static readonly Color Sky = new Color(0.45f, 0.78f, 0.98f);
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
         private static readonly Color[] ProfileColors =
         {
@@ -36,8 +46,14 @@ namespace Bento.Core
         private Canvas _canvas;
         private ParentsPanel _parents;
         private GameObject _eventSystem;
-        private readonly Image[] _selectRing = new Image[ProfileCount];
+        private TitleStage _stage;
+        private RawImage _backdrop;
+        private readonly RectTransform[] _hit = new RectTransform[ProfileCount];
+        private readonly Image[] _badge = new Image[ProfileCount];
         private readonly Image[] _star = new Image[ProfileCount];
+        private readonly Text[] _count = new Text[ProfileCount];
+        private readonly GameObject[] _plus = new GameObject[ProfileCount];
+        private float _playTime;
         private Image _gogglesBack;
         private Image _gogglesRing;
         private Image _gearFill;
@@ -63,6 +79,10 @@ namespace Bento.Core
         public Button[] ProfileButtons { get; } = new Button[ProfileCount];
         /// <summary>Área dos pais (para testes).</summary>
         public ParentsPanel Parents => _parents;
+        /// <summary>Lugar livre de 420x110 px embaixo dos pedestais, para outro controle (dificuldade).</summary>
+        public RectTransform ExtraSlot { get; private set; }
+        /// <summary>O palco 3D de fundo (para testes).</summary>
+        public TitleStage Stage => _stage;
         /// <summary>Quanto da engrenagem já encheu, de 0 a 1 (para testes).</summary>
         public float GearProgress => Mathf.Clamp01(_gearTime / GearHoldSeconds);
 
@@ -87,10 +107,14 @@ namespace Bento.Core
             return screen;
         }
 
+        /// <summary>Mostra a tela, liga o palco e toca a entrada.</summary>
         public void Show()
         {
             RefreshStars();
             _canvas.gameObject.SetActive(true);
+            _stage.gameObject.SetActive(true);
+            _stage.PlayIntro();
+            _playTime = 0f;
             // Um botão que já estava apertado antes de abrir não vale como toque novo.
             var frame = ReadFrame();
             _jumpWasDown = frame.JumpPressed;
@@ -99,19 +123,30 @@ namespace Bento.Core
             ResetGear();
         }
 
+        /// <summary>Esconde a tela e desliga o palco (a câmera dele para de desenhar).</summary>
         public void Hide()
         {
             _parents.Close();
             ResetGear();
             _canvas.gameObject.SetActive(false);
+            _stage.gameObject.SetActive(false);
         }
 
         /// <summary>Escolhe o perfil (0 a 2); valor fora disso é ignorado.</summary>
-        public void Select(int slot)
+        public void Select(int slot) => Select(slot, true);
+
+        private void Select(int slot, bool animate)
         {
             if (slot < 0 || slot >= ProfileCount) return;
+            if (animate && _stage != null && slot != Slot) _game.Audio?.Play(Cue.Jump);
             Slot = slot;
-            for (var i = 0; i < ProfileCount; i++) _selectRing[i].enabled = i == slot;
+            _stage.Select(slot, animate);
+            for (var i = 0; i < ProfileCount; i++)
+            {
+                var on = i == slot;
+                _badge[i].color = on ? Yellow : new Color(1f, 1f, 1f, 0.8f);
+                _badge[i].transform.localScale = Vector3.one * (on ? 1.1f : 0.9f);
+            }
         }
 
         /// <summary>Liga ou desliga o óculos (só vale se o botão está visível).</summary>
@@ -128,12 +163,14 @@ namespace Bento.Core
             _canvas = canvas;
             _eventSystem = MenuKit.EnsureEventSystem(transform);
 
-            var sky = MenuKit.Stretch("Sky", transform).gameObject.AddComponent<Image>();
-            sky.color = Sky;
-            sky.raycastTarget = true;
+            // O palco fica fora do canvas (o canvas mexe na escala dos filhos); a tela mostra a foto dele.
+            _stage = TitleStage.Create(transform.parent, ProfileColors);
+            _backdrop = UiKit.Backdrop("Stage", transform, _stage.Texture);
+            _backdrop.raycastTarget = true;   // toque fora dos botões não passa para o jogo
 
-            BuildPlay();
             BuildProfiles();
+            BuildExtraSlot();
+            BuildPlay();
             BuildGoggles();
             BuildGear();
 
@@ -141,15 +178,19 @@ namespace Bento.Core
             _parents = ParentsPanel.Create(store, transform.parent);
             _parents.ProfileDeleted += _ => RefreshStars();
 
-            Select(FirstSavedSlot());
             RefreshStars();
+            Select(FirstSavedSlot(), false);
+            _stage.PlayIntro();
         }
 
         private void BuildPlay()
         {
             var center = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Picture("PlayButton", transform, Icons.Get("circle"), center, center,
-                new Vector2(0f, PlayUpPx), new Vector2(PlayPx, PlayPx));
+            var halo = UiKit.Picture("PlayHalo", transform, Icons.Get("circle"), center, center, PlayAtPx,
+                new Vector2(PlayPx + 44f, PlayPx + 44f));
+            halo.color = new Color(1f, 1f, 1f, 0.55f);
+            var back = UiKit.Picture("PlayButton", halo.transform, Icons.Get("circle"), center, center,
+                Vector2.zero, new Vector2(PlayPx, PlayPx));
             back.color = Yellow;
             back.raycastTarget = true;
             var icon = UiKit.Picture("Icon", back.transform, Icons.Get("play"), center, center, Vector2.zero,
@@ -158,40 +199,47 @@ namespace Bento.Core
             PlayButton = back.gameObject.AddComponent<Button>();
             PlayButton.targetGraphic = back;
             PlayButton.onClick.AddListener(RequestPlay);
+            _playHalo = halo.rectTransform;
+        }
+
+        private RectTransform _playHalo;
+
+        private void BuildExtraSlot()
+        {
+            ExtraSlot = UiKit.Anchored("ExtraSlot", transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, ExtraSlotUpPx), ExtraSlotPx);
         }
 
         private void BuildProfiles()
         {
-            var anchor = new Vector2(0.5f, 0f);
+            var c = new Vector2(0.5f, 0.5f);
             for (var i = 0; i < ProfileCount; i++)
             {
-                var x = (i - 1) * ProfileGapPx;
-                var pos = new Vector2(x, ProfileBottomPx);
-                var ring = UiKit.Picture("Selected" + i, transform, Icons.Get("ring"), anchor, new Vector2(0.5f, 0.5f), pos,
-                    new Vector2(ProfilePx + 70f, ProfilePx + 70f));
-                ring.color = Yellow;
-                _selectRing[i] = ring;
+                // Área de toque invisível por cima do robô do pedestal; anda com a câmera do palco (Update).
+                var hit = UiKit.Picture("Profile" + i, transform, null, c, c, Vector2.zero, ProfileHitPx);
+                hit.color = new Color(1f, 1f, 1f, 0f);
+                hit.raycastTarget = true;
+                _hit[i] = hit.rectTransform;
 
-                var face = UiKit.Picture("Profile" + i, transform, Icons.Get("circle"), anchor, new Vector2(0.5f, 0.5f), pos,
-                    new Vector2(ProfilePx, ProfilePx));
-                face.color = ProfileColors[i];
-                face.raycastTarget = true;
-                // Rostinho de robô: dois olhos brancos.
-                var eye = ProfilePx * 0.2f;
-                var c = new Vector2(0.5f, 0.5f);
-                UiKit.Picture("EyeL", face.transform, Icons.Get("circle"), c, c, new Vector2(-ProfilePx * 0.18f, ProfilePx * 0.08f),
-                    new Vector2(eye, eye));
-                UiKit.Picture("EyeR", face.transform, Icons.Get("circle"), c, c, new Vector2(ProfilePx * 0.18f, ProfilePx * 0.08f),
-                    new Vector2(eye, eye));
-                var star = UiKit.Picture("Star", face.transform, Icons.Get("star-mono"), c, c,
-                    new Vector2(ProfilePx * 0.36f, ProfilePx * 0.36f), new Vector2(ProfilePx * 0.34f, ProfilePx * 0.34f));
-                star.color = Yellow;
+                var badge = UiKit.Card("Badge", hit.transform, Color.white, c, c, new Vector2(0f, -BadgeDownPx), BadgePx);
+                _badge[i] = badge;
+                var star = UiKit.Picture("Star", badge.transform, Icons.Get("star"), c, c, new Vector2(-40f, 4f), new Vector2(62f, 62f));
                 _star[i] = star;
+                _count[i] = UiKit.Label("Count", badge.transform, c, c, new Vector2(34f, 4f), new Vector2(80f, 70f), TextAnchor.MiddleCenter, 50);
+                // Perfil vazio: um "+" (duas barrinhas), no lugar da estrela e do número.
+                var plus = UiKit.Anchored("Plus", badge.transform, c, c, new Vector2(0f, 4f), new Vector2(60f, 60f));
+                UiKit.Panel("H", plus, new Color(0.3f, 0.75f, 0.35f), c, c, Vector2.zero, new Vector2(56f, 16f));
+                UiKit.Panel("V", plus, new Color(0.3f, 0.75f, 0.35f), c, c, Vector2.zero, new Vector2(16f, 56f));
+                _plus[i] = plus.gameObject;
 
-                var button = face.gameObject.AddComponent<Button>();
-                button.targetGraphic = face;
+                var button = hit.gameObject.AddComponent<Button>();
+                button.targetGraphic = badge;
                 var slot = i;
-                button.onClick.AddListener(() => Select(slot));
+                button.onClick.AddListener(() =>
+                {
+                    _game.Audio?.Play(Cue.UiTap);
+                    Select(slot);
+                });
                 ProfileButtons[i] = button;
             }
         }
@@ -200,11 +248,11 @@ namespace Bento.Core
         {
             var anchor = new Vector2(1f, 0f);
             var pivot = new Vector2(0.5f, 0.5f);
-            var pos = new Vector2(-190f, 140f);
-            _gogglesRing = UiKit.Panel("GogglesOn", transform, Yellow, anchor, pivot, pos,
-                new Vector2(GogglesWidthPx + 40f, GogglesHeightPx + 40f));
+            var pos = new Vector2(-150f, 105f);
+            _gogglesRing = UiKit.Card("GogglesOn", transform, Yellow, anchor, pivot, pos,
+                new Vector2(GogglesWidthPx + 36f, GogglesHeightPx + 36f));
             _gogglesRing.enabled = false;
-            _gogglesBack = UiKit.Panel("GogglesButton", transform, new Color(0.25f, 0.2f, 0.45f), anchor, pivot, pos,
+            _gogglesBack = UiKit.Card("GogglesButton", transform, new Color(0.36f, 0.3f, 0.62f), anchor, pivot, pos,
                 new Vector2(GogglesWidthPx, GogglesHeightPx));
             _gogglesBack.raycastTarget = true;
             var c = new Vector2(0.5f, 0.5f);
@@ -215,16 +263,19 @@ namespace Bento.Core
                 new Vector2(lens, lens));
             GogglesButton = _gogglesBack.gameObject.AddComponent<Button>();
             GogglesButton.targetGraphic = _gogglesBack;
-            GogglesButton.onClick.AddListener(() => SetGoggles(!Goggles));
+            GogglesButton.onClick.AddListener(() =>
+            {
+                _game.Audio?.Play(Cue.UiTap);
+                SetGoggles(!Goggles);
+            });
         }
 
         private void BuildGear()
         {
             var anchor = new Vector2(1f, 1f);
             var pivot = new Vector2(0.5f, 0.5f);
-            var pos = new Vector2(-110f, -110f);
-            var back = UiKit.Picture("GearButton", transform, Icons.Get("circle"), anchor, pivot, pos, new Vector2(GearPx, GearPx));
-            back.color = new Color(1f, 1f, 1f, 0.35f);
+            var pos = new Vector2(-100f, -100f);
+            var back = UiKit.Card("GearButton", transform, new Color(1f, 1f, 1f, 0.85f), anchor, pivot, pos, new Vector2(GearPx, GearPx));
             back.raycastTarget = true;
             var c = new Vector2(0.5f, 0.5f);
             var icon = UiKit.Picture("Icon", back.transform, Icons.Get("gear-mono"), c, c, Vector2.zero,
@@ -258,13 +309,39 @@ namespace Bento.Core
             return 0;
         }
 
+        // Cada pedestal mostra o robô vestido do perfil e quantas fases ele já fez; perfil vazio dorme com um "+".
         private void RefreshStars()
         {
-            for (var i = 0; i < ProfileCount; i++) _star[i].enabled = _store != null && _store.Exists(i);
+            for (var i = 0; i < ProfileCount; i++)
+            {
+                var data = _store != null && _store.Exists(i) ? _store.Load(i) ?? new SaveData() : null;
+                _stage.SetProfile(i, data);
+                var saved = data != null;
+                _star[i].enabled = saved;
+                _count[i].enabled = saved;
+                _count[i].text = saved ? (data.completedLevels?.Length ?? 0).ToString() : "";
+                _plus[i].SetActive(!saved);
+            }
         }
 
-        private void RequestPlay() =>
+        private void RequestPlay()
+        {
+            _game.Audio?.Play(Cue.UiTap);
             PlayRequested?.Invoke(Slot, Goggles && _showGoggles ? ViewMode.Goggles : ViewMode.Screen);
+        }
+
+        // Os botões dos pedestais seguem o palco (a câmera dele vai e vem); o de jogar chega quicando e pulsa.
+        private void Follow()
+        {
+            if (_backdrop.texture != _stage.Texture) _backdrop.texture = _stage.Texture;
+            var area = (RectTransform)transform;
+            for (var i = 0; i < ProfileCount; i++)
+                _hit[i].anchoredPosition = MenuKit.ViewportToLocal(area, _stage.PedestalViewport(i));
+            _playTime += Time.unscaledDeltaTime;
+            var pop = MenuKit.BackOut((_playTime - PlayPopDelay) / PlayPopSeconds);
+            var pulse = 1f + PlayPulse * Mathf.Sin(_playTime * PlayPulseHz * Mathf.PI * 2f);
+            _playHalo.localScale = Vector3.one * (pop * pulse);
+        }
 
         private void ResetGear()
         {
@@ -277,6 +354,7 @@ namespace Bento.Core
 
         private void Update()
         {
+            Follow();
             UpdateGear();
             if (_parents.IsOpen) return;
 
@@ -312,6 +390,7 @@ namespace Bento.Core
         private void OnDestroy()
         {
             if (_parents != null) Destroy(_parents.gameObject);
+            if (_stage != null) Destroy(_stage.gameObject);
             if (_eventSystem != null) Destroy(_eventSystem);
         }
     }

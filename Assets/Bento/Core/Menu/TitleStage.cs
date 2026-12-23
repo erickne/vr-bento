@@ -1,0 +1,523 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Palco 3D atrás da tela de título: céu da floresta, morrinho com o robô grande acenando, a nave do Bipe,
+    /// árvores, nuvens e três pedestais com o robô de cada perfil. Uma câmera própria desenha numa textura
+    /// que a tela de título mostra de fundo; longe do nível, para a câmera do jogo nunca ver o palco.
+    /// </summary>
+    public sealed class TitleStage : MonoBehaviour
+    {
+        /// <summary>Onde o palco fica no mundo, bem além do plano de corte da câmera do jogo (120 m).</summary>
+        private static readonly Vector3 Origin = new Vector3(4000f, 0f, 4000f);
+        private const string Theme = "forest";
+
+        // --- câmera ---
+        private static readonly Vector3 CameraAt = new Vector3(0f, 2.2f, -9f);
+        private static readonly Vector3 LookAt = new Vector3(0f, 2.3f, 0f);
+        private const float FieldOfView = 40f;           // graus, vertical
+        private const float FarClip = 130f;              // m: o domo do céu tem 100 m
+        private const float SwayM = 0.45f;               // vai e vem para os lados
+        private const float SwayLiftM = 0.12f;
+        private const float SwaySeconds = 9f;            // um vai e volta
+        /// <summary>Largura máxima da textura, em pixels (o iPad não precisa de mais para o fundo).</summary>
+        private const int MaxTextureWidth = 1280;
+
+        // --- pedestais ---
+        private const float PedestalGapM = 2.5f;
+        private const float PedestalRadiusM = 0.75f;
+        private const float PedestalHeightM = 0.44f;
+        private const float RobotScale = 1.3f;
+        private const float DimScale = 0.85f;            // robô dos perfis não escolhidos
+        private const float HopM = 0.7f;                 // altura do pulo ao ser escolhido
+        private const float HopSeconds = 0.6f;
+        private const float ScaleRate = 8f;              // por segundo, suavização do tamanho
+        private const float SleepTiltDegrees = 28f;
+        private const float BubbleSeconds = 1.6f;        // bolhinha do sono, do nariz até sumir
+        private const float BubbleRiseM = 0.7f;
+
+        // --- logo ---
+        private static readonly Vector3 HillAt = new Vector3(-1.6f, 0f, 11f);
+        private static readonly Vector3 HillSize = new Vector3(12f, 8f, 9f);
+        private const float BigRobotScale = 3f;
+        private const float WaveDegrees = 25f;
+        private const float WaveHz = 1.4f;
+        private const float WaveRaisedDegrees = 145f;
+        private const int StarCount = 6;
+        private const float StarOrbitM = 2.3f;
+        private const float StarOrbitDegreesPerSecond = 40f;
+        private const float StarSpinDegreesPerSecond = 120f;
+        private const float ShipScale = 1.25f;
+
+        // --- nuvens ---
+        private const int CloudCount = 6;
+        private const float CloudSpeed = 0.7f;           // m/s
+        private const float CloudHalfSpanM = 34f;        // anda de -span a +span e volta
+
+        // --- entrada ---
+        private const float PopSeconds = 0.5f;           // cada coisa quica em meio segundo
+        /// <summary>Quanto dura a entrada inteira (a última coisa começa antes disso menos PopSeconds).</summary>
+        public const float IntroSeconds = 1.7f;
+
+        private static readonly Color White = new Color(0.93f, 0.94f, 0.97f);
+        private static readonly Color Red = new Color(0.9f, 0.25f, 0.2f);
+        private static readonly Color Glass = new Color(0.35f, 0.75f, 0.95f);
+        private static readonly Color StarYellow = new Color(1f, 0.92f, 0.3f);
+        private static readonly Color Stone = new Color(0.82f, 0.78f, 0.88f);
+        private static readonly Color SleepGrey = new Color(0.62f, 0.64f, 0.7f);
+        private static readonly Color SleepAccent = new Color(0.8f, 0.8f, 0.85f);
+        private static readonly Color Bubble = new Color(0.75f, 0.9f, 1f);
+        private static readonly Color Visor = new Color(0.1f, 0.12f, 0.2f);
+
+        // Globais de luz e neblina dos shaders: o palco põe os da floresta só enquanto a câmera dele desenha
+        // e devolve os do nível depois (antes de qualquer nível eles valem zero, e zero de neblina pinta tudo de preto).
+        private static readonly int FogColorId = Shader.PropertyToID("_VrFogColor");
+        private static readonly int FogRangeId = Shader.PropertyToID("_VrFogRange");
+        private static readonly int SkyTintId = Shader.PropertyToID("_VrSkyTint");
+        private static readonly int GroundTintId = Shader.PropertyToID("_VrGroundTint");
+        private static readonly int DarkId = Shader.PropertyToID("_VrDark");
+        private Color _fog, _skyTint, _groundTint;
+        private Vector4 _fogRange;
+        private Color _keptFog, _keptSky, _keptGround;
+        private Vector4 _keptRange;
+        private float _keptDark;
+
+        private struct Pop { public Transform T; public Vector3 Scale; public float Delay; }
+
+        private sealed class Pedestal
+        {
+            public Transform Root, Hop, Top, Glow, Bubble;
+            public PlayerAvatar Avatar;
+            public Color Color;
+            public bool Empty;
+            public float HopLeft;
+        }
+
+        private readonly List<Pop> _pops = new List<Pop>();
+        private readonly List<Transform> _clouds = new List<Transform>();
+        private readonly List<Transform> _stars = new List<Transform>();
+        private Pedestal[] _pedestals;
+        private Camera _camera;
+        private RenderTexture _texture;
+        private Transform _starRing;
+        private Transform _waveArm;
+        private float _time;
+        private float _introTime = IntroSeconds;
+
+        /// <summary>A foto do palco, para a tela de título mostrar de fundo.</summary>
+        public RenderTexture Texture => _texture;
+        /// <summary>Câmera do palco.</summary>
+        public Camera Camera => _camera;
+        /// <summary>Perfil iluminado agora.</summary>
+        public int Selected { get; private set; }
+        /// <summary>Verdadeiro enquanto as coisas ainda estão chegando.</summary>
+        public bool Intro => _introTime < IntroSeconds;
+
+        /// <summary>Cria o palco sob parent com um pedestal por cor dada (a cor do corpo de cada perfil).</summary>
+        public static TitleStage Create(Transform parent, Color[] profileColors)
+        {
+            var go = new GameObject("TitleStage");
+            go.transform.SetParent(parent, false);
+            go.transform.position = Origin;
+            var stage = go.AddComponent<TitleStage>();
+            stage.Build(profileColors);
+            return stage;
+        }
+
+        /// <summary>Viewport (0 a 1) do meio do robô do pedestal, para a tela pôr o botão por cima.</summary>
+        public Vector2 PedestalViewport(int i)
+        {
+            if (_camera == null || i < 0 || i >= _pedestals.Length) return new Vector2(0.5f, 0.5f);
+            var p = _camera.WorldToViewportPoint(_pedestals[i].Root.position + Vector3.up * 0.9f);
+            return new Vector2(p.x, p.y);
+        }
+
+        /// <summary>Veste o robô do perfil com o que o save diz; null deixa o robô cinza dormindo.</summary>
+        public void SetProfile(int i, SaveData data)
+        {
+            if (i < 0 || i >= _pedestals.Length) return;
+            var p = _pedestals[i];
+            if (p.Avatar != null)
+            {
+                p.Avatar.gameObject.SetActive(false);
+                Destroy(p.Avatar.gameObject);
+            }
+            p.Empty = data == null;
+            p.Avatar = PlayerAvatar.Create(p.Hop);
+            p.Avatar.transform.localRotation = Quaternion.Euler(p.Empty ? SleepTiltDegrees : 0f, 180f, 0f);
+            if (p.Empty)
+            {
+                p.Avatar.SetBodyColors(SleepGrey, SleepAccent);
+                CloseEyes(p.Avatar.HeadAnchor);
+            }
+            else Dress(p.Avatar, data, p.Color);
+            p.Bubble.gameObject.SetActive(p.Empty);
+        }
+
+        /// <summary>Ilumina o pedestal i; animate faz o robô pular e girar.</summary>
+        public void Select(int i, bool animate)
+        {
+            if (i < 0 || i >= _pedestals.Length) return;
+            Selected = i;
+            for (var k = 0; k < _pedestals.Length; k++)
+            {
+                var p = _pedestals[k];
+                var on = k == i;
+                p.Glow.gameObject.SetActive(on);
+                p.Top.GetComponent<Renderer>().sharedMaterial =
+                    Art.Paint(on ? Color.Lerp(p.Color, Color.white, 0.25f) : p.Color * 0.55f + Color.black * 0.45f);
+                if (on && animate) p.HopLeft = HopSeconds;
+            }
+        }
+
+        /// <summary>Recomeça a entrada: tudo chega quicando.</summary>
+        public void PlayIntro()
+        {
+            _introTime = 0f;
+            foreach (var pop in _pops) if (pop.T != null) pop.T.localScale = Vector3.zero;
+        }
+
+        // Olhos fechados: uma tampa da cor do visor por cima dos olhos e dois risquinhos claros.
+        private static void CloseEyes(Transform head)
+        {
+            Art.Part(PrimitiveType.Sphere, head, new Vector3(0f, 0.02f, 0.18f), new Vector3(0.35f, 0.25f, 0.18f), Visor);
+            Art.Part(PrimitiveType.Cube, head, new Vector3(-0.07f, 0.02f, 0.268f), new Vector3(0.09f, 0.018f, 0.01f), Bubble);
+            Art.Part(PrimitiveType.Cube, head, new Vector3(0.07f, 0.02f, 0.268f), new Vector3(0.09f, 0.018f, 0.01f), Bubble);
+        }
+
+        /// <summary>Peças vestidas do save (chaves "wear:slot:id" que o guarda-roupa grava no inventário).</summary>
+        private static void Dress(PlayerAvatar avatar, SaveData data, Color fallback)
+        {
+            avatar.SetBodyColors(fallback, Color.Lerp(fallback, Color.white, 0.55f));
+            if (data.inventory == null) return;
+            foreach (var slot in CosmeticSlot.All)
+            foreach (var item in CosmeticCatalog.ForSlot(slot))
+            {
+                if (!Wears(data, "wear:" + slot + ":" + item.Id)) continue;
+                switch (slot)
+                {
+                    case CosmeticSlot.Head: item.Build?.Invoke(avatar.HeadAnchor); break;
+                    case CosmeticSlot.Back: item.Build?.Invoke(avatar.BackAnchor); break;
+                    case CosmeticSlot.Body: avatar.SetBodyColors(item.Main, item.Accent); break;
+                    default: item.Build?.Invoke(avatar.FeetAnchor); break;
+                }
+                break;
+            }
+        }
+
+        private static bool Wears(SaveData data, string key)
+        {
+            foreach (var c in data.inventory) if (c.kind == key && c.total > 0) return true;
+            return false;
+        }
+
+        private void Build(Color[] colors)
+        {
+            var theme = LevelTheme.For(Theme);
+            _fog = theme.Fog;
+            _fogRange = new Vector4(theme.FogStart, theme.FogEnd, 0f, 0f);
+            _skyTint = Color.Lerp(theme.Sky, Color.white, 0.7f) * theme.LightTint;
+            _skyTint.a = 1f;
+            _groundTint = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
+            _groundTint.a = 1f;
+            BuildCamera(theme);
+            Camera.onPreCull += BeforeRender;
+            Camera.onPostRender += AfterRender;
+            BuildSky(theme);
+
+            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, -0.05f, 10f), new Vector3(160f, 0.05f, 160f), theme.Top);
+            var hill = Art.Part(PrimitiveType.Sphere, transform, HillAt, HillSize, Color.Lerp(theme.Top, Color.white, 0.08f)).transform;
+            AddPop(hill, 0f);
+
+            BuildShip(new Vector3(HillAt.x - 4.6f, 2.0f, HillAt.z + 2.6f), 0.15f);
+            BuildBigRobot(HillAt + new Vector3(0f, HillSize.y * 0.5f - 0.08f, -0.4f), 0.3f);
+            BuildTrees();
+            BuildClouds();
+
+            _pedestals = new Pedestal[colors.Length];
+            for (var i = 0; i < colors.Length; i++)
+                _pedestals[i] = BuildPedestal(i, colors[i], new Vector3((i - (colors.Length - 1) * 0.5f) * PedestalGapM, 0f, 0f));
+        }
+
+        private void BuildCamera(LevelTheme theme)
+        {
+            var go = new GameObject("StageCamera");
+            go.transform.SetParent(transform, false);
+            _camera = go.AddComponent<Camera>();
+            _camera.fieldOfView = FieldOfView;
+            _camera.nearClipPlane = 0.3f;
+            _camera.farClipPlane = FarClip;
+            _camera.clearFlags = CameraClearFlags.SolidColor;
+            _camera.backgroundColor = theme.Fog;
+            _camera.depth = -10f;
+            EnsureTexture();
+            PlaceCamera();
+        }
+
+        private void BuildSky(LevelTheme theme)
+        {
+            var dome = SkyDome.Create(transform, theme.Fog, theme.Zenith);
+            var renderer = dome.GetComponent<MeshRenderer>();
+            var flat = renderer.sharedMaterial;
+            renderer.sharedMaterial = Sky.Apply(theme);
+            if (flat != null) Destroy(flat);
+            dome.Follow(_camera.transform);
+        }
+
+        // A nave do Bipe pousada atrás do morrinho (a mesma forma da nave das fases, com a janela para a câmera).
+        private void BuildShip(Vector3 at, float delay)
+        {
+            const float height = 4.5f, radius = 0.9f;
+            var ship = new GameObject("Ship").transform;
+            ship.SetParent(transform, false);
+            ship.localPosition = at;
+            ship.localRotation = Quaternion.Euler(0f, 0f, -6f);
+            Art.Part(PrimitiveType.Cylinder, ship, new Vector3(0f, height * 0.45f, 0f), new Vector3(radius * 2f, height * 0.32f, radius * 2f), White);
+            Art.Cone(ship, new Vector3(0f, height * 0.77f, 0f), new Vector3(radius * 2f, height * 0.23f, radius * 2f), Red);
+            Art.Part(PrimitiveType.Cylinder, ship, new Vector3(0f, height * 0.1f, 0f), new Vector3(radius * 1.3f, height * 0.04f, radius * 1.3f), new Color(0.3f, 0.3f, 0.36f));
+            Art.Part(PrimitiveType.Sphere, ship, new Vector3(0f, height * 0.55f, -radius * 0.9f), new Vector3(0.7f, 0.7f, 0.25f), Glass);
+            for (var i = 0; i < 3; i++)
+            {
+                var angle = (i * 120f + 60f) * Mathf.Deg2Rad;
+                var pos = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius * 1.15f + Vector3.up * height * 0.14f;
+                var fin = Art.Part(PrimitiveType.Cube, ship, pos, new Vector3(0.18f, height * 0.28f, 0.9f), Red);
+                fin.transform.localRotation = Quaternion.Euler(0f, i * 120f + 60f, 0f);
+            }
+            ship.localScale = Vector3.one * ShipScale;
+            AddPop(ship, delay);
+        }
+
+        private void BuildBigRobot(Vector3 at, float delay)
+        {
+            var root = new GameObject("BigRobot").transform;
+            root.SetParent(transform, false);
+            root.localPosition = at;
+            var avatar = PlayerAvatar.Create(root);
+            avatar.transform.localRotation = Quaternion.Euler(0f, 165f, 0f);
+            foreach (var t in avatar.GetComponentsInChildren<Transform>())
+                if (t.name == "ArmR") _waveArm = t;
+            root.localScale = Vector3.one * BigRobotScale;
+            AddPop(root, delay);
+
+            // Estrelas girando em volta do robô: o "logo" do jogo, sem letras.
+            _starRing = new GameObject("Stars").transform;
+            _starRing.SetParent(transform, false);
+            _starRing.localPosition = at + Vector3.up * BigRobotScale * 0.6f;
+            for (var i = 0; i < StarCount; i++)
+            {
+                var a = i * Mathf.PI * 2f / StarCount;
+                var star = new GameObject("Star").transform;
+                star.SetParent(_starRing, false);
+                star.localPosition = new Vector3(Mathf.Cos(a), 0.35f * Mathf.Sin(a * 2f), Mathf.Sin(a)) * StarOrbitM;
+                BuildStar(star);
+                _stars.Add(star);
+                AddPop(star, 1.0f + i * 0.05f);
+            }
+        }
+
+        // Estrela de cinco pontas: cinco cones achatados saindo de um miolo, de frente para a câmera.
+        private static void BuildStar(Transform star)
+        {
+            Art.Part(PrimitiveType.Sphere, star, Vector3.zero, new Vector3(0.3f, 0.3f, 0.12f), StarYellow);
+            for (var k = 0; k < 5; k++)
+            {
+                var tip = new GameObject("Tip").transform;
+                tip.SetParent(star, false);
+                tip.localRotation = Quaternion.Euler(0f, 0f, k * 72f);
+                Art.Cone(tip, new Vector3(0f, 0.08f, 0f), new Vector3(0.26f, 0.34f, 0.1f), StarYellow);
+            }
+        }
+
+        private void BuildTrees()
+        {
+            var trees = new (string model, Vector3 at, float size)[]
+            {
+                ("tree_oak", new Vector3(5.5f, 0f, 4.5f), 4.2f),
+                ("tree_default", new Vector3(-6.2f, 0f, 4f), 4f),
+                ("tree_pineRoundA", new Vector3(7.5f, 0f, 13f), 6f),
+                ("tree_oak", new Vector3(3.6f, 0f, 16f), 5.5f),
+                ("tree_pineTallA", new Vector3(-11f, 0f, 15f), 7f),
+                ("tree_fat", new Vector3(11f, 0f, 8f), 5f),
+                ("tree_default", new Vector3(-9.5f, 0f, 8f), 4.5f),
+            };
+            for (var i = 0; i < trees.Length; i++)
+            {
+                var tree = Art.Model(trees[i].model, transform, trees[i].at, trees[i].size, i * 47f);
+                if (tree != null) AddPop(tree.transform, 0.1f + i * 0.06f);
+            }
+            var flowers = new[] { new Vector3(-1.25f, 0f, -1.4f), new Vector3(1.25f, 0f, -1.2f), new Vector3(4.2f, 0f, -0.4f), new Vector3(-4.2f, 0f, 0.6f) };
+            foreach (var at in flowers) Art.Model("flower_yellowA", transform, at, 0.5f);
+            Art.Model("rock_smallA", transform, new Vector3(-3.6f, 0f, -0.8f), 0.6f);
+            Art.Model("rock_smallB", transform, new Vector3(4.4f, 0f, 1.2f), 0.7f);
+        }
+
+        private void BuildClouds()
+        {
+            var rng = new System.Random(46);
+            for (var i = 0; i < CloudCount; i++)
+            {
+                var cloud = new GameObject("Cloud").transform;
+                cloud.SetParent(transform, false);
+                var x = -CloudHalfSpanM + i * CloudHalfSpanM * 2f / CloudCount;
+                cloud.localPosition = new Vector3(x, 9f + (float)rng.NextDouble() * 4f, 26f + (float)rng.NextDouble() * 10f);
+                for (var k = 0; k < 3; k++)
+                {
+                    var size = 2.4f + (float)rng.NextDouble() * 1.4f;
+                    Art.Part(PrimitiveType.Sphere, cloud, new Vector3((k - 1) * 1.8f, k == 1 ? 0.6f : 0f, 0f), new Vector3(size * 1.3f, size, size), Color.white);
+                }
+                _clouds.Add(cloud);
+            }
+        }
+
+        private Pedestal BuildPedestal(int index, Color color, Vector3 at)
+        {
+            var p = new Pedestal { Color = color };
+            p.Root = new GameObject("Pedestal" + index).transform;
+            p.Root.SetParent(transform, false);
+            p.Root.localPosition = at;
+            p.Glow = Art.Part(PrimitiveType.Cylinder, p.Root, new Vector3(0f, 0.015f, 0f),
+                new Vector3(PedestalRadiusM * 2.7f, 0.015f, PedestalRadiusM * 2.7f), StarYellow).transform;
+            Art.Part(PrimitiveType.Cylinder, p.Root, new Vector3(0f, PedestalHeightM * 0.5f, 0f),
+                new Vector3(PedestalRadiusM * 2f, PedestalHeightM * 0.5f, PedestalRadiusM * 2f), Stone);
+            p.Top = Art.Part(PrimitiveType.Cylinder, p.Root, new Vector3(0f, PedestalHeightM, 0f),
+                new Vector3(PedestalRadiusM * 2.15f, 0.04f, PedestalRadiusM * 2.15f), color).transform;
+            p.Hop = new GameObject("Hop").transform;
+            p.Hop.SetParent(p.Root, false);
+            p.Hop.localPosition = new Vector3(0f, PedestalHeightM + 0.04f, 0f);
+            p.Hop.localScale = Vector3.one * RobotScale;
+            p.Bubble = Art.Part(PrimitiveType.Sphere, p.Root, Vector3.zero, Vector3.one * 0.2f, Bubble).transform;
+            p.Bubble.gameObject.SetActive(false);
+            AddPop(p.Root, 0.6f + index * 0.15f);
+            p.Avatar = null;
+            return p;
+        }
+
+        private void AddPop(Transform t, float delay) =>
+            _pops.Add(new Pop { T = t, Scale = t.localScale, Delay = delay });
+
+        private void EnsureTexture()
+        {
+            int sw = Mathf.Max(Screen.width, 16), sh = Mathf.Max(Screen.height, 16);
+            var w = Mathf.Min(sw, MaxTextureWidth);
+            var h = Mathf.Max(1, Mathf.RoundToInt(w * (float)sh / sw));
+            if (_texture != null && _texture.width == w && _texture.height == h) return;
+            if (_texture != null)
+            {
+                _camera.targetTexture = null;
+                _texture.Release();
+                Destroy(_texture);
+            }
+            _texture = new RenderTexture(w, h, 24) { name = "TitleStage", antiAliasing = 2 };
+            _texture.Create();
+            _camera.targetTexture = _texture;
+            _camera.aspect = (float)w / h;
+        }
+
+        private void PlaceCamera()
+        {
+            var a = _time * Mathf.PI * 2f / SwaySeconds;
+            var offset = new Vector3(Mathf.Sin(a) * SwayM, Mathf.Sin(a * 2f) * SwayLiftM, 0f);
+            var eye = transform.TransformPoint(CameraAt + offset);
+            _camera.transform.position = eye;
+            _camera.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(LookAt) - eye);
+        }
+
+        private void Update()
+        {
+            var dt = Time.unscaledDeltaTime;
+            _time += dt;
+            EnsureTexture();
+            PlaceCamera();
+            UpdateIntro(dt);
+
+            foreach (var cloud in _clouds)
+            {
+                var pos = cloud.localPosition;
+                pos.x += CloudSpeed * dt;
+                if (pos.x > CloudHalfSpanM) pos.x -= CloudHalfSpanM * 2f;
+                cloud.localPosition = pos;
+            }
+            if (_starRing != null) _starRing.localRotation = Quaternion.Euler(0f, _time * StarOrbitDegreesPerSecond, 0f);
+            foreach (var star in _stars) star.rotation = Quaternion.LookRotation(star.position - _camera.transform.position) * Quaternion.Euler(0f, 0f, _time * StarSpinDegreesPerSecond);
+
+            for (var i = 0; i < _pedestals.Length; i++) UpdatePedestal(_pedestals[i], i == Selected, dt);
+        }
+
+        private void UpdateIntro(float dt)
+        {
+            if (!Intro) return;
+            _introTime += dt;
+            foreach (var pop in _pops)
+                if (pop.T != null) pop.T.localScale = pop.Scale * MenuKit.BackOut((_introTime - pop.Delay) / PopSeconds);
+        }
+
+        private void UpdatePedestal(Pedestal p, bool selected, float dt)
+        {
+            var size = RobotScale * (selected ? 1f : DimScale);
+            p.Hop.localScale = Vector3.Lerp(p.Hop.localScale, Vector3.one * size, Mathf.Clamp01(ScaleRate * dt));
+            var y = PedestalHeightM + 0.04f;
+            var spin = 0f;
+            if (p.HopLeft > 0f)
+            {
+                p.HopLeft = Mathf.Max(0f, p.HopLeft - dt);
+                var t = 1f - p.HopLeft / HopSeconds;
+                y += HopM * 4f * t * (1f - t);
+                spin = 360f * Mathf.SmoothStep(0f, 1f, t);
+            }
+            p.Hop.localPosition = new Vector3(0f, y, 0f);
+            p.Hop.localRotation = Quaternion.Euler(0f, spin, 0f);
+
+            if (!p.Empty) return;
+            // Bolhinha do sono: sai do capacete, sobe e some, e começa de novo.
+            var b = (_time % BubbleSeconds) / BubbleSeconds;
+            p.Bubble.localPosition = new Vector3(0.25f + 0.1f * Mathf.Sin(b * 6f), PedestalHeightM + 1.15f + b * BubbleRiseM, -0.3f);
+            p.Bubble.localScale = Vector3.one * (0.08f + 0.22f * Mathf.Sin(b * Mathf.PI));
+        }
+
+        private void LateUpdate()
+        {
+            // O boneco refaz os braços no Update dele; aqui, depois, o braço do robô grande acena.
+            if (_waveArm != null)
+                _waveArm.localRotation = Quaternion.Euler(0f, 0f, WaveRaisedDegrees + WaveDegrees * Mathf.Sin(_time * WaveHz * Mathf.PI * 2f));
+        }
+
+        private void BeforeRender(Camera cam)
+        {
+            if (cam != _camera) return;
+            _keptFog = Shader.GetGlobalColor(FogColorId);
+            _keptRange = Shader.GetGlobalVector(FogRangeId);
+            _keptSky = Shader.GetGlobalColor(SkyTintId);
+            _keptGround = Shader.GetGlobalColor(GroundTintId);
+            _keptDark = Shader.GetGlobalFloat(DarkId);
+            Shader.SetGlobalColor(FogColorId, _fog);
+            Shader.SetGlobalVector(FogRangeId, _fogRange);
+            Shader.SetGlobalColor(SkyTintId, _skyTint);
+            Shader.SetGlobalColor(GroundTintId, _groundTint);
+            Shader.SetGlobalFloat(DarkId, 0f);
+        }
+
+        private void AfterRender(Camera cam)
+        {
+            if (cam != _camera) return;
+            Shader.SetGlobalColor(FogColorId, _keptFog);
+            Shader.SetGlobalVector(FogRangeId, _keptRange);
+            Shader.SetGlobalColor(SkyTintId, _keptSky);
+            Shader.SetGlobalColor(GroundTintId, _keptGround);
+            Shader.SetGlobalFloat(DarkId, _keptDark);
+        }
+
+        private void OnDestroy()
+        {
+            Camera.onPreCull -= BeforeRender;
+            Camera.onPostRender -= AfterRender;
+            if (_camera != null) _camera.targetTexture = null;
+            if (_texture != null)
+            {
+                _texture.Release();
+                Destroy(_texture);
+            }
+        }
+    }
+}
