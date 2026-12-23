@@ -15,7 +15,8 @@ namespace Bento.Core
         private const float MissionStarSeconds = 2f;
         private const float LevelStarsSeconds = 4f;
         private const float PauseCornerPx = 160f;
-        private const float DotPx = 44f;
+        private const float DotPx = 32f;
+        private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
 
         private static readonly string[] EffectStats = { Stat.Speed, Stat.Jump, Stat.Magnet };
 
@@ -33,6 +34,7 @@ namespace Bento.Core
         private readonly List<IDisposable> _subs = new List<IDisposable>();
 
         private Text _nutText, _gearText;
+        private GameObject _gearPill;
         private float _nutPop = PopSeconds, _gearPop = PopSeconds;
 
         private GameObject _card;
@@ -111,34 +113,42 @@ namespace Bento.Core
 
         private void BuildCounters()
         {
-            var pill = UiKit.Panel("Counters", transform, new Color(0.08f, 0.06f, 0.14f, 0.55f),
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(580f, 120f));
+            // Uma pastilha por coisa, estreitas: num iPad (4:3) o cartão da missão cabe ao lado sem encostar.
+            _nutText = Counter("Nuts", "nut", 30f, out _);
+            _gearText = Counter("Gears", "gear", 240f, out _gearPill);
+            // Engrenagem só aparece depois da primeira: um "0" não diz nada a quem não lê.
+            _gearPill.SetActive(false);
+        }
+
+        private Text Counter(string name, string icon, float x, out GameObject pill)
+        {
+            var corner = new Vector2(0f, 1f);
+            var bg = UiKit.Panel(name, transform, Glass, corner, corner, new Vector2(x, -30f), new Vector2(200f, 96f));
+            pill = bg.gameObject;
             var left = new Vector2(0f, 0.5f);
-            UiKit.Picture("NutIcon", pill.transform, Icons.Get("nut"), left, left, new Vector2(20f, 0f), new Vector2(84f, 84f));
-            _nutText = UiKit.Label("NutCount", pill.transform, left, left, new Vector2(120f, 0f), new Vector2(140f, 100f));
-            UiKit.Picture("GearIcon", pill.transform, Icons.Get("gear"), left, left, new Vector2(300f, 0f), new Vector2(84f, 84f));
-            _gearText = UiKit.Label("GearCount", pill.transform, left, left, new Vector2(400f, 0f), new Vector2(140f, 100f));
+            UiKit.Picture("Icon", bg.transform, Icons.Get(icon), left, left, new Vector2(14f, 0f), new Vector2(72f, 72f));
+            return UiKit.Label("Count", bg.transform, left, left, new Vector2(98f, 0f), new Vector2(96f, 90f));
         }
 
         private void BuildMissionCard()
         {
             var top = new Vector2(0.5f, 1f);
-            var bg = UiKit.Panel("MissionCard", transform, new Color(0.08f, 0.06f, 0.14f, 0.55f),
-                top, top, new Vector2(0f, -30f), new Vector2(700f, 150f));
+            var bg = UiKit.Panel("MissionCard", transform, Glass,
+                top, top, new Vector2(0f, -30f), new Vector2(460f, 96f));
             _card = bg.gameObject;
             var left = new Vector2(0f, 0.5f);
-            _cardIcon = UiKit.Picture("StepIcon", _card.transform, Icons.Get("circle"), left, left, new Vector2(25f, 0f), new Vector2(110f, 110f));
-            _dotsRow = UiKit.Anchored("Dots", _card.transform, left, left, new Vector2(160f, 0f), new Vector2(520f, 100f));
+            _cardIcon = UiKit.Picture("StepIcon", _card.transform, Icons.Get("circle"), left, left, new Vector2(16f, 0f), new Vector2(72f, 72f));
+            _dotsRow = UiKit.Anchored("Dots", _card.transform, left, left, new Vector2(108f, 0f), new Vector2(340f, 80f));
             var layout = _dotsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 10f;
+            layout.spacing = 8f;
             layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childControlWidth = false;
             layout.childControlHeight = false;
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
-            _countText = UiKit.Label("DoneOfCount", _card.transform, left, left, new Vector2(160f, 0f), new Vector2(520f, 100f));
+            _countText = UiKit.Label("DoneOfCount", _card.transform, left, left, new Vector2(118f, 0f), new Vector2(320f, 90f));
             var center = new Vector2(0.5f, 0.5f);
-            _cardStar = UiKit.Picture("BigStar", _card.transform, Icons.Get("star"), center, center, Vector2.zero, new Vector2(130f, 130f));
+            _cardStar = UiKit.Picture("BigStar", _card.transform, Icons.Get("star"), center, center, Vector2.zero, new Vector2(84f, 84f));
             _card.SetActive(false);
         }
 
@@ -204,6 +214,7 @@ namespace Bento.Core
             if (pop && total != ShownGears) _gearPop = 0f;
             ShownGears = total;
             _gearText.text = total.ToString();
+            if (total > 0) _gearPill.SetActive(true);
         }
 
         private void OnStepStarted(MissionStepStarted e)
@@ -285,10 +296,11 @@ namespace Bento.Core
         private Effect BuildEffect(string stat)
         {
             var topRight = new Vector2(1f, 1f);
-            var root = UiKit.Anchored("Effect_" + stat, _effectStack, topRight, topRight, Vector2.zero, new Vector2(110f, 128f));
-            UiKit.Picture("Icon", root, Icons.Get(stat), topRight, topRight, Vector2.zero, new Vector2(100f, 100f));
-            var bottom = new Vector2(1f, 0f);
-            UiKit.Panel("BarBack", root, new Color(0f, 0f, 0f, 0.5f), bottom, bottom, Vector2.zero, new Vector2(100f, 18f));
+            var root = UiKit.Panel("Effect_" + stat, _effectStack, Glass, topRight, topRight, Vector2.zero, new Vector2(112f, 128f)).rectTransform;
+            var top = new Vector2(0.5f, 1f);
+            UiKit.Picture("Icon", root, Icons.Get(stat), top, top, new Vector2(0f, -10f), new Vector2(80f, 80f));
+            var bottom = new Vector2(0.5f, 0f);
+            UiKit.Panel("BarBack", root, new Color(0f, 0f, 0f, 0.5f), bottom, bottom, new Vector2(0f, 12f), new Vector2(88f, 16f));
             var fill = UiKit.Panel("BarFill", root.Find("BarBack"), new Color(0.4f, 0.9f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(100f, 18f));
             var fillRect = fill.rectTransform;
             fillRect.anchorMin = new Vector2(0f, 0f);

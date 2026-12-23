@@ -17,6 +17,8 @@ namespace Bento.Tests
             var app = GameApp.Create(new MemorySaveStore());
             yield return null;
             Assert.IsTrue(app.Title.Visible, "o jogo começa no título");
+            var shotPath = System.Environment.GetEnvironmentVariable("BENTO_SHOT");
+            if (!string.IsNullOrEmpty(shotPath)) { yield return new WaitForSeconds(0.5f); Capture(app.Game.Camera.Camera, shotPath + ".title.ppm"); }
             app.Play(0, ViewMode.Screen);
             Assert.AreEqual("floresta", app.CurrentLevel);
             var completed = 0;
@@ -33,7 +35,14 @@ namespace Bento.Tests
 
             // Entregar o que a missão pede termina o nível.
             var shot = System.Environment.GetEnvironmentVariable("BENTO_SHOT");
-            if (!string.IsNullOrEmpty(shot)) Capture(game.Camera.Camera, shot);
+            if (!string.IsNullOrEmpty(shot))
+            {
+                game.Events.Publish(new Collected { Kind = "nut", Amount = 2 });
+                game.Player.Abilities.AddBuff(Stat.Speed, 1.5f, 10f);
+                game.Events.Publish(new BuffStarted { Stat = Stat.Speed, Seconds = 10f });
+                yield return new WaitForSeconds(0.5f);
+                Capture(game.Camera.Camera, shot);
+            }
 
             game.Events.Publish(new Collected { Kind = "nut", Amount = 6 });
             game.Events.Publish(new CheckpointReached { Id = "a" });
@@ -51,10 +60,22 @@ namespace Bento.Tests
 
         private static void Capture(Camera camera, string path)
         {
-            const int width = 1600, height = 900;
+            int width = Screen.width, height = Screen.height;
             var target = new RenderTexture(width, height, 24);
             camera.targetTexture = target;
+            // As telas por cima do jogo não passam pela câmera; para a foto, passam.
+            var moved = new System.Collections.Generic.List<Canvas>();
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                canvas.planeDistance = 0.4f + 0.0005f * (200 - canvas.sortingOrder);
+                moved.Add(canvas);
+            }
+            Canvas.ForceUpdateCanvases();
             camera.Render();
+            foreach (var canvas in moved) canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             RenderTexture.active = target;
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
