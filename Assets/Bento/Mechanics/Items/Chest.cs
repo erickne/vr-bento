@@ -19,6 +19,8 @@ namespace Bento.Mechanics
         /// <summary>A criança está no raio e o baú ainda está fechado.</summary>
         public bool PlayerNear => !_opened && PlayerWithin(InteractRadiusM);
 
+        public override bool Answers(string goal) => !_opened && GoalKey.Matches(goal, "collect:" + _kind);
+
         protected override void OnInit(Params args)
         {
             _kind = args.GetString("kind", "nut");
@@ -31,13 +33,16 @@ namespace Bento.Mechanics
             _lid.localPosition = new Vector3(0f, 0.5f, -0.3f);
             Art.Part(PrimitiveType.Cube, _lid, new Vector3(0f, 0.08f, 0.3f), new Vector3(0.95f, 0.16f, 0.65f), new Color(0.7f, 0.45f, 0.2f));
             Art.Part(PrimitiveType.Sphere, transform, new Vector3(0f, 0.45f, 0.32f), Vector3.one * 0.12f, new Color(1f, 0.85f, 0.2f));
+            var body = gameObject.AddComponent<BoxCollider>();
+            body.center = new Vector3(0f, 0.3f, 0f);
+            body.size = new Vector3(0.9f, 0.6f, 0.6f);
         }
 
         private void Update()
         {
             if (!_opened)
             {
-                if (!PlayerNear || Game.Input == null || !Game.Input.Frame.InteractPressed) return;
+                if (!PlayerNear) return;
                 _opened = true;
                 Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
                 Game.Audio.Play(Cue.CollectBig, transform.position);

@@ -47,6 +47,24 @@ namespace Bento.Tests
                 game.Events.Publish(new BuffStarted { Stat = Stat.Speed, Seconds = 10f });
                 yield return new WaitForSeconds(0.5f);
                 Capture(game.Camera.Camera, shot);
+                {
+                    // Olha para o alvo do guia, para conferir a seta em cima dele e a setinha nos pés.
+                    var guide = Object.FindFirstObjectByType<GoalGuide>();
+                    var eye = game.Camera.Camera.transform;
+                    var keepPos = eye.position; var keepRot = eye.rotation;
+                    if (guide != null && guide.Target != null)
+                    {
+                        var at = guide.Target.transform.position;
+                        var mid = (at + game.Player.Center) * 0.5f;
+                        var span = Mathf.Max(6f, (at - game.Player.Center).magnitude);
+                        Debug.Log($"GUIDE alvo={guide.Target.name} objetivo={guide.ActiveGoal} distancia={(at - game.Player.Center).magnitude:0.0}");
+                        eye.position = mid + new Vector3(0f, span * 0.9f, -span * 0.9f);
+                        eye.rotation = Quaternion.LookRotation(mid - eye.position);
+                        Capture(game.Camera.Camera, shot + ".top.ppm");
+                    }
+                    else Debug.Log("GUIDE sem alvo");
+                    eye.SetPositionAndRotation(keepPos, keepRot);
+                }
                 // Foto de perfil do boneco andando, para conferir pernas e braços.
                 var walker = new GameObject("Walker");
                 walker.transform.position = game.Player.Center + new Vector3(0f, 30f, 0f);

@@ -14,6 +14,8 @@ namespace Bento.Mechanics
         private Transform _visual;
         private bool _gone;
 
+        public override bool Answers(string goal) => !_gone && GoalKey.Matches(goal, "ability:" + _ability);
+
         protected override void OnInit(Params args)
         {
             _ability = args.GetString("id", Ability.DoubleJump);

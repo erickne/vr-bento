@@ -30,6 +30,17 @@ namespace Bento.Mechanics
             }
         }
 
+        /// <summary>Com um bicho na bolha, o próximo passo é trazê-lo para cá.</summary>
+        public override bool Answers(string goal)
+        {
+            if (goal == null || !goal.StartsWith("deliver:") || _index == null) return false;
+            foreach (var creature in _index.All)
+                if (creature != null && creature.State == CreatureState.Bubbled) return true;
+            return false;
+        }
+
+        public override int GoalPriority => 1;
+
         private void Update()
         {
             if (_index == null) _index = CreatureIndex.For(Game);

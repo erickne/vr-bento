@@ -14,6 +14,8 @@ namespace Bento.Mechanics
         private bool _reached;
         private GameObject _flag;
 
+        public override bool Answers(string goal) => !_reached && GoalKey.Matches(goal, "checkpoint:" + _id);
+
         protected override void OnInit(Params args)
         {
             _id = args.GetString("id", "");

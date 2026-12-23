@@ -29,6 +29,13 @@ namespace Bento.Core
         /// <summary>Monta o visual e lê os argumentos. Chamado uma vez, antes do primeiro Update.</summary>
         protected abstract void OnInit(Params args);
 
+        /// <summary>Verdadeiro se ir até esta peça agora ajuda a cumprir o objetivo (o guia aponta para ela).</summary>
+        public virtual bool Answers(string goal) => false;
+        /// <summary>Se esta peça serve ao objetivo mas ainda falta algo, o objetivo que vem antes (senão null).</summary>
+        public virtual string NeedsFirst(string goal) => null;
+        /// <summary>Entre as peças que respondem, a de maior prioridade ganha, depois a mais perto.</summary>
+        public virtual int GoalPriority => 0;
+
         protected IPlayer Player => Game?.Player;
 
         /// <summary>A criança (centro do corpo) está a menos de radius metros do ponto? Falso se não há criança.</summary>

@@ -55,11 +55,11 @@ namespace Bento.Tests
                 new[] { Mission("m1", Step("collect:nut", 1), Step("deliver:*", 1)) });
             runner.Start();
 
-            Deliver(game); // cedo demais
+            Deliver(game); // antes da hora: o passo atual não anda, mas a entrega fica contada
             Assert.AreEqual(0, runner.CurrentStep);
+            Assert.IsFalse(runner.Finished);
             Collect(game, 1);
-            Assert.AreEqual(1, runner.CurrentStep);
-            Deliver(game);
+            // A entrega já feita vale para o passo seguinte: ninguém fica preso por fazer fora de ordem.
             Assert.IsTrue(runner.Finished);
         }
 

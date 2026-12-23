@@ -84,6 +84,7 @@ namespace Bento.App
             BubblerTool.Attach(Game, transform);
             Bipe.Attach(Game, transform);
             FxDirector.Create(Game, transform);
+            GoalGuide.Create(Game, transform);
 
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
@@ -166,6 +167,7 @@ namespace Bento.App
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
+            _hud.SetChecklist(System.Array.ConvertAll(def.missions, m => m.steps.Length > 0 ? m.steps[0].icon : "star"), _missions.MissionIndex);
             _missions.Start();
             if (resuming && saved.hasRespawn)
             {

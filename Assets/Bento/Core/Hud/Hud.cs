@@ -46,6 +46,15 @@ namespace Bento.Core
         private GameObject _levelStars;
         private float _levelTimer;
 
+        private RectTransform _checklist;
+        private readonly List<GameObject> _checkItems = new List<GameObject>();
+        private string[] _checkIcons = Array.Empty<string>();
+
+        /// <summary>Quantas missões da lista já têm o visto.</summary>
+        public int ChecklistDone { get; private set; }
+        /// <summary>Quantas missões a lista mostra.</summary>
+        public int ChecklistCount => _checkIcons.Length;
+
         private RectTransform _abilityRow, _effectStack;
         private readonly HashSet<string> _abilityIcons = new HashSet<string>();
         private readonly List<Effect> _effects = new List<Effect>();
@@ -87,6 +96,7 @@ namespace Bento.Core
             BuildMissionCard();
             BuildLevelStars();
             BuildRightColumn();
+            _checklist = UiKit.Anchored("Checklist", transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -146f), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));
             _subs.Add(game.Events.Subscribe<MissionStepStarted>(OnStepStarted));
@@ -101,6 +111,40 @@ namespace Bento.Core
             ShowGears(game.Inventory.Get("gear"), false);
             if (game.Player != null)
                 foreach (var ability in game.Player.Abilities.Permanent) AddAbilityIcon(ability);
+        }
+
+        /// <summary>
+        /// A lista de tarefas do nível, na ordem: um ícone por missão. As feitas ganham visto,
+        /// a atual fica grande e acesa, as próximas ficam apagadas.
+        /// </summary>
+        public void SetChecklist(string[] icons, int done)
+        {
+            _checkIcons = icons ?? Array.Empty<string>();
+            ChecklistDone = Mathf.Clamp(done, 0, _checkIcons.Length);
+            DrawChecklist();
+        }
+
+        private void DrawChecklist()
+        {
+            foreach (var item in _checkItems) UiKit.Kill(item);
+            _checkItems.Clear();
+            var corner = new Vector2(0f, 1f);
+            var middle = new Vector2(0.5f, 0.5f);
+            var y = 0f;
+            for (var i = 0; i < _checkIcons.Length; i++)
+            {
+                var current = i == ChecklistDone;
+                var done = i < ChecklistDone;
+                var size = current ? 104f : 76f;
+                var back = current ? new Color(1f, 1f, 1f, 0.96f) : done ? new Color(0.2f, 0.62f, 0.3f, 0.9f) : Glass;
+                var chip = UiKit.Panel("Task" + i, _checklist, back, corner, corner, new Vector2(0f, y), new Vector2(size, size));
+                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(_checkIcons[i]), middle, middle, Vector2.zero, Vector2.one * size * 0.7f);
+                if (!current && !done) icon.color = new Color(1f, 1f, 1f, 0.45f);
+                if (done)
+                    UiKit.Picture("Check", chip.transform, Icons.Get("check"), new Vector2(1f, 0f), middle, new Vector2(-8f, 8f), new Vector2(44f, 44f));
+                _checkItems.Add(chip.gameObject);
+                y -= size + 10f;
+            }
         }
 
         private void OnDestroy()
@@ -264,6 +308,7 @@ namespace Bento.Core
 
         private void OnMissionCompleted(MissionCompleted e)
         {
+            if (ChecklistDone < _checkIcons.Length) { ChecklistDone++; DrawChecklist(); }
             _card.SetActive(true);
             _cardIcon.gameObject.SetActive(false);
             _dotsRow.gameObject.SetActive(false);

@@ -11,6 +11,9 @@ namespace Bento.Core
         private readonly MissionDef[] _missions;
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
 
+        private readonly Dictionary<string, int> _seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> _spent = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
         private int _missionIndex;
         private bool _started;
         private bool _disposed;
@@ -22,6 +25,8 @@ namespace Bento.Core
             _missions = missions ?? Array.Empty<MissionDef>();
         }
 
+        /// <summary>Posição da missão em andamento na lista do nível.</summary>
+        public int MissionIndex => _missionIndex;
         /// <summary>Id da missão em andamento (null sem missões ou depois da última).</summary>
         public string CurrentMission =>
             _missionIndex >= 0 && _missionIndex < _missions.Length ? _missions[_missionIndex].id : null;
@@ -71,26 +76,51 @@ namespace Bento.Core
 
         private void Report(string key, int amount)
         {
-            if (_disposed || Finished || !_started || CurrentMission == null) return;
+            if (_disposed || !_started) return;
+            // Tudo conta, mesmo fora de ordem: quem pega as engrenagens antes da hora não pode ficar preso.
+            _seen.TryGetValue(key, out var before);
+            _seen[key] = before + Math.Max(0, amount);
+            if (Finished || CurrentMission == null) return;
+
             var step = _missions[_missionIndex].steps[CurrentStep];
             if (!GoalKey.Matches(step.goal, key)) return;
-
             var count = Math.Max(1, step.count);
-            Done = Math.Min(count, Done + Math.Max(0, amount));
+            Done = Math.Min(count, Available(step.goal));
             _game.Events.Publish(new MissionProgressed
                 { Mission = CurrentMission, Step = CurrentStep, Done = Done, Count = count });
-            if (Done >= count) CompleteStep();
+            if (Done >= count) { CloseStep(step); BeginStep(); }
         }
 
-        private void CompleteStep()
+        // Quanto já aconteceu para este objetivo e ainda não foi gasto por um passo anterior igual.
+        private int Available(string goal)
         {
+            var total = 0;
+            foreach (var pair in _seen)
+                if (GoalKey.Matches(goal, pair.Key)) total += pair.Value;
+            _spent.TryGetValue(goal ?? "", out var spent);
+            if (total - spent <= 0 && OwnsAbility(goal)) return 1;
+            return Math.Max(0, total - spent);
+        }
+
+        // Habilidade trazida de outro nível já vale: a oficina não vai entregar de novo.
+        private bool OwnsAbility(string goal)
+        {
+            const string prefix = "ability:";
+            if (goal == null || !goal.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+            return _game.Player != null && _game.Player.Abilities.Has(goal.Substring(prefix.Length));
+        }
+
+        private void CloseStep(StepDef step)
+        {
+            var key = step.goal ?? "";
+            _spent.TryGetValue(key, out var spent);
+            _spent[key] = spent + Math.Max(1, step.count);
             _game.Audio.Play(Cue.MissionStep);
             CurrentStep++;
             Done = 0;
-            BeginStep();
         }
 
-        // Abre o passo atual; se a missão acabou, fecha a missão e passa para a próxima.
+        // Abre o passo atual; passo já cumprido fecha na hora; missão sem passos restantes passa para a próxima.
         private void BeginStep()
         {
             while (_missionIndex < _missions.Length)
@@ -99,9 +129,16 @@ namespace Bento.Core
                 if (CurrentStep < mission.steps.Length)
                 {
                     var step = mission.steps[CurrentStep];
+                    var count = Math.Max(1, step.count);
                     _game.Events.Publish(new MissionStepStarted
-                        { Mission = mission.id, Step = CurrentStep, Icon = step.icon, Count = Math.Max(1, step.count) });
-                    return;
+                        { Mission = mission.id, Step = CurrentStep, Icon = step.icon, Count = count, Goal = step.goal });
+                    Done = Math.Min(count, Available(step.goal));
+                    if (Done > 0)
+                        _game.Events.Publish(new MissionProgressed
+                            { Mission = mission.id, Step = CurrentStep, Done = Done, Count = count });
+                    if (Done < count) return;
+                    CloseStep(step);
+                    continue;
                 }
                 _game.Events.Publish(new MissionCompleted { Mission = mission.id });
                 _game.Audio.Play(Cue.MissionDone);

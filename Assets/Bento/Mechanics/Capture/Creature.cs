@@ -92,6 +92,9 @@ namespace Bento.Mechanics
         // ---------- Ações públicas ----------
 
         /// <summary>Envolve o bicho numa bolha que segue a criança.</summary>
+        public override bool Answers(string goal) => State == CreatureState.Free &&
+            (GoalKey.Matches(goal, "deliver:" + Species) || GoalKey.Matches(goal, "bubble:" + Species));
+
         public void Bubble(Transform follow)
         {
             if (State != CreatureState.Free || follow == null) return;

@@ -75,12 +75,13 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Chest_SoAbreComInteragirEUmaVez()
         {
-            Spawn("chest", Vector3.zero);
+            // Agora o baú abre sozinho quando a criança chega perto, sem botão.
+            var chest = Spawn("chest", new Vector3(30f, 0f, 0f));
             yield return null;
             yield return null;
             Assert.AreEqual(0, _game.Inventory.Get("nut"));
 
-            _input.Held = new InputFrame { InteractPressed = true };
+            chest.transform.position = Vector3.zero;
             yield return null;
             yield return null;
             Assert.AreEqual(8, _game.Inventory.Get("nut"));
@@ -116,12 +117,7 @@ namespace Bento.Tests
         {
             Spawn("chest", Vector3.zero);
             yield return null;
-            Assert.IsTrue(Interactables.AnyNear(_game));
-
-            _input.Held = new InputFrame { InteractPressed = true };
             yield return null;
-            yield return null;
-            _input.Held = default;
             Assert.IsFalse(Interactables.AnyNear(_game));
         }
 

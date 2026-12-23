@@ -11,6 +11,8 @@ namespace Bento.Mechanics
         private Vector3 _size;
         private bool _inside;
 
+        public override bool Answers(string goal) => GoalKey.Matches(goal, "zone:" + _id);
+
         protected override void OnInit(Params args)
         {
             _id = args.GetString("id", "");

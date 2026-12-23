@@ -44,7 +44,7 @@ namespace Bento.Core
     /// <summary>A ferramenta da mão foi usada. Tool: "bubbler", "lantern"...</summary>
     public struct ToolUsed { public string Tool; public Vector3 Origin; public Vector3 Direction; }
 
-    public struct MissionStepStarted { public string Mission; public int Step; public string Icon; public int Count; }
+    public struct MissionStepStarted { public string Mission; public int Step; public string Icon; public int Count; public string Goal; }
     public struct MissionProgressed { public string Mission; public int Step; public int Done; public int Count; }
     public struct MissionCompleted { public string Mission; }
     public struct LevelCompleted { public string Level; }

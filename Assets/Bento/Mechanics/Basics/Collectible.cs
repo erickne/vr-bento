@@ -22,6 +22,8 @@ namespace Bento.Mechanics
         /// <summary>Tipo fixo dos atalhos (nut, gear). Nulo = vem do argumento kind.</summary>
         protected virtual string FixedKind => null;
 
+        public override bool Answers(string goal) => isActiveAndEnabled && GoalKey.Matches(goal, "collect:" + _kind);
+
         protected override void OnInit(Params args)
         {
             _kind = FixedKind ?? args.GetString("kind", "nut");
