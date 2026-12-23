@@ -16,7 +16,9 @@ namespace Bento.Tests
             "prop", "creature", "pen", "powerup", "ability", "chest", "workshop",
             "platform", "plate", "bridge", "campfire", "hider", "hooded", "saucer",
             "deck", "house", "tunnel", "ladder", "zipline", "ropebridge", "stumps", "swing",
-            "crate", "cracked", "heavy", "chaser", "patrol", "thief", "secret", "sanctuary", "mirror", "racer"
+            "crate", "cracked", "heavy", "chaser", "patrol", "thief", "secret", "sanctuary", "mirror", "racer",
+            "quicksand", "cactus", "sandwind", "lava", "geyser", "crumble", "ice", "icicle", "snowball",
+            "mud", "lilypad", "vinewall", "cloudbounce", "updraft", "drift"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };

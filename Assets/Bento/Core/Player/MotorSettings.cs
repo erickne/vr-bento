@@ -50,6 +50,8 @@ namespace Bento.Core
         public float DashMinInput = 0.3f;
         /// <summary>Pulo longo: altura do pulo dado durante a arrancada, em metros.</summary>
         public float LongJumpHeight = 1.3f;
+        /// <summary>Vento para cima: quão rápido a subida chega à velocidade da coluna, em m/s².</summary>
+        public float RiseAcceleration = 30f;
         /// <summary>Rolar: distância andada, em metros.</summary>
         public float RollDistance = 2.5f;
         /// <summary>Rolar: duração, em segundos.</summary>

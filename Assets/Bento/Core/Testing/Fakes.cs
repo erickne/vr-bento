@@ -28,6 +28,22 @@ namespace Bento.Core.Testing
         public int Respawns { get; private set; }
         public Vector3 LastLaunch { get; private set; }
 
+        /// <summary>Último pedido de chão especial (1 = nenhum) e quantos pedidos já vieram.</summary>
+        public float TerrainSpeed { get; private set; } = 1f;
+        public float TerrainJump { get; private set; } = 1f;
+        public float TerrainGrip { get; private set; } = 1f;
+        public int TerrainRequests { get; private set; }
+        /// <summary>Último pedido de vento para cima e quantos já vieram.</summary>
+        public float RiseSpeed { get; private set; }
+        public int RiseRequests { get; private set; }
+
+        public void RequestTerrain(float speed, float jump, float grip)
+        {
+            TerrainSpeed = speed; TerrainJump = jump; TerrainGrip = grip; TerrainRequests++;
+        }
+
+        public void RequestRise(float upSpeed) { RiseSpeed = upSpeed; RiseRequests++; }
+
         public void Teleport(Vector3 position, float yaw) =>
             Body.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
 

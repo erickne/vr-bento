@@ -25,6 +25,7 @@ namespace Bento.Core
         private bool _hasRespawnPoint;
         private float _stepDistance;
         private bool _crouched;
+        private float _askSpeed = 1f, _askJump = 1f, _askGrip = 1f, _askRise;   // pedidos de chão e vento deste quadro
         private readonly Collider[] _overlaps = new Collider[8];
 
         public MotorSettings Settings { get; private set; }
@@ -86,6 +87,15 @@ namespace Bento.Core
             _game.Events.Publish(new PlayerLaunched { Position = transform.position });
         }
 
+        public void RequestTerrain(float speed, float jump, float grip)
+        {
+            _askSpeed = Mathf.Min(_askSpeed, speed);
+            _askJump = Mathf.Min(_askJump, jump);
+            _askGrip = Mathf.Min(_askGrip, grip);
+        }
+
+        public void RequestRise(float upSpeed) => _askRise = Mathf.Max(_askRise, upSpeed);
+
         public void Respawn()
         {
             Teleport(RespawnPoint, transform.eulerAngles.y);
@@ -125,6 +135,8 @@ namespace Bento.Core
                 _grounded = false;
                 return;
             }
+            _model.SpeedScale = _askSpeed; _model.JumpScale = _askJump; _model.Grip = _askGrip; _model.Rise = _askRise;
+            _askSpeed = 1f; _askJump = 1f; _askGrip = 1f; _askRise = 0f;
             var velocity = _model.Step(command, _grounded, dt);
             var before = transform.position;
             var flags = _controller.Move(velocity * dt);
