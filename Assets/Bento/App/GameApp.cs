@@ -47,7 +47,10 @@ namespace Bento.App
         private AlbumScreen _album;
         private StoryCard _storyCard;
         private Wardrobe _wardrobe;
-        private readonly SessionClock _clock = new SessionClock();
+        private TutorialCoach _coach;
+        private const string TutorialDone = "tutorial:done";
+        public TutorialCoach Coach => _coach;
+        private SessionClock _clock;
         private WardrobeScreen _wardrobeScreen;
         private PlayerMotor _motor;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
@@ -127,6 +130,8 @@ namespace Bento.App
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
+            // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
+            _clock = new SessionClock();
             _title.Parents.Bind(_clock);
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
             _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; };
@@ -141,6 +146,9 @@ namespace Bento.App
             _album.BackRequested += _album.Hide;
             _storyCard = StoryCard.Create(transform, Game.Audio);
             // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.
+            // O tutorial mora no inventário, como o álbum: uma vez feito, não volta naquele save.
+            _coach = TutorialCoach.Create(Game, transform);
+            _coach.Completed += () => Game.Inventory.Add(TutorialDone, 1);
             _wardrobe = new Wardrobe(Game);
             _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
             _wardrobeScreen.BackRequested += () =>
@@ -172,12 +180,13 @@ namespace Bento.App
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
             _audio.Duck = _voice.Busy;
+            if (_clock == null) return;
             _clock.Playing = !_title.Visible && !_map.Visible;
             _clock.Tick(Time.unscaledDeltaTime);
         }
 
-        private void OnApplicationPause(bool paused) { if (paused) _clock.Flush(); }
-        private void OnApplicationQuit() => _clock.Flush();
+        private void OnApplicationPause(bool paused) { if (paused) _clock?.Flush(); }
+        private void OnApplicationQuit() => _clock?.Flush();
 
         private void ShowTitle()
         {
@@ -269,6 +278,7 @@ namespace Bento.App
             Open(levelId, _saved);
             _saved = null;
             Game.Player.Frozen = false;
+            if (levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0 && !_coach.Running && !_coach.Finished) _coach.Begin();
         }
 
         private void Open(string levelId, SaveData saved)
