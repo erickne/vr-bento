@@ -33,7 +33,10 @@ namespace Bento.Core
         private Canvas _canvas;
         private readonly List<IDisposable> _subs = new List<IDisposable>();
 
-        private Text _nutText, _gearText;
+        private Text _nutText, _gearText, _packText;
+        private GameObject _packPill;
+        /// <summary>Vilões na mochila mostrados no HUD.</summary>
+        public int ShownVillains { get; private set; }
         private GameObject _gearPill;
         private float _nutPop = PopSeconds, _gearPop = PopSeconds;
 
@@ -109,6 +112,7 @@ namespace Bento.Core
             // O que já existia antes do HUD nascer.
             ShowNuts(game.Inventory.Get("nut"), false);
             ShowGears(game.Inventory.Get("gear"), false);
+            ShowVillains(game.Inventory.Get("villain"));
             if (game.Player != null)
                 foreach (var ability in game.Player.Abilities.Permanent) AddAbilityIcon(ability);
         }
@@ -162,6 +166,11 @@ namespace Bento.Core
             _gearText = Counter("Gears", "gear", 240f, out _gearPill);
             // Engrenagem só aparece depois da primeira: um "0" não diz nada a quem não lê.
             _gearPill.SetActive(false);
+            // Mochila: vilões que a criança encolheu. Também só aparece depois do primeiro.
+            _packText = Counter("Pack", "bubble", 30f, out _packPill);
+            // Embaixo das porcas: ao lado não cabe num iPad sem encostar no cartão da missão.
+            ((RectTransform)_packPill.transform).anchoredPosition = new Vector2(30f, -136f);
+            _packPill.SetActive(false);
         }
 
         private Text Counter(string name, string icon, float x, out GameObject pill)
@@ -244,6 +253,7 @@ namespace Bento.Core
         {
             if (e.Kind == "nut") ShowNuts(e.Total, true);
             else if (e.Kind == "gear") ShowGears(e.Total, true);
+            else if (e.Kind == "villain") ShowVillains(e.Total);
         }
 
         private void ShowNuts(int total, bool pop)
@@ -251,6 +261,13 @@ namespace Bento.Core
             if (pop && total != ShownNuts) _nutPop = 0f;
             ShownNuts = total;
             _nutText.text = total.ToString();
+        }
+
+        private void ShowVillains(int total)
+        {
+            ShownVillains = total;
+            _packText.text = total.ToString();
+            _packPill.SetActive(total > 0);
         }
 
         private void ShowGears(int total, bool pop)

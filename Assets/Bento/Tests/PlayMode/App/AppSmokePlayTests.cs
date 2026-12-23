@@ -128,6 +128,7 @@ namespace Bento.Tests
                 // Álbum (com dois bichos já capturados) e as cenas de abertura e final.
                 game.Inventory.Add("album:fox", 2);
                 game.Inventory.Add("album:duck", 1);
+                game.Inventory.Add("villain:alien", 1);
                 app.Map.AlbumButton.onClick.Invoke();
                 yield return null;
                 Capture(game.Camera.Camera, shot + ".album.ppm");

@@ -15,6 +15,7 @@ namespace Bento.App
         private const float SecondsAfterLevelDone = 5f;
         private const float PlayerShadowRadius = 0.45f;
         private const string AlbumPrefix = "album:";
+        private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
         {
@@ -207,7 +208,14 @@ namespace Bento.App
         {
             var captured = new System.Collections.Generic.Dictionary<string, int>();
             foreach (var species in AlbumSpecies) captured[species] = Game.Inventory.Get(AlbumPrefix + species);
-            _album.Show(AlbumSpecies, captured);
+            // Os vilões que foram para a mochila ganham página no mesmo álbum.
+            var all = new System.Collections.Generic.List<string>(AlbumSpecies);
+            foreach (var look in VillainLooks)
+            {
+                all.Add(AlbumScreen.VillainPrefix + look);
+                captured[AlbumScreen.VillainPrefix + look] = Game.Inventory.Get(AlbumScreen.VillainPrefix + look);
+            }
+            _album.Show(all.ToArray(), captured);
         }
 
         /// <summary>Entra num nível (continua de onde parou, se o save for dele).</summary>

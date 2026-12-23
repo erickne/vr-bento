@@ -16,6 +16,8 @@ namespace Bento.App
         private const int MaxColumns = 4;
         private const float TilePx = 260f;
         private const float GapPx = 36f;
+        /// <summary>Entradas do álbum que são vilões começam assim ("villain:deer").</summary>
+        public const string VillainPrefix = "villain:";
         private const float PortraitPx = 224f;
         private const float BadgePx = 84f;
         private const float BackPx = 120f;
@@ -231,7 +233,13 @@ namespace Bento.App
                 var root = new GameObject("AlbumPhoto_" + species[i]);
                 root.transform.position = new Vector3(i * PhotoSpacingM, PhotoY, 0f);
                 // O bicho olha para +Z; a câmera fica à frente e um pouco de lado, para mostrar o rosto de três quartos.
-                CreatureLook.Build(root.transform, species[i], ColorFor(species[i]));
+                if (species[i].StartsWith(VillainPrefix))
+                {
+                    // Vilão capturado: mesmo retrato, encolhido para caber no quadro dos bichos.
+                    var villain = VillainLook.Build(root.transform, species[i].Substring(VillainPrefix.Length));
+                    root.transform.localScale = Vector3.one * (2f * PhotoCenterY / Mathf.Max(0.5f, villain.HeightM));
+                }
+                else CreatureLook.Build(root.transform, species[i], ColorFor(species[i]));
                 var focus = root.transform.position + new Vector3(0f, PhotoCenterY, 0f);
                 camGo.transform.position = focus + Quaternion.Euler(0f, 25f, 0f) * new Vector3(0f, 0f, PhotoDistanceM);
                 camGo.transform.rotation = Quaternion.LookRotation(focus - camGo.transform.position, Vector3.up);
