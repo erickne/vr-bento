@@ -17,6 +17,7 @@ namespace Bento.App
         private const string AlbumPrefix = "album:";
         /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
         public const string HubLevel = "nave";
+        private const float DifficultyScale = 0.4f;      // 3 botões de 300 px num espaço de 420x110
         private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
@@ -137,6 +138,8 @@ namespace Bento.App
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
             _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
+            // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
+            _difficulty.transform.localScale = Vector3.one * DifficultyScale;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
