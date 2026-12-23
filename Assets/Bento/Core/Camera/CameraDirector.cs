@@ -1,0 +1,99 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>Mantém uma única câmera viva (tela ou óculos) e a entrega em game.Camera.</summary>
+    public sealed class CameraDirector : MonoBehaviour
+    {
+        // O subsistema de vídeo só existe depois que o XR termina de iniciar.
+        private const float XrStartDelay = 1f; // s
+
+        private GameContext _game;
+        private GameObject _rigObject;
+        private IPlayer _followed;
+
+        public ViewMode Mode { get; private set; }
+
+        public static CameraDirector Create(GameContext game, Transform parent, ViewMode mode = ViewMode.Screen)
+        {
+            var go = new GameObject("CameraDirector");
+            go.transform.SetParent(parent, false);
+            var director = go.AddComponent<CameraDirector>();
+            director._game = game;
+            director.Mode = Resolve(mode);
+            director.Build();
+            return director;
+        }
+
+        /// <summary>Troca de câmera. Pedir óculos num aparelho que não suporta mantém a tela.</summary>
+        public void Switch(ViewMode mode)
+        {
+            mode = Resolve(mode);
+            if (mode == Mode && _rigObject != null) return;
+            Mode = mode;
+            Build();
+            GogglesDisplay.Set(Mode == ViewMode.Goggles);
+        }
+
+        private static ViewMode Resolve(ViewMode mode)
+        {
+#if UNITY_EDITOR
+            return mode;
+#else
+            return mode == ViewMode.Goggles && !GogglesDisplay.Supported ? ViewMode.Screen : mode;
+#endif
+        }
+
+        private void Build()
+        {
+            if (_rigObject != null)
+            {
+                // Desliga já: o Destroy só vale no fim do quadro e dois AudioListener juntos dão aviso.
+                _rigObject.SetActive(false);
+                Destroy(_rigObject);
+            }
+            ICameraRig rig;
+            if (Mode == ViewMode.Goggles)
+            {
+                var fp = FirstPersonCamera.Create(_game, transform);
+                _rigObject = fp.gameObject;
+                rig = fp;
+            }
+            else
+            {
+                var tp = ThirdPersonCamera.Create(_game, transform);
+                _rigObject = tp.gameObject;
+                rig = tp;
+            }
+            _game.Camera = rig;
+            _followed = _game.Player;
+            if (_followed != null)
+            {
+                rig.Follow(_followed);
+                rig.Snap();
+            }
+        }
+
+        private IEnumerator Start()
+        {
+            GogglesDisplay.Prepare();
+#if !UNITY_EDITOR
+            yield return new WaitForSeconds(XrStartDelay);
+#endif
+            GogglesDisplay.Set(Mode == ViewMode.Goggles);
+            yield break;
+        }
+
+        private void Update() => GogglesDisplay.Tick();
+
+        private void LateUpdate()
+        {
+            // A criança pode nascer depois da câmera (o nível carrega por último).
+            if (_game.Player == null || _game.Player == _followed || _game.Camera == null) return;
+            _followed = _game.Player;
+            _game.Camera.Follow(_followed);
+            _game.Camera.Snap();
+        }
+    }
+}
