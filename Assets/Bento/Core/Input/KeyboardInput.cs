@@ -1,0 +1,51 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Bento.Core
+{
+    /// <summary>Teclado e mouse (para testar no Mac): WASD/setas, Espaço, F, E, Q, Esc, Shift.</summary>
+    public sealed class KeyboardInput : IInputSource
+    {
+        private const float LookDegPerPixel = 0.15f; // sensibilidade do mouse com botão direito apertado
+
+        public InputDeviceKind Device => InputDeviceKind.Keyboard;
+
+        public InputFrame Read()
+        {
+            var frame = new InputFrame();
+            var kb = Keyboard.current;
+            var mouse = Mouse.current;
+
+            if (kb != null)
+            {
+                float x = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f)
+                        - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
+                float y = (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1f : 0f)
+                        - (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1f : 0f);
+                frame.Move = Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+
+                frame.JumpPressed = kb.spaceKey.wasPressedThisFrame;
+                frame.JumpHeld = kb.spaceKey.isPressed;
+                frame.UsePressed = kb.fKey.wasPressedThisFrame;
+                frame.UseHeld = kb.fKey.isPressed;
+                frame.InteractPressed = kb.eKey.wasPressedThisFrame;
+                frame.SwitchToolPressed = kb.qKey.wasPressedThisFrame;
+                frame.PausePressed = kb.escapeKey.wasPressedThisFrame;
+                frame.Run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            }
+
+            if (mouse != null)
+            {
+                frame.UsePressed |= mouse.leftButton.wasPressedThisFrame;
+                frame.UseHeld |= mouse.leftButton.isPressed;
+                if (mouse.rightButton.isPressed && Time.unscaledDeltaTime > 0f)
+                {
+                    // Pixels por quadro viram graus por segundo, que é o que o InputFrame carrega.
+                    var delta = mouse.delta.ReadValue() * LookDegPerPixel / Time.unscaledDeltaTime;
+                    frame.Look = delta;
+                }
+            }
+            return frame;
+        }
+    }
+}
