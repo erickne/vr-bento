@@ -42,6 +42,7 @@ namespace Bento.Mechanics
 
         private Transform _visual;
         private Transform _ring;
+        private CreatureLook _look;
         private Vector3 _home;
         private float _roam;
         private string _behavior;
@@ -99,6 +100,7 @@ namespace Bento.Mechanics
             _bubbleClock = 0f;
             _hasTarget = false;
             BuildRing();
+            _look.SetScared(true);
             Game.Events.Publish(new CreatureBubbled { Species = Species, Creature = gameObject });
         }
 
@@ -109,6 +111,7 @@ namespace Bento.Mechanics
             Game.Events.Publish(new CreatureEscaped { Species = Species, Creature = gameObject });
             Game.Audio.Play(Cue.BubblePop, transform.position);
             ClearRing();
+            _look.SetScared(false);
             _follow = null;
             State = CreatureState.Free;
             transform.position = _home;
@@ -125,6 +128,8 @@ namespace Bento.Mechanics
             _penSpot = new Vector3(penCenter.x + spot.x, penCenter.y, penCenter.z + spot.y);
             if (TryGround(_penSpot, out var y)) _penSpot.y = y;
             ClearRing();
+            _look.SetScared(false);
+            _look.SetHappy(true);
             _follow = null;
             State = CreatureState.Delivered;
             Game.Events.Publish(new CreatureDelivered { Species = Species, Position = _penSpot });
@@ -160,6 +165,7 @@ namespace Bento.Mechanics
                 }
             }
 
+            _look.SetScared(flee);
             if (!flee && _behavior != "sleepy") moving = Wander(dt);
 
             // Pulinhos do "jumper" só enquanto anda; os outros ficam rente ao chão.
@@ -297,41 +303,7 @@ namespace Bento.Mechanics
         {
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
-            var dark = new Color(0.1f, 0.1f, 0.12f);
-
-            Art.Part(PrimitiveType.Sphere, _visual, new Vector3(0f, 0.3f, 0f), new Vector3(0.5f, 0.45f, 0.6f), color);
-            Art.Part(PrimitiveType.Sphere, _visual, new Vector3(0f, 0.58f, 0.22f), Vector3.one * 0.34f, color);
-
-            if (Species == "frog")
-            {
-                // Olhos grandes no topo da cabeça.
-                foreach (var side in new[] { -1f, 1f })
-                {
-                    Art.Part(PrimitiveType.Sphere, _visual, new Vector3(side * 0.12f, 0.76f, 0.24f), Vector3.one * 0.15f, Color.white);
-                    Art.Part(PrimitiveType.Sphere, _visual, new Vector3(side * 0.12f, 0.78f, 0.31f), Vector3.one * 0.07f, dark);
-                }
-                return;
-            }
-
-            foreach (var side in new[] { -1f, 1f })
-                Art.Part(PrimitiveType.Sphere, _visual, new Vector3(side * 0.09f, 0.62f, 0.37f), Vector3.one * 0.07f, dark);
-
-            switch (Species)
-            {
-                case "fox":
-                    foreach (var side in new[] { -1f, 1f })
-                        Art.Cone(_visual, new Vector3(side * 0.11f, 0.7f, 0.2f), new Vector3(0.12f, 0.2f, 0.12f), color);
-                    Art.Part(PrimitiveType.Sphere, _visual, new Vector3(0f, 0.3f, -0.34f), new Vector3(0.18f, 0.18f, 0.3f), Color.white);
-                    break;
-                case "bunny":
-                    foreach (var side in new[] { -1f, 1f })
-                        Art.Cone(_visual, new Vector3(side * 0.07f, 0.72f, 0.18f), new Vector3(0.1f, 0.4f, 0.1f), color);
-                    break;
-                case "bird":
-                    var beak = Art.Cone(_visual, new Vector3(0f, 0.57f, 0.38f), new Vector3(0.1f, 0.16f, 0.1f), new Color(1f, 0.7f, 0.15f));
-                    beak.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    break;
-            }
+            _look = CreatureLook.Build(_visual, Species, color);
         }
 
         private void BuildRing()
