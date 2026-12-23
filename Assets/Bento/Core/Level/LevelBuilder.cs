@@ -22,6 +22,7 @@ namespace Bento.Core
             MarkShores(def, meshes[2]);
             AddSurface(root, "Water", meshes[2], WaterMaterial(def.theme, theme), false);
             SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
+            Border.Build(def, def.theme, root);
 
             Shader.SetGlobalColor("_VrFogColor", theme.Fog);
             Shader.SetGlobalVector("_VrFogRange", new Vector4(theme.FogStart, theme.FogEnd, 0, 0));
