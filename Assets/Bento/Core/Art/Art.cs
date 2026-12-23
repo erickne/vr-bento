@@ -158,7 +158,9 @@ namespace Bento.Core
             if (GroundsByTheme.TryGetValue(key, out var material) && material != null) return material;
             material = new Material(Ground());
             // detail = força da textura, hue = quanto da cor dela fica, soft = desfoque (mip), patches, snow.
-            float detail = 0.8f, hue = 1f, soft = 0f, patches = 0f, snow = 0f;
+            float detail = 0.8f, hue = 1f, soft = 0f, patches = 0f, snow = 0f, gloss = 0f, veins = 0f;
+            // Tons das manchas: o padrão do shader é grama funda e grama seca.
+            Color? dark = null, light = null;
             switch (key)
             {
                 case "forest": patches = 1f; break;
@@ -166,6 +168,16 @@ namespace Bento.Core
                 case "mountain": detail = 0.32f; hue = 0f; soft = 2f; snow = 1f; break;
                 case "cave": detail = 0.45f; hue = 0f; soft = 1.5f; break;
                 case "lake": detail = 0.35f; hue = 0f; soft = 1.5f; break;
+                // Deserto: areia lisa com dunas em manchas largas, mais escuras e mais claras.
+                case "desert": detail = 0.28f; hue = 0f; soft = 2.5f; patches = 1f; dark = new Color(0.84f, 0.74f, 0.66f); light = new Color(1.10f, 1.05f, 0.92f); break;
+                // Vulcão: rocha áspera com veios quentes.
+                case "volcano": detail = 0.55f; hue = 0f; soft = 1f; patches = 0.6f; veins = 1f; dark = new Color(0.78f, 0.74f, 0.76f); light = new Color(1.10f, 1.00f, 0.98f); break;
+                // Gelo: quase sem textura, brilhante; manchas azuis bem leves.
+                case "ice": detail = 0.16f; hue = 0f; soft = 3f; snow = 0.4f; gloss = 1f; patches = 0.7f; dark = new Color(0.86f, 0.94f, 1.04f); light = new Color(1.06f, 1.04f, 1.00f); break;
+                // Pântano: lama com poças mais escuras e partes secas.
+                case "swamp": detail = 0.6f; hue = 0.35f; soft = 1f; patches = 1f; dark = new Color(0.66f, 0.78f, 0.66f); light = new Color(1.14f, 1.06f, 0.82f); break;
+                // Nuvem: fofa e lisa, com manchas rosadas.
+                case "clouds": detail = 0.14f; hue = 0f; soft = 3f; snow = 1f; patches = 0.8f; dark = new Color(1.02f, 0.84f, 0.93f); light = new Color(1.04f, 1.04f, 1.06f); break;
                 default: patches = 0.4f; break;
             }
             material.SetFloat("_Detail", detail);
@@ -173,6 +185,11 @@ namespace Bento.Core
             material.SetFloat("_Soft", soft);
             material.SetFloat("_Patches", patches);
             material.SetFloat("_Snow", snow);
+            material.SetFloat("_Gloss", gloss);
+            material.SetFloat("_Veins", veins);
+            if (dark.HasValue) material.SetColor("_PatchDark", dark.Value);
+            if (light.HasValue) material.SetColor("_PatchLight", light.Value);
+            if (veins > 0f) material.SetColor("_VeinColor", new Color(1f, 0.48f, 0.12f));
             GroundsByTheme[key] = material;
             return material;
         }
@@ -184,6 +201,15 @@ namespace Bento.Core
             material = new Material(Resources.Load<Shader>("Shaders/Water"));
             material.SetColor("_Shallow", shallow);
             material.SetColor("_Deep", deep);
+            // Lava e lama: o tema dono da cor diz como o líquido se comporta.
+            var style = LevelTheme.ByWater(shallow);
+            if (style != null)
+            {
+                material.SetFloat("_Glow", style.WaterGlow);
+                material.SetColor("_FoamColor", style.WaterFoam);
+                material.SetFloat("_WaveSpeed", style.WaterWaves);
+                material.SetFloat("_Glint", style.WaterGlint);
+            }
             Waters[(shallow, deep)] = material;
             return material;
         }
