@@ -17,6 +17,7 @@ namespace Bento.App
         private const string AlbumPrefix = "album:";
         /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
         public const string HubLevel = "nave";
+        private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
@@ -36,6 +37,10 @@ namespace Bento.App
         private CameraDirector _cameras;
         private PauseMenu _pause;
         private TitleScreen _title;
+        private Lives _lives;
+        private DifficultyPicker _difficulty;
+        private System.IDisposable _outOfLives;
+        private string _levelId;
         private Hud _hud;
         private WorldMap _map;
         private SaveData _saved;
@@ -131,6 +136,8 @@ namespace Bento.App
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
+            _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
+            _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
             _title.Parents.Bind(_clock);
@@ -177,6 +184,7 @@ namespace Bento.App
 
         private void Update()
         {
+            if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
@@ -202,6 +210,7 @@ namespace Bento.App
         public void Play(int slot, ViewMode mode)
         {
             _slot = slot;
+            _difficulty.SetSlot(slot);
             _title.Hide();
             _cameras.Switch(mode);
 
@@ -299,6 +308,11 @@ namespace Bento.App
             Game.Camera.Follow(Game.Player);
             Game.Camera.Snap();
 
+            _levelId = def.id;
+            _lives?.Dispose();
+            _lives = new Lives(Game, Difficulty.Load(_store, _slot));
+            _lives.Announce();
+
             _voice.Say("start", true);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
@@ -313,6 +327,16 @@ namespace Bento.App
                 Game.Camera.Snap();
             }
             _save.Bind(def.id, _missions);
+        }
+
+        // Acabaram os corações: ninguém "morre", a fase só começa de novo com os corações cheios.
+        private IEnumerator Retry()
+        {
+            Game.Player.Frozen = true;
+            yield return new WaitForSeconds(SecondsBeforeRetry);
+            if (_level == null || _title.Visible || _map.Visible) yield break;
+            Open(_levelId, null);
+            Game.Player.Frozen = false;
         }
 
         // Depois da comemoração volta ao mapa, com o próximo mundo aberto.

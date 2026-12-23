@@ -8,6 +8,8 @@ namespace Bento.Core
     /// <summary>O que a criança vê por cima do jogo: porcas, missão atual e efeitos ativos. Só ícones e números.</summary>
     public sealed class Hud : MonoBehaviour
     {
+        private const float CheckBarPx = 14f;      // altura da barra de progresso de cada tarefa
+        private const float CheckBarGapPx = 4f;    // vão entre o ícone e a barra
         // Ajustes (tempos em segundos, tamanhos em pixels da tela de referência 1920x1080).
         private const float PopScale = 1.3f;
         private const float PopSeconds = 0.2f;
@@ -67,6 +69,10 @@ namespace Bento.Core
         public int ChecklistDone { get; private set; }
         /// <summary>Quantas missões a lista mostra.</summary>
         public int ChecklistCount => _checkIcons.Length;
+        /// <summary>Quanto da tarefa atual já foi feito, de 0 a 1: enche a barra embaixo do ícone dela.</summary>
+        public float ChecklistFraction { get; private set; }
+        /// <summary>Quantas barras de progresso a lista mostra (uma por tarefa).</summary>
+        public int ChecklistBars { get; private set; }
 
         private RectTransform _hearts;
         private readonly List<Image> _heartIcons = new List<Image>();
@@ -150,6 +156,7 @@ namespace Bento.Core
         {
             _checkIcons = icons ?? Array.Empty<string>();
             ChecklistDone = Mathf.Clamp(done, 0, _checkIcons.Length);
+            ChecklistFraction = 0f;
             DrawChecklist();
         }
 
@@ -157,6 +164,7 @@ namespace Bento.Core
         {
             foreach (var item in _checkItems) UiKit.Kill(item);
             _checkItems.Clear();
+            ChecklistBars = 0;
             var corner = new Vector2(0f, 1f);
             var middle = new Vector2(0.5f, 0.5f);
             var y = 0f;
@@ -172,7 +180,14 @@ namespace Bento.Core
                 if (done)
                     UiKit.Picture("Check", chip.transform, Icons.Get("check"), new Vector2(1f, 0f), middle, new Vector2(-8f, 8f), new Vector2(44f, 44f));
                 _checkItems.Add(chip.gameObject);
-                y -= size + 10f;
+                // Barra de progresso de cada tarefa: cheia nas feitas, parcial na atual, vazia nas próximas.
+                var track = UiKit.Panel("Bar" + i, _checklist, new Color(0f, 0f, 0f, 0.45f), corner, corner, new Vector2(0f, y - size - CheckBarGapPx), new Vector2(size, CheckBarPx));
+                var part = done ? 1f : current ? ChecklistFraction : 0f;
+                if (part > 0f)
+                    UiKit.Panel("Fill", track.transform, new Color(0.35f, 0.9f, 0.4f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(Mathf.Max(6f, (size - 4f) * part), CheckBarPx - 4f));
+                _checkItems.Add(track.gameObject);
+                ChecklistBars = i + 1;
+                y -= size + CheckBarGapPx + CheckBarPx + 10f;
             }
         }
 
@@ -390,6 +405,8 @@ namespace Bento.Core
             MissionDotsDone = Mathf.Clamp(e.Done, 0, Mathf.Max(e.Count, 0));
             if (MissionDots == 0 && e.Count > 1) MissionDots = e.Count;
             RefreshDots(e.Count);
+            var part = e.Count > 0 ? Mathf.Clamp01((float)e.Done / e.Count) : 0f;
+            if (!Mathf.Approximately(part, ChecklistFraction)) { ChecklistFraction = part; DrawChecklist(); }
         }
 
         private void RefreshDots(int count)
@@ -407,6 +424,7 @@ namespace Bento.Core
 
         private void OnMissionCompleted(MissionCompleted e)
         {
+            ChecklistFraction = 0f;
             if (ChecklistDone < _checkIcons.Length) { ChecklistDone++; DrawChecklist(); }
             _card.SetActive(true);
             _cardIcon.gameObject.SetActive(false);

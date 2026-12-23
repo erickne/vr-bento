@@ -155,6 +155,8 @@ namespace Bento.Mechanics
         {
             _look = args.GetString("look", "deer").ToLowerInvariant();
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps));
+            // No difícil os vilões correm mais (a dificuldade do perfil chega pelo inventário).
+            _speed *= Difficulty.VillainSpeed((DifficultyLevel)Mathf.Clamp(Game.Inventory.Get(Difficulty.SaveKind), 0, 2));
             _sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));
             _leash = Mathf.Max(0.5f, args.GetFloat("leash", DefaultLeashM));
             _hits = Mathf.Max(1, args.GetInt("hp", 1));
