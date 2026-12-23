@@ -16,6 +16,11 @@ namespace Bento.Mechanics
         private const int StoneCount = 8;
         private const float StoneRingM = 0.8f;
         private const string WoodKind = "wood";
+        private const int MaxSparks = 20;
+        private const float MinSparkRate = 2f;          // faíscas por segundo com a fogueira fraca
+        private const float MaxSparkRate = 7f;          // e com ela forte
+        private const float SparkLifeS = 1.4f;
+        private const float SparkRiseMps = 1.6f;
 
         private int _need;
         private float _radius;
@@ -23,6 +28,7 @@ namespace Bento.Mechanics
         private float _flameSize = MinFlameScale;
         private Transform _flames;
         private Transform _light;
+        private ParticleSystem _sparks;
         private readonly Transform[] _tongues = new Transform[3];
         private readonly Vector3[] _tongueBase = new Vector3[3];
 
@@ -75,6 +81,50 @@ namespace Bento.Mechanics
                 _tongueBase[i] = new Vector3(widths[i], heights[i], widths[i]);
                 _tongues[i] = Art.Cone(_flames, new Vector3((i - 1) * 0.08f, 0f, 0f), _tongueBase[i], colors[i]).transform;
             }
+            BuildSparks();
+        }
+
+        // Faíscas laranja subindo da chama; quanto mais lenha, mais faíscas.
+        private void BuildSparks()
+        {
+            var go = new GameObject("Sparks", typeof(ParticleSystem));
+            go.transform.SetParent(_flames, false);
+            _sparks = go.GetComponent<ParticleSystem>();
+            _sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = _sparks.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = MaxSparks;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(SparkLifeS * 0.6f, SparkLifeS);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(SparkRiseMps * 0.6f, SparkRiseMps * 1.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.1f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.1f), new Color(1f, 0.9f, 0.3f));
+            var shape = _sparks.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 18f;
+            shape.radius = 0.2f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);   // cone aponta para cima
+            var fade = _sparks.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.4f, 0.1f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var noise = _sparks.noise;
+            noise.enabled = true;
+            noise.strength = 0.4f;
+            noise.frequency = 0.8f;
+            noise.quality = ParticleSystemNoiseQuality.Low;
+            var size = _sparks.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
+            var renderer = _sparks.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = Ambient.ParticleMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            _sparks.Play();
         }
 
         private void Update()
@@ -111,6 +161,11 @@ namespace Bento.Mechanics
             LightRadius = Mathf.Lerp(MinLightM, MaxLightM, t);
             _flameSize = Mathf.Lerp(MinFlameScale, 1f, t);
             _light.localScale = new Vector3(LightRadius * 2f, 0.01f, LightRadius * 2f);
+            if (_sparks != null)
+            {
+                var emission = _sparks.emission;
+                emission.rateOverTime = Mathf.Lerp(MinSparkRate, MaxSparkRate, t);
+            }
         }
 
         private void Flicker()
