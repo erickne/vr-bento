@@ -139,9 +139,12 @@ namespace Bento.Core
                 for (var p = 0; p < puffs; p++)
                 {
                     var w = 5f + (float)rng.NextDouble() * 4f;
-                    Art.Part(PrimitiveType.Sphere, cloud,
+                    var puff = Art.Part(PrimitiveType.Sphere, cloud,
                         new Vector3(p * 3.5f - puffs * 1.75f, (float)rng.NextDouble() * 1.2f, (float)(rng.NextDouble() - 0.5) * 2f),
                         new Vector3(w, w * 0.4f, w * 0.8f), Color.white);
+                    // Nuvem não faz sombra: a mancha escura cobria o chão onde a criança joga.
+                    var puffRenderer = puff.GetComponent<Renderer>();
+                    if (puffRenderer != null) puffRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             }
             return CloudCount;

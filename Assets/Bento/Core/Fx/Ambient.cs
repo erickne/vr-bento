@@ -74,23 +74,23 @@ namespace Bento.Core
             {
                 case "forest":
                     // folhas caindo devagar e pólen boiando
-                    Layer(new Spec("Leaves", 40, 5f, 8f, 0.22f, 0.36f, -0.7f, 0.9f, 0.35f, BoxHeight.Tall, Tint(0.95f, new Color(0.55f, 0.8f, 0.25f), new Color(0.9f, 0.55f, 0.15f))) { Spin = true });
-                    Layer(new Spec("Pollen", 50, 8f, 6f, 0.17f, 0.29f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))));
+                    Layer(new Spec("Leaves", 40, 5f, 8f, 0.10f, 0.17f, -0.7f, 0.9f, 0.35f, BoxHeight.Tall, Tint(0.95f, new Color(0.55f, 0.8f, 0.25f), new Color(0.9f, 0.55f, 0.15f))) { Spin = true });
+                    Layer(new Spec("Pollen", 50, 8f, 6f, 0.06f, 0.10f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))));
                     break;
                 case "cave":
                     // poeira brilhante subindo
-                    Layer(new Spec("Motes", 70, 10f, 7f, 0.09f, 0.17f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))));
+                    Layer(new Spec("Motes", 70, 10f, 7f, 0.06f, 0.11f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))));
                     break;
                 case "lake":
                     // brilhos que piscam rente à água
-                    Layer(new Spec("Glints", 60, 10f, 6f, 0.26f, 0.46f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
+                    Layer(new Spec("Glints", 60, 10f, 6f, 0.14f, 0.24f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
                     break;
                 case "mountain":
-                    Layer(new Spec("Snow", 100, 18f, 8f, 0.2f, 0.36f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))));
+                    Layer(new Spec("Snow", 100, 18f, 8f, 0.07f, 0.13f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))));
                     break;
                 case "night":
                     // vaga-lumes
-                    Layer(new Spec("Fireflies", 36, 5f, 7f, 0.29f, 0.43f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true });
+                    Layer(new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true });
                     break;
             }
         }
