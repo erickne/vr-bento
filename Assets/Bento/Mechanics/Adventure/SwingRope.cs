@@ -9,6 +9,7 @@ namespace Bento.Mechanics
         private const float Gravity = 9.8f;          // m/s², só para o ritmo do pêndulo
         private const float GrabRadius = 0.9f;       // m da ponta
         private const float HangBelow = 0.6f;        // m dos pés até a ponta
+        private const float RopeGripM = 0.45f;       // m acima da ponta onde as mãos seguram (só visual)
         private const float MaxHoldSeconds = 6f;     // s até soltar sozinha
         private const float RegrabCooldown = 1f;     // s sem agarrar depois de soltar
         private const float JumpBoost = 3f;          // m/s para cima ao pular da corda
@@ -87,6 +88,7 @@ namespace Bento.Mechanics
                 return;
             }
             Player.Body.position = tip - Vector3.up * HangBelow;
+            (Player as PlayerMotor)?.Avatar.HoldAt(tip + Vector3.up * RopeGripM); // as mãos na corda, acima da ponta
             Physics.SyncTransforms(); // o CharacterController lê a posição do transform
         }
 

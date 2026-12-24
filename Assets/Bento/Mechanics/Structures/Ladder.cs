@@ -129,6 +129,7 @@ namespace Bento.Mechanics
         private void Place(float y)
         {
             Player.Body.position = transform.TransformPoint(new Vector3(0f, y, -StandOff));
+            (Player as PlayerMotor)?.Avatar.HoldAt(Player.Body.position, true); // sobe mão a mão
             Physics.SyncTransforms(); // o CharacterController lê a posição do transform
         }
 

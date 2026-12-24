@@ -159,6 +159,7 @@ namespace Bento.Mechanics
         {
             _trolley.position = cablePoint;
             Player.Body.position = cablePoint - Vector3.up * HangBelow;
+            (Player as PlayerMotor)?.Avatar.HoldAt(cablePoint); // as mãos vão no cabo
             Physics.SyncTransforms(); // o CharacterController lê a posição do transform
         }
 

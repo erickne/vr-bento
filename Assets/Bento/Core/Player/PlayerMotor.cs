@@ -40,6 +40,9 @@ namespace Bento.Core
         private float _wallSeenAt = -99f;
         private float _slidePulse;
         private int _danceLoops;
+        // O boneco reage ao que acontece em volta (cartão 80): susto, volta, bolha que sai, bichos na bolha atrás.
+        private readonly System.Collections.Generic.List<System.IDisposable> _listening = new System.Collections.Generic.List<System.IDisposable>();
+        private int _carrying;
 
         public MotorSettings Settings { get; private set; }
 
@@ -88,8 +91,38 @@ namespace Bento.Core
             motor.Abilities = new PlayerAbilities(game.Events);
             motor._model = new MotorModel(motor.Settings, motor.Abilities);
             motor._avatar = PlayerAvatar.Create(go.transform);
+            motor.Listen(game.Events);
             game.Player = motor;
             return motor;
+        }
+
+        private void Listen(EventBus events)
+        {
+            _listening.Add(events.Subscribe<PlayerCaught>(_ => _avatar.Hit()));
+            _listening.Add(events.Subscribe<PlayerRespawned>(_ => _avatar.Appear()));
+            _listening.Add(events.Subscribe<ToolUsed>(e => { if (e.Tool == "bubbler") _avatar.Aim(e.Direction); }));
+            _listening.Add(events.Subscribe<CreatureBubbled>(e =>
+            {
+                _carrying++;
+                _avatar.Carrying = true;
+                if (e.Creature != null) _avatar.Glance(e.Creature.transform.position);
+            }));
+            _listening.Add(events.Subscribe<CreatureDelivered>(_ => Carried()));
+            _listening.Add(events.Subscribe<CreatureEscaped>(_ => Carried()));
+            _listening.Add(events.Subscribe<Collected>(e => _avatar.Glance(e.Position, 0.6f)));
+            _listening.Add(events.Subscribe<VillainWarned>(e => _avatar.Glance(e.Position)));
+        }
+
+        private void Carried()
+        {
+            _carrying = Mathf.Max(0, _carrying - 1);
+            _avatar.Carrying = _carrying > 0;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var l in _listening) l.Dispose();
+            _listening.Clear();
         }
 
         public void Teleport(Vector3 position, float yaw)

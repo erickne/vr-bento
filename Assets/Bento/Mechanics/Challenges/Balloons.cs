@@ -12,6 +12,7 @@ namespace Bento.Mechanics
     {
         private const float GrabReach = 1.6f;         // m para agarrar
         private const float HangMeters = 1.9f;        // m dos balões acima da mão
+        private const float BalloonGripM = 1.15f;     // m acima dos pés onde as mãos seguram o barbante (só visual)
         private const float BackSeconds = 2f;         // s até o cacho voltar à estaca
         private const float LandingSize = 2.4f;       // m da plataforma de chegada
 
@@ -77,6 +78,7 @@ namespace Bento.Mechanics
             var pos = new Vector3(Mathf.Sin(f * Mathf.PI * 3f) * 0.2f, up * (_height + 0.4f), BiomeArt.Smooth(f) * _dz);
             _bunch.localPosition = pos;
             Player.Body.position = transform.TransformPoint(pos + Vector3.down * 0.1f);
+            (Player as PlayerMotor)?.Avatar.HoldAt(Player.Body.position + Vector3.up * BalloonGripM); // segura o barbante
             Physics.SyncTransforms();
             if (f >= 1f)
             {
