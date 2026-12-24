@@ -19,6 +19,7 @@ namespace Bento.Mechanics
         public const float WallM = 1.5f;
         private const float StairW = 1.6f;
         private const float HiddenM = 4.5f;   // lado da sala escondida
+        private const float LandingM = 1.2f;  // m de patamar no alto de cada escada
 
         /// <summary>Quantos degraus.</summary>
         public int Tiers { get; private set; }
@@ -103,6 +104,7 @@ namespace Bento.Mechanics
             var run = Mathf.RoundToInt(H / CastleKit.StepRiseM) * CastleParts.TreadM;
             var climbX = 2.2f;
             var end = CastleParts.Stairs(Site, new Vector3(climbX, 0f, -s0 - StairW * 0.5f), 90f, H, StairW, Style.Trim, Site.Art);
+            Landing(end, 90f, Site.Art);
             Site.Link(end, new Vector3(end.x, H, -s0 + 1f), true, "landing");
             Site.Apron(Vector3.zero, s0, s0, 4f);
             Site.Walk(new Vector3(0f, 0f, -s0 - 3f));
@@ -117,6 +119,7 @@ namespace Bento.Mechanics
                 var z = -s - StairW * 0.5f;
                 var y = (k + 1) * H;
                 var top = CastleParts.Stairs(Site, new Vector3(x0, y, z), up, H, StairW, Style.Trim, upper);
+                Landing(top, up, upper);
                 Site.Link(top, new Vector3(top.x, y + H, -s + 1f), true, "landing");
                 Site.Walk(new Vector3(x0 + (k % 2 == 0 ? 1f : -1f), y, -s - InsetM + 0.9f));
                 Site.Walk(new Vector3(x0 + (k % 2 == 0 ? 0.6f : -0.6f), y, z));
@@ -128,6 +131,11 @@ namespace Bento.Mechanics
             if (mood != "none")
                 Child<MoodZone>("Mood", Vector3.up * 0.05f, 0f, $"theme={mood};dark=0.7;music=desert;w={CastleKit.F(2f * ie)};d={CastleKit.F(2f * ie)};h={CastleKit.F(H - 0.4f)}");
         }
+
+        // Patamar maciço no alto de cada escada: a escada corre por fora do degrau e acabava no ar; quem subia reto caía
+        // um andar inteiro (cartão 76). Com o patamar, a criança para, vira e entra no terraço.
+        private void Landing(Vector3 top, float yaw, Transform g) =>
+            Site.Block(top + CastleKit.Dir(yaw) * (LandingM * 0.5f) - Vector3.up * (TierM * 0.5f), new Vector3(StairW, TierM, LandingM), Style.Trim, yaw, g);
 
         // Terraço em cima do degrau k: quatro faixas (pisos) ligadas nos cantos, com mureta só nas quinas externas.
         private void Terrace(int k, float s0, Transform g)
