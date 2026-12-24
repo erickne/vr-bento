@@ -1,10 +1,15 @@
-"""lago-2 "Palafitas": caminho de tábuas sobre a água para o norte, torre de rede e tirolesa entre ilhas."""
+"""lago-2 "Palafitas": SERPENTE. Três faixas de pedra, uma em cima da outra: a criança vai para o leste, volta para o oeste
+e vai de novo para o leste, subindo de faixa pelas pontas.
+
+A praia da nave (primeira lama, sozinha, com faixa seca); B canal da jangada (primeira jangada, sozinha, com bandeira antes;
+bichos e cercado do lado de cá); C palafitas (torre de rede, casa com baú e item escondido, vilão, tirolesa) e a nave no fim.
+Alturas só 0 a 8: o 9 é a pedra. Rode: python3 tools/levels/lago_2.py
+"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
 L = Level("lago-2", "Palafitas", "lake", 60, 40)
-L.mark(1, 1, 38, 58, "~")
 
 
 def nuts(*cells):
@@ -13,86 +18,86 @@ def nuts(*cells):
 
 
 def deck_nuts(y, *cells):
-    """Porcas em cima de um deck: peça fora da grade, na altura dele."""
     for r, c in cells:
         L.entity(r, c, "nut", y=y)
 
 
-# ---------- ilhas ----------
-L.fill(31, 23, 37, 37, 1)                       # ilha de partida (sul)
-L.fill(14, 24, 20, 36, 1)                       # ilha da torre (centro)
-L.fill(20, 5, 27, 16, 1)                        # ilhota da casa palafita (oeste)
-L.fill(3, 40, 9, 52, 1)                         # ilha da nave (nordeste)
-L.fill(30, 44, 34, 54, 1)                       # ilhota dos patos (sudeste)
+def palms(*cells):
+    for r, c in cells:
+        L.put(r, c, "prop", "model=tree_palm;size=4")
 
-# ---------- começo ----------
-L.spawn(35, 30, yaw=0)
-nuts((34, 27), (34, 33), (32, 30), (36, 24), (36, 36))
-L.put(31, 29, "checkpoint")
-L.put(34, 35, "pen", "radius=3")
-L.put(33, 25, "creature", "species=duck;behavior=wander;roam=3")
-L.put(36, 31, "creature", "species=turtle;behavior=wander;roam=2")
-L.put(37, 28, "prop", "model=barrel;size=1.2")
-for r, c in [(32, 24), (36, 37)]:
-    L.put(r, c, "prop", "model=tree_palm;size=4")
 
-# ---------- passarela de tábuas ----------
-for r in (28, 25, 22):
-    L.entity(r, 30, "deck", "w=3;d=6;rail=true;posts=true", y=1)
-deck_nuts(1, (29, 30), (27, 30), (26, 30), (24, 30), (23, 30), (21, 30))
-# ramal oeste: tábuas até a ilhota da casa
-L.entity(26, 22, "deck", "w=3;d=6;yaw=90;rail=true;posts=true", y=1)
-L.entity(26, 16, "deck", "w=3;d=6;yaw=90;rail=true;posts=true", y=1)
-deck_nuts(1, (26, 23), (26, 21), (26, 18), (26, 15))
+# ---------- chão ----------
+L.fill(2, 2, 38, 57, 9)                          # pedra em tudo; as faixas são escavadas
+L.fill(27, 2, 37, 57, 1)                         # A (sul)
+L.fill(15, 2, 25, 57, 1)                         # B
+L.fill(3, 2, 13, 57, 1)                          # C (norte)
+L.fill(26, 52, 26, 57, 1)                        # A sobe para B pela ponta leste
+L.fill(14, 2, 14, 7, 1)                          # B sobe para C pela ponta oeste
+# canal da jangada: água funda de lado a lado; margens em fileiras diferentes (nada de buraco largo entre dois chãos)
+L.mark(15, 28, 25, 33, ".")
+L.fill(15, 34, 19, 34, 1)
+L.fill(20, 34, 25, 34, 9)                        # leste: só as fileiras 15 a 19 têm chão
+L.fill(15, 27, 20, 27, 9)                        # oeste: só as fileiras 21 a 25 têm chão
+L.fill(38, 20, 38, 22, 1)                        # nicho do coração
 
-# ---------- ilha da torre ----------
-L.put(18, 30, "checkpoint")
-nuts((19, 26), (19, 34), (16, 25), (16, 35), (17, 28), (17, 32))
-L.entity(16, 30, "ladder", "h=9;yaw=0;look=net")
-L.entity(14, 30, "deck", "w=6;d=6;rail=true;posts=true", y=10)
-L.entity(14, 30, "checkpoint", y=10)
-deck_nuts(10, (13, 29), (13, 31), (15, 29), (15, 31), (14, 29), (14, 31))
-L.entity(14, 31, "gear", y=10)
-L.entity(13, 30, "zipline", "dx=28;dy=-7;dz=14;speed=7", y=10)     # da torre até a ilha da nave
-L.put(20, 24, "prop", "model=rock_largeA;size=3")
+# ---------- A: praia da nave ----------
+L.spawn(33, 6, yaw=90)
+L.line(33, 9, 33, 15, "nut", every=2)
+L.put(32, 11, "checkpoint")
+L.put(32, 24, "mud", "size=3x3")                 # a lama sozinha: faixa seca em cima e embaixo
+nuts((29, 22), (35, 26), (29, 30), (35, 32), (32, 38), (34, 44))
+L.put(33, 48, "powerup", "stat=magnet")
+L.put(38, 21, "heart")
+L.put(34, 36, "creature", "species=duck;behavior=wander;roam=3")
+L.put(36, 8, "prop", "model=barrel;size=1.2")
+palms((29, 4), (36, 28), (30, 44))
+L.put(29, 54, "checkpoint")
 
-# ---------- ilhota da casa palafita ----------
-L.entity(23, 10, "house", "w=6;d=6;h=3;door=l")
-L.put(23, 10, "chest", "kind=nut;amount=8")
-L.put(22, 9, "secret", "id=lago_cilindro")
-L.put(24, 16, "checkpoint")
-L.put(21, 7, "creature", "species=bird;behavior=shy;roam=3")
-L.put(25, 12, "chaser", "look=hooded;speed=3;sight=8;leash=10")
-L.put(26, 7, "gear")
-nuts((22, 14), (26, 14), (21, 12), (25, 6))
-L.put(20, 15, "prop", "model=barrel;size=1.2")
+# ---------- B: canal da jangada (anda para oeste) ----------
+L.put(24, 54, "checkpoint")
+L.put(22, 46, "pen", "radius=3")
+L.put(19, 42, "creature", "species=turtle;behavior=wander;roam=3")
+L.put(24, 40, "creature", "species=bird;behavior=shy;roam=3")
+nuts((18, 52), (21, 50), (17, 46), (23, 38), (19, 38))
+L.put(17, 37, "checkpoint")                      # antes da jangada: cair volta para cá
+L.entity(17, 34, "drift", "path=-14,0,-12;seconds=8;wait=1.5;w=3;d=3", y=1)
+L.entity(17, 34, "nut", y=1)
+L.put(23, 25, "checkpoint")
+nuts((22, 22), (24, 18), (20, 12), (23, 8))
+L.put(19, 6, "prop", "model=rocks;size=2")
+palms((22, 14), (17, 10))
 
-# ---------- ilha da nave ----------
-L.put(6, 42, "checkpoint")
-L.put(7, 47, "creature", "species=duck;behavior=jumper;roam=3")
-L.put(8, 47, "gear")
-nuts((4, 43), (4, 46), (8, 43), (8, 50), (6, 45), (5, 48))
-L.put(4, 50, "rocket", "tilt=20")
-L.put(6, 50, "zone", "id=nave;w=4;h=3;d=4")
-L.put(3, 41, "prop", "model=tree_palm;size=4")
-
-# ---------- ilhota dos patos ----------
-L.put(32, 48, "creature", "species=duck;behavior=wander;roam=3")
-nuts((31, 46), (33, 50), (32, 52), (31, 53))
-L.put(34, 45, "prop", "model=rocks;size=2")
-L.entity(33, 40, "deck", "w=3;d=6;yaw=90;rail=true;posts=true", y=1)
-L.entity(33, 43, "deck", "w=3;d=3;yaw=90;rail=true;posts=true", y=1)
-deck_nuts(1, (33, 39), (33, 41), (33, 43))
+# ---------- C: palafitas, tirolesa e a nave (anda para leste) ----------
+L.put(12, 5, "checkpoint")
+nuts((10, 8), (11, 12), (9, 16), (12, 20))
+L.entity(10, 24, "ladder", "h=9;yaw=0;look=net")
+L.entity(8, 24, "deck", "w=6;d=6;rail=true;posts=true", y=10)       # torre
+L.entity(8, 24, "checkpoint", y=10)
+deck_nuts(10, (7, 23), (7, 25), (9, 23), (9, 25))
+L.entity(7, 24, "gear", y=10)
+L.entity(9, 24, "heart", y=10)
+L.entity(7, 25, "zipline", "dx=16;dy=-9;dz=0;speed=7", y=10)         # da torre até a casa
+for c in (28, 31):
+    L.entity(5, c, "deck", "w=3;d=6;yaw=90;rail=true;posts=true", y=1)
+L.put(11, 30, "chaser", "look=hooded;speed=3;sight=8;leash=10")
+L.entity(7, 40, "house", "w=6;d=6;h=3;door=s")
+L.put(7, 39, "chest", "kind=nut;amount=8")
+L.put(7, 41, "secret", "id=lago_cilindro")
+L.put(8, 40, "gear")
+nuts((10, 36), (5, 36), (10, 44), (4, 44), (10, 48))
+L.put(10, 47, "checkpoint")
+L.put(6, 54, "rocket", "tilt=20")
+L.put(8, 54, "zone", "id=nave;w=4;h=3;d=4")
+L.put(5, 50, "gear")
+palms((12, 40), (3, 52))
 
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))
-L.mission("tabuas", ("collect:nut", 8, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
-L.mission("bandeiras", ("checkpoint:*", 3, "flag"))
-L.mission("casa", ("collect:nut", 8, "star"))
-L.mission("torre", ("collect:nut", 6, "jump"))
-L.mission("tirolesa", ("checkpoint:*", 2, "flag"))
-L.mission("ilhas", ("collect:nut", 8, "magnet"))
+L.mission("jangada", ("checkpoint:*", 3, "flag"))
+L.mission("torre", ("collect:nut", 8, "jump"))
+L.mission("vigia", ("checkpoint:*", 2, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
 L.save()
