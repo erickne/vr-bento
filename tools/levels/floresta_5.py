@@ -1,9 +1,14 @@
 """floresta-5 "Oficina do Pulo Duplo": uma TORRE no meio (pirâmide de degraus de 2 que só o pulo duplo sobe), cercada
 por um anel de pedra e quatro quadrantes em cruz, ligados em roda: nave (vala), oficina e lama, brejo com folhas e
-troncos podres, acampamento do ladrão e cipó. Só do último quadrante se entra na torre; no topo, tirolesa de volta."""
+troncos podres, acampamento do ladrão e cipó. Só do último quadrante se entra na torre; no topo, tirolesa de volta.
+
+Cartão 64A: espinheiro no quadrante da nave com troncos e pedras que caem até a pistola de tinta (opcional);
+vila nas árvores no quadrante sul-leste; bola gigante no corredor norte; macaco no alto do cipó, sapo-robô,
+javali de lata, planta-canhão, gêmeos e pássaro-drone espalhados pelos quadrantes."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 L = Level("floresta-5", "Oficina do Pulo Duplo", "forest", 80, 50)
 WALL = 9   # com só dígitos no mapa, '9' é parede: ninguém sobe
@@ -100,6 +105,27 @@ L.entity(24.5, 40, "deck", "w=4;d=4;rail=true;posts=true", y=8)
 L.entity(24.5, 40, "secret", "id=floresta_verde", y=8)
 L.entity(24.5, 40, "zipline", zip_to(24.5, 40, 43, 9) + ";dy=-8;speed=9;rise=8", y=8)   # volta para a nave
 
+# --- cartão 64A: espinheiro no quadrante da nave (opcional) ---
+L.put(36, 5, "checkpoint")
+tower_over(L, 34, 5, 90, 0.0, "itempickup", "id=paint", n=4, crumbles=2, kind="thorns")
+pool(L, 34, 9, 7, 3, "thorns")
+L.put(37, 22, "hopper", "color=4A8A3A")
+L.put(28, 14, "spitter", "shoot=goo;every=4;range=10")
+
+# --- cartão 64A: vila nas árvores (quadrante sul-leste, opcional) ---
+L.entity(43, 54, "treevillage", "size=small", y=0)
+L.put(46, 60, "chest", "kind=nut;amount=8")
+L.put(34, 73, "charger", "color=7A5A3A")
+L.entity(41, 70, "bomber", "every=4", y=0)
+
+# --- cartão 64A: corredor norte, brejo e acampamento ---
+L.entity(3, 44, "boulder", "length=26;r=1.1;speed=5;period=8;hide=7,15", y=0, yaw=90)
+L.entity(3.5, 11.2, "monkey", "every=4", y=8)
+L.put(20, 18, "twins")
+L.put(14, 62, "spitter", "shoot=goo;every=5;range=10")
+for r, c, m in ((27, 4, "tree_palm"), (47, 38, "mushroom_redGroup"), (2, 75, "rock_tallA"), (13, 4, "mushroom_tanTall")):
+    L.put(r, c, "prop", f"model={m};size=2")
+
 # --- missões ---
 L.mission("porcas", ("collect:nut", 12, "nut"))
 L.mission("bolha", ("bubble:bunny", 1, "bubble"))
@@ -107,4 +133,4 @@ L.mission("oficina", ("ability:double_jump", 1, "jump"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("topo", ("checkpoint:*", 6, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-L.save()
+finish(L)

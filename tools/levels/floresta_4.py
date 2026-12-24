@@ -1,9 +1,15 @@
 """floresta-4 "Noite na Floresta": uma ESPIRAL de corredores entre paredes de pedra, de fora para dentro: campina
 com lenha, lagoa com folhas, ruína com lama e encapuzado, campina da fogueira e, no centro, o salão do disco voador
-com os alienzinhos, o cervo e a torre de cipó (vinewall) de onde uma tirolesa volta à nave."""
+com os alienzinhos, o cervo e a torre de cipó (vinewall) de onde uma tirolesa volta à nave.
+
+Cartão 64A: bola gigante rolando no corredor norte (pilastras para se esconder), fantasmas que só andam quando
+ninguém olha, sapo-robô na campina, e dois lugares opcionais: a oeste o cemitério da torre assombrada (manivela
+que acende as velas, torre escura de quatro andares com baú no alto, pistola de tinta guardada por fantasmas);
+a leste o brejo de espinhos (troncos e pedras que caem até a laje do coração, corda de balanço, pássaro-drone)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 L = Level("floresta-4", "Noite na Floresta", "night", 80, 50)
 WALL = 9   # com só dígitos no mapa, '9' é parede: ninguém sobe
@@ -28,6 +34,8 @@ L.fill(16, 53, 33, 57, 0)        # leste
 L.fill(29, 34, 33, 57, 0)        # sul (para antes de fechar o anel)
 L.fill(27, 38, 28, 41, 0)        # porta para o salão
 L.fill(23, 29, 26, 50, 0)        # salão do disco voador
+L.fill(14, 3, 30, 13, 0)         # cartão 64A: cemitério da torre assombrada, colado no lado oeste
+L.fill(14, 66, 28, 77, 0)        # cartão 64A: brejo de espinhos, colado no lado leste
 
 # --- T1: campina de partida (plana), lenha à vista ---
 L.spawn(39, 17, yaw=90)
@@ -98,6 +106,36 @@ L.entity(24, 31.5, "secret", "id=floresta_molas", y=8)
 L.entity(25, 31.5, "gear", "", y=8.2)
 L.entity(24, 31.5, "zipline", zip_to(24, 31.5, 40, 20) + ";dy=-8;speed=9;rise=6.5;endrise=6", y=8)   # volta à nave
 
+# --- cartão 64A: corredor norte, campinas e salão mais vivos ---
+L.entity(12, 22, "boulder", "length=30;r=1.1;speed=5;period=8;hide=7,15,23", y=0, yaw=90)
+L.put(17, 30, "ghost")
+L.put(32, 46, "ghost")
+L.put(38, 30, "hopper", "color=3E7A3A")
+for r, c in ((36, 21), (13, 58), (16, 23)):
+    L.put(r, c, "torch")
+
+# --- cartão 64A: cemitério da torre assombrada (oeste, opcional) ---
+L.put(22, 13, "checkpoint")
+L.entity(18, 8, "castletower", "floors=4;shape=square;roof=flat;climb=stairs;door=e;look=dark", y=0)
+L.entity(18, 8, "chest", "kind=nut;amount=12", y=14)
+L.put(25, 12, "crank", "signal=velas;seconds=2")
+for r, c in ((23, 4), (23, 10), (29, 4), (29, 12)):
+    L.put(r, c, "brazier", "signal=velas")
+for r, c in ((25, 5), (25, 8), (27, 6), (27, 10), (29, 8)):
+    L.put(r, c, "prop", "model=rock_tallC;size=0.8")
+L.put(26, 7, "ghost"); L.put(28, 11, "ghost")
+L.put(29, 6, "itempickup", "id=paint")
+
+# --- cartão 64A: brejo de espinhos (leste, opcional) ---
+L.put(21, 66, "checkpoint")
+tower_over(L, 18, 68, 90, 0.0, "heart", "", n=4, crumbles=2, kind="thorns")
+L.entity(18, 77, "chest", "kind=nut;amount=8", y=4.5)
+pool(L, 18.5, 72, 7, 5, "thorns")
+L.entity(25, 70, "swing", "length=4;arc=50;yaw=90", y=6)
+pool(L, 25, 72, 3, 3, "thorns")
+L.entity(24, 74, "bomber", "every=4", y=0)
+L.put(27, 76, "torch"); L.put(15, 76, "torch")
+
 # --- missões ---
 L.mission("lenha", ("collect:wood", 6, "nut"))
 L.mission("fogueira", ("signal:fire_strong", 1, "star"))
@@ -105,4 +143,4 @@ L.mission("anel", ("checkpoint:*", 6, "flag"))
 L.mission("aliens", ("deliver:alien", 3, "paw"))
 L.mission("cervo", ("signal:deer_friend", 1, "paw"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-L.save()
+finish(L)

@@ -1,10 +1,15 @@
 """pantano-3 "Coração do Pântano": espiral para dentro, a mais alta e difícil.
 Sul (de leste a oeste): clareira, lagoa de folhas com lama nas margens, lamaçal com bichos; oeste (para o norte): túnel com
 vigia, lama no pé do cipó, dois cipós em torre; norte (mesa a 8 m): botão e ponte, casa, vilão; leste desce a escada
-e a trilha de dentro, curta, leva à nave no miolo. Sete missões. Heights só 0 a 8 (9 é a moita). Rode: python3 tools/levels/pantano_3.py"""
+e a trilha de dentro, curta, leva à nave no miolo. Sete missões. Heights só 0 a 8 (9 é a moita). Rode: python3 tools/levels/pantano_3.py
+
+Cartão 64A: ao norte da clareira abriu o Brejo das Lanternas (opcional, clima de brejo escuro): poça de gosma com
+troncos e pedras que caem até a pistola de gelo, lampião que faz aparecer pedras até o baú, corda de balanço,
+sapo-robô, planta-canhão de gosma, toupeira e fantasma; caranguejo e pássaro-drone no caminho de sempre."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 WALKABLE = "012345678~"
 
@@ -46,6 +51,7 @@ L.fill(8, 27, 12, 29, 6)                     # vala seca da ponte
 L.fill(8, 30, 12, 32, 8)
 L.stairs(13, 40, 22, 44, 8, 0, along="r")    # escada de descida: 8 a 0
 L.fill(22, 27, 26, 44, 0)                    # trilha de dentro até a nave (curta)
+L.fill(14, 48, 30, 57, 0)                    # cartão 64A: Brejo das Lanternas, ao norte da clareira
 thicket(L)
 void(L, 31, 32, 37, 42)                      # lagoa de folhas
 L.h[34][43] = "0"; L.h[32][31] = "0"
@@ -117,6 +123,27 @@ L.put(23, 29, "rocket", "tilt=20")
 L.put(25, 29, "zone", "id=nave;w=5;h=3;d=5")
 L.put(23, 31, "nut")
 
+# ---------- cartão 64A: Brejo das Lanternas (opcional) ----------
+L.put(29, 52, "checkpoint")
+L.entity(22, 52.5, "mood", "theme=swamp;w=20;h=8;d=34;dark=0.55;music=swamp", y=0)
+tower_over(L, 28, 49, 0, 0.0, "itempickup", "id=icegun", n=4, crumbles=2, kind="goo")
+pool(L, 24, 49, 3, 7, "goo")
+L.entity(27, 56, "lantern", "n=5;step=2.2;rise=0.9", y=0, yaw=0)
+L.entity(19.9, 56, "deck", "w=3;d=3;look=leaf", y=5)
+L.entity(19.9, 56, "chest", "kind=nut;amount=10", y=5)
+pool(L, 23.5, 56, 3, 5, "goo")
+L.entity(17, 52, "swing", "length=4;arc=50;yaw=270", y=5)
+L.put(20, 53, "hopper", "color=6FBF3A")
+L.put(15, 49, "spitter", "shoot=goo;every=4;range=10")
+L.put(25, 53, "mole")
+L.put(18, 50, "ghost")
+L.put(14, 57, "torch"); L.put(30, 48, "torch")
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.put(33, 25, "crab")
+L.entity(24, 35, "bomber", "every=4", y=0)
+L.put(22, 30, "spitter", "shoot=goo;every=5;range=9")
+
 # sete missões, nunca duas seguidas do mesmo tipo de meta
 L.mission("porcas", ("collect:nut", 4, "nut"))
 L.mission("lagoa", ("checkpoint:*", 2, "flag"))
@@ -125,4 +152,4 @@ L.mission("cipo", ("zone:copa", 1, "star"))
 L.mission("vilao", ("collect:villain", 1, "villain"))
 L.mission("botao", ("signal:ponte", 1, "hand"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "ship"))
-L.save()
+finish(L)

@@ -5,10 +5,15 @@
 e do outro lado uma escadaria desce); 4 jangada até a ilha da nave (ladrão de engrenagem, ronda e a nave).
 O verificador só entende escadas, molas e jangadas: a planada do mirante até a ilha da nave é atalho, não obrigação.
 Alturas só 0 a 8: o 9 é a pedra. Rode: python3 tools/levels/lago_5.py
+
+Cartão 64A: ao norte da ilha do meio abriu a Praia do Naufrágio (opcional): navio encalhado para explorar (prancha,
+porão, cabine do capitão com o baú, cesto da gávea), troncos e pedras que caem sobre a água até a pistola de gelo,
+caranguejos, planta-canhão de gosma, sapo-robô e pássaros-drone; bola gigante na ilha da nave.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 L = Level("lago-5", "Oficina do planador", "lake", 80, 50)
 
@@ -40,6 +45,7 @@ L.fill(20, 66, 46, 77, 1)                        # ilha 3
 L.fill(40, 65, 44, 65, 1)                        # portão da ilha 3
 L.fill(47, 10, 47, 12, 1)                        # nicho do coração (ilha 1)
 L.fill(18, 70, 19, 72, 1)                        # nicho do coração (ilha 3)
+L.fill(16, 31, 29, 62, 1)                        # cartão 64A: Praia do Naufrágio, ao norte da ilha 2
 
 # ---------- ilha 1 ----------
 L.spawn(40, 6, yaw=90)
@@ -97,6 +103,24 @@ L.put(21, 74, "rocket", "tilt=20")
 L.put(23, 74, "zone", "id=nave;w=4;h=3;d=4")
 palms((45, 69), (28, 76), (22, 67))
 
+# ---------- cartão 64A: Praia do Naufrágio (opcional) ----------
+L.put(29, 35, "checkpoint")
+L.entity(21, 40, "ship", "size=small;wreck=1", y=1, yaw=90)
+L.put(28, 51, "checkpoint")
+tower_over(L, 27, 52, 0, 1.0, "itempickup", "id=icegun", n=4, crumbles=2, kind="water")
+pool(L, 22.5, 52, 7, 7, "water", base=1.0)
+L.put(26, 33, "crab"); L.put(18, 58, "crab")
+L.put(17, 33, "spitter", "shoot=goo;every=4;range=11")
+L.put(27, 60, "hopper", "color=3F8FD9")
+L.entity(20, 47, "bomber", "every=4", y=1)
+L.put(17, 62, "chest", "kind=nut;amount=8")
+palms((16, 31), (29, 62), (16, 46))
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.entity(45, 4, "boulder", "length=30;r=1.1;speed=4.5;period=8;hide=8,16,24", y=1, yaw=90)
+L.put(32, 36, "crab")
+L.entity(30, 72, "bomber", "every=5", y=1)
+
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -105,4 +129,4 @@ L.mission("oficina", ("ability:glide", 1, "wing"))
 L.mission("jangada", ("checkpoint:*", 2, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+finish(L)

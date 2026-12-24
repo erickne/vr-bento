@@ -6,10 +6,15 @@ faixa do meio (chão 11, de norte para sul: forja em ruína com baú, bichos e c
 tirolesa para a faixa leste (chão 3, de sul para norte: vilão, gêiser, mola e item escondido, botão pesado e ponte) -> nave no norte.
 6 missões, de tipos diferentes um depois do outro. Mapa de 60 colunas (mínimo do teste) por 30 fileiras.
 Rode: python3 tools/levels/vulcao_2.py
+
+Cartão 64A: a faixa oeste ganhou um poço de lava de lado com troncos e pedras até o soprador (opcional, o caminho
+segue livre pela borda oeste); chamas que acendem e apagam na escadaria; planta-canhão de lama, javali de lata e
+pernas-de-pau na forja; bola gigante no fim do rio de lava; pássaro-drone e sapo-robô na faixa leste.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over
 
 
 def skirt(L, base=0):
@@ -98,6 +103,23 @@ L.put(7, 55, "gear")
 L.put(5, 49, "zone", "id=nave;w=6;h=4;d=6")
 L.line(6, 47, 4, 47, "nut")
 
+# ---------- cartão 64A: poço de lava com troncos (faixa oeste, opcional) ----------
+L.entity(21.5, 9.5, "lava", "size=4x6", y=3)  # colunas 8-11, fileiras 19-24; a borda oeste (3-7) segue livre
+tower_over(L, 25, 10, 0, 3.0, "itempickup", "id=blower", n=4, crumbles=2, kind="lava")
+L.put(20, 5, "charger", "color=8A3A2A")
+
+# ---------- cartão 64A: mais desafio no caminho de sempre ----------
+L.entity(4.5, 20, "flameline", "n=3;spacing=1.6;on=1.2;off=2.6;wave=0.4", y=7.5, yaw=0)
+L.put(7, 25, "torch"); L.put(3, 37, "torch")
+L.put(5, 32, "spitter", "shoot=mud;every=4;range=11")
+L.put(11, 25, "giant")
+L.put(22, 37, "bigroller")
+L.entity(9, 48, "bomber", "every=4", y=0)
+L.put(24, 51, "hopper", "color=C0502A")
+L.put(26, 13, "brazier"); L.put(3, 55, "brazier")
+for r, c, m in ((26, 3, "rock_tallB"), (3, 3, "rock_largeA"), (27, 46, "rock_tallE"), (3, 44, "rocks")):
+    L.put(r, c, "prop", f"model={m};size=2")
+
 # ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))
 L.mission("pedras", ("checkpoint:*", 3, "flag"))
@@ -106,4 +128,4 @@ L.mission("morcegos", ("deliver:bat", 2, "paw"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "star"))
 
-L.save()
+finish(L)

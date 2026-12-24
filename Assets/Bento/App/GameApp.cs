@@ -19,6 +19,8 @@ namespace Bento.App
         public const string HubLevel = "nave";
         private const float DifficultyScale = 0.4f;      // 3 botões de 300 px num espaço de 420x110
         private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
+        private const float SavedGroundProbeM = 30f;     // quanto abaixo do ponto de volta salvo ainda conta como chão
+        private const float SavedGroundLiftM = 1f;       // o raio parte um pouco acima do ponto (pés no chão)
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
@@ -465,7 +467,8 @@ namespace Bento.App
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
             _hud.SetChecklist(System.Array.ConvertAll(def.missions, m => m.steps.Length > 0 ? m.steps[0].icon : "star"), _missions.MissionIndex);
             _missions.Start();
-            if (resuming && saved.hasRespawn)
+            // Ponto de volta salvo sem chão embaixo (a fase mudou de desenho): fica o começo da fase.
+            if (resuming && saved.hasRespawn && HasGroundBelow(new Vector3(saved.respawnX, saved.respawnY, saved.respawnZ)))
             {
                 var point = new Vector3(saved.respawnX, saved.respawnY, saved.respawnZ);
                 Game.Player.RespawnPoint = point;
@@ -474,6 +477,18 @@ namespace Bento.App
             }
             _save.Bind(def.id, _missions);
             _friends.Bridge?.BindLevel(def.id, _level.Spawned, def, _missions);
+        }
+
+        /// <summary>Há chão (colisor sólido, fora o corpo da criança) até SavedGroundProbeM abaixo do ponto?</summary>
+        public bool HasGroundBelow(Vector3 point)
+        {
+            Physics.SyncTransforms();
+            var from = point + Vector3.up * SavedGroundLiftM;
+            var hits = Physics.RaycastAll(from, Vector3.down, SavedGroundProbeM + SavedGroundLiftM, ~0, QueryTriggerInteraction.Ignore);
+            var body = Game.Player?.Body;
+            foreach (var hit in hits)
+                if (body == null || !hit.collider.transform.IsChildOf(body)) return true;
+            return false;
         }
 
         // Convidado: vai para a fase em que o anfitrião entrou (se ela existe nesta historinha).
