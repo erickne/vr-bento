@@ -1,9 +1,10 @@
-"""caverna-2 "Salas dos Botões": botões pesados que fazem aparecer pontes, caixas e chão rachado.
+"""caverna-2 "Salas dos Botões": percurso em SERPENTE de quatro faixas, uma em cima da outra.
 
-Planta: o salão da nave ao sul; túnel a oeste, sala das caixas, escada até o patamar alto;
-botão grande liga a ponte que leva ao segundo patamar; uma descida de mão única (2 degraus)
-devolve a criança ao salão; um segundo botão liga a ponte do corredor leste, que leva à
-toca do vilão. Lá no alto da toca, ponte de corda e a última engrenagem.
+Forma: S. Faixa A (sul, nave, vai para leste) -> sobe 3 degraus no leste -> faixa B (vai para oeste) -> sobe no oeste ->
+faixa C (vai para leste) -> sobe no leste -> faixa D (vai para oeste) -> corredor estreito de rocha no extremo oeste
+(8 degraus para baixo) devolve a criança à nave. Rocha (altura 9) entre as faixas: ninguém corta caminho.
+Trechos: A nave e gêiser (peça nova, sozinha) / A túnel e caixas / B botão pesado e ponte / B casa e bichos /
+C estalactites, laje rachada e troncos / D vilão e ponte de corda / volta.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -28,121 +29,124 @@ L = Level("caverna-2", "Salas dos Botões", "cave", 60, 40)
 
 # ---------- chão ----------
 L.fill(1, 1, 38, 58, 9)                      # massa de rocha
-L.fill(28, 24, 37, 39, 0)                    # salão da nave
-L.fill(31, 12, 33, 23, 0)                    # túnel oeste
-L.fill(24, 3, 36, 11, 0)                     # sala das caixas
-L.stairs(23, 6, 15, 9, 0, 8, along="r")      # escada para o patamar alto (8 degraus)
-L.fill(8, 3, 14, 20, 8)                      # patamar oeste (N1)
-L.fill(10, 14, 10, 15, 6)                    # poço sob a laje rachada
-L.fill(11, 14, 11, 15, 7)
-L.fill(8, 21, 14, 26, 6)                     # vala da primeira ponte
-L.fill(8, 27, 14, 40, 8)                     # patamar leste (N2)
-L.stairs(15, 37, 21, 39, 8, 2, along="r")    # escorregador: desce até 2
-L.fill(22, 37, 27, 39, 0)                    # cai 2 degraus no salão: só se volta pela ponte
-# corredor leste: sobe, vala da segunda ponte, desce
-L.fill(32, 40, 34, 40, 1)
-L.fill(32, 41, 34, 41, 2)
-L.fill(32, 42, 34, 45, 0)
-L.fill(32, 46, 34, 46, 2)
-L.fill(32, 47, 34, 47, 1)
-L.fill(22, 48, 37, 57, 0)                    # toca
-L.stairs(21, 49, 13, 50, 0, 8, along="r")    # escada para o alto da toca
-L.fill(6, 48, 12, 51, 8)                     # alto oeste
-L.fill(6, 52, 12, 54, 6)                     # vala da ponte de corda
-L.fill(6, 55, 12, 57, 8)                     # alto leste
+L.fill(31, 2, 36, 57, 0)                     # faixa A (sul): nave, gêiser, túnel, caixas
+L.fill(28, 19, 29, 26, 4)                    # prateleira do gêiser (rochas dos dois lados)
+L.stairs(27, 52, 30, 57, 3, 0, along="r")    # sobe de A para B (3 degraus)
+L.fill(21, 8, 26, 57, 3)                     # faixa B
+L.fill(21, 27, 26, 32, 1)                    # vala da ponte 1 (2 abaixo, com molas)
+L.stairs(17, 8, 20, 13, 6, 3, along="r")     # sobe de B para C (3 degraus)
+L.fill(11, 8, 16, 57, 6)                     # faixa C
+L.fill(11, 40, 16, 42, 4)                    # vala dos troncos
+L.fill(13, 33, 14, 34, 5)                    # poço sob a laje rachada
+L.fill(13, 33, 13, 34, 4)
+L.stairs(8, 52, 10, 57, 8, 6, along="r")     # sobe de C para D (2 degraus)
+L.fill(2, 2, 7, 57, 8)                       # faixa D (norte)
+L.fill(2, 22, 7, 27, 6)                      # vala da ponte de corda
+L.stairs(8, 2, 30, 3, 8, 0, along="r")       # corredor da volta: 8 degraus para baixo, até a nave
 
 moat(L)                                      # rocha só onde o pulo não alcança
+for c in range(4, 52):
+    L.h[10][c] = "9"                         # a fileira de rocha junto da faixa C volta a ser parede (sem buraco de 3 células)
 
-# ---------- salão da nave ----------
-L.spawn(34, 27, yaw=0)
-L.line(34, 30, 34, 36, "nut", every=2)       # missão 1
-L.put(29, 28, "rocket", "tilt=75")
-L.put(30, 31, "zone", "id=nave;w=5;h=4;d=5")
-L.put(36, 25, "prop", "model=rock_tallD;size=3")
-L.put(29, 38, "prop", "model=mushroom_redGroup;size=1.5")
-L.put(36, 38, "nut"); L.put(30, 36, "nut")
+# ---------- A1: a nave (plano) ----------
+L.spawn(34, 6, yaw=0)
+L.line(34, 9, 34, 15, "nut", every=2)        # missão 1
+L.put(32, 4, "rocket", "tilt=75")
+L.put(33, 9, "zone", "id=nave;w=5;h=4;d=5")
+L.put(36, 12, "prop", "model=rock_tallD;size=3")
+L.put(32, 13, "prop", "model=mushroom_redGroup;size=1.5")
+L.put(36, 7, "nut"); L.put(32, 11, "nut")
 
-# ---------- túnel oeste e sala das caixas ----------
-L.put(32, 22, "checkpoint")
-L.entity(32, 17.5, "tunnel", "w=6;d=24;h=3;yaw=90")
-L.line(32, 14, 32, 20, "nut", every=2)
-L.put(31, 16, "chest", "kind=nut;amount=8")
-L.put(33, 18, "creature", "species=mole;behavior=wander;roam=2")
-L.put(32, 10, "checkpoint")
-L.put(28, 5, "crate", "drop=nut;amount=3")
-L.put(30, 8, "crate", "drop=nut;amount=3")
-L.put(34, 9, "crate", "drop=nut;amount=3")
-L.put(27, 9, "creature", "species=frog;behavior=jumper;roam=2")
-L.put(35, 5, "creature", "species=mole;behavior=wander;roam=2")
-L.put(25, 4, "prop", "model=rock_largeC;size=2.5")
-L.put(36, 11, "prop", "model=mushroom_tanTall;size=1.5")
-L.put(24, 7, "checkpoint")                  # pé da escada
-L.put(20, 7, "nut"); L.put(18, 8, "nut"); L.put(16, 7, "nut")
+# ---------- A2: gêiser sozinho, com prateleira de prêmio ----------
+L.put(33, 17, "checkpoint")
+L.put(31, 22, "geyser", "height=6;period=5;on=1.6")
+L.put(29, 22, "heart")
+L.put(28, 24, "chest", "kind=nut;amount=8")
+L.put(29, 20, "nut")
+L.put(35, 20, "nut"); L.put(35, 24, "nut")
+L.put(36, 22, "prop", "model=rock_largeC;size=2.5")
 
-# ---------- patamar oeste (N1) ----------
-L.put(14, 7, "checkpoint")
-L.entity(9, 5, "deck", "w=3;d=3;rail=true;posts=true", y=9)   # mirante
-L.entity(9, 5, "chest", "kind=nut;amount=8", y=9)
-L.entity(10.5, 14.5, "cracked", "w=4;d=4", y=8)               # laje rachada sobre o poço
-L.put(10, 14, "secret", "id=caverna_morcego")
-L.line(13, 5, 13, 12, "nut", every=2)
-L.put(9, 17, "nut"); L.put(13, 17, "nut")
-L.put(12, 18, "checkpoint")
-L.put(11, 19, "heavy", "signal=ponte1")
-L.entity(11, 21, "bridge", "signal=ponte1;length=11;width=2;yaw=90", y=8)
-L.put(14, 22, "spring", "height=4")
-
-# ---------- patamar leste (N2) ----------
-L.put(12, 29, "checkpoint")
-L.line(9, 29, 9, 37, "nut", every=2)
-L.put(13, 33, "nut"); L.put(11, 35, "nut")
-L.put(10, 33, "creature", "species=bat;behavior=shy;roam=3")
-L.put(9, 39, "gear")
-L.put(12, 38, "heavy", "signal=ponte2")
-L.put(8, 31, "prop", "model=rock_tallB;size=3")
-L.put(18, 38, "nut"); L.put(16, 38, "nut")
-L.put(25, 38, "checkpoint")
-
-# ---------- corredor leste ----------
+# ---------- A3: túnel e sala das caixas ----------
+L.entity(33.5, 32, "tunnel", "w=6;d=10;h=3;yaw=90")
+L.put(32, 32, "chest", "kind=nut;amount=8")
+L.put(34, 30, "creature", "species=mole;behavior=wander;roam=2")
+L.line(33, 28, 33, 35, "nut", every=3)
 L.put(33, 38, "checkpoint")
-L.entity(33, 42, "bridge", "signal=ponte2;length=7;width=3;yaw=90", y=2)
-L.put(33, 42, "spring", "height=4")
+L.put(32, 41, "crate", "drop=nut;amount=3")
+L.put(35, 44, "crate", "drop=nut;amount=3")
+L.put(33, 47, "crate", "drop=nut;amount=3")
+L.put(35, 41, "creature", "species=frog;behavior=jumper;roam=2")
+L.put(32, 46, "creature", "species=mole;behavior=wander;roam=2")
+L.put(36, 49, "prop", "model=mushroom_tanTall;size=1.5")
+L.put(31, 54, "checkpoint")                  # pé da subida para B
+L.put(29, 54, "nut"); L.put(28, 55, "nut")
 
-# ---------- toca ----------
-L.put(33, 49, "checkpoint")
-L.put(24, 53, "pen", "radius=3")
-L.put(26, 50, "creature", "species=mole;behavior=wander;roam=3")
-L.put(25, 56, "creature", "species=frog;behavior=jumper;roam=2")
-L.put(30, 50, "creature", "species=bat;behavior=shy;roam=3")
-L.put(33, 55, "chaser", "look=hooded;speed=3;sight=9;leash=12;hp=1")
-L.put(26, 49, "crate", "drop=nut;amount=3")
-L.put(29, 56, "crate", "drop=nut;amount=3")
-L.put(36, 50, "crate", "drop=nut;amount=3")
-L.entity(35, 53, "house", "w=6;d=6;h=3;look=ruin;door=o", y=0)
-L.put(35, 53, "gear")
-L.put(34, 52, "nut"); L.put(36, 54, "nut")
-L.line(23, 49, 23, 52, "nut")
-L.put(22, 57, "prop", "model=rocksTall;size=2.5")
-L.put(20, 49, "checkpoint")
-L.put(17, 50, "nut"); L.put(15, 49, "nut")
+# ---------- B1: botão pesado e ponte 1 ----------
+L.put(24, 55, "checkpoint")
+L.line(22, 54, 22, 46, "nut", every=2)
+L.put(24, 44, "nut")
+L.put(22, 40, "heavy", "signal=ponte1")
+L.put(25, 37, "prop", "model=rock_tallB;size=3")
+L.put(25, 28, "spring", "height=4")           # saída da vala
+L.put(22, 31, "spring", "height=4")
+L.entity(23.5, 27, "bridge", "signal=ponte1;length=11;width=2;yaw=90", y=3)
 
-# ---------- alto da toca ----------
-L.put(8, 49, "checkpoint")
-L.line(7, 49, 7, 51, "nut")
-L.entity(9, 52, "ropebridge", "length=5;width=1.4;yaw=90", y=8)
-L.put(12, 52, "spring", "height=4")
-L.put(9, 56, "gear")
-L.put(7, 56, "nut"); L.put(11, 56, "nut"); L.put(11, 57, "nut")
+# ---------- B2: casa em ruínas e bichos ----------
+L.put(23, 25, "checkpoint")
+L.put(21, 23, "nut"); L.put(25, 22, "nut"); L.put(22, 20, "nut")
+L.put(22, 18, "pen", "radius=3")
+L.put(24, 21, "creature", "species=mole;behavior=wander;roam=2")
+L.put(25, 16, "creature", "species=frog;behavior=jumper;roam=2")
+L.put(22, 15, "creature", "species=bat;behavior=shy;roam=3")
+L.entity(23.5, 11, "house", "w=6;d=6;h=3;look=ruin;door=e", y=3)
+L.put(23, 11, "gear")
+L.put(22, 10, "nut"); L.put(24, 12, "nut")
+L.put(25, 8, "nut")
 
-# ---------- missões ----------
+# ---------- C: estalactites, laje rachada e troncos ----------
+L.put(15, 10, "checkpoint")
+for r, c in ((12, 16), (14, 20), (12, 24)):
+    L.put(r, c, "icicle", "h=3.2")           # faixa de 6 fileiras: dá para desviar
+L.line(15, 14, 15, 26, "nut", every=3)
+L.put(13, 29, "checkpoint")
+L.entity(13.5, 33.5, "cracked", "w=4;d=4", y=6)
+L.put(13, 33, "secret", "id=caverna_morcego")
+L.put(12, 36, "nut"); L.put(15, 36, "nut")
+L.put(13, 37, "checkpoint")
+L.entity(13.5, 40, "stumps", "count=3;gap=2;rise=0;radius=0.6;h=6;yaw=90", y=6)
+L.put(15, 41, "spring", "height=4")
+L.put(12, 41, "heart")
+L.put(13, 47, "checkpoint")
+L.put(11, 45, "creature", "species=bat;behavior=shy;roam=3")
+L.put(15, 50, "nut"); L.put(12, 50, "nut")
+L.put(13, 55, "gear")
+L.put(15, 56, "prop", "model=rock_largeA;size=2.5")
+
+# ---------- D: vilão, ponte 2 e ponte de corda ----------
+L.put(5, 55, "checkpoint")
+L.put(6, 48, "nut"); L.put(4, 52, "nut")
+L.put(4, 34, "checkpoint")
+L.put(5, 31, "chaser", "look=hooded;speed=3;sight=9;leash=12;hp=1")
+L.put(3, 33, "nut"); L.put(6, 35, "nut")
+L.put(6, 26, "spring", "height=4")
+L.put(3, 23, "spring", "height=4")
+L.entity(4.5, 27, "ropebridge", "length=11;width=1.4;yaw=270", y=8)
+L.put(5, 19, "checkpoint")
+L.put(4, 15, "gear")
+L.put(3, 8, "gear")
+L.put(6, 12, "nut"); L.put(3, 17, "nut"); L.put(5, 6, "nut")
+L.put(6, 21, "prop", "model=rock_tallE;size=3")
+
+# ---------- volta pelo corredor de rocha ----------
+L.put(12, 2, "checkpoint")
+L.put(16, 3, "nut"); L.put(21, 2, "nut"); L.put(26, 3, "nut")
+L.put(24, 2, "checkpoint")
+
+# ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
-L.mission("subida", ("checkpoint:*", 2, "flag"))
-L.mission("botao1", ("signal:ponte1", 1, "jump"))
-L.mission("ilha", ("collect:nut", 8, "nut"))
-L.mission("botao2", ("signal:ponte2", 1, "jump"))
+L.mission("geiser", ("checkpoint:*", 2, "flag"))
+L.mission("botao", ("signal:ponte1", 1, "jump"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
-L.mission("caixas", ("collect:nut", 6, "nut"))
-L.mission("engrenagem", ("collect:gear", 1, "gear"))
-L.mission("alto", ("checkpoint:*", 2, "flag"))
+L.mission("subida", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 L.save()

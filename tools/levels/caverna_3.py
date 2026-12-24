@@ -1,4 +1,4 @@
-"""caverna-3 "Abismo das Plataformas": plataformas que andam sobre o abismo e patrulha de vilões.
+"""caverna-3 "Abismo das Plataformas": plataformas que andam sobre o abismo com pedras que caem em degraus e estalactites na sala leste.
 
 Planta: nave no canto nordeste; túnel para oeste até o salão da patrulha; corredor e escada
 (8 degraus) até a beira do abismo; quatro plataformas e três ilhas de madeira levam ao lado
@@ -83,7 +83,10 @@ L.put(20, 12, "nut"); L.put(22, 12, "nut")
 L.entity(21, 15, "platform", "dx=18;dy=0;dz=-8;seconds=4;wait=1.5;w=3;d=3", y=8)
 L.entity(25, 24, "deck", "w=4;d=4;look=stone;rail=true", y=8)
 L.entity(25, 24, "nut", y=8)
-L.entity(25, 25.5, "platform", "dx=13;dy=0;dz=-8;seconds=4;wait=1.5;w=3;d=3", y=8)
+# rio de pedras que caem (primeira `crumble` do mundo está na caverna-1; aqui em degraus na diagonal)
+for r, c in ((26, 26.3), (27, 28.4), (28, 30.2)):
+    L.entity(r, c, "crumble", "w=2.5;d=2.5;delay=2;respawn=3", y=8)
+    L.entity(r, c, "nut", y=9)
 L.entity(29, 32, "deck", "w=4;d=4;look=stone;rail=true", y=8)
 L.entity(29, 31.5, "gear", y=8)
 L.entity(28, 33, "nut", y=8)
@@ -95,6 +98,7 @@ L.entity(32, 40.5, "platform", "dx=11;dy=0;dz=-2;seconds=4;wait=1.5;w=3;d=3", y=
 L.entity(30.5, 32, "platform", "dx=-2;dy=0;dz=-7;seconds=3;wait=2;w=3;d=3", y=8)
 L.entity(34, 31, "deck", "w=3;d=3;look=stone;rail=true", y=8)
 L.entity(34, 31, "secret", "id=caverna_foguete", y=8)
+L.entity(34, 32, "heart", "", y=8)
 
 # ---------- beira leste e sala da casa ----------
 L.put(33, 47, "checkpoint")
@@ -104,22 +108,21 @@ L.put(31, 53, "gear")
 L.put(30, 52, "nut"); L.put(30, 54, "nut")
 L.put(28, 49, "chest", "kind=nut;amount=10")
 L.put(27, 55, "creature", "species=mole;behavior=wander;roam=2")
+L.put(37, 57, "heart")
 L.put(36, 49, "creature", "species=bat;behavior=shy;roam=3")
-L.put(36, 55, "patrol", "look=hooded;speed=2.6;sight=7;leash=10;path=-10,0|-10,6|0,6|0,0")
+for r, c in ((29, 56), (34, 52), (36, 56)):
+    L.put(r, c, "icicle", "h=3.2")       # sala larga: dá para desviar
 L.line(37, 48, 37, 56, "nut", every=4)
 L.put(27, 57, "prop", "model=rock_tallC;size=3")
 L.put(28, 52, "checkpoint")
 L.put(22, 52, "nut"); L.put(18, 52, "nut"); L.put(15, 52, "nut")
 L.put(20, 53, "checkpoint")
 
-# ---------- missões ----------
+# ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
-L.mission("tunel", ("checkpoint:*", 2, "flag"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("subida", ("checkpoint:*", 2, "flag"))
-L.mission("plataformas", ("collect:nut", 8, "nut"))
 L.mission("ilhas", ("collect:gear", 1, "gear"))
-L.mission("casa", ("collect:nut", 10, "magnet"))
 L.mission("volta", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 L.save()

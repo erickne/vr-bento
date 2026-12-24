@@ -70,12 +70,12 @@ L.fill(4, 64, 8, 67, 24)                     # quina nordeste
 L.fill(5, 58, 8, 63, 24)                     # corredor do norte
 L.stairs(5, 57, 8, 49, 24, 32, along="c")    # terceira escadaria: 8 degraus
 L.fill(5, 44, 8, 48, 32)                     # patamar E, com o vilão
-L.fill(5, 40, 8, 43, 30)                     # vala 3 (ponte de corda)
+L.fill(5, 40, 8, 43, 32)                     # trecho plano (a ponte de corda só aparece uma vez)
 L.fill(5, 34, 8, 39, 32)                     # patamar F
 L.stairs(5, 33, 8, 31, 32, 34, along="c")    # 2 degraus
 L.fill(4, 8, 8, 30, 34)                      # alto do norte, com a oficina
 L.fill(9, 8, 14, 11, 34)                     # lado oeste, parte de cima
-L.fill(15, 8, 17, 11, 32)                    # vala 4 (troncos)
+L.fill(15, 8, 17, 11, 34)                    # trecho plano
 L.fill(18, 8, 23, 11, 34)                    # lado oeste, parte de baixo
 L.fill(24, 8, 32, 26, 35)                    # plataforma da nave
 L.fill(44, 46, 45, 47, 8)                    # nicho do segredo da pedra
@@ -85,11 +85,15 @@ pillars(L)                                   # pilares de rocha só para cortar 
 # ---------- praça de baixo ----------
 L.spawn(41, 5, yaw=90)
 L.line(41, 8, 41, 14, "nut", every=2)        # missão 1: visível do nascimento
-L.put(38, 6, "nut"); L.put(44, 6, "nut"); L.put(37, 12, "nut"); L.put(45, 13, "nut"); L.put(38, 18, "nut")
+L.put(38, 6, "nut"); L.put(44, 6, "nut"); L.put(37, 12, "nut"); L.put(45, 13, "nut"); L.put(36, 18, "nut")
 L.entity(43, 19, "house", "w=6;d=6;h=3;look=ruin;door=o", y=0)
 L.put(43, 19, "chest", "kind=nut;amount=10")
 L.put(38, 14, "creature", "species=frog;behavior=jumper;roam=2")
 L.put(45, 9, "creature", "species=mole;behavior=wander;roam=3")
+L.put(39, 17, "lava", "size=5x3")                # lava na praça: o caminho largo é o resto
+for c in (16, 18):
+    L.entity(39, c, "crumble", "w=2.5;d=2.5;delay=1.5;respawn=3", y=0)   # pedras que caem sobre a lava (opcional)
+    L.entity(39, c, "nut", y=1)
 L.put(37, 22, "prop", "model=rock_tallA;size=3")
 L.put(45, 22, "prop", "model=mushroom_redGroup;size=1.5")
 L.put(41, 23, "checkpoint")
@@ -107,6 +111,8 @@ L.put(44, 47, "nut")
 L.entity(41, 51, "ropebridge", "length=7;width=1.4;yaw=90", y=8)
 L.put(43, 52, "spring", "height=4")
 L.put(42, 55, "checkpoint")
+L.put(41, 53, "heart")
+L.put(28, 14, "heart")
 L.put(41, 57, "pen", "radius=3")
 L.put(43, 56, "creature", "species=frog;behavior=jumper;roam=2")
 L.put(40, 50, "creature", "species=bat;behavior=shy;roam=3")
@@ -138,8 +144,6 @@ L.put(6, 47, "checkpoint")
 L.put(6, 45, "chaser", "look=hooded;speed=3;sight=9;leash=14;hp=1")
 L.put(8, 46, "creature", "species=frog;behavior=jumper;roam=2")
 L.put(8, 44, "nut"); L.put(5, 48, "nut")
-L.entity(6, 43, "ropebridge", "length=7;width=1.4;yaw=270", y=32)
-L.put(8, 41, "spring", "height=4")
 L.put(7, 38, "checkpoint")
 L.put(5, 36, "gear")
 L.put(8, 35, "creature", "species=bat;behavior=shy;roam=3")
@@ -156,10 +160,7 @@ L.put(8, 18, "prop", "model=rock_largeA;size=2.5")
 L.put(11, 9, "nut"); L.put(12, 10, "nut"); L.put(13, 9, "nut")
 L.put(10, 9, "thief", "steal=gear;speed=3;camp=0,10")
 L.put(14, 11, "checkpoint")
-L.entity(15, 9, "stumps", "count=3;gap=2;rise=0;radius=0.6;h=6;yaw=180", y=34)
-L.put(16, 11, "spring", "height=4")
 L.put(18, 10, "checkpoint")
-L.put(21, 9, "patrol", "look=hooded;speed=2.6;sight=7;leash=10;path=0,4|0,-4")
 L.put(20, 11, "nut"); L.put(22, 10, "nut")
 L.put(23, 8, "gear")
 L.put(26, 12, "creature", "species=mole;behavior=wander;roam=2")
@@ -170,14 +171,11 @@ L.put(28, 22, "rocket", "tilt=75")
 L.put(29, 18, "zone", "id=nave;w=5;h=4;d=5")
 L.put(30, 12, "nut"); L.put(26, 18, "nut"); L.put(31, 24, "nut")
 
-# ---------- missões ----------
+# ---------- missões (7, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
-L.mission("tunel", ("collect:gear", 1, "gear"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("subida", ("checkpoint:*", 3, "flag"))
-L.mission("troncos", ("checkpoint:*", 3, "flag"))
 L.mission("engrenagem", ("collect:gear", 1, "gear"))
-L.mission("porcas", ("collect:nut", 20, "magnet"))
 L.mission("cume", ("checkpoint:*", 3, "flag"))
 L.mission("planador", ("ability:glide", 1, "wing"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
