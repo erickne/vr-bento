@@ -32,7 +32,7 @@ namespace Bento.Core
                 Rocks = new[] { "rock_smallA", "rock_smallC", "stump_old", "stump_round", "rock_smallFlatA" },
                 Small = new[] { "mushroom_red", "mushroom_tanGroup", "flower_redA", "flower_yellowB", "flower_purpleB", "grass_leafs", "plant_bush", "plant_bushSmall" },
                 // Os modelos vêm verde-água; puxados para verdes diferentes (e um outono de vez em quando).
-                TreeTints = new[] { new Color(0.32f, 0.62f, 0.20f, 0.45f), new Color(0.50f, 0.72f, 0.18f, 0.45f), new Color(0.14f, 0.42f, 0.18f, 0.45f), new Color(0.26f, 0.56f, 0.24f, 0.35f), new Color(0.88f, 0.58f, 0.18f, 0.45f), new Color(0.40f, 0.66f, 0.26f, 0.50f) },
+                TreeTints = new[] { new Color(0.32f, 0.62f, 0.20f, 0.55f), new Color(0.50f, 0.72f, 0.18f, 0.55f), new Color(0.14f, 0.42f, 0.18f, 0.55f), new Color(0.26f, 0.56f, 0.24f, 0.45f), new Color(0.88f, 0.58f, 0.18f, 0.50f), new Color(0.40f, 0.66f, 0.26f, 0.60f) },
                 UnderTint = new Color(0.36f, 0.50f, 0.22f, 0.35f),
                 Under = new[] { "plant_bushLargeTriangle", "plant_bushTriangle", "grass_leafsLarge", "plant_flatTall", "rock_tallG", "stump_oldTall", "log_stack", "tree_pineGroundA", "plant_bushSmall" },
                 UnderFill = 0.75f, UnderSize = 1.8f,
@@ -59,8 +59,8 @@ namespace Bento.Core
             {
                 Rocks = new[] { "rock_largeA", "rock_largeC", "rock_tallA", "rocks", "stone_tallB", "rock_tallJ" },
                 Small = new[] { "mushroom_redGroup", "mushroom_tanTall", "mushroom_red", "mushroom_tan" },
-                RockTint = new Color(0.46f, 0.42f, 0.44f, 0.55f),
-                UnderTint = new Color(0.46f, 0.42f, 0.44f, 0.55f),
+                RockTint = new Color(0.46f, 0.42f, 0.44f, 0.78f),
+                UnderTint = new Color(0.46f, 0.42f, 0.44f, 0.78f),
                 Under = new[] { "rock_tallG", "rock_tallH", "stone_tallC", "mushroom_tanGroup", "rock_smallFlatB" },
                 UnderFill = 0.6f, UnderSize = 2.2f,
                 WallRock = C(0.50f, 0.46f, 0.46f),
@@ -126,12 +126,12 @@ namespace Bento.Core
             {
                 Trees = new[] { "tree_pineTallA_detailed", "tree_pineTallB", "tree_pineTallC_detailed", "tree_pineTallD_detailed", "tree_pineDefaultB", "tree_pineRoundC", "tree_cone_dark", "tree_pineSmallA" },
                 Rocks = new[] { "rock_largeB", "rock_largeD", "rock_tallB", "rocksTall", "stone_tallA", "rock_tallH" },
-                Small = new[] { "rock_smallA", "grass_large", "rock_smallFlatA", "stone_smallA" },
-TreeTints = new[] { new Color(0.16f, 0.40f, 0.30f, 0.35f), new Color(0.92f, 0.96f, 1f, 0.30f), new Color(0.10f, 0.30f, 0.26f, 0.40f), new Color(0.30f, 0.48f, 0.30f, 0.35f) },
+                Small = new[] { "rock_smallA", "grass_large", "stone_smallB", "stone_smallA" },
+TreeTints = new[] { new Color(0.16f, 0.40f, 0.28f, 0.55f), new Color(0.86f, 0.92f, 0.96f, 0.45f), new Color(0.10f, 0.28f, 0.22f, 0.60f), new Color(0.28f, 0.46f, 0.28f, 0.55f) },
                 // Pedras do kit vêm laranja com topo verde: puxadas para o cinza-azulado de rocha de montanha.
-                RockTint = new Color(0.58f, 0.60f, 0.66f, 0.65f), SmallTint = new Color(0.62f, 0.64f, 0.70f, 0.6f),
-                UnderTint = new Color(0.60f, 0.62f, 0.68f, 0.6f),
-                Under = new[] { "rock_smallFlatB", "rock_tallI", "stone_smallB", "tree_pineSmallC", "plant_bushSmall", "stone_largeA" },
+                RockTint = new Color(0.58f, 0.60f, 0.66f, 0.80f), SmallTint = new Color(0.62f, 0.64f, 0.70f, 0.8f),
+                UnderTint = new Color(0.60f, 0.62f, 0.68f, 0.8f),
+                Under = new[] { "stone_tallD", "rock_tallI", "stone_smallB", "tree_pineSmallC", "stone_largeB", "stone_largeA" },
                 UnderFill = 0.7f, UnderSize = 1.8f,
                 WallRock = C(0.60f, 0.62f, 0.68f),
                 TreeSize = 4f, TreesPer100Cells = 8, RocksPer100Cells = 8, SmallPer100Cells = 6
