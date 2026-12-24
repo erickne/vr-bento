@@ -123,9 +123,9 @@ namespace Bento.Mechanics
         {
             var player = _game.Player;
             _game.Audio.Play(Cue.ShotSplat, transform.position);
-            if (Kind == "snow")
+            if (Kind == "snow" || Kind == "web")
             {
-                // Neve não tira coração: só deixa lenta por um instante.
+                // Neve e teia não tiram coração: só deixa lenta por um instante.
                 _slow = SlowS;
                 _done = true;
                 _visual.gameObject.SetActive(false);

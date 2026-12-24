@@ -144,6 +144,17 @@ namespace Bento.Tests
         private static HashSet<(int, int)> LavaCells(LevelDef def, List<Piece> pieces)
         {
             var cells = new HashSet<(int, int)>();
+            foreach (var p in pieces)
+            {
+                if (!Bento.Mechanics.ChallengeReach.Hazard(p.Type, p.Args, out var hc, out var hs)) continue;
+                var turn = Quaternion.Euler(0f, p.Yaw, 0f);
+                for (var r = 0; r < def.Rows; r++)
+                for (var c = 0; c < def.Columns; c++)
+                {
+                    var local = Quaternion.Inverse(turn) * (def.CellCenter(r, c) - p.At) - hc;
+                    if (Mathf.Abs(local.x) <= hs.x * 0.5f - 0.01f && Mathf.Abs(local.z) <= hs.y * 0.5f - 0.01f) cells.Add((r, c));
+                }
+            }
             foreach (var p in pieces.Where(p => p.Type == "lava"))
             {
                 var size = p.Args.GetString("size", "2x2").ToLowerInvariant().Split('x');
@@ -253,6 +264,14 @@ namespace Bento.Tests
                         var path = a.GetString("path", "6,0,0").Split(',');
                         float Part(int i) => i < path.Length && float.TryParse(path[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
                         yield return (p.At, p.At + new Vector3(Part(0), Part(1), Part(2)), true);
+                        break;
+                    // Cartão 67: cada desafio declara o próprio caminho (Mechanics/Challenges/ChallengeReach).
+                    default:
+                        if (Bento.Mechanics.ChallengeReach.Link(p.Type, a, out var lf, out var lt, out var lb))
+                        {
+                            var turn = Quaternion.Euler(0f, a.GetFloat("yaw", 0f) + p.Yaw, 0f);
+                            yield return (p.At + turn * lf, p.At + turn * lt, lb);
+                        }
                         break;
                 }
             }

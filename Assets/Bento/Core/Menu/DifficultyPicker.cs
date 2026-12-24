@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace Bento.Core
 {
     /// <summary>
-    /// Três botões grandes para escolher a dificuldade, só desenho: carinha tranquila com coração e infinito (fácil),
-    /// cinco corações (normal), três corações e um raio (difícil). O escolhido fica destacado e é guardado no perfil.
+    /// Três botões grandes para escolher a dificuldade, só desenho: carinha tranquila e 1 estrela (fácil, verde),
+    /// carinha animada e 2 estrelas (normal, amarelo), carinha brava e 3 estrelas (difícil, vermelho).
+    /// O escolhido fica destacado e é guardado no perfil.
     /// </summary>
     public sealed class DifficultyPicker : MonoBehaviour
     {
@@ -16,6 +17,9 @@ namespace Bento.Core
         private const float GapPx = 36f;
         private const float ChosenScale = 1.1f;
         private const float DimAlpha = 0.72f;
+        private const float FacePx = 190f;
+        private const float StarPx = 76f;
+        private const float StarGapPx = 78f;
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
         private static readonly Color[] Backs =
         {
@@ -103,29 +107,13 @@ namespace Bento.Core
 
         // ---- desenhos ----
 
+        // Uma carinha grande por nível e 1, 2 ou 3 estrelas embaixo: lê bem mesmo com o botão pequeno.
         private static void Decorate(DifficultyLevel level, Transform card)
         {
-            if (level == DifficultyLevel.Easy)
-            {
-                Place(card, Face(), new Vector2(0f, 46f), 150f);
-                Place(card, Icons.Get("heart"), new Vector2(-48f, -82f), 74f);
-                Place(card, Infinity(), new Vector2(54f, -82f), 96f);
-            }
-            else if (level == DifficultyLevel.Normal)
-            {
-                for (var i = 0; i < 5; i++)
-                {
-                    var top = i < 3;
-                    var col = top ? i - 1 : i - 3;
-                    var x = top ? col * 84f : (col + 0.5f) * 84f;
-                    Place(card, Icons.Get("heart"), new Vector2(x, top ? 50f : -50f), 82f);
-                }
-            }
-            else
-            {
-                for (var i = 0; i < 3; i++) Place(card, Icons.Get("heart"), new Vector2((i - 1) * 84f, 62f), 82f);
-                Place(card, Bolt(), new Vector2(0f, -56f), 110f);
-            }
+            var stars = (int)level + 1;
+            Place(card, level == DifficultyLevel.Easy ? Calm() : level == DifficultyLevel.Normal ? Eager() : Fierce(), new Vector2(0f, 42f), FacePx);
+            for (var i = 0; i < stars; i++)
+                Place(card, Icons.Get("star"), new Vector2((i - (stars - 1) * 0.5f) * StarGapPx, -100f), StarPx);
         }
 
         private static void Place(Transform parent, Sprite sprite, Vector2 pos, float size)
@@ -148,33 +136,52 @@ namespace Bento.Core
             return s;
         }
 
-        /// <summary>Carinha tranquila: olhos fechados sorrindo e um sorriso largo.</summary>
-        private static Sprite Face() => Cached("face", r =>
+        private static readonly Color Ink = new Color(0.25f, 0.15f, 0.3f);
+
+        private static void Stroke(Raster r, float thick, Color c, params Vector2[] pts)
         {
-            var ink = new Color(0.25f, 0.15f, 0.3f);
-            r.Circle(64, 64, 56, new Color(1f, 0.9f, 0.45f));
-            r.Capsule(new Vector2(36, 78), new Vector2(54, 78), 4.5f, ink);
-            r.Capsule(new Vector2(74, 78), new Vector2(92, 78), 4.5f, ink);
-            r.Ring(64, 58, 30, 8, ink);
-            r.Box(64, 80, 50, 26, 0, 0, default, true);
-            r.Circle(30, 56, 8, new Color(1f, 0.6f, 0.55f, 0.8f));
-            r.Circle(98, 56, 8, new Color(1f, 0.6f, 0.55f, 0.8f));
+            for (var i = 0; i + 1 < pts.Length; i++) r.Capsule(pts[i], pts[i + 1], thick, c);
+        }
+
+        private static void Eye(Raster r, float x, float y)
+        {
+            r.Circle(x, y, 9f, Ink);
+            r.Circle(x + 3f, y + 3f, 3f, Color.white);
+        }
+
+        /// <summary>Fácil: carinha tranquila, olhos fechados sorrindo e bochechas rosadas.</summary>
+        private static Sprite Calm() => Cached("calm", r =>
+        {
+            r.Circle(64, 64, 56, new Color(1f, 0.92f, 0.5f));
+            Stroke(r, 4.5f, Ink, new Vector2(30, 72), new Vector2(40, 80), new Vector2(50, 72));
+            Stroke(r, 4.5f, Ink, new Vector2(78, 72), new Vector2(88, 80), new Vector2(98, 72));
+            Stroke(r, 4.5f, Ink, new Vector2(42, 50), new Vector2(52, 42), new Vector2(64, 39), new Vector2(76, 42), new Vector2(86, 50));
+            r.Circle(26, 54, 8, new Color(1f, 0.6f, 0.55f, 0.8f));
+            r.Circle(102, 54, 8, new Color(1f, 0.6f, 0.55f, 0.8f));
         });
 
-        /// <summary>Infinito: dois aros emendados.</summary>
-        private static Sprite Infinity() => Cached("infinity", r =>
+        /// <summary>Normal: carinha animada, olhos abertos e sorriso largo de boca aberta.</summary>
+        private static Sprite Eager() => Cached("eager", r =>
         {
-            var blue = new Color(0.2f, 0.45f, 0.9f);
-            r.Ring(40, 64, 26, 14, blue);
-            r.Ring(88, 64, 26, 14, blue);
+            r.Circle(64, 64, 56, new Color(1f, 0.85f, 0.3f));
+            Eye(r, 42, 78);
+            Eye(r, 86, 78);
+            r.Box(64, 44, 26, 13, 12, 0, Ink);
+            r.Box(64, 50, 20, 5, 4, 0, Color.white);
+            r.Circle(64, 37, 8, new Color(0.95f, 0.4f, 0.4f));
         });
 
-        /// <summary>Raio amarelo.</summary>
-        private static Sprite Bolt() => Cached("bolt", r =>
-            r.SmoothPoly(new[]
-            {
-                new Vector2(76, 120), new Vector2(26, 62), new Vector2(56, 62), new Vector2(46, 8),
-                new Vector2(104, 76), new Vector2(72, 76),
-            }, 3, new Color(1f, 0.88f, 0.15f)));
+        /// <summary>Difícil: carinha brava, sobrancelhas inclinadas e dentes cerrados.</summary>
+        private static Sprite Fierce() => Cached("fierce", r =>
+        {
+            r.Circle(64, 64, 56, new Color(1f, 0.6f, 0.3f));
+            Stroke(r, 6f, Ink, new Vector2(24, 98), new Vector2(54, 84));
+            Stroke(r, 6f, Ink, new Vector2(104, 98), new Vector2(74, 84));
+            Eye(r, 42, 72);
+            Eye(r, 86, 72);
+            r.Box(64, 40, 28, 12, 6, 0, Ink);
+            r.Box(64, 40, 23, 7, 3, 0, Color.white);
+            for (var x = 52f; x <= 76f; x += 12f) Stroke(r, 1.6f, Ink, new Vector2(x, 33), new Vector2(x, 47));
+        });
     }
 }

@@ -28,6 +28,10 @@ namespace Bento.Mechanics
         private const float JumperHopPeriodS = 0.5f;
         private const float HappyHopM = 0.3f;
         private const float HappyHopPeriodS = 0.7f;
+        // Dancinha da criança por perto: o bicho para, olha e pula junto (cartão 65).
+        private const float DanceWatchRadiusM = 6f;
+        private const float DanceHopM = 0.25f;
+        private const float DanceHopPeriodS = 0.4f;
         // Bolha
         private const float BubbleHeightM = 1.2f;
         private const float BubbleFollowM = 1.6f;
@@ -62,6 +66,8 @@ namespace Bento.Mechanics
         public int QueueSlot { get; set; }
         /// <summary>Onde o bicho mora (e para onde volta se a bolha estoura).</summary>
         public Vector3 Home => _home;
+        /// <summary>Está olhando a criança dançar (e pulando junto).</summary>
+        public bool WatchingDance { get; private set; }
         /// <summary>Meio do corpo, usado para mirar.</summary>
         public Vector3 Center => transform.position + Vector3.up * 0.35f;
 
@@ -185,6 +191,18 @@ namespace Bento.Mechanics
 
         private void UpdateFree(float dt)
         {
+            WatchingDance = Player is PlayerMotor dancer && dancer.Dancing
+                            && Planar(dancer.Body.position - transform.position).sqrMagnitude < DanceWatchRadiusM * DanceWatchRadiusM;
+            if (WatchingDance)
+            {
+                var to = Planar(Player.Body.position - transform.position);
+                if (to.sqrMagnitude > 0.0001f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 1f - Mathf.Exp(-TurnRateLerp * dt));
+                _look.SetScared(false);
+                _hopPhase += dt / DanceHopPeriodS;
+                _visual.localPosition = new Vector3(0f, Parabola(_hopPhase) * DanceHopM, 0f);
+                return;
+            }
             var moving = false;
             var flee = false;
             if (_behavior == "shy" && Player != null)

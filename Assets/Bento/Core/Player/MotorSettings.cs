@@ -66,5 +66,35 @@ namespace Bento.Core
         public float RunRefillDelay = 0.5f;
         /// <summary>Corrida: parte do fôlego (0..1) que precisa voltar para ligar de novo depois de acabar.</summary>
         public float RunRestartFraction = 0.25f;
+
+        // --- Combinações com a corrida (cartão 65). Pensadas para não alcançar mais longe que o pulo longo da arrancada. ---
+        /// <summary>Combinação: quanto um botão pode vir antes ou depois do outro e ainda valer "junto", em segundos.</summary>
+        public float ComboWindow = 0.35f;
+        /// <summary>Mergulho (corrida + pulo no chão): altura, em metros. Mais baixo que o pulo normal.</summary>
+        public float DiveHeight = 1.2f;
+        /// <summary>Mergulho: velocidade para a frente, em m/s. Mais comprido que o pulo correndo.</summary>
+        public float DiveSpeed = 8f;
+        /// <summary>Mergulho: parte do fôlego (0..1) que ele gasta.</summary>
+        public float DiveStaminaCost = 0.15f;
+        /// <summary>Cambalhota (corrida + pulo de novo no ar, uma vez): altura do impulso, em metros.</summary>
+        public float SpinHeight = 0.35f;
+        /// <summary>Cambalhota: empurrão extra para a frente, em m/s.</summary>
+        public float SpinBoost = 0.3f;
+        /// <summary>Cambalhota: duração da pirueta do boneco, em segundos.</summary>
+        public float SpinSeconds = 0.45f;
+        /// <summary>Escorregão (corrida + ação andando): velocidade, em m/s.</summary>
+        public float SlideSpeed = 9f;
+        /// <summary>Escorregão: duração, em segundos.</summary>
+        public float SlideSeconds = 0.6f;
+        /// <summary>Escorregão: parte do fôlego (0..1) que ele gasta.</summary>
+        public float SlideStaminaCost = 0.15f;
+        /// <summary>Pulo de parede (correndo, no ar, encostado numa parede): altura, em metros.</summary>
+        public float WallJumpHeight = 1.2f;
+        /// <summary>Pulo de parede: velocidade para longe da parede, em m/s.</summary>
+        public float WallKickSpeed = 5f;
+        /// <summary>Pulo de parede: tempo em que o empurrão manda no lado, em segundos.</summary>
+        public float WallKickSeconds = 0.25f;
+        /// <summary>Dancinha: tamanho do comando de andar que interrompe a dança (0..1).</summary>
+        public float DanceStopInput = 0.2f;
     }
 }

@@ -12,6 +12,11 @@ namespace Bento.Core
 
         public InputDeviceKind Device => InputDeviceKind.Gamepad;
 
+        // O direcional dança só depois que o analógico esquerdo já mexeu: controle só de direcional continua andando por ele.
+        private bool _analogSeen;
+        /// <summary>O analógico esquerdo já foi usado: o direcional faz dancinhas em vez de andar.</summary>
+        public bool DpadDances => _analogSeen;
+
         public InputFrame Read()
         {
             var frame = new InputFrame();
@@ -21,7 +26,16 @@ namespace Bento.Core
                 // Analógico esquerdo ou direcional: vale o de maior tamanho.
                 var stick = pad.leftStick.ReadValue();
                 var dpad = pad.dpad.ReadValue();
-                frame.Move = ApplyDeadZone(dpad.sqrMagnitude > stick.sqrMagnitude ? dpad : stick);
+                if (stick.magnitude >= DeadZone) _analogSeen = true;
+                var fromDpad = dpad.sqrMagnitude > stick.sqrMagnitude;
+                frame.Move = ApplyDeadZone(fromDpad ? dpad : stick);
+                if (_analogSeen)
+                {
+                    // Cima, direita, baixo, esquerda: dancinhas 1 a 4. Os menus ainda navegam pelo direcional (Move).
+                    frame.MoveIsDpad = fromDpad && frame.Move.sqrMagnitude > 0f;
+                    frame.Dance = pad.dpad.up.wasPressedThisFrame ? 1 : pad.dpad.right.wasPressedThisFrame ? 2
+                                : pad.dpad.down.wasPressedThisFrame ? 3 : pad.dpad.left.wasPressedThisFrame ? 4 : 0;
+                }
 
                 var look = pad.rightStick.ReadValue();
                 if (look.magnitude >= DeadZone)
@@ -46,7 +60,7 @@ namespace Bento.Core
             if (joy != null)
             {
                 var move = ApplyDeadZone(joy.stick.ReadValue());
-                if (move.sqrMagnitude > frame.Move.sqrMagnitude) frame.Move = move;
+                if (move.sqrMagnitude > frame.Move.sqrMagnitude) { frame.Move = move; frame.MoveIsDpad = false; }
                 frame.JumpPressed |= joy.trigger.wasPressedThisFrame;
                 frame.JumpHeld |= joy.trigger.isPressed;
             }

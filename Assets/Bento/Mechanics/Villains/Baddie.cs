@@ -61,6 +61,8 @@ namespace Bento.Mechanics
         protected virtual string Voice => Type;
         /// <summary>Altura onde o pisão vale (o chefão cansado se abaixa).</summary>
         protected virtual float StompTopM => HeightM;
+        /// <summary>Onde fica a cabeça que o pisão procura (a centopeia: o rabo). Padrão: os pés do vilão.</summary>
+        protected virtual Vector3 StompPoint => transform.position;
 
         public const float MinScale = 0.6f;
         public const float MaxScale = 4f;
@@ -105,7 +107,7 @@ namespace Bento.Mechanics
         /// <summary>Os movimentos especiais, para testes e para quem precisa saber a fase do ataque.</summary>
         public MoveKit Kit => Moves;
 
-        public Vector3 BubbleCenter => transform.position + Vector3.up * (HeightM * 0.45f + _hover);
+        public virtual Vector3 BubbleCenter => transform.position + Vector3.up * (HeightM * 0.45f + _hover);
         public bool CanBeBubbled => State != BaddieState.Captured && BubbleReach;
 
         public override bool Answers(string goal) => State != BaddieState.Captured && goal == "collect:" + VillainKind;
@@ -286,8 +288,9 @@ namespace Bento.Mechanics
         {
             if (Player.Grounded || Player.Velocity.y > -StompFallMps) return false;
             var feet = Player.Body.position;
-            if (MoveMath.Planar(feet - transform.position).magnitude > StompRadiusM * Reach) return false;
-            var top = transform.position.y + StompTopM + _hover;
+            var spot = StompPoint;
+            if (MoveMath.Planar(feet - spot).magnitude > StompRadiusM * Reach) return false;
+            var top = spot.y + StompTopM + _hover;
             if (feet.y < top - StompAboveM || feet.y > top + StompAboveM) return false;
             var v = Player.Velocity;
             Player.Launch(new Vector3(v.x, StompBounceMps, v.z));
@@ -362,6 +365,30 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.Respawn, transform.position);
             return true;
         }
+
+        /// <summary>Empurra a criança (vento, barrigada, confete): sem tirar coração. Falso se ela estava protegida.</summary>
+        protected bool Shove(Vector3 dir, float mps, float upMps)
+        {
+            if (Fair.PlayerSafe || Player.Frozen) return false;
+            dir = MoveMath.Planar(dir);
+            if (dir.sqrMagnitude < 0.0001f) dir = transform.forward;
+            Player.Launch(dir.normalized * mps + Vector3.up * upMps);
+            Game.Audio.Play(Cue.Whoosh, Player.Body.position, 0.6f);
+            return true;
+        }
+
+        /// <summary>Muda o tamanho de quem já está montado (o chefão que cresce a cada fase).</summary>
+        protected void Grow(float scale)
+        {
+            Scale = Mathf.Clamp(scale, MinScale, MaxScale);
+            Model.localScale = Vector3.one * Scale;
+            _healthView.SetHeight(HeightM);
+            Moves?.SetHeight(HeightM);
+            if (Moves != null) Moves.Heft = Scale;
+        }
+
+        /// <summary>Devolve um ponto de vida (o vilão médico). Falso se já estava cheio ou preso.</summary>
+        public bool Heal(int amount = 1) => State != BaddieState.Captured && _health.Heal(amount);
 
         /// <summary>Anda rente ao chão. Parede ou buraco: tenta o pulo curto (se tiver). Nunca entra na zona segura.</summary>
         protected bool Walk(Vector3 dir, float speed, float dt)

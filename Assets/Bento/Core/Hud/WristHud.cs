@@ -16,6 +16,10 @@ namespace Bento.Core
         private static readonly Vector3 LocalPosition = new Vector3(-0.22f, -0.2f, 0.5f);
         // Positivo inclina o painel para a frente por cima, de modo que o rosto dele olha para cima, para os olhos.
         private const float TiltDegrees = 35f;
+        // Dancinha no óculos: o painel balança de leve no ritmo (a câmera nunca mexe, para não enjoar).
+        private const float DanceSwayM = 0.012f;
+        private const float DanceBeatSeconds = 0.4f;
+        private GameContext _game;
 
         private readonly List<IDisposable> _subs = new List<IDisposable>();
         private Text _nutText, _stepText;
@@ -45,6 +49,7 @@ namespace Bento.Core
 
         private void Init(GameContext game)
         {
+            _game = game;
             var center = new Vector2(0.5f, 0.5f);
             var bg = UiKit.Panel("Back", transform, new Color(0.08f, 0.06f, 0.14f, 0.7f), center, center, Vector2.zero, new Vector2(PanelPixelsWide, PanelPixelsHigh));
             var left = new Vector2(0f, 0.5f);
@@ -76,6 +81,17 @@ namespace Bento.Core
         {
             ShownNuts = total;
             _nutText.text = total.ToString();
+        }
+
+        /// <summary>O painel está balançando com a dancinha.</summary>
+        public bool Swaying { get; private set; }
+
+        private void Update()
+        {
+            var motor = _game?.Player as PlayerMotor;
+            Swaying = motor != null && motor.Dancing;
+            var beat = Swaying ? motor.DanceTime / DanceBeatSeconds * Mathf.PI : 0f;
+            transform.localPosition = LocalPosition + new Vector3(Mathf.Sin(beat) * DanceSwayM, Mathf.Abs(Mathf.Sin(beat)) * DanceSwayM, 0f);
         }
 
         private void OnDestroy()

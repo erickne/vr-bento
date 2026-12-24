@@ -18,6 +18,10 @@ namespace Bento.Mechanics
         private const float BobAmplitudeM = 0.08f;
         private const float BobHz = 1.5f;
         private const float SpinS = 0.5f;
+        // Dança junto com a criança (cartão 65).
+        private const float DanceBounceM = 0.18f;      // pulinho a cada batida
+        private const float DanceSwayDegrees = 40f;    // vira de um lado ao outro
+        private const float DanceTiltDegrees = 20f;
 
         // Balão
         private const float BalloonSizeM = 0.5f;
@@ -72,6 +76,11 @@ namespace Bento.Mechanics
         public bool BalloonVisible => BalloonIcon.Length > 0;
         /// <summary>Quantas piruetas o Bipe já deu (para testes).</summary>
         public int Spins { get; private set; }
+        /// <summary>Está dançando junto com a criança.</summary>
+        public bool Dancing { get; private set; }
+
+        // A criança está dançando? (só o motor de verdade dança; o de teste não)
+        private PlayerMotor DancingMotor => _game.Player is PlayerMotor m && m.Dancing ? m : null;
 
         /// <summary>Cria o Bipe e o liga à partida. O App chama quando a partida começa.</summary>
         public static Bipe Attach(GameContext game, Transform parent)
@@ -233,7 +242,11 @@ namespace Bento.Mechanics
             forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
             var right = Vector3.Cross(Vector3.up, forward);
             if (camera != null && camera.FirstPerson)
-                return feet + forward * FirstPersonAheadM + right * FirstPersonRightM + Vector3.up * FirstPersonHeightM;
+            {
+                // Dançando em primeira pessoa o robô não aparece: o Bipe vem para o meio, na frente da câmera.
+                var side = DancingMotor != null ? 0f : FirstPersonRightM;
+                return feet + forward * FirstPersonAheadM + right * side + Vector3.up * FirstPersonHeightM;
+            }
             return feet + right * RightM + Vector3.up * AboveFeetM;
         }
 
@@ -250,6 +263,10 @@ namespace Bento.Mechanics
             transform.position = Vector3.SmoothDamp(transform.position, TargetPosition(), ref _velocity, FollowSmoothS, Mathf.Infinity, dt);
 
             var bob = Mathf.Sin(Time.time * BobHz * Mathf.PI * 2f) * BobAmplitudeM;
+            var dancer = DancingMotor;
+            Dancing = dancer != null;
+            var beat = Dancing ? dancer.DanceTime / PlayerAvatar.DanceBeatSeconds : 0f;
+            if (Dancing) bob = Mathf.Abs(Mathf.Sin(beat * Mathf.PI)) * DanceBounceM;
             _visual.localPosition = new Vector3(0f, bob, 0f);
 
             var look = _game.Player.Center - transform.position;
@@ -260,6 +277,12 @@ namespace Bento.Mechanics
                 _spinT += dt;
                 if (_spinT >= SpinS) _spinT = -1f;
                 else rotation = Quaternion.Euler(0f, 360f * _spinT / SpinS, 0f) * rotation;
+            }
+            if (Dancing)
+            {
+                // No ritmo da criança: vira de um lado ao outro e inclina.
+                var sway = Mathf.Sin(beat * Mathf.PI);
+                rotation = rotation * Quaternion.Euler(0f, DanceSwayDegrees * sway, DanceTiltDegrees * sway);
             }
             _visual.rotation = rotation;
             _rig.LookTarget = _game.Player.Body;

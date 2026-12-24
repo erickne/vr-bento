@@ -28,6 +28,10 @@ namespace Bento.Core
         /// <summary>Verdadeiro quando a criança tocou num ponto do mundo (só no toque). AimPoint é esse ponto.</summary>
         public bool HasAimPoint;
         public Vector3 AimPoint;
+        /// <summary>Dancinha pedida neste quadro: 0 nenhuma, 1 a 4 (direcional do joystick, teclas 1 a 4, segurar o robô no toque).</summary>
+        public int Dance;
+        /// <summary>Move veio do direcional de um joystick que tem analógico: os menus usam, o robô não anda com ele (dança).</summary>
+        public bool MoveIsDpad;
     }
 
     /// <summary>Uma fonte de comandos (toque, joystick, teclado ou um teste).</summary>

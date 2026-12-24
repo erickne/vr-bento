@@ -10,7 +10,7 @@ namespace Bento.Tests
     /// <summary>Valida todo nível de toda historinha em Resources/Stories (mapas, legenda, missões e alcance).</summary>
     public class ContentLevelsTests
     {
-        private static readonly string[] KnownTypes =
+        private static readonly string[] KnownTypes = new[]
         {
             "collectible", "nut", "gear", "heart", "spring", "checkpoint", "zone", "hazard", "block", "rocket",
             "prop", "creature", "pen", "powerup", "ability", "chest", "workshop",
@@ -31,9 +31,15 @@ namespace Bento.Tests
             // Vilões do cartão 61.
             "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
             "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena",
+            // Vilões da leva 2 (cartão 66).
+            "diver", "geese", "owl", "bat", "bee", "dragonfly", "gull", "vulture", "balloonist", "flyfish",
+            "magma", "penguin", "sandshark", "stormcloud", "spider", "puffer",
+            "knight", "mimic", "whistler", "medic", "beaver", "sumo", "popper", "tossers", "stack", "blower",
+            "centipede", "octopus", "golem", "cloudwhale",
+            "boss_eagle", "boss_magma", "boss_yeti", "boss_worm", "boss_glow", "boss_storm", "boss_duo", "boss_robot", "boss_slime",
             // Itens do cartão 62.
             "itempickup", "ridesaucer"
-        };
+        }.Concat(Bento.Mechanics.ChallengeMechanics.Names).ToArray(); // desafios do cartão 67: a lista mora no pacote
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };
 
