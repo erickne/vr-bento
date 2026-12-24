@@ -205,10 +205,10 @@ namespace Bento.Mechanics
                 return;
             }
             var next = transform.position + step;
-            if (!VillainMotion.TryStep(transform, next, -_push, dt, transform))
+            if (!VillainMotion.TryStep(transform, next, -_push, dt, transform, out var wall))
             {
                 _push = Vector3.zero;
-                _fall = FallS;
+                if (!wall) _fall = FallS;   // parede: só para (nunca atravessa); beirada: cai e volta para casa
                 return;
             }
             _push *= Mathf.Exp(-PushDecayPerS * dt);

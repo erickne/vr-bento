@@ -57,6 +57,13 @@ namespace Bento.Mechanics
         private bool _toyWindowUsed;
         private float _sinceStomp = 99f;
         private readonly DanceWatch _dance = new DanceWatch();
+        // Paredes (cartão 74): travado num caminho fechado, desiste e volta.
+        private const float GiveUpS = 1.5f;              // travado este tempo: desiste
+        private const float BoredS = 4f;                 // e fica este tempo sem perseguir
+        private const float StuckProgress = 0.25f;       // andou menos que isto do passo: conta como travado
+        private float _stuckS;
+        private float _boredS;
+        private WeakSign _weak;
 
         /// <summary>Nome do tipo, como foi registrado (hopper, crab...). Vai para a mochila como "villain:tipo".</summary>
         protected abstract string Type { get; }
@@ -74,6 +81,14 @@ namespace Bento.Mechanics
         protected virtual float DefaultScale => 1f;
         /// <summary>Nome da voz (voice_&lt;nome&gt;_...). Padrão: o tipo.</summary>
         protected virtual string Voice => Type;
+        /// <summary>O jeito de vencer está aberto agora e não é óbvio (casco aberto, costas à mostra): acende a seta.</summary>
+        protected virtual bool WeakNow => false;
+        /// <summary>Onde a seta do ponto fraco aponta, no espaço do vilão. Padrão: em cima da cabeça.</summary>
+        protected virtual Vector3 WeakSpot => Vector3.up * (HeightM + 0.9f);
+        /// <summary>A seta do ponto fraco está acesa (para testes).</summary>
+        public bool WeakShown => _weak != null && _weak.Shown;
+        /// <summary>Teto da vida padrão, em qualquer dificuldade ("hp=" na fase manda). Quem tem casco fica justo com isto.</summary>
+        protected virtual int MaxHits => int.MaxValue;
         /// <summary>Altura onde o pisão vale (o chefão cansado se abaixa).</summary>
         protected virtual float StompTopM => HeightM;
         /// <summary>Onde fica a cabeça que o pisão procura (a centopeia: o rabo). Padrão: os pés do vilão.</summary>
@@ -265,7 +280,7 @@ namespace Bento.Mechanics
             Model.localScale = Vector3.one * Scale;
             // Depois do visual: o tipo pode decidir o tamanho lendo os argumentos (os gêmeos pequenos).
             _health = args.Has("hp") ? Health.From(args, Size, Game)
-                : new Health(Health.Default(Size, Health.Level(Game)) + Mathf.Max(0, Mathf.RoundToInt((Scale - 1f) * HpPerScale)));
+                : new Health(Mathf.Min(MaxHits, Health.Default(Size, Health.Level(Game)) + Mathf.Max(0, Mathf.RoundToInt((Scale - 1f) * HpPerScale))));
             _voice = new BaddieVoice(Game, transform, Voice, Scale >= BigStepsScale, Scale);
             _bubble = VillainLook.BuildBubble(Visual, Mathf.Max(1.3f, HeightM * 0.95f), HeightM * 0.45f);
             _bubble.SetActive(false);
@@ -438,6 +453,7 @@ namespace Bento.Mechanics
             if (State == BaddieState.Captured) { UpdateCaptured(dt); return; }
             _healthView.Tick(dt, Player.Body);
             _sinceStomp += dt;
+            _boredS = Mathf.Max(0f, _boredS - dt);
             _disarm = Mathf.Max(0f, _disarm - dt);
             if (BossRules && !BossWindow) _toyWindowUsed = false;
             // No gelo, o bloco é degrau: pisar em cima não conta (a bolha e a barrigada continuam valendo).
@@ -464,6 +480,9 @@ namespace Bento.Mechanics
             if (alert && !_wasWarning) _voice.Warn();
             _wasWarning = alert;
             _voice.Tick(dt, State == BaddieState.Active);
+            // Ponto fraco aberto agora: a seta amarela aponta para ele (um lugar só, fora do visual).
+            if (State == BaddieState.Active && WeakNow) (_weak ??= new WeakSign(transform)).Show(WeakSpot, dt);
+            else _weak?.Hide();
             if (alert) _mark.localPosition = new Vector3(0f, HeightM + MarkAboveM + Mathf.Abs(Mathf.Sin(Time.time * MarkBobHz)) * MarkBobM, 0f);
         }
 
@@ -484,6 +503,7 @@ namespace Bento.Mechanics
         /// <summary>Vê a criança (perto, quase na mesma altura, fora da zona segura)?</summary>
         protected bool Sees()
         {
+            if (Bored) return false;
             var at = Player.Body.position;
             return MoveMath.Planar(at - transform.position).magnitude <= Sight && Mathf.Abs(at.y - transform.position.y) < SightHeight
                    && !Fair.InSafeZone(at);
@@ -536,7 +556,11 @@ namespace Bento.Mechanics
         /// <summary>Devolve um ponto de vida (o vilão médico). Falso se já estava cheio ou preso.</summary>
         public bool Heal(int amount = 1) => State != BaddieState.Captured && _health.Heal(amount);
 
-        /// <summary>Anda rente ao chão. Parede ou buraco: tenta o pulo curto (se tiver). Nunca entra na zona segura.</summary>
+        /// <summary>
+        /// Anda rente ao chão com o corpo inteiro (cápsula de BodyRadius): parede de frente, tenta o pulo curto (se tiver);
+        /// de lado, escorrega ao longo dela; nunca atravessa, nunca sobe degrau alto, nunca entra na zona segura.
+        /// Travado por GiveUpS: perde o interesse um tempo (Sees fica falso) e volta para casa.
+        /// </summary>
         protected bool Walk(Vector3 dir, float speed, float dt)
         {
             dir = MoveMath.Planar(dir);
@@ -546,15 +570,33 @@ namespace Bento.Mechanics
             var step = speed * dt;
             var next = here + dir * step;
             if (Fair.InSafeZone(next) && !Fair.InSafeZone(here)) { Face(dir, dt); return false; }
-            if (BaddieMotion.Blocked(here, dir, step + 0.4f * Reach, Player.Body, out _)
-                || !VillainMotion.TryStep(transform, next, dir, dt, Player.Body))
+            // Parede bem na frente: quem pula, pula por cima (o resto escorrega ou para no TryStep).
+            if (Moves?.Hop != null && BaddieMotion.Blocked(here, dir, step + BodyRadius, Player.Body, out _) && Moves.TryHop(dir))
+                return false;
+            if (!VillainMotion.TryStep(transform, next, dir, dt, Player.Body, BodyRadius, HeightM))
             {
                 Face(dir, dt);
                 Moves?.TryHop(dir);
+                Stuck(dt);
                 return false;
             }
+            var moved = MoveMath.Planar(transform.position - here).magnitude;
+            if (moved < step * StuckProgress) Stuck(dt); else _stuckS = Mathf.Max(0f, _stuckS - dt);
             return true;
         }
+
+        private void Stuck(float dt)
+        {
+            _stuckS += dt;
+            if (_stuckS < GiveUpS) return;
+            _stuckS = 0f;
+            _boredS = BoredS;
+        }
+
+        /// <summary>Meia largura do corpo para a varredura nas paredes (o caranguejo é largo).</summary>
+        protected virtual float BodyRadius => VillainMotion.BodyRadiusM * Reach;
+        /// <summary>Desistiu de um caminho fechado: não persegue até passar o tédio.</summary>
+        public bool Bored => _boredS > 0f;
 
         /// <summary>Vira para dir aos poucos.</summary>
         protected void Face(Vector3 dir, float dt, float lerp = TurnLerp)
