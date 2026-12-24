@@ -37,6 +37,8 @@ namespace Bento.Tests
             "knight", "mimic", "whistler", "medic", "beaver", "sumo", "popper", "tossers", "stack", "blower",
             "centipede", "octopus", "golem", "cloudwhale",
             "boss_eagle", "boss_magma", "boss_yeti", "boss_worm", "boss_glow", "boss_storm", "boss_duo", "boss_robot", "boss_slime",
+            // Vilão do cartão 71.
+            "pickpocket",
             // Itens do cartão 62.
             "itempickup", "ridesaucer"
         }.Concat(Bento.Mechanics.ChallengeMechanics.Names).ToArray(); // desafios do cartão 67: a lista mora no pacote

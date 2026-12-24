@@ -96,6 +96,15 @@ namespace Bento.Mechanics
         }
 
         protected override void Hurt() { GiveBack(); _mode = Mode.Circle; _clock = RestS; Alert = false; }
+
+        // Ímã: puxa a porca do bico (sem tirar vida). Sem porca, só um tranco.
+        protected override bool Strip()
+        {
+            if (!Carrying) return false;
+            GiveBack();
+            _mode = Mode.Circle; _clock = RestS; Alert = false;
+            return true;
+        }
         protected override void Beaten() { GiveBack(); Capture(); }
     }
 }

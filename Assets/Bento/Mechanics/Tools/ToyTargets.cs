@@ -17,8 +17,8 @@ namespace Bento.Mechanics
     }
 
     /// <summary>
-    /// Alvo que entende as armas de brinquedo por conta própria (vida, escudo, casco). Quem não implementa
-    /// e é só IBubbleTarget (os vilões de hoje) recebe o efeito por fora, pelo ToyStatus.
+    /// Alvo que entende as armas de brinquedo por conta própria (vida, escudo, casco, chefão). Quem não implementa
+    /// e é só IBubbleTarget recebe o efeito por fora, pelo ToyStatus.
     /// </summary>
     public interface IToyTarget
     {
@@ -27,6 +27,8 @@ namespace Bento.Mechanics
         bool CanBeHit { get; }
         /// <summary>Tipo para a tabela de afinidade ("villain", "thief", ou o visual do vilão).</summary>
         string ToyKind { get; }
+        /// <summary>Força com que o golpe chega de verdade (o chefão fora da janela, o escudo de frente: fraco).</summary>
+        float ToyPower(string tool, float tablePower);
         void OnToyHit(ToyHit hit);
     }
 
@@ -42,19 +44,70 @@ namespace Bento.Mechanics
         private static readonly List<IBubbleTarget> BubbleBuffer = new List<IBubbleTarget>();
         private static readonly List<IToyTarget> ToyBuffer = new List<IToyTarget>();
 
-        // Cada arma é boa contra uns e fraca contra outros; a criança vê pelo efeito (longo e com estrelas, ou curto e cinza).
-        private static readonly Dictionary<string, Dictionary<string, float>> Table = new Dictionary<string, Dictionary<string, float>>
+        private const float S = Strong, W = Weak;
+        private static readonly string[] Tools = { "icegun", "paint", "blower", "boomerang", "magnet" };
+
+        // A tabela única de forte (S) e fraco (W) por tipo de vilão; o que não está aqui vale 1 (normal).
+        // A criança vê pelo efeito: forte dura mais e solta estrelinhas douradas; fraco é curto e solta fumaça cinza.
+        // Colunas: gelo, tinta, sopro, bumerangue, ímã. O tipo é o nome registrado (ou o visual, nos chefões com nome).
+        private static readonly Dictionary<string, float[]> Table = new Dictionary<string, float[]>
         {
-            ["icegun"] = new Dictionary<string, float> { ["villain"] = Strong, ["thief"] = Weak },
-            ["paint"] = new Dictionary<string, float> { ["villain"] = Normal, ["thief"] = Strong },
-            ["blower"] = new Dictionary<string, float> { ["villain"] = Weak, ["thief"] = Strong },
-            ["boomerang"] = new Dictionary<string, float> { ["villain"] = Normal, ["thief"] = Normal },
-            ["magnet"] = new Dictionary<string, float> { ["villain"] = Weak, ["thief"] = Strong },
+            //                       gelo  tinta  sopro  bumer  ímã
+            // Os de antes (cartão 62).
+            ["villain"]    = new[] { S,    1f,    W,     1f,    W  },
+            ["thief"]      = new[] { W,    S,     S,     1f,    S  },
+            // Lava: o gelo apaga. Gelo e neve: o gelo quase não pega.
+            ["magma"]      = new[] { S,    1f,    1f,    1f,    1f },
+            ["snowman"]    = new[] { W,    S,     W,     1f,    1f },
+            ["penguin"]    = new[] { W,    1f,    1f,    1f,    1f },
+            ["yeti"]       = new[] { W,    1f,    W,     1f,    1f },
+            // Os que miram e atiram: a tinta tapa a mira.
+            ["cannon"]     = new[] { 1f,   S,     1f,    1f,    1f },
+            ["monkey"]     = new[] { 1f,   S,     S,     1f,    1f },
+            ["tossers"]    = new[] { 1f,   S,     1f,    1f,    1f },
+            ["spider"]     = new[] { 1f,   S,     S,     1f,    1f },
+            ["octopus"]    = new[] { 1f,   S,     W,     1f,    1f },
+            ["golem"]      = new[] { 1f,   S,     W,     1f,    1f },
+            ["tower"]      = new[] { 1f,   S,     W,     1f,    1f },
+            // Voadores e leves: o sopro leva longe.
+            ["bomber"]     = new[] { 1f,   S,     S,     1f,    1f },
+            ["balloonist"] = new[] { 1f,   S,     S,     1f,    1f },
+            ["diver"]      = new[] { 1f,   1f,    S,     1f,    1f },
+            ["flock"]      = new[] { 1f,   1f,    S,     1f,    1f },
+            ["owl"]        = new[] { 1f,   1f,    S,     1f,    1f },
+            ["bat"]        = new[] { 1f,   1f,    S,     1f,    1f },
+            ["bee"]        = new[] { 1f,   1f,    S,     1f,    1f },
+            ["dragonfly"]  = new[] { 1f,   1f,    S,     1f,    1f },
+            ["vulture"]    = new[] { 1f,   1f,    S,     1f,    1f },
+            ["flyfish"]    = new[] { 1f,   1f,    S,     1f,    1f },
+            ["stormcloud"] = new[] { 1f,   1f,    S,     1f,    1f },
+            ["popper"]     = new[] { 1f,   1f,    S,     1f,    1f },
+            ["puffer"]     = new[] { 1f,   1f,    S,     1f,    1f },
+            ["ghost"]      = new[] { 1f,   S,     S,     1f,    1f },
+            ["gull"]       = new[] { 1f,   1f,    S,     1f,    S  },
+            ["pickpocket"] = new[] { 1f,   1f,    S,     1f,    S  },
+            // Grandes: o sopro quase não mexe.
+            ["giant"]      = new[] { 1f,   1f,    W,     1f,    1f },
+            ["boulder"]    = new[] { 1f,   1f,    W,     1f,    1f },
+            ["centipede"]  = new[] { 1f,   1f,    W,     1f,    1f },
+            ["cloudwhale"] = new[] { 1f,   1f,    W,     1f,    1f },
+            ["sumo"]       = new[] { 1f,   1f,    W,     1f,    1f },
+            // Metal e escudo: o ímã arranca a guarda.
+            ["knight"]     = new[] { 1f,   1f,    W,     1f,    S  },
+            ["crab"]       = new[] { 1f,   1f,    W,     1f,    S  },
+            ["charger"]    = new[] { 1f,   1f,    1f,    1f,    S  },
+            ["roller"]     = new[] { 1f,   1f,    1f,    1f,    S  },
+            ["blower"]     = new[] { 1f,   1f,    1f,    1f,    S  },
+            ["robot"]      = new[] { 1f,   1f,    W,     1f,    S  },
         };
 
         /// <summary>Força da arma contra esse tipo de alvo (1 se a tabela não diz).</summary>
-        public static float Affinity(string tool, string kind) =>
-            tool != null && kind != null && Table.TryGetValue(tool, out var row) && row.TryGetValue(kind, out var k) ? k : Normal;
+        public static float Affinity(string tool, string kind)
+        {
+            if (tool == null || kind == null || !Table.TryGetValue(kind, out var row)) return Normal;
+            var column = System.Array.IndexOf(Tools, tool);
+            return column >= 0 && column < row.Length ? row[column] : Normal;
+        }
 
         /// <summary>Tipo do alvo para a tabela.</summary>
         public static string KindOf(Component target) =>
@@ -111,6 +164,7 @@ namespace Bento.Mechanics
         {
             if (!Alive(target)) return;
             var power = Affinity(tool, KindOf(target));
+            if (target is IToyTarget aware) power = aware.ToyPower(tool, power);
             var flat = direction; flat.y = 0f;
             var hit = new ToyHit { Tool = tool, From = from, Direction = flat.sqrMagnitude > 0.0001f ? flat.normalized : Vector3.forward, Power = power };
             Feedback(game, CenterOf(target), power);
@@ -118,8 +172,8 @@ namespace Bento.Mechanics
             ToyStatus.On((MonoBehaviour)target).Apply(hit);
         }
 
-        // Forte: estrelinhas douradas. Fraco: fumacinha cinza que cai.
-        private static void Feedback(GameContext game, Vector3 at, float power)
+        /// <summary>Forte: estrelinhas douradas. Fraco: fumacinha cinza que cai. Normal: nada a mais.</summary>
+        public static void Feedback(GameContext game, Vector3 at, float power)
         {
             var parent = game?.LevelRoot;
             if (power > Normal) Burst.Play(parent, at, StrongColor, 14, 4f, 0.6f, 0.14f, 2f);

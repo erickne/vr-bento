@@ -20,6 +20,7 @@ namespace Bento.Mechanics
         protected virtual float FlyHeightM => 4f;
         protected override float SightHeight => FlyHeightM + 4f;
         protected override bool StompWorks => Low;
+        protected override bool Airborne => true;
         /// <summary>Altura acima do chão logo abaixo dele.</summary>
         public float Altitude => transform.position.y - GroundY(transform.position);
         /// <summary>Baixo o bastante para o pisão.</summary>
@@ -58,7 +59,8 @@ namespace Bento.Mechanics
         protected override void Update()
         {
             base.Update();
-            if (State != BaddieState.Stunned) return;
+            // Tonto ou dentro do gelo: desce devagar até perto do chão (o bloco de gelo vira degrau lá embaixo).
+            if (State != BaddieState.Stunned && !Frozen) return;
             var goal = Above(transform.position, StunnedHoverM);
             if (transform.position.y > goal.y) FlyTo(goal, StunnedFallMps, Time.deltaTime);
             Flap(1f, 10f);

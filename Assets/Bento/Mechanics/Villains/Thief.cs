@@ -10,7 +10,7 @@ namespace Bento.Mechanics
     /// Encapuzado pequeno que guarda uma peça na cabeça e foge com ela quando a criança chega.
     /// Bolha ou barrigada o atordoam: ele larga a peça, e a criança a recupera encostando.
     /// </summary>
-    public sealed class Thief : MechanicBehaviour, IBubbleTarget
+    public sealed class Thief : MechanicBehaviour, IBubbleTarget, IToyTarget
     {
         private const float DefaultSpeedMps = 3.5f;
         private const float AlarmRadiusM = 6f;           // a criança chegou perto: foge
@@ -61,6 +61,13 @@ namespace Bento.Mechanics
 
         public Vector3 BubbleCenter => transform.position + Vector3.up * BubbleHitCenterM;
         public bool CanBeBubbled => State != ThiefState.Stunned;
+
+        // Armas de brinquedo: o efeito mora no ToyStatus (o ímã puxa a peça roubada; ele desliga o ladrão enquanto dura).
+        public Vector3 ToyCenter => BubbleCenter;
+        public bool CanBeHit => true;
+        public string ToyKind => "thief";
+        public float ToyPower(string tool, float tablePower) => tablePower;
+        public void OnToyHit(ToyHit hit) => ToyStatus.On(this).Apply(hit);
 
         protected override void OnInit(Params args)
         {

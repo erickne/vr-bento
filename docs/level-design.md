@@ -126,6 +126,8 @@ avisa antes de atacar (o som é parte do aviso), reclama do golpe e se despede.
 | `tossers` | dupla: um joga o amigo no alvo | sair do alvo; sozinho, bolha | campo aberto | — |
 | `stack` | torre de três bichos que tomba na linha | sair da linha; cada golpe tira uma peça | sala média | — |
 | `blower` | ventilador que sopra para trás e depois puxa | segurar firme, pular de lado; trocando, bolha | ponte, beira | — |
+| **Cartão 71** | | | | |
+| `pickpocket` | macaquinho roxo: chega de mansinho, mostra o ícone do item da mão e dá o "!", depois um bote; leva o item por ~6 s (a mão fica com a bolha) e foge | qualquer golpe (bolha, pisão, arma) faz devolver; nunca leva a bolha | fase com `items` | `hold` (s, padrão 6) |
 | **Leva 2: grandes** | | | | |
 | `centipede` | centopeia de gomos que segue a cabeça | só o rabo leva golpe; cada golpe tira um gomo | campo aberto | — |
 | `octopus` | polvo que bate quatro braços em sequência | sair de cada alvo; cansado, bolha | praia, arena | — |
@@ -147,6 +149,17 @@ Argumentos de arena do cartão 66 (desligados por padrão): `floor=ice` deixa o 
 manda de volta quem pisa nela; `wind=1` sopra rajadas de lado de tempos em tempos; `dark=1` passa `dark=1` ao chefão e
 põe cogumelos que brilham na beira (a luz do jogo não escurece de verdade: os materiais não leem a luz ambiente).
 Tetos: no máximo 24 vilões vivos por fase (os reforços do `whistler` respeitam isso), 2 chamadas por `whistler` e 3 muros por `beaver`.
+
+Armas, rasteira e dança nos vilões (cartão 71). Todo vilão (os de `Baddie`, `patrol`/`chaser` e `thief`) entende as
+armas do cinto: o bumerangue tira 1 vida, mas no último ponto só atordoa (a mochila é sempre da bolha ou do pisão); o gelo
+congela num bloco que é degrau, sem tirar vida; a tinta deixa perdido; o sopro empurra (quem cai da plataforma volta
+para casa tonto) e para o vento do `blower`; o ímã arranca casco/escudo por uns segundos (`crab`, `knight`, `roller`:
+aí bolha e pisão valem de qualquer lado), puxa a porca da `gull` e o item do `pickpocket`, e nos outros só atordoa.
+Os chefões só sentem arma na janela de fraqueza e no máximo uma por janela (1 vida, nunca pula fase); fora dela, só a
+fumacinha. A rasteira (`slide`) derruba por 1,6 s os vilões pequenos perto e no chão, sem tirar vida; os grandes nem
+sentem. Mergulho e barrigada que caem em cima da cabeça já contam como pisão. Dançando perto (4 m), o vilão comum para
+e olha, por no máximo 6 s seguidos; o chefão não liga. A tabela de forte e fraco por tipo está em
+`docs/guia-de-criacao.md` ("Itens do cinto").
 
 Fases dos chefões: a cada terço da vida perdida ele ruge e ganha um ataque novo. A arena fecha o portão quando a criança
 entra, chama o chefão do outro lado, põe o ponto de volta perto do portão (do lado de dentro) e mostra a vida dele em
