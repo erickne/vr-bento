@@ -61,9 +61,9 @@ namespace Bento.App
 
         private static readonly Color Night = new Color(0.1f, 0.14f, 0.3f);
         private static readonly Color TileOwned = new Color(1f, 0.96f, 0.84f);
-        private static readonly Color TileMissing = new Color(0.22f, 0.24f, 0.3f);
+        private static readonly Color TileMissing = new Color(0.36f, 0.4f, 0.5f);
         private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
-        private static readonly Color TabIdle = new Color(1f, 1f, 1f, 0.22f);
+        private static readonly Color TabIdle = new Color(1f, 1f, 1f, 0.6f);
         private static readonly Color Ink = new Color(0.1f, 0.12f, 0.3f);
 
         private static Sprite _round;
@@ -410,26 +410,30 @@ namespace Bento.App
             if (item.Slot == CosmeticSlot.Body)
             {
                 // Item só de cor: duas bolas, a cor do macacão e a do acabamento.
-                var dark = owned ? 1f : 0.2f;
                 var a = Picture("Main", pic, Icons.Get("circle"), c, c, new Vector2(-22f, 4f), new Vector2(84f, 84f));
-                a.color = owned ? item.Main : Color.black;
+                a.color = owned ? item.Main : Missing(item.Main);
                 var b = Picture("Accent", pic, Icons.Get("circle"), c, c, new Vector2(32f, -18f), new Vector2(54f, 54f));
-                b.color = owned ? item.Accent : new Color(0f, 0f, 0f, dark);
+                b.color = owned ? item.Accent : Missing(item.Accent);
             }
             else
             {
                 var raw = pic.gameObject.AddComponent<RawImage>();
                 raw.texture = Photograph(photoCam, item);
                 raw.raycastTarget = false;
-                raw.color = owned ? Color.white : new Color(0f, 0f, 0f, 0.7f);
+                raw.color = owned ? Color.white : MissingTint;
             }
             if (owned) return;
-            // Cadeado: corpo e argola.
-            var ring = Picture("LockRing", tile.transform, Icons.Get("ring"), c, c, new Vector2(0f, 22f), new Vector2(54f, 54f));
+            // Cadeado pequeno no canto: o item aparece com as cores dele, só mais apagado.
+            var corner = new Vector2(TilePx * 0.32f, -TilePx * 0.3f);
+            var ring = Picture("LockRing", tile.transform, Icons.Get("ring"), c, c, corner + new Vector2(0f, 12f), new Vector2(26f, 26f));
             ring.color = Gold;
-            var body = Panel("LockBody", tile.transform, Gold, c, c, new Vector2(0f, -12f), new Vector2(54f, 42f));
+            var body = Panel("LockBody", tile.transform, Gold, c, c, corner + new Vector2(0f, -5f), new Vector2(28f, 22f));
             body.raycastTarget = false;
         }
+
+        // Item ainda não achado: mesma cor, mais apagada (antes era uma silhueta preta e a tela ficava toda escura).
+        private static readonly Color MissingTint = new Color(0.62f, 0.62f, 0.68f, 0.9f);
+        private static Color Missing(Color c) => new Color(c.r * MissingTint.r, c.g * MissingTint.g, c.b * MissingTint.b, MissingTint.a);
 
         private void Tap(int index)
         {
