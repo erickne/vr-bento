@@ -210,7 +210,7 @@ namespace Bento.Tests
         [Test]
         public void AHistoriaTemTodasAsFasesEAsNormaisTemCincoMissoesOuMais()
         {
-            CheckStory("nave-do-bipe", 39, 5, int.MaxValue);
+            CheckStory("nave-do-bipe", 43, 5, int.MaxValue);
         }
 
         [Test]

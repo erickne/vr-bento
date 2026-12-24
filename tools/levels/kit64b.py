@@ -81,11 +81,14 @@ def fix_holes(L, keep, low=8, high=11, radius=2):
                     continue
                 L.h[r][c] = "9"
                 placed += 1
+                print(f"  pilar em ({r},{c}), buraco de {run[0]} a {run[-1]}")
                 changed = True
                 break
             else:
                 raise SystemExit(f"{L.id}: buraco sem lugar para pilar entre {run[0]} e {run[-1]}")
             break
+    if placed:
+        print(f"  pilares de rocha postos no vazio: {placed}")
     return placed
 
 

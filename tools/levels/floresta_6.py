@@ -24,7 +24,7 @@ L.fill(28, 28, 53, 52, 9)            # campina das flores (leste da ravina 1)
 L.fill(2, 28, 27, 40, 9)             # bosque do norte, a leste da ravina (atalho das tábuas)
 L.stairs(40, 53, 44, 60, 10, 17, along="c")   # subida de 8 degraus (10 a 17)
 L.fill(36, 61, 48, 74, 17)           # copa do sul
-L.fill(31, 61, 35, 74, 9)            # vale dos espinhos (rochas lá embaixo)
+L.fill(31, 58, 35, 74, 9)            # vale dos espinhos (rochas lá embaixo)
 L.fill(8, 58, 30, 76, 17)            # copa do norte
 L.fill(4, 80, 14, 87, 17)            # mirante da nave (depois da ponte que gira)
 L.fill(3, 77, 15, 79, 9)             # fosso entre a copa e o mirante (espinhos lá embaixo)
@@ -84,7 +84,7 @@ L.entity(42, 81, "deck", "w=4;d=4;look=wood;rail=0", y=19)
 L.entity(42, 81, "chest", "kind=nut;amount=6", y=19)
 
 # ---------- 5: vale dos espinhos ----------
-pool(L, 33, 67.5, 14, 5, "thorns", base=9.0)    # cair nos espinhos volta à bandeira da copa do sul
+pool(L, 33, 66, 17, 5, "thorns", base=9.0)    # cair nos espinhos volta à bandeira da copa do sul
 cross(L, K, 35.5, 66, 0, "pendulums", "n=4;gap=2.4;swing=25;chain=4", y=17, length=11)
 L.put(37, 66, "checkpoint")
 

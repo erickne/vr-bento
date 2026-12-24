@@ -313,6 +313,12 @@ def reach_checks(L, errs):
                     loc = rot(-p["yaw"], (v[0] - p["at"][0], v[1] - p["at"][1], v[2] - p["at"][2]))
                     loc = (loc[0] - hc[0], loc[1], loc[2] - hc[2])
                     if abs(loc[0]) <= hs[0] * 0.5 - 0.01 and abs(loc[2]) <= hs[1] * 0.5 - 0.01: lava.add((r, c))
+        if p["type"] == "hazard":   # mais rígido que o teste: o perigo plano manda de volta, então não é chão
+            hw, hd = p["a"].f("w", 2) * 0.5, p["a"].f("d", 2) * 0.5
+            for r in range(L.rows):
+                for c in range(L.cols):
+                    v = L.center(r, c)
+                    if abs(v[0] - p["at"][0]) <= hw - 0.01 and abs(v[2] - p["at"][2]) <= hd - 0.01: lava.add((r, c))
         if p["type"] == "lava":
             sz = p["a"].s("size", "2x2").lower().split("x")
             try: w, l = float(sz[0]), float(sz[1] if len(sz) > 1 else 0)
