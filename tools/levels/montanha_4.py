@@ -1,98 +1,90 @@
-"""montanha-4 "Corrida até o Mirante": zigue-zague de rampas, rival no caminho, mirante no alto. Rode: python3 tools/levels/montanha_4.py"""
+"""montanha-4 "Corrida até o Mirante": TORRE. Um maciço de pedra no meio e uma escada de quatro lados que o contorna subindo.
+
+Trechos, em ordem:
+  1 planície da nave: corrida do Zuca (reta e plana) e cabras         2 lado sul: gelo (`ice`) numa subida suave
+  3 lado leste: bola de neve (`snowball`) que rola ao longo da faixa  4 lado norte: estalactites (`icicle`) com o sul livre
+  5 lado oeste e mirante no alto (7 degraus); tirolesa de volta à nave
+O Zuca corre da largada até a bandeira de chegada, na entrada da torre, sempre no plano. Rode: python3 tools/levels/montanha_4.py
+"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
-def skirt(L, base=0):
-    """Preenche o que sobrou (buraco) com encostas de 2 em 2 degraus: parede para a criança, sem buraco largo."""
-    D = "0123456789abcdefghijklmnopqrstuvwxyz"
-    free = [(r, c) for r in range(L.rows) for c in range(L.cols) if L.h[r][c] == "."]
-    for r, c in free: L.h[r][c] = D[base]
-    changed = True
-    freeset = set(free)
-    while changed:
-        changed = False
-        for r, c in free:
-            best = base
-            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                rr, cc = r + dr, c + dc
-                if 0 <= rr < L.rows and 0 <= cc < L.cols:
-                    best = max(best, D.index(L.h[rr][cc]) - 2 if L.h[rr][cc] in D else 0)
-            if best > D.index(L.h[r][c]):
-                L.h[r][c] = D[best]; changed = True
+def moat(L, min_height=8):
+    """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
+    marks = [(r, c) for r in range(L.rows) for c in range(L.cols)
+             if L.h[r][c] != "9" and L.height(r, c) >= min_height]
+    for r, c in marks:
+        for rr in range(r - 1, r + 2):
+            for cc in range(c - 1, c + 2):
+                if 0 <= rr < L.rows and 0 <= cc < L.cols and L.h[rr][cc] == "9":
+                    L.h[rr][cc] = "."
+
 
 L = Level("montanha-4", "Corrida até o Mirante", "mountain", 60, 40)
 
-# ---------- chão: três rampas em zigue-zague; a encosta entre elas é feita pelo skirt ----------
-L.fill(33, 2, 37, 10, 0)                       # campina da nave
-L.stairs(33, 11, 37, 40, 0, 6, along="c")      # rampa 1, para o leste
-L.fill(23, 41, 37, 44, 6)                      # curva leste (ponto de encontro)
-L.stairs(23, 40, 27, 6, 6, 12, along="c")      # rampa 2, para o oeste
-L.fill(13, 2, 27, 5, 12)                       # curva oeste
-L.stairs(13, 6, 17, 40, 12, 18, along="c")     # rampa 3, para o leste
-L.fill(8, 41, 17, 48, 18)                      # mirante
-skirt(L)
+# ---------- chão: tudo é rocha (9); o maciço da torre fica no meio (fileiras 9 a 20, colunas 22 a 36) ----------
+L.fill(0, 0, 39, 59, 9)
+L.fill(27, 2, 37, 45, 0)                       # planície da nave
+L.fill(26, 14, 26, 14, 0)                      # a única passagem da planície para a torre
+L.stairs(22, 14, 25, 21, 0, 2, along="c")      # lado sul: entrada, sobe devagar
+L.fill(22, 22, 25, 36, 2)                      # lado sul: patamar do gelo
+L.stairs(25, 37, 9, 41, 2, 6, along="r")       # lado leste
+L.fill(4, 37, 8, 41, 6)                        # canto nordeste
+L.stairs(4, 36, 8, 17, 6, 7, along="c")        # lado norte
+L.fill(9, 17, 20, 21, 7)                       # lado oeste e mirante, no alto da torre
+moat(L)
 
-# ---------- começo ----------
-L.spawn(35, 3, yaw=90)
-# Zuca aposta corrida pela borda sul, no plano: quem ganha leva porcas e um amigo.
-L.put(39, 5, "racer", "id=corrida;speed=3.6;start=5;path=14,0|28,0")
-L.line(36, 5, 36, 9, "nut")
-L.put(34, 8, "zone", "id=nave;w=8;h=4;d=8")
-L.entity(34, 8, "rocket", "tilt=40", yaw=-50)
+# ---------- 1: planície e corrida ----------
+L.spawn(32, 4, yaw=90)
+L.put(33, 6, "checkpoint")
+L.line(30, 6, 30, 12, "nut", every=2)          # 4 porcas à vista
+L.put(29, 11, "zone", "id=nave;w=8;h=4;d=8")
+L.entity(29, 11, "rocket", "tilt=40", yaw=-50)
+# Zuca aposta corrida pela faixa sul, no plano, até a entrada da torre.
+L.put(36, 5, "racer", "id=corrida;speed=3.6;start=5;path=14,0|28,0")
+L.put(34, 20, "checkpoint")
+L.put(31, 24, "creature", "species=goat;behavior=wander;roam=3")
+L.put(34, 28, "creature", "species=goat;behavior=jumper;roam=3")
+L.put(30, 32, "pen", "radius=3")
+L.entity(32.5, 42.5, "tunnel", "w=4;d=8;h=3;yaw=0")
+L.put(32, 42, "secret", "id=montanha_botas")
+L.put(37, 44, "heart")
 
-# ---------- rampa 1 ----------
-L.put(35, 12, "checkpoint")
-L.line(34, 14, 34, 38, "nut", every=4)
-L.put(36, 20, "creature", "species=goat;behavior=wander;roam=3")
-L.put(35, 31, "creature", "species=goat;behavior=jumper;roam=3")
-L.put(36, 36, "creature", "species=goat;behavior=shy;roam=3")
-L.put(35, 26, "checkpoint")
+# ---------- 2: lado sul, gelo ----------
+L.put(24, 19, "checkpoint")
+L.put(24, 30, "ice", "size=8x3")               # colunas 26-33, fileiras 23-25; a fileira 22 fica livre
+L.line(22, 26, 22, 34, "nut", every=4)
 
-# ---------- curva leste: cercado e primeira engrenagem ----------
-L.put(34, 42, "pen", "radius=3")
-L.put(30, 43, "gear")
-L.put(29, 42, "checkpoint")
-L.put(36, 43, "creature", "species=penguin;behavior=wander;roam=2")
+# ---------- 3: lado leste, bola de neve ----------
+L.put(24, 39, "checkpoint")
+L.put(16, 37, "snowball", "path=8,0;r=0.8;speed=3")
+L.line(20, 39, 10, 39, "nut", every=5)
+L.put(14, 41, "heart")
 
-# ---------- rampa 2: túnel com segredo, rival ----------
-L.entity(25, 18, "tunnel", "w=6;d=14;h=5;yaw=90")
-L.put(24, 20, "chest", "kind=nut;amount=8")
-L.put(26, 15, "secret", "id=montanha_botas")
-L.put(25, 31, "creature", "species=penguin;behavior=shy;roam=3")
-L.put(26, 36, "creature", "species=penguin;behavior=wander;roam=3")
-L.put(25, 26, "chaser", "look=rival;speed=3.6;sight=10;leash=16")
-L.line(24, 34, 24, 40, "nut", every=2)
-L.put(25, 8, "checkpoint")
+# ---------- 4: lado norte, estalactites ----------
+L.put(6, 38, "checkpoint")
+for c in (31, 26, 21):
+    L.put(4, c, "icicle", "h=3.2")             # fileira norte; as fileiras 6 a 8 ficam livres
+L.line(7, 34, 7, 20, "nut", every=5)
+L.put(6, 18, "gear")
 
-# ---------- curva oeste ----------
-L.put(20, 3, "gear")
-L.put(19, 4, "checkpoint")
-L.line(26, 3, 22, 3, "nut", every=2)
-
-# ---------- rampa 3 e mirante ----------
-L.put(15, 14, "patrol", "look=rival;speed=2.5;sight=7;leash=10;path=12,0|-12,0")
-L.line(14, 8, 14, 38, "nut", every=5)
-L.put(15, 30, "checkpoint")
-L.put(13, 45, "zone", "id=mirante;w=6;h=4;d=6")
-L.entity(10, 45, "deck", "w=6;d=6;rail=true;posts=true", y=18)
-L.entity(10, 45, "gear", "", y=18)
-L.put(14, 42, "checkpoint")
-x0, z0 = L.xz(13, 44)
-x1, z1 = L.xz(15, 30)
-L.entity(13, 44, "zipline", f"dx={x1 - x0:g};dy=-2;dz={z1 - z0:g};speed=8", y=18, yaw=-90)
+# ---------- 5: lado oeste e mirante ----------
+L.put(10, 18, "checkpoint")
+L.put(13, 19, "creature", "species=penguin;behavior=wander;roam=2")
+L.put(16, 18, "chest", "kind=nut;amount=8")
+L.put(18, 19, "zone", "id=mirante;w=6;h=4;d=6")
+L.put(19, 20, "gear")
+x0, z0 = L.xz(19, 18)
+x1, z1 = L.xz(32, 10)
+L.entity(19, 18, "zipline", f"dx={x1 - x0:g};dy=-7;dz={z1 - z0:g};speed=9", y=7, yaw=-170)
 
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
-L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
-L.mission("curva", ("collect:gear", 1, "gear"))
-L.mission("pinguins", ("deliver:penguin", 2, "paw"))
-L.mission("tunel", ("collect:nut", 8, "nut"))
 L.mission("corrida", ("checkpoint:*", 3, "flag"))
-L.mission("oeste", ("collect:gear", 1, "gear"))
+L.mission("estalactites", ("collect:gear", 1, "gear"))
 L.mission("mirante", ("zone:mirante", 1, "star"))
-L.mission("vista", ("collect:gear", 1, "gear"))
-L.mission("nave", ("zone:nave", 1, "star"))
+L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
 L.save()
