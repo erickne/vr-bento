@@ -85,7 +85,7 @@ namespace Bento.Tests
             var screen = TitleScreen.Create(_game, _store, _root.transform);
             yield return null;
             Assert.IsNotNull(screen.ExtraSlot);
-            Assert.AreEqual(new Vector2(420f, 110f), screen.ExtraSlot.sizeDelta);
+            Assert.AreEqual(new Vector2(600f, 180f), screen.ExtraSlot.sizeDelta);
             Assert.AreEqual(0, screen.ExtraSlot.childCount);
             Assert.AreEqual(screen.transform, screen.ExtraSlot.parent);
         }
