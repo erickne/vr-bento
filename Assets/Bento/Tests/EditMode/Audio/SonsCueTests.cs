@@ -99,9 +99,12 @@ namespace Bento.Tests
                 // e o volume de perto da emenda é parecido com o do resto (sem buraco nem pico)
                 int w = Ambience.LayerRate / 4;
                 float edge = Rms(d, d.Length - w, w) + Rms(d, 0, w), mid = Rms(d, d.Length / 2 - w, 2 * w) * 2f;
-                if (mid > 0.01f && layer != "owls" && layer != "icecrack") Assert.Less(Mathf.Abs(edge - mid) / mid, 0.9f, layer);
+                if (mid > 0.01f && Continuous.Contains(layer)) Assert.Less(Mathf.Abs(edge - mid) / mid, 0.9f, layer);
             }
         }
+
+        // camadas de fundo contínuo (as de eventos soltos, como passarinho, podem ter silêncio em qualquer ponto)
+        private static readonly string[] Continuous = { "wind", "gust", "water", "rumble", "lava", "icewind", "sand", "spacehum", "waterfall", "lavapool", "insects" };
 
         private static float Rms(float[] d, int start, int count)
         {

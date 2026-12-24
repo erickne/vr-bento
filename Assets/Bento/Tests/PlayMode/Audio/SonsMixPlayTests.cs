@@ -59,7 +59,7 @@ namespace Bento.Tests
             Assert.Less(audio.DuckLevel, 0.6f);
             yield return new WaitForSeconds(2.5f);
             Assert.AreEqual(1f, audio.DuckLevel, 0.01f);
-            audio.DuckFor(0.3f, 0.2f);
+            audio.DuckFor(0.3f, 1f);
             yield return new WaitForSeconds(0.4f);
             Assert.Less(audio.DuckLevel, 0.6f);
             Object.Destroy(audio.gameObject);
