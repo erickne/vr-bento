@@ -22,8 +22,13 @@ namespace Bento.Core
         public const string Cave = "caverna";
         public const string Lake = "lago";
         public const string Mountain = "montanha";
+        public const string Desert = "deserto";
+        public const string Volcano = "vulcao";
+        public const string Ice = "gelo";
+        public const string Swamp = "pantano";
+        public const string Clouds = "nuvens";
         /// <summary>Todos os mundos, na ordem dos contadores.</summary>
-        public static readonly string[] All = { Forest, Cave, Lake, Mountain };
+        public static readonly string[] All = { Forest, Cave, Lake, Mountain, Desert, Volcano, Ice, Swamp, Clouds };
     }
 
     /// <summary>Um item de personalização: onde encaixa, de que mundo vem e como se desenha.</summary>

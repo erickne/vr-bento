@@ -73,6 +73,49 @@ namespace Bento.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator WearingNewBiomeItemsDressesAvatar()
+        {
+            var game = new GameContext();
+            var body = new GameObject("Body");
+            _made.Add(body);
+            var avatar = PlayerAvatar.Create(body.transform);
+            using (var w = new Wardrobe(game))
+            {
+                foreach (var id in new[] { "vulcao_coroa", "gelo_cachecol", "pantano_botas", "nuvens_arcoiris" }) { w.Unlock(id); w.Wear(id); }
+                w.Apply(avatar);
+                yield return null;
+                Assert.AreEqual("vulcao_coroa", w.Worn(CosmeticSlot.Head));
+                Assert.AreEqual("gelo_cachecol", w.Worn(CosmeticSlot.Back));
+                Assert.AreEqual("pantano_botas", w.Worn(CosmeticSlot.Feet));
+                Assert.AreEqual("nuvens_arcoiris", w.Worn(CosmeticSlot.Trail));
+                Assert.Greater(avatar.HeadAnchor.childCount, 0);
+                Assert.Greater(avatar.BackAnchor.childCount, 0);
+                Assert.Greater(avatar.FeetAnchor.childCount, 0);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ScreenWearsNewBiomeItemByTap()
+        {
+            var game = new GameContext();
+            var parent = new GameObject("UiRoot");
+            _made.Add(parent);
+            using (var w = new Wardrobe(game))
+            {
+                w.Unlock("nuvens_asas");
+                var screen = WardrobeScreen.Create(parent.transform);
+                screen.Show(w);
+                screen.SelectSlot(CosmeticSlot.Back);
+                yield return null;
+                var at = CosmeticCatalog.ForSlot(CosmeticSlot.Back).FindIndex(c => c.Id == "nuvens_asas");
+                screen.Tiles[at].onClick.Invoke();
+                Assert.AreEqual("nuvens_asas", w.Worn(CosmeticSlot.Back));
+                Assert.Greater(screen.Avatar.BackAnchor.childCount, 0);
+                screen.Hide();
+            }
+        }
+
         [Test]
         public void SetBodyColorsChangesRenderer()
         {
@@ -87,7 +130,7 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator ScreenShows24TilesAndTapsWearAndClear()
+        public IEnumerator ScreenShows39TilesNineCountersAndTapsWearAndClear()
         {
             var game = new GameContext();
             var parent = new GameObject("UiRoot");
@@ -98,14 +141,16 @@ namespace Bento.Tests
                 var screen = WardrobeScreen.Create(parent.transform);
                 screen.Show(w);
                 yield return null;
+                Assert.AreEqual(9, screen.CounterCount);
                 var total = 0;
                 foreach (var slot in CosmeticSlot.All)
                 {
                     screen.SelectSlot(slot);
                     yield return null;
+                    Assert.AreEqual(1, screen.PageCount, slot);
                     total += screen.Tiles.Count;
                 }
-                Assert.AreEqual(24, total);
+                Assert.AreEqual(39, total);
 
                 screen.SelectSlot(CosmeticSlot.Head);
                 yield return null;
