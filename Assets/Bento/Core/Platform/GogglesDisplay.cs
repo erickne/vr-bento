@@ -35,11 +35,37 @@ namespace Bento.Core
             }
         }
 
+        /// <summary>Verdadeiro se, no aparelho, o vídeo estéreo está de fato rodando.</summary>
+        public static bool Running
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return false;
+#else
+                var displays = new List<XRDisplaySubsystem>();
+                SubsystemManager.GetSubsystems(displays);
+                foreach (var d in displays) if (d.running) return true;
+                return false;
+#endif
+            }
+        }
+
         /// <summary>Liga ou desliga o vídeo estéreo de todos os subsistemas de tela.</summary>
         public static void Set(bool on)
         {
 #if !UNITY_EDITOR
             _on = on;
+            // O projeto não carrega o XR sozinho na abertura (o jeito padrão é a tela): sem isto
+            // não existe subsistema de tela nenhum e a imagem nunca divide.
+            var manager = UnityEngine.XR.Management.XRGeneralSettings.Instance != null
+                ? UnityEngine.XR.Management.XRGeneralSettings.Instance.Manager : null;
+            if (on && manager != null)
+            {
+                if (manager.activeLoader == null) manager.InitializeLoaderSync();
+                if (manager.activeLoader != null) manager.StartSubsystems();
+                else Debug.LogWarning("Bento: o Cardboard não iniciou; o modo óculos fica sem imagem dividida.");
+            }
             var displays = new List<XRDisplaySubsystem>();
             SubsystemManager.GetSubsystems(displays);
             foreach (var d in displays)
@@ -47,7 +73,7 @@ namespace Bento.Core
                 if (on) d.Start(); else d.Stop();
             }
             // Recentraliza sozinho ao entrar: o gatilho fica livre para pular (toque) e sair (segurar).
-            if (on) Api.Recenter();
+            if (on && displays.Count > 0) Api.Recenter();
 #endif
         }
 
