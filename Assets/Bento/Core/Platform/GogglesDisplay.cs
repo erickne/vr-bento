@@ -109,16 +109,25 @@ namespace Bento.Core
         /// <summary>Verdadeiro se o arquivo-marcador de diagnóstico está no aparelho (posto pelo cabo).</summary>
         public static bool AutoTest => System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "auto-goggles"));
 
+        /// <summary>Apaga o arquivo-marcador: o diagnóstico automático roda uma vez só.</summary>
+        public static void EndAutoTest()
+        {
+            try { System.IO.File.Delete(System.IO.Path.Combine(Application.persistentDataPath, "auto-goggles")); }
+            catch (System.Exception) { }
+        }
+
         /// <summary>Escreve no log e num arquivo do aparelho, que dá para buscar pelo cabo depois.</summary>
         public static void Note(string line)
         {
             Debug.Log(line);
+#if !UNITY_EDITOR
             try
             {
                 System.IO.File.AppendAllText(System.IO.Path.Combine(Application.persistentDataPath, "xr-log.txt"),
                     System.DateTime.Now.ToString("HH:mm:ss.fff") + " " + line + "\n");
             }
             catch (System.Exception) { /* diagnóstico nunca derruba o jogo */ }
+#endif
         }
 
         /// <summary>Grava o perfil padrão do visor, uma vez, se o aparelho ainda não tem um.</summary>

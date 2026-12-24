@@ -36,6 +36,7 @@ namespace Bento.Core
         {
             mode = Resolve(mode);
             if (mode == Mode && _rigObject != null) return;
+            GogglesDisplay.Note("BentoXR troca de vista: " + Mode + " para " + mode);
             Mode = mode;
             Build();
             GogglesDisplay.Set(Mode == ViewMode.Goggles);
@@ -97,7 +98,11 @@ namespace Bento.Core
             if (Mode != ViewMode.Goggles) { _triggerHeld = 0f; return; }
             var screen = Touchscreen.current;
             var pressed = screen != null && screen.primaryTouch.press.isPressed;
-            if (HoldToExit(pressed, Time.unscaledDeltaTime, ref _triggerHeld)) Switch(ViewMode.Screen);
+            if (HoldToExit(pressed, Time.unscaledDeltaTime, ref _triggerHeld))
+            {
+                GogglesDisplay.Note("BentoXR saiu do óculos: dedo segurado na tela");
+                Switch(ViewMode.Screen);
+            }
         }
 
         /// <summary>Conta o tempo do gatilho segurado; devolve verdadeiro no quadro em que passa de ExitHoldSeconds.</summary>

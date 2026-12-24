@@ -211,12 +211,17 @@ namespace Bento.App
                 yield return new WaitForSecondsRealtime(2f);
                 GogglesDisplay.Report("mapa " + (i + 1));
             }
+            ScreenCapture.CaptureScreenshot("xr-mapa.png");
+            yield return new WaitForSecondsRealtime(0.5f);
             Enter(_levels[0]);
             for (var i = 0; i < 4; i++)
             {
                 yield return new WaitForSecondsRealtime(2f);
                 GogglesDisplay.Report("fase " + (i + 1) + " vista=" + _cameras.Mode + " camera=" + (Game.Camera != null ? Game.Camera.GetType().Name : "nenhuma"));
+                if (i == 1) ScreenCapture.CaptureScreenshot("xr-fase.png");
             }
+            // Uma vez só: da próxima abertura em diante o jogo volta ao normal (e continua anotando no arquivo).
+            GogglesDisplay.EndAutoTest();
         }
 
         private void Update()
