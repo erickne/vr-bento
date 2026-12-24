@@ -6,10 +6,15 @@ lado leste (escada, troncos), corredor do norte (escada, vilão, ponte de corda)
 troncos) e, no alto, a oficina e a plataforma da nave. Dois nichos fora do caminho guardam os segredos.
 Em volta do caminho é o vazio (buraco: cair leva ao último ponto seguro), com pilares de rocha só
 onde um buraco comprido ligaria dois chãos. As valas têm 2 degraus a menos que as margens e uma mola.
+
+Cartão 64A: do patamar B sai, sobre o vazio, uma escada de troncos e pedras que caem até o ímã (cair é voltar ao
+ponto seguro); bola gigante no alto do norte (pilares para se esconder); toupeira, fantasma, planta-canhão de
+gosma, caranguejo, gêmeos e pássaro-drone pelo caminho; tochas e braseiros na praça e no alto.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over
 def pillars(level):
     """Mundo vazio: onde um buraco comprido liga dois chãos (fileira ou coluna), põe um pilar de rocha
     (altura 9, cenário) no meio, para o buraco acabar na rocha. Ele fica a 3 células ou mais de qualquer
@@ -171,6 +176,22 @@ L.put(28, 22, "rocket", "tilt=75")
 L.put(29, 18, "zone", "id=nave;w=5;h=4;d=5")
 L.put(30, 12, "nut"); L.put(26, 18, "nut"); L.put(31, 24, "nut")
 
+# ---------- cartão 64A: parkour sobre o vazio (opcional) ----------
+L.put(40, 56, "checkpoint")
+tower_over(L, 38.5, 57, 0, 8.0, "itempickup", "id=magnet", n=5, crumbles=2, kind="water")
+
+# ---------- cartão 64A: mais vilões e fogo ----------
+L.entity(5, 30, "boulder", "length=30;r=1.1;speed=5;period=8;hide=8,16,24", y=34, yaw=270)
+L.put(44, 13, "mole")
+L.put(7, 41, "ghost")
+L.put(8, 36, "spitter", "shoot=goo;every=4;range=10")
+L.put(42, 59, "crab")
+L.put(27, 15, "twins")
+L.entity(41, 40, "bomber", "every=4", y=4)
+for r, c in ((36, 3), (46, 24), (4, 8), (24, 26)):
+    L.put(r, c, "brazier")
+L.put(36, 24, "torch"); L.put(8, 30, "torch")
+
 # ---------- missões (7, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -179,4 +200,4 @@ L.mission("engrenagem", ("collect:gear", 1, "gear"))
 L.mission("cume", ("checkpoint:*", 3, "flag"))
 L.mission("planador", ("ability:glide", 1, "wing"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
-L.save()
+finish(L)

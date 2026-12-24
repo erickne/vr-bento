@@ -5,10 +5,16 @@ Trechos, em ordem:
   3 lado leste: bola de neve (`snowball`) que rola ao longo da faixa  4 lado norte: estalactites (`icicle`) com o sul livre
   5 lado oeste e mirante no alto (7 degraus); tirolesa de volta à nave
 O Zuca corre da largada até a bandeira de chegada, na entrada da torre, sempre no plano. Rode: python3 tools/levels/montanha_4.py
+
+Cartão 64A: a planície abre para o leste até o Lago Gelado (cair na água fria manda de volta), cruzado só pela
+ponte com buraco e vento de lado; do outro lado, o Platô do Gigante (opcional): torre de vigia de três andares com
+baú no alto, troncos e pedras que caem até o soprador, pernas-de-pau, torre de cocos e boneco de neve.
+No caminho de sempre: boneco de neve na planície, javali de lata no gelo e pássaro-drone no lado leste.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 def moat(L, min_height=8):
     """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
@@ -33,6 +39,8 @@ L.stairs(25, 37, 9, 41, 2, 6, along="r")       # lado leste
 L.fill(4, 37, 8, 41, 6)                        # canto nordeste
 L.stairs(4, 36, 8, 17, 6, 7, along="c")        # lado norte
 L.fill(9, 17, 20, 21, 7)                       # lado oeste e mirante, no alto da torre
+L.fill(27, 46, 37, 57, 0)                      # cartão 64A: a planície segue para o leste
+L.fill(4, 47, 26, 57, 0)                       # Lago Gelado (fileiras 20 a 25) e Platô do Gigante
 moat(L)
 
 # ---------- 1: planície e corrida ----------
@@ -79,6 +87,28 @@ x0, z0 = L.xz(19, 18)
 x1, z1 = L.xz(36, 9)
 L.entity(19, 18, "zipline", f"dx={x1 - x0:g};dy=-7;dz={z1 - z0:g};speed=9;rise=7", y=7, yaw=-170)
 
+# ---------- cartão 64A: ponte sobre o Lago Gelado ----------
+pool(L, 22.5, 52, 11, 6, "ice")
+L.put(27, 52, "checkpoint")
+L.entity(26, 52, "gapbridge", "length=14;gap=1.6;w=2.4", y=0, yaw=0)
+L.entity(26, 52, "gust", "length=14;width=3;force=1.5;on=1.2;off=3.5", y=0, yaw=0)
+
+# ---------- cartão 64A: Platô do Gigante (opcional) ----------
+L.put(18, 50, "checkpoint")
+L.entity(8, 51, "castletower", "floors=3;shape=square;roof=flat;climb=stairs;door=s;look=stone", y=0)
+L.entity(8, 51, "chest", "kind=nut;amount=12", y=3 * 3.5)
+tower_over(L, 17, 48, 90, 0.0, "itempickup", "id=blower", n=4, crumbles=2, kind="ice")
+pool(L, 17, 52, 7, 3, "ice")
+L.put(13, 55, "giant")
+L.put(5, 56, "tower", "every=4;range=10")
+L.put(12, 48, "snowman", "every=4")
+
+# ---------- cartão 64A: caminho de sempre mais vivo ----------
+L.put(35, 36, "snowman", "every=5")
+L.put(22, 28, "charger", "color=8B6B4A")
+L.entity(14, 39, "bomber", "every=4", y=0)
+L.put(33, 54, "chest", "kind=nut;amount=6")
+
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
@@ -87,4 +117,4 @@ L.mission("estalactites", ("collect:gear", 1, "gear"))
 L.mission("mirante", ("zone:mirante", 1, "star"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+finish(L)

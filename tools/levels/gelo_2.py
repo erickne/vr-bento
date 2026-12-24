@@ -1,10 +1,15 @@
 """gelo-2 "Vila Congelada" (anel): pista com estalactites, igloo de dois andares, subida com mola até o planalto com vilão,
 escada de rede e ponte de corda no alto, tirolesa curta até o corredor e volta a pé até a nave (o percurso fecha um anel).
 Rocha (altura 9) em volta; fosso de 1 célula só em volta de chão de altura 8. Rode: python3 tools/levels/gelo_2.py
+
+Cartão 64A: o corredor da volta abre para o leste no Lago Gelado (opcional): pista de gelo com bolas de neve,
+redemoinho, lampião que faz aparecer degraus até o baú alto, torre de gelo de três andares, troncos e pedras que
+caem sobre a água gelada até a pistola de gelo, bonecos de neve, sapo-robô azul e pássaro-drone.
 """
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 
 def moat(level, min_height=8):
@@ -34,6 +39,7 @@ for i, h in enumerate((1, 2, 3)):                 # D: degraus até a mola
     L.fill(29, 23 + i, 31, 23 + i, h)
 L.fill(24, 26, 36, 44, 8)                         # D: planalto
 L.fill(3, 15, 6, 31, 0)                           # F: corredor da volta, onde a tirolesa pousa
+L.fill(3, 32, 16, 56, 0)                          # G: Lago Gelado (cartão 64A), continua o corredor F
 moat(L)
 
 # ---------- A: campina ----------
@@ -104,6 +110,32 @@ L.put(4, 24, "checkpoint")
 L.put(4, 19, "creature", "species=penguin;behavior=wander;roam=2")
 L.line(4, 17, 4, 29, "nut", every=4)
 
+# ---------- G: Lago Gelado (cartão 64A, tudo opcional) ----------
+L.put(5, 33, "checkpoint")
+L.put(4, 39, "ice", "size=6x3")
+L.entity(6, 38, "snowball", "path=10,0;r=0.8;speed=2.5", y=0)
+L.entity(4, 47, "lantern", "n=5;step=2.2;rise=0.95", y=0, yaw=90)
+L.entity(4, 54.4, "deck", "w=3;d=3.4;look=stone", y=4.9)
+L.entity(4, 54.4, "chest", "kind=nut;amount=10", y=4.9)
+L.put(7, 51, "whirlwind", "r=1.4;height=5")
+L.entity(11.5, 36, "castletower", "floors=3;shape=round;roof=cone;climb=stairs;door=s;look=ice", y=0)
+L.entity(11.5, 36, "heart", y=10.6)
+L.entity(11.5, 36.8, "nut", "amount=3", y=10.6)
+L.put(14, 40, "checkpoint")
+tower_over(L, 12, 41, 90, 0.0, "itempickup", "id=icegun", n=5, crumbles=2, kind="ice")
+pool(L, 12, 45, 9, 7, "ice")
+L.put(15, 33, "brazier"); L.put(3, 56, "brazier")
+L.put(9, 44, "snowman")
+L.put(14, 52, "snowman", "every=4")
+L.put(6, 43, "hopper", "color=8FD3FF")
+L.entity(10, 53, "bomber", "every=4", y=0)
+L.put(16, 47, "prop", "model=rock_tallA;size=2"); L.put(3, 44, "prop", "model=rock_largeA;size=1.5")
+
+# ---------- mais vida no caminho de sempre ----------
+L.put(33, 19, "snowman", "every=5")
+L.put(34, 37, "roller")
+L.put(15, 6, "prop", "model=rock_tallC;size=1.5")
+
 # ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
@@ -112,4 +144,4 @@ L.mission("planalto", ("zone:alto", 1, "star"))
 L.mission("vilao", ("collect:villain", 1, "star"))
 L.mission("pontes", ("checkpoint:*", 2, "flag"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+finish(L)

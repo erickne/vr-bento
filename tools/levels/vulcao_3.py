@@ -6,10 +6,16 @@ ou pela escada de mão: base e lago de lava (sul) -> escadaria para o norte -> a
 o oeste -> andar do corredor de lava (alto) -> escada de mão -> deck do cume.
 6 missões, de tipos diferentes um depois do outro. Mapa de 60 colunas (mínimo do teste) por 30 fileiras.
 Rode: python3 tools/levels/vulcao_3.py
+
+Cartão 64A: no sudeste, a Arena do Rei Javali (chefão com quatro pilares; missão nova "chefe" depois da "nave": da nave
+desce-se pelo mesmo caminho). Pela beirada leste chega-se ao nordeste (opcional): troncos e pedras que caem sobre a
+lava até o bumerangue. No caminho de sempre: javali de lata, pernas-de-pau, planta-canhão de lama, bola gigante,
+pássaro-drone e chamas que acendem e apagam no corredor de lava.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over
 
 
 def skirt(L, base=0):
@@ -39,6 +45,7 @@ L.stairs(20, 40, 15, 42, 4, 9, along="r")      # escadaria para o norte: 6 degra
 L.fill(8, 30, 14, 52, 9)                       # andar 2: casa em ruína, botão e ponte
 L.stairs(10, 29, 12, 24, 10, 15, along="c")    # escadaria para o oeste: 6 degraus
 L.fill(3, 9, 14, 23, 15)                       # andar 3: corredor de lava e perseguidor
+L.fill(20, 47, 28, 58, 0)                      # cartão 64A: pátio da arena (sudeste)
 skirt(L)
 L.mark(0, 0, 0, 59, "."); L.mark(29, 0, 29, 59, "."); L.mark(0, 0, 29, 0, "."); L.mark(0, 59, 29, 59, ".")
 
@@ -98,6 +105,25 @@ L.entity(8, 9, "zone", "id=nave;w=5;h=4;d=5", y=21)
 L.entity(7, 8.5, "rocket", "launch=true", y=21)
 L.entity(9, 11, "nut", "amount=2", y=21)
 
+# ---------- cartão 64A: arena do Rei Javali ----------
+L.put(24, 46, "checkpoint")
+L.entity(24, 53, "arena", "radius=8;boss=boss_bull;pillars=4;style=stone;theme=volcano", y=0, yaw=270)
+
+# ---------- cartão 64A: nordeste, troncos sobre a lava (opcional) ----------
+L.put(4, 57, "checkpoint")
+L.entity(2, 51, "lava", "size=5x3", y=0)
+tower_over(L, 2, 55, 270, 0.0, "itempickup", "id=boomerang", n=4, crumbles=2, kind="lava")
+L.put(2, 32, "chest", "kind=nut;amount=8")
+
+# ---------- cartão 64A: mais vilões e fogo no caminho de sempre ----------
+L.put(25, 40, "charger", "color=8A3A2A")
+L.put(9, 44, "giant")
+L.put(4, 20, "spitter", "shoot=mud;every=4;range=11")
+L.put(27, 18, "bigroller")
+L.entity(12, 34, "bomber", "every=4", y=9)
+L.entity(6, 16, "flameline", "n=3;spacing=1.6;on=1.2;off=2.6;wave=0.4", y=15, yaw=90)
+L.put(27, 3, "brazier"); L.put(21, 44, "brazier"); L.put(3, 22, "torch")
+
 # ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))
 L.mission("lago", ("checkpoint:*", 3, "flag"))
@@ -105,5 +131,6 @@ L.mission("ruina", ("collect:gear", 1, "gear"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("perseguidor", ("collect:villain", 1, "villain"))
 L.mission("nave", ("zone:nave", 1, "star"))
+L.mission("chefe", ("signal:boss", 1, "star"))     # cartão 64A: o chefão, depois de tudo
 
-L.save()
+finish(L)

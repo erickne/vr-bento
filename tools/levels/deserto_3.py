@@ -5,6 +5,11 @@ em volta da pirâmide no sentido anti-horário (leste com vento contra cactos, n
 areia movediça, vento e o perseguidor), escada de 8 degraus até o cume (altura 14), cortado por um desfiladeiro com
 botão e ponte; torre de escada de mão e ponte de corda, bichos e a nave no lado leste do cume.
 Rode: python3 tools/levels/deserto_3.py
+
+Cartão 64A (tudo opcional, no pátio de fora): a oeste a pirâmide pequena de verdade (corredor com tochas, câmara,
+sala escondida e clima de tumba), com baú dentro e coração no templo do alto; a leste o poço de areia funda com
+troncos e pedras que caem até a mochila a jato; bola gigante rolando no pátio sul, javali de lata, caranguejo,
+torre de cocos e pássaro-drone.
 """
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -56,6 +61,7 @@ def climb(L, r0, c0, r1, c1, start, end, along):
                 L.mark(sr, sc, sr, sc, ".")
 
 
+from fases_b import finish, tower_over, pool
 L = Level("deserto-3", "Pirâmide do Sol", "desert", 60, 30)
 
 # ---------- chão ----------
@@ -127,6 +133,26 @@ L.entity(14, 28, "gear", "", y=20)
 L.put(13, 33, "sandwind", "dir=0,1;length=6;force=2;on=2;off=2")
 L.put(10, 37, "cactus", "hurt=1")
 
+# ---------- cartão 64A: pirâmide pequena (pátio oeste, opcional) ----------
+L.put(20, 6, "checkpoint")
+L.entity(12, 6, "pyramid", "size=small", y=0)
+L.entity(12, 6, "chest", "kind=nut;amount=10", y=0)
+L.entity(12, 6, "heart", y=3 * 3.5)
+L.put(19, 2, "charger", "color=C89A50")
+L.put(3, 9, "roller")
+
+# ---------- cartão 64A: poço de areia funda (pátio leste, opcional) ----------
+L.put(12, 56, "checkpoint")
+tower_over(L, 12, 53, 0, 0.0, "itempickup", "id=jetpack", n=4, crumbles=2, kind="sand")
+pool(L, 8, 53, 5, 7, "sand")
+L.put(3, 57, "tower", "every=4;range=10")
+L.put(10, 49, "crab")
+L.entity(6, 50, "bomber", "every=4", y=0)
+
+# ---------- cartão 64A: pátio sul ----------
+L.entity(27, 3, "boulder", "length=24;r=1.1;speed=4.5;period=8;hide=6,13,19", y=0, yaw=90)
+L.put(25, 47, "hopper", "color=D8B060")
+
 # ---------- missões ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("tartaruga", ("deliver:turtle", 1, "paw"))
@@ -136,4 +162,4 @@ L.mission("botao", ("signal:ponte3", 1, "jump"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+finish(L)

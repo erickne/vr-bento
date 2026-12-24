@@ -7,10 +7,15 @@ Seis trechos, nenhum igual ao vizinho, um checkpoint em cada: pasto das cabras (
 ruínas (explorar a casa, com guarda), elevador de nuvem (botão e nuvem que sobe), mirante dos pássaros (capturar, coração no vento),
 cume (escada e zona do topo), ponte e fuga (ponte de corda sobre o poço de molas, vilão alado, tirolesa).
 O chão de nuvem baixo cobre o resto do mapa; as ilhas altas têm encosta de 2 em 2 degraus (a criança não sobe).
+
+Cartão 64A: o mar de nuvem a oeste virou o Campo da Tempestade (opcional): nuvem de chuva no chão (cair nela manda
+de volta), lajotas que caem por cima dela, troncos e pedras até o soprador, redemoinho até a laje do baú, rajadas de
+vento, pássaros-drone e sapo-robô; no caminho de sempre, macaco no andar do meio e sapo-robô no andar de baixo.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 D = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -109,6 +114,27 @@ x0, z0 = L.xz(8, 18)
 x1, z1 = L.xz(32, 50)
 L.entity(8, 18, "zipline", f"dx={x1 - x0:g};dy=-15;dz={z1 - z0:g};speed=9;rise=0.5;endrise=3", y=17)  # volta voando para a nave
 
+# ---------- cartão 64A: Campo da Tempestade (oeste, tudo opcional) ----------
+L.put(30, 21, "checkpoint")
+L.entity(30.5, 14, "mood", "theme=clouds;w=30;h=10;d=18;dark=0.4;music=clouds", y=0)
+pool(L, 33, 9, 9, 5, "storm")
+tower_over(L, 33, 15, 270, 0.0, "itempickup", "id=blower", n=4, crumbles=2, kind="storm")
+pool(L, 24, 9, 3, 9, "storm")
+L.entity(28.5, 9, "droptiles", "n=6;w=2;delay=0.7;respawn=3", y=0.4)
+L.entity(19, 9, "chest", "kind=nut;amount=8", y=0)
+L.put(22, 16, "whirlwind", "r=1.4;height=6;rise=6")
+L.entity(22, 18, "deck", "w=3;d=3;look=stone", y=6)
+L.entity(22, 18, "heart", y=6)
+L.entity(26, 4, "gust", "length=12;width=4;force=2;on=1.5;off=3", y=0, yaw=0)
+L.entity(20, 13, "bomber", "every=4", y=0)
+L.entity(35, 4, "bomber", "every=5", y=0)
+L.put(27, 18, "hopper", "color=E8F0FF")
+L.put(18, 6, "cloudbounce", "height=4.5")
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.put(32, 37, "hopper", "color=B8D8FF")
+L.put(20, 29, "monkey", "every=4")
+
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
@@ -118,4 +144,4 @@ L.mission("passaros", ("deliver:bird", 2, "paw"))
 L.mission("cume", ("zone:cume", 1, "star"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+finish(L)

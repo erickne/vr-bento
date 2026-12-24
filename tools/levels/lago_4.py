@@ -2,10 +2,15 @@
 crateras com lama e bichos sequestrados, e o casco: uma torre de três decks de pedra ligados por escadas de rede.
 Lá em cima o disco voador liga o raio (o botão vermelho desliga) e uma tirolesa leva de volta à nave do Bipe.
 Alturas só 0 a 8: o 9 é a pedra. Rode: python3 tools/levels/lago_4.py
+
+Cartão 64A: ao norte da ilha da nave abriu a Enseada do Farol (opcional): farol de cinco andares com baú no alto,
+lagoa com folhas e caranguejos, troncos e pedras que caem sobre a água até o bumerangue, planta-canhão de gosma,
+sapo-robô e pássaro-drone; o campo de crateras ganhou caranguejo e bola gigante, o casco um pássaro-drone.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 L = Level("lago-4", "Invasão dos alienígenas", "lake", 60, 40)
 
@@ -30,6 +35,8 @@ L.mark(27, 21, 37, 27, ".")                      # canal da jangada
 L.fill(32, 20, 37, 20, 9)                        # oeste: só as fileiras 27 a 31 têm chão
 L.fill(27, 28, 32, 28, 9)                        # leste: só as fileiras 33 a 37 têm chão
 L.fill(38, 40, 38, 42, 1)                        # nicho do coração
+L.fill(4, 3, 17, 20, 1)                          # cartão 64A: Enseada do Farol, colada no norte da ilha da nave
+L.mark(5, 12, 10, 19, "~")                       # lagoa da enseada
 
 # ---------- trecho 1: ilha da nave do Bipe ----------
 L.spawn(34, 6, yaw=90)
@@ -86,6 +93,27 @@ L.entity(14, 39, "gear", y=D3)
 L.entity(14, 41, "heart", y=D3)
 L.entity(13, 39, "zipline", "dx=-48;dy=-11;dz=-24;speed=9;rise=0.5;endrise=6", y=D3)       # de volta à nave do Bipe
 
+# ---------- cartão 64A: Enseada do Farol (opcional) ----------
+L.put(17, 8, "checkpoint")
+L.entity(8, 6, "lighthouse", "floors=5;door=s", y=1)
+L.entity(8, 6, "chest", "kind=nut;amount=12", y=1 + 5 * 3.5)
+for c in (13, 15, 17):
+    L.entity(8, c, "lilypad", "r=1.1;sink=3", y=0)
+L.put(14, 9, "checkpoint")
+tower_over(L, 15, 10, 90, 1.0, "itempickup", "id=boomerang", n=4, crumbles=2, kind="water")
+pool(L, 15, 14, 7, 3, "water", base=1.0)
+L.put(13, 4, "crab"); L.put(16, 18, "crab")
+L.put(4, 10, "spitter", "shoot=goo;every=4;range=11")
+L.put(12, 9, "hopper", "color=3F8FD9")
+L.entity(7, 15, "bomber", "every=4", y=0)
+for r, c in ((4, 19), (16, 3)):
+    L.put(r, c, "prop", "model=tree_palm;size=4")
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.put(34, 43, "crab")
+L.put(22, 30, "bigroller")
+L.entity(6, 44, "bomber", "every=5", y=0)
+
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))
 L.mission("jangada", ("checkpoint:*", 3, "flag"))
@@ -94,4 +122,4 @@ L.mission("casco", ("checkpoint:*", 3, "jump"))
 L.mission("raio", ("signal:raio", 1, "check"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+finish(L)

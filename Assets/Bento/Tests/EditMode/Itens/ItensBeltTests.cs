@@ -154,10 +154,16 @@ namespace Bento.Tests
             Assert.AreEqual(0, plain.items.Length);
             var park = LevelLoader.Load("playground", "parquinho");
             CollectionAssert.IsSubsetOf(new[] { "jetpack", "icegun", "magnet", "boomerang", "paint", "blower" }, park.items);
-            // Nenhuma fase da nave do Bipe (nem da historinha 2) ganhou itens: lá vale só a bolha.
+            // Cartão 64A: as fases da nave do Bipe liberam os itens do cinto (só os seis que existem);
+            // a historinha 2 continua só com a bolha.
+            var known = new[] { "jetpack", "icegun", "magnet", "boomerang", "paint", "blower" };
             foreach (var story in ContentStories.Stories)
                 foreach (var id in LevelLoader.Levels(story))
-                    Assert.AreEqual(0, (LevelLoader.Load(story, id).items ?? new string[0]).Length, story + "/" + id);
+                {
+                    var items = LevelLoader.Load(story, id).items ?? new string[0];
+                    if (story == "nave-do-bipe") CollectionAssert.IsSubsetOf(items, known, story + "/" + id);
+                    else Assert.AreEqual(0, items.Length, story + "/" + id);
+                }
         }
     }
 }
