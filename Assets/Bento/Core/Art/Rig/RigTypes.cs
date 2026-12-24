@@ -70,6 +70,9 @@ namespace Bento.Core
         Float
     }
 
+    /// <summary>Camada extra sobre a pose misturada do quadro (pose de quem usa o boneco: cansado, preso, fugindo).</summary>
+    public delegate void RigLayer(in RigFrame frame, RigPose pose);
+
     /// <summary>Cara que o boneco faz; o Rig escolhe pela situação, a não ser que alguém mande.</summary>
     public enum RigFace { Neutral, Happy, Scared, Angry, Dizzy, Asleep, Count }
 }

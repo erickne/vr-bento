@@ -104,6 +104,12 @@ namespace Bento.Core
         public Transform Viewer;
         /// <summary>Daqui em diante (m) o boneco para de animar.</summary>
         public float CullDistanceM = 40f;
+        /// <summary>Quanto a cabeça pode virar de lado para olhar o alvo, em graus (pescoço curto: menos).</summary>
+        public float LookYawLimit = LookMaxYawDegrees;
+        /// <summary>Quanto a cabeça pode erguer ou baixar para olhar o alvo, em graus.</summary>
+        public float LookPitchLimit = LookMaxPitchDegrees;
+        /// <summary>Camada de quem usa o boneco (cartão 81): mexe na pose já misturada antes de aplicar. Null = nada.</summary>
+        public RigLayer Layer;
 
         /// <summary>Raiz que amassa e estica (pés no chão): as peças e juntas ficam aqui dentro.</summary>
         public Transform Root => _squash;
@@ -277,6 +283,7 @@ namespace Bento.Core
                 else if (shot == RigShot.Hit) faceFromShot = RigFace.Dizzy;
             }
 
+            Layer?.Invoke(frame, _pose);
             Apply();
             Soften(dt);
             Look(dt);
@@ -378,9 +385,9 @@ namespace Bento.Core
                 var parent = head.parent != null ? head.parent : transform;
                 var local = Quaternion.Inverse(parent.rotation) * dirWorld;
                 // Os olhos vão na frente: a cabeça só acompanha parte do giro, senão a pupila fica sempre no meio.
-                var yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg * LookHeadShare, -LookMaxYawDegrees, LookMaxYawDegrees);
+                var yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg * LookHeadShare, -LookYawLimit, LookYawLimit);
                 var flat = new Vector2(local.x, local.z).magnitude;
-                var pitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg * LookHeadShare, -LookMaxPitchDegrees, LookMaxPitchDegrees);
+                var pitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg * LookHeadShare, -LookPitchLimit, LookPitchLimit);
                 var goal = Quaternion.Euler(pitch, yaw, 0f);
                 _lookOffset = Quaternion.Slerp(_lookOffset, goal, 1f - Mathf.Exp(-LookRate * dt));
             }
