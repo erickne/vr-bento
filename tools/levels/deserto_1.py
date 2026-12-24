@@ -105,7 +105,7 @@ L.put(15, 49, "checkpoint")
 L.entity(8, 51, "house", "w=6;d=6;h=3;look=tent;door=s")
 L.put(8, 50, "chest", "kind=nut;amount=8")
 L.put(8, 52, "gear")
-L.put(9, 51, "secret", "id=deserto_chapeu")
+L.put(9, 51, "secret", "id=deserto_turbante")
 L.put(14, 56, "nut"); L.put(12, 55, "nut")
 
 # ---------- 7. botão e ponte sobre a vala ----------

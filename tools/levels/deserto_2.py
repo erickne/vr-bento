@@ -97,7 +97,7 @@ L.put(19, 53, "zone", "id=topo;w=6;h=4;d=6")
 L.entity(16, 50, "house", "w=8;d=8;h=3;floors=2;look=ruin;door=s")
 L.put(16, 49, "chest", "kind=nut;amount=8")
 L.put(17, 52, "gear")
-L.put(15, 51, "secret", "id=deserto_botas")
+L.put(15, 51, "secret", "id=deserto_sandalias")
 L.entity(16, 50, "heart", "", y=11)
 L.put(19, 45, "chaser", "look=alien;speed=3;sight=8;leash=12")
 

@@ -80,7 +80,7 @@ L.put(36, 9, "creature", "species=turtle;behavior=wander;roam=2")
 L.put(37, 15, "creature", "species=hedgehog;behavior=shy;roam=2")
 L.put(35, 18, "creature", "species=bunny;behavior=jumper;roam=2")
 L.put(35, 8, "cactus"); L.put(38, 7, "cactus")
-L.put(2, 2, "secret", "id=deserto_pergaminho")   # no canto do pátio, num desvio longo para o norte
+L.put(2, 2, "secret", "id=deserto_capa")   # no canto do pátio, num desvio longo para o norte
 L.line(30, 2, 6, 2, "nut", every=6)
 L.put(8, 3, "heart")
 
