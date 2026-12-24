@@ -34,3 +34,12 @@ Leia antes: `CLAUDE.md`, `Mechanics/Space/Jetpack.cs` e `fuelpad` (a mochila a j
 - Commit final: `feat(itens): cinto de itens no HUD, mochila a jato e disco voador de subir`. Sem push.
 
 Relatório curto por item, com o que só dá para validar no aparelho.
+
+## 4. Outras armas (pedido do dono: "E podemos ter outras armas também")
+O cinto de itens é o lugar delas. Além da bolha, pelo menos quatro armas de brinquedo com efeitos bem diferentes entre si, cada uma um item do cinto com ícone próprio, som próprio e tempo de recarga visível (use o anel de recarga que o cartão 59 criou):
+- **Raio de gelo**: congela o vilão por alguns segundos (vira bloco de gelo em que dá para subir e pisar); não tira vida sozinho.
+- **Ímã**: puxa coletáveis de longe e arranca escudo/casco de vilão que tem (abre a guarda para a bolha ou o pisão).
+- **Bumerangue**: vai e volta em arco, acerta vários no caminho, tira 1 de vida de cada.
+- **Canhão de tinta**: bola lenta em arco que espalha tinta: vilão pintado fica cego e anda a esmo por um tempo; marca também o chão (enfeite que some).
+- (se couber) **Soprador**: empurra vilões e objetos leves para longe, para dentro de armadilhas ou para fora de plataformas.
+Regras: nada de sangue nem morte; o fim de um vilão continua sendo encolher e ir para a mochila (bolha ou pisão no último ponto de vida; veja a vida dos vilões no cartão 61, já no ramo quando você começar). Cada arma é boa contra certos vilões e fraca contra outros, e isso se vê pelo efeito, sem texto. A mira usa o mesmo auxílio da bolha. Nas fases atuais só existe a bolha (mesmo campo `items` do nível); as outras se ganham achando-as em fases novas (peça de pegar registrada e documentada; ponha todas no `parquinho`). Testes por arma: efeito, recarga, troca pelo cinto, ausência em fase sem o campo.

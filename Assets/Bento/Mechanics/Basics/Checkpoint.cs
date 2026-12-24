@@ -12,6 +12,7 @@ namespace Bento.Mechanics
         private string _id = "";
         private float _radius = 1.5f;
         private bool _reached;
+        private const float PoleSideM = 0.9f; // m que o mastro fica ao lado do ponto
         private GameObject _flag;
 
         public override bool Answers(string goal) => !_reached && GoalKey.Matches(goal, "checkpoint:" + _id);
@@ -20,8 +21,10 @@ namespace Bento.Mechanics
         {
             _id = args.GetString("id", "");
             _radius = args.GetFloat("radius", 1.5f);
-            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 1f, 0f), new Vector3(0.1f, 1f, 0.1f), new Color(0.9f, 0.9f, 0.85f));
-            _flag = Art.Part(PrimitiveType.Cube, transform, new Vector3(0.35f, 1.7f, 0f), new Vector3(0.7f, 0.45f, 0.05f), Gray);
+            // O mastro fica ao lado do ponto, não em cima: a criança nasce e renasce exatamente no ponto, e em
+            // primeira pessoa (e no óculos) ficava com os olhos dentro do mastro, vendo uma peça cinza colada no rosto.
+            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(PoleSideM, 1f, 0f), new Vector3(0.1f, 1f, 0.1f), new Color(0.9f, 0.9f, 0.85f));
+            _flag = Art.Part(PrimitiveType.Cube, transform, new Vector3(PoleSideM + 0.35f, 1.7f, 0f), new Vector3(0.7f, 0.45f, 0.05f), Gray);
         }
 
         private void Update()
