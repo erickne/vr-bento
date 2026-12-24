@@ -53,17 +53,35 @@ namespace Bento.Core
                 if (firstActive < 0 && HasActivity(frames[i])) firstActive = i;
             }
 
+            // No óculos o celular fica preso no suporte, que encosta na tela o tempo todo: o toque parece sempre
+            // em uso e o joystick nunca assumia. Ali, joystick ou teclado com atividade mandam sempre.
+            var goggles = _game?.Camera != null && _game.Camera.Goggles;
+            if (goggles)
+                for (int i = 0; i < _sources.Length; i++)
+                    if (_sources[i].Device != InputDeviceKind.Touch && HasActivity(frames[i])) { firstActive = i; break; }
+
             if (firstActive >= 0 && firstActive != _active)
             {
-                // Se a fonte atual também teve atividade, ela continua mandando.
-                if (!HasActivity(frames[_active]))
+                // Se a fonte atual também teve atividade, ela continua mandando (menos o toque no óculos).
+                if (!HasActivity(frames[_active]) || (goggles && _sources[_active].Device == InputDeviceKind.Touch))
                 {
                     var before = Device;
                     _active = firstActive;
                     if (Device != before) _game.Events.Publish(new InputDeviceChanged { Device = Device });
                 }
             }
-            Frame = frames[_active];
+            var frame = frames[_active];
+            if (goggles && _sources[_active].Device != InputDeviceKind.Touch)
+            {
+                // O botão do óculos (toque na tela) continua valendo como pulo junto com o joystick.
+                for (int i = 0; i < _sources.Length; i++)
+                {
+                    if (_sources[i].Device != InputDeviceKind.Touch) continue;
+                    frame.JumpPressed |= frames[i].JumpPressed;
+                    frame.JumpHeld |= frames[i].JumpHeld;
+                }
+            }
+            Frame = frame;
         }
 
         private static bool HasActivity(InputFrame f) =>

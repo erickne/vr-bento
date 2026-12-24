@@ -67,7 +67,7 @@ namespace Bento.Tests
                     var director = app.GetComponentInChildren<CameraDirector>();
                     director.Switch(ViewMode.Goggles);
                     yield return new WaitForSeconds(0.5f);
-                    var pitches = new[] { 0f, -35f, 45f };
+                    var pitches = new[] { 0f, -35f, 45f, 70f, 88f };
                     for (var i = 0; i < pitches.Length; i++)
                     {
                         game.Camera.Camera.transform.localRotation = Quaternion.Euler(pitches[i], 0f, 0f);

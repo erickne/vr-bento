@@ -207,6 +207,28 @@ namespace Bento.App
             Destroy(image);
         }
 
+        // Diagnóstico: tudo que está desenhado a menos de 1,6 m da câmera (para achar o que aparece colado nos olhos).
+        private void Near()
+        {
+            var cam = Game.Camera != null ? Game.Camera.Camera : null;
+            if (cam == null) return;
+            var eye = cam.transform;
+            GogglesDisplay.Note("BentoXR perto: camera mundo=" + eye.position.ToString("0.00") + " local=" + eye.localPosition.ToString("0.00")
+                + " frente=" + eye.forward.ToString("0.00") + " corpo=" + (Game.Player != null ? Game.Player.Body.position.ToString("0.00") : "-"));
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            var names = "";
+            foreach (var d in UnityEngine.InputSystem.InputSystem.devices) names += d.name + "(" + d.layout + ") ";
+            GogglesDisplay.Note("BentoXR comandos: joystick=" + (pad != null ? pad.name : "nenhum") + " fonte=" + Game.Input.Device
+                + " mover=" + Game.Input.Frame.Move.ToString("0.00") + " aparelhos=" + names);
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || r.bounds.SqrDistance(eye.position) > 1.6f * 1.6f) continue;
+                var path = r.name;
+                for (var t = r.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                GogglesDisplay.Note("BentoXR perto: " + path + " centro=" + r.bounds.center.ToString("0.00") + " tamanho=" + r.bounds.size.ToString("0.00"));
+            }
+        }
+
         private IEnumerator AutoGoggles()
         {
             yield return new WaitForSecondsRealtime(4f);
@@ -229,6 +251,15 @@ namespace Bento.App
                 GogglesDisplay.Report("fase " + (i + 1) + " vista=" + _cameras.Mode + " camera=" + (Game.Camera != null ? Game.Camera.GetType().Name : "nenhuma"));
                 if (i == 1) yield return Shot("xr-fase.rgb");
             }
+            Near();
+            // Quadros por segundo de verdade, medidos em 3 s.
+            var frames = Time.frameCount;
+            yield return new WaitForSecondsRealtime(3f);
+            GogglesDisplay.Note("BentoXR fps=" + ((Time.frameCount - frames) / 3f).ToString("0.0") + " alvo=" + Application.targetFrameRate
+                + " qualidade=" + QualitySettings.GetQualityLevel() + " aa=" + QualitySettings.antiAliasing + " vsync=" + QualitySettings.vSyncCount
+                + " escalaOlho=" + UnityEngine.XR.XRSettings.eyeTextureResolutionScale + " olho=" + UnityEngine.XR.XRSettings.eyeTextureWidth + "x" + UnityEngine.XR.XRSettings.eyeTextureHeight
+                + " sombras=" + QualitySettings.shadows + "/" + QualitySettings.shadowResolution);
+            Near();
             // Uma vez só: da próxima abertura em diante o jogo volta ao normal (e continua anotando no arquivo).
             GogglesDisplay.EndAutoTest();
         }

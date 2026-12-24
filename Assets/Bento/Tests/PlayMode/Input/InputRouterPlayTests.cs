@@ -43,6 +43,32 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator GogglesLetTheOtherSourceWinWhileTheScreenIsTouched()
+        {
+            // No suporte do óculos algo encosta na tela o tempo todo; o joystick tem de mandar mesmo assim.
+            _game.Camera = new FakeCamera { FirstPerson = true, Goggles = true };
+            _a.Held = new InputFrame { JumpHeld = true };
+            yield return null;
+            _b.Held = new InputFrame { Move = Vector2.up };
+            yield return null;
+            yield return null;
+            Assert.AreEqual(InputDeviceKind.Keyboard, _router.Device);
+            Assert.AreEqual(Vector2.up, _router.Frame.Move);
+            Assert.IsTrue(_router.Frame.JumpHeld, "o toque na tela continua valendo como pulo");
+        }
+
+        [UnityTest]
+        public IEnumerator OnScreenATouchedScreenKeepsTouchInCharge()
+        {
+            _a.Held = new InputFrame { JumpHeld = true };
+            yield return null;
+            _b.Held = new InputFrame { Move = Vector2.up };
+            yield return null;
+            yield return null;
+            Assert.AreEqual(InputDeviceKind.Touch, _router.Device);
+        }
+
+        [UnityTest]
         public IEnumerator ActivityOnSecondSwitchesAndPublishesOnce()
         {
             int changes = 0;
