@@ -74,6 +74,25 @@ namespace Bento.Core
             }
             // Recentraliza sozinho ao entrar: o gatilho fica livre para pular (toque) e sair (segurar).
             if (on && displays.Count > 0) Api.Recenter();
+            Report(on ? "ligar" : "desligar");
+#endif
+        }
+
+        /// <summary>Escreve no log do aparelho o estado do XR (para diagnosticar o óculos sem o Xcode na mão).</summary>
+        public static void Report(string when)
+        {
+#if !UNITY_EDITOR
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var manager = settings != null ? settings.Manager : null;
+            var displays = new List<XRDisplaySubsystem>();
+            SubsystemManager.GetSubsystems(displays);
+            var inputs = new List<XRInputSubsystem>();
+            SubsystemManager.GetSubsystems(inputs);
+            var hmd = UnityEngine.InputSystem.InputSystem.GetDevice<UnityEngine.InputSystem.XR.XRHMD>();
+            Debug.Log($"BentoXR {when}: settings={(settings != null)} loader={(manager != null && manager.activeLoader != null ? manager.activeLoader.name : "nenhum")} " +
+                      $"telas={displays.Count} rodando={displays.Exists(d => d.running)} entradas={inputs.Count} entradaRodando={inputs.Exists(i => i.running)} " +
+                      $"xrEnabled={UnityEngine.XR.XRSettings.enabled} olho={UnityEngine.XR.XRSettings.eyeTextureWidth}x{UnityEngine.XR.XRSettings.eyeTextureHeight} hmd={(hmd != null ? hmd.name : "nenhum")} " +
+                      $"tela={Screen.width}x{Screen.height} dpi={Screen.dpi}");
 #endif
         }
 

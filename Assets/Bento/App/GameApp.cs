@@ -189,7 +189,24 @@ namespace Bento.App
             Game.Events.Subscribe<LevelCompleted>(done => StartCoroutine(Next(done.Level)));
         }
 
-        private void Start() => ShowTitle();
+        private void Start()
+        {
+            ShowTitle();
+            // Diagnóstico do óculos pelo cabo: abrir o app com o argumento -bento-goggles entra sozinho no modo óculos.
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-bento-goggles") >= 0) StartCoroutine(AutoGoggles());
+        }
+
+        private IEnumerator AutoGoggles()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            GogglesDisplay.Report("antes");
+            Play(_title.Slot, ViewMode.Goggles);
+            for (var i = 0; i < 4; i++)
+            {
+                yield return new WaitForSecondsRealtime(2f);
+                GogglesDisplay.Report("depois " + (i + 1));
+            }
+        }
 
         private void Update()
         {
