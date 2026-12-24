@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Bento.Core
 {
@@ -8,6 +9,10 @@ namespace Bento.Core
     {
         // O subsistema de vídeo só existe depois que o XR termina de iniciar.
         private const float XrStartDelay = 1f; // s
+        // Segurar o gatilho do visor (a tela) por isso volta para a tela, sem tirar o celular do óculos.
+        public const float ExitHoldSeconds = 2f;
+
+        private float _triggerHeld;
 
         private GameContext _game;
         private GameObject _rigObject;
@@ -85,7 +90,23 @@ namespace Bento.Core
             yield break;
         }
 
-        private void Update() => GogglesDisplay.Tick();
+        private void Update()
+        {
+            GogglesDisplay.Tick();
+            if (Mode != ViewMode.Goggles) { _triggerHeld = 0f; return; }
+            var screen = Touchscreen.current;
+            var pressed = screen != null && screen.primaryTouch.press.isPressed;
+            if (HoldToExit(pressed, Time.unscaledDeltaTime, ref _triggerHeld)) Switch(ViewMode.Screen);
+        }
+
+        /// <summary>Conta o tempo do gatilho segurado; devolve verdadeiro no quadro em que passa de ExitHoldSeconds.</summary>
+        public static bool HoldToExit(bool pressed, float dt, ref float held)
+        {
+            if (!pressed) { held = 0f; return false; }
+            var before = held;
+            held += dt;
+            return before < ExitHoldSeconds && held >= ExitHoldSeconds;
+        }
 
         private void LateUpdate()
         {

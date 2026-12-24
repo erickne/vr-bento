@@ -46,6 +46,8 @@ namespace Bento.Core
             {
                 if (on) d.Start(); else d.Stop();
             }
+            // Recentraliza sozinho ao entrar: o gatilho fica livre para pular (toque) e sair (segurar).
+            if (on) Api.Recenter();
 #endif
         }
 
@@ -59,14 +61,13 @@ namespace Bento.Core
 #endif
         }
 
-        /// <summary>Chamar todo quadro: mantém os parâmetros da tela e recentraliza com o botão do visor.</summary>
+        /// <summary>Chamar todo quadro: mantém os parâmetros da tela atualizados.</summary>
         public static void Tick()
         {
 #if !UNITY_EDITOR
             if (!_on) return;
             Api.UpdateScreenParams();
             if (Api.HasNewDeviceParams()) Api.ReloadDeviceParams();
-            if (Api.IsTriggerHeldPressed) Api.Recenter();
 #endif
         }
     }

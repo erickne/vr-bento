@@ -41,6 +41,7 @@ namespace Bento.Core
         private GameContext _game;
         private Canvas _canvas;
         private bool _interactVisible;
+        private bool _wantVisible = true;
         private readonly Dictionary<int, Finger> _fingers = new Dictionary<int, Finger>();
         private readonly List<int> _seen = new List<int>();
 
@@ -73,10 +74,24 @@ namespace Bento.Core
             return touch;
         }
 
-        /// <summary>Mostra ou esconde todos os controles. Os toques continuam sendo lidos.</summary>
+        /// <summary>Mostra ou esconde todos os controles. Os toques continuam sendo lidos. No óculos ficam sempre escondidos.</summary>
         public void SetVisible(bool visible)
         {
-            if (_canvas != null) _canvas.gameObject.SetActive(visible);
+            _wantVisible = visible;
+            ApplyVisible();
+        }
+
+        /// <summary>
+        /// Verdadeiro no óculos (câmera de primeira pessoa): sem dedos na tela, nenhum botão aparece
+        /// e qualquer toque é o gatilho do visor, que pula.
+        /// </summary>
+        public bool GogglesMode => _game?.Camera != null && _game.Camera.FirstPerson;
+
+        private void ApplyVisible()
+        {
+            if (_canvas == null) return;
+            var show = _wantVisible && !GogglesMode;
+            if (_canvas.gameObject.activeSelf != show) _canvas.gameObject.SetActive(show);
         }
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
@@ -88,6 +103,7 @@ namespace Bento.Core
         public InputFrame Read()
         {
             var frame = new InputFrame();
+            ApplyVisible();
             if (!EnhancedTouchSupport.enabled) return frame;
             EnsureLayout();
 
@@ -152,6 +168,8 @@ namespace Bento.Core
 
         private Role Classify(Vector2 pos, float w, float h)
         {
+            // Gatilho do visor: toca a tela em qualquer lugar. Segurar 2 s (CameraDirector) volta para a tela.
+            if (GogglesMode) return Role.Jump;
             if (pos.x < w * EdgeRejectOfWidth || pos.x > w * (1f - EdgeRejectOfWidth)) return Role.Ignored;
             if (_pause.Hit(pos)) return Role.Pause;
             if (_jump.Hit(pos)) return Role.Jump;

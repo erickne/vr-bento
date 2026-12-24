@@ -11,7 +11,12 @@ namespace Bento.Core
     {
         private const float NearClip = 0.05f;
         private const float FarClip = 120f;
-        private const float EyeHeight = 1.05f;       // m acima dos pés
+        /// <summary>Altura do olho acima dos pés, em metros.</summary>
+        public const float EyeHeight = 1.05f;
+        // A altura do olho segue o corpo atrasada em uns 0,1 s (amortece o tranco do pouso),
+        // mas nunca fica mais longe que isso do corpo (num pulo ou queda longa o olho não fica para trás).
+        private const float EyeSmoothSeconds = 0.1f; // s
+        private const float EyeMaxLag = 0.25f;       // m
         private const float MaxPitch = 70f;          // graus, só no editor
         // Giro em degraus: giro contínuo dá enjoo.
         private const float SnapDegrees = 30f;
@@ -24,6 +29,7 @@ namespace Bento.Core
         private Camera _camera;
         private float _pitch;
         private bool _snapReady = true;
+        private float _eyeY;
 
         public static FirstPersonCamera Create(GameContext game, Transform parent)
         {
@@ -40,6 +46,7 @@ namespace Bento.Core
             rig._camera.nearClipPlane = NearClip;
             rig._camera.farClipPlane = FarClip;
             head.AddComponent<AudioListener>();
+            rig.Vignette = ComfortVignette.Create(game, rig._camera, go.transform);
 
 #if !UNITY_EDITOR
             // No aparelho a cabeça gira com o sensor; a posição fica por conta do pivô.
@@ -53,6 +60,8 @@ namespace Bento.Core
         }
 
         public Camera Camera => _camera;
+        /// <summary>A vinheta de conforto presa à cabeça.</summary>
+        public ComfortVignette Vignette { get; private set; }
         public bool FirstPerson => true;
 
         public Vector3 PlanarForward
@@ -79,12 +88,16 @@ namespace Bento.Core
         {
             if (_player == null || _player.Body == null) return;
             transform.position = _player.Body.position;
+            _eyeY = transform.position.y;
         }
 
         private void LateUpdate()
         {
             if (_player == null || _player.Body == null) return;
-            transform.position = _player.Body.position;
+            // Sem balanço de cabeça: x e z seguem o corpo exatos; só a altura é suavizada.
+            var body = _player.Body.position;
+            _eyeY = SmoothEye(_eyeY, body.y, Time.deltaTime);
+            transform.position = new Vector3(body.x, _eyeY, body.z);
 
             var look = _game != null && _game.Input != null ? _game.Input.Frame.Look : Vector2.zero;
 #if UNITY_EDITOR
@@ -95,6 +108,14 @@ namespace Bento.Core
 #else
             transform.Rotate(0f, StepTurn(look.x, ref _snapReady), 0f, Space.World);
 #endif
+        }
+
+        /// <summary>Altura suavizada do pivô: aproxima de target em EyeSmoothSeconds, sem passar de EyeMaxLag de distância.</summary>
+        public static float SmoothEye(float current, float target, float dt)
+        {
+            var k = 1f - Mathf.Exp(-Mathf.Max(dt, 0f) / EyeSmoothSeconds);
+            var y = Mathf.Lerp(current, target, k);
+            return Mathf.Clamp(y, target - EyeMaxLag, target + EyeMaxLag);
         }
 
         /// <summary>

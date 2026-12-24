@@ -103,6 +103,8 @@ namespace Bento.Core
         private void Update()
         {
             if (!Running) return;
+            // No óculos a dica de tela (overlay) não aparece direito e ficaria presa no meio da visão: esconde.
+            _canvas.enabled = _game.Camera == null || !_game.Camera.FirstPerson;
             var frame = _game.Input != null ? _game.Input.Frame : default;
             var jumpEdge = frame.JumpPressed && !_prevJump;
             var useEdge = (frame.UsePressed || frame.InteractPressed) && !_prevUse;

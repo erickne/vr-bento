@@ -117,8 +117,38 @@ namespace Bento.Core
             return hud;
         }
 
-        /// <summary>Mostra ou esconde tudo (some durante cenas).</summary>
-        public void SetVisible(bool visible) => _canvas.enabled = visible;
+        /// <summary>Mostra ou esconde tudo (some durante cenas). No óculos vale para o painel do óculos.</summary>
+        public void SetVisible(bool visible)
+        {
+            Shown = visible;
+            SyncGoggles();
+        }
+
+        /// <summary>O que o jogo pediu (SetVisible), valha para a tela ou para o óculos.</summary>
+        public bool Shown { get; private set; } = true;
+        /// <summary>Verdadeiro enquanto o HUD de tela (overlay) aparece. No óculos fica sempre escondido.</summary>
+        public bool ScreenVisible => _canvas != null && _canvas.enabled;
+        /// <summary>O painel do óculos, só enquanto a câmera é de primeira pessoa (null na tela).</summary>
+        public GogglesHud Goggles => _goggles != null ? _goggles : null;
+        /// <summary>Os ícones da lista de tarefas, na ordem (o painel do óculos lê daqui).</summary>
+        public IReadOnlyList<string> ChecklistIcons => _checkIcons;
+
+        private GogglesHud _goggles;
+        private Transform _gogglesPivot;
+
+        // Imagem dividida não mostra overlay direito: no óculos o overlay some e um painel no mundo, preso ao corpo, toma o lugar.
+        private void SyncGoggles()
+        {
+            var fp = _game?.Camera as FirstPersonCamera;
+            var pivot = fp != null ? fp.transform : null;
+            if (pivot != _gogglesPivot || (pivot != null && _goggles == null))
+            {
+                if (_goggles != null) Destroy(_goggles.gameObject);
+                _goggles = pivot != null ? GogglesHud.Create(this, pivot) : null;
+                _gogglesPivot = pivot;
+            }
+            if (_canvas != null) _canvas.enabled = Shown && pivot == null;
+        }
 
         private void Init(GameContext game, Canvas canvas)
         {
@@ -139,6 +169,7 @@ namespace Bento.Core
             _subs.Add(game.Events.Subscribe<LivesChanged>(OnLivesChanged));
             _subs.Add(game.Events.Subscribe<BuffStarted>(OnBuff));
             _subs.Add(game.Events.Subscribe<AbilityGranted>(e => AddAbilityIcon(e.Ability)));
+            SyncGoggles();
 
             // O que já existia antes do HUD nascer.
             ShowNuts(game.Inventory.Get("nut"), false);
@@ -491,6 +522,7 @@ namespace Bento.Core
 
         private void Update()
         {
+            SyncGoggles();
             var dt = Time.deltaTime;
             _nutPop = Pop(_nutText, _nutPop, dt);
             _gearPop = Pop(_gearText, _gearPop, dt);
