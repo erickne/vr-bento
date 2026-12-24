@@ -332,6 +332,15 @@ Para criar um tipo novo: herde de `Baddie` (`Mechanics/Villains/Baddie.cs`), esc
 Para um chefão: herde de `Boss`, diga `Look`, `Voice`, `Configure` (ataques da fase 1) e `OnPhase` (o que entra depois).
 Toda regra de justiça (zona segura, 2 s depois do respawn, teto de projéteis) já vem de `Fairness` e `MoveKit`.
 
+### Leva 2 (cartão 66)
+
+Os tipos novos ficam em `Mechanics/Villains/Wave2/`, um por arquivo, e o visual de cada um em
+`BaddieLook.Wave2.cs` (parte da mesma classe `BaddieLook`). Para um voador, herde de `Flyer` (`FlyHeightM`, `Begin`,
+`FlyTo`, `Above`, `Flap`): ele cai para perto do chão quando atordoado e o pisão só vale baixo. `Baddie` ganhou
+`Shove` (empurra sem tirar coração), `Heal` e `Grow`; `StompPoint` e `BubbleCenter` podem mudar onde o golpe conta
+(a centopeia usa o rabo). Quem cria vilões ou muros usa `VillainCaps` (teto de vivos por fase). Chefões novos usam os
+mesmos `Look`/`Configure`/`OnPhase`; o `Look` pode ser qualquer visual da leva 2, e a coroa vem sozinha.
+
 ## (e) Uma fase com o `levelkit`
 
 As fases são geradas por roteiros Python; não edite o JSON à mão. O formato, as peças e as regras de desenho

@@ -59,6 +59,14 @@ namespace Bento.Mechanics
         public static DifficultyLevel Level(GameContext game) =>
             (DifficultyLevel)Mathf.Clamp(game.Inventory.Get(Difficulty.SaveKind), 0, 2);
 
+        /// <summary>Devolve até amount pontos (o vilão médico), sem passar da vida cheia. Verdadeiro se curou algum.</summary>
+        public bool Heal(int amount = 1)
+        {
+            if (Left <= 0 || Left >= Max || amount <= 0) return false;
+            Left = Mathf.Min(Max, Left + amount);
+            return true;
+        }
+
         /// <summary>Tira um ponto. Verdadeiro se era o último.</summary>
         public bool Take()
         {

@@ -90,6 +90,17 @@ namespace Bento.Core
                 case Cue.VillainDizzy: return Synth.Sequence(Note(G6, 0.08f), Note(E6, 0.08f), Note(C6, 0.12f));
                 case Cue.ShellBlock: return Synth.Sequence(Synth.Tone(1400, 0.05f, 0.4f), Synth.Tone(1100, 0.08f, 0.3f));
                 case Cue.MoleDig: return Synth.Noise(0.3f, 0.3f, 0.05f);
+                // Leva 2: todos curtos e de desenho, nenhum grito.
+                case Cue.VillainScreech: return Synth.Sweep(1400, 700, 0.35f, 0.35f);
+                case Cue.VillainBuzz: return Synth.Mix(Synth.Tone(220, 0.4f, 0.25f), Synth.Tone(233, 0.4f, 0.25f));
+                case Cue.VillainHoot: return Synth.Sequence(Synth.Tone(392, 0.18f, 0.4f), Synth.Tone(330, 0.3f, 0.4f));
+                case Cue.Whistle: return Synth.Sequence(Synth.Tone(2000, 0.12f, 0.35f), Synth.Tone(2400, 0.25f, 0.35f));
+                case Cue.ConfettiPop: return Synth.Mix(Synth.Noise(0.2f, 0.6f, 0.5f), Synth.Sequence(Note(C6, 0.06f), Note(E6, 0.06f), Note(G6, 0.1f)));
+                case Cue.HealChime: return Synth.Sequence(Note(G5, 0.08f), Note(C6, 0.08f), Note(E6, 0.16f));
+                case Cue.VillainBlow: return Synth.Mix(Synth.Noise(0.8f, 0.4f, 0.2f), Synth.Sweep(90, 140, 0.8f, 0.15f));
+                case Cue.Zap: return Synth.Sequence(Synth.Noise(0.04f, 0.6f, 0.95f), Synth.Sweep(1600, 400, 0.12f, 0.3f));
+                case Cue.VillainHonk: return Synth.Sequence(Synth.Tone(330, 0.1f, 0.4f), Synth.Tone(311, 0.15f, 0.4f));
+                case Cue.PartFall: return Synth.Mix(Synth.Noise(0.15f, 0.5f, 0.4f), Synth.Chord(new[] { 220f, 330f }, 0.3f, 0.3f));
             }
             return cue.StartsWith(VoicePrefix) ? Voice(cue) : null;
         }
@@ -107,7 +118,16 @@ namespace Bento.Core
             { "twins", (300f, true) }, { "roller", (380f, true) }, { "snowman", (330f, false) },
             { "giant", (95f, true) }, { "boulder", (120f, true) }, { "tower", (150f, false) },
             { "boss", (110f, true) }, { "frogking", (130f, true) }, { "bullking", (90f, true) },
-            { "flowerqueen", (260f, false) }, { "armadilloking", (140f, true) }, { "birdqueen", (480f, false) }
+            { "flowerqueen", (260f, false) }, { "armadilloking", (140f, true) }, { "birdqueen", (480f, false) },
+            // Leva 2 (cartão 66).
+            { "diver", (820f, false) }, { "geese", (560f, true) }, { "owl", (300f, false) }, { "bat", (1100f, false) }, { "bee", (640f, true) },
+            { "dragonfly", (980f, false) }, { "gull", (760f, true) }, { "vulture", (240f, true) }, { "balloonist", (600f, false) }, { "flyfish", (700f, true) },
+            { "magma", (200f, true) }, { "penguin", (520f, true) }, { "sandshark", (210f, false) }, { "stormcloud", (160f, false) }, { "spider", (880f, true) },
+            { "puffer", (450f, true) }, { "knight", (360f, true) }, { "mimic", (680f, true) }, { "whistler", (500f, false) }, { "medic", (740f, false) },
+            { "beaver", (420f, true) }, { "sumo", (170f, true) }, { "popper", (660f, false) }, { "tossers", (280f, true) }, { "stack", (400f, true) },
+            { "blower", (310f, false) }, { "centipede", (230f, true) }, { "octopus", (140f, false) }, { "golem", (85f, true) }, { "cloudwhale", (100f, false) },
+            { "eagleking", (380f, false) }, { "magmaking", (95f, true) }, { "yetiking", (115f, true) }, { "wormqueen", (150f, false) }, { "glowqueen", (330f, false) },
+            { "stormking", (105f, false) }, { "duo", (250f, true) }, { "robotking", (125f, true) }, { "slimeking", (175f, true) }
         };
 
         /// <summary>Voz de desenho animado: voice_tipo_fala. Grandes são graves; nada de grito assustador.</summary>
