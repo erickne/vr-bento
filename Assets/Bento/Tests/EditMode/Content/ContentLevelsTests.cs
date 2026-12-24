@@ -59,6 +59,8 @@ namespace Bento.Tests
                 if (!asset.text.Contains("\"height\"")) continue;
                 var def = LevelDef.FromJson(asset.text);
                 if (string.IsNullOrEmpty(def.id)) def.id = asset.name;
+                // Maquete das fotos de estilo: não é jogada (o parquinho não tem história), então não segue as regras de travessia.
+                if (def.id.StartsWith("amostra-visual")) continue;
                 list.Add(def);
             }
             return list;

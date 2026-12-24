@@ -100,9 +100,10 @@ namespace Bento.Core
                             var inner = new Vector3(Mathf.Clamp(q.x, -0.5f + r.x, 0.5f - r.x), Mathf.Clamp(q.y, -0.5f + r.y, 0.5f - r.y),
                                 Mathf.Clamp(q.z, -0.5f + r.z, 0.5f - r.z));
                             var d = q - inner;
-                            var e = new Vector3(d.x / r.x, d.y / r.y, d.z / r.z).normalized;
+                            var e = new Vector3(Over(d.x, r.x), Over(d.y, r.y), Over(d.z, r.z)).normalized;
                             verts.Add(inner + Vector3.Scale(e, r));
-                            norms.Add(new Vector3(e.x / r.x, e.y / r.y, e.z / r.z).normalized);
+                            var normal = new Vector3(Over(e.x, r.x), Over(e.y, r.y), Over(e.z, r.z)).normalized;
+                            norms.Add(normal == Vector3.zero ? n : normal);
                         }
                     for (var j = 0; j < cv.Length - 1; j++)
                         for (var i = 0; i < cu.Length - 1; i++)
@@ -114,6 +115,12 @@ namespace Bento.Core
                 }
             return Build("roundBox", verts, norms, tris, -0.5f, 0.5f);
         }
+
+        // Divisão que aguenta raio zero: num lado comprido o chanfro some no arredondamento do cache, e a conta
+        // sem isto dava vértice inválido (a peça fina desenhava e colidia mais fina do que é).
+        private static float Over(float a, float b) => b > 1e-6f ? a / b : 0f;
+
+        private static Vector2 Safe(Vector2 v, Vector2 fallback) => v.sqrMagnitude > 1e-12f ? v.normalized : fallback;
 
         private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
@@ -156,7 +163,7 @@ namespace Bento.Core
             {
                 var a = Mathf.Lerp(fromDeg, toDeg, k / (float)BevelSteps) * Mathf.Deg2Rad;
                 var e = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                profile.Add((center + new Vector2(e.x * rr, e.y * ry), new Vector2(e.x / rr, e.y / ry).normalized));
+                profile.Add((center + new Vector2(e.x * rr, e.y * ry), Safe(new Vector2(Over(e.x, rr), Over(e.y, ry)), e)));
             }
         }
 
