@@ -2,56 +2,142 @@
   "themes": [
     {
       "id": "moon",
-      "from": "playground",
+      "from": "ice",
       "hour": "Night",
-      "top": "#C9CBD3", "side": "#7E818C", "water": "#5A6070",
-      "sky": "#04050D", "fog": "#090C1A", "zenith": "#000003", "light": "#E6EAF8",
-      "fogStart": 50, "fogEnd": 160, "stars": 1, "clouds": 0, "skyClouds": 0,
-      "trees": ["rock_tallA", "rock_tallC"],
-      "rocks": ["craterLarge", "crater", "meteorHalf"],
-      "small": ["rock_smallA"],
-      "treeSize": 3.0, "rockSize": 2.4, "smallSize": 0.6,
-      "treesPer100": 2, "rocksPer100": 6, "smallPer100": 2,
-      "ground": "desert",
-      "border": "playground", "borderLow": "#5E616B", "borderHigh": "#9EA1AB",
-      "particles": ["none"],
+      "top": "#C9CBD3",
+      "side": "#7E818C",
+      "water": "#5A6070",
+      "sky": "#04050D",
+      "fog": "#090C1A",
+      "zenith": "#000003",
+      "light": "#E6EAF8",
+      "fogStart": 50,
+      "fogEnd": 160,
+      "stars": 1,
+      "clouds": 0,
+      "skyClouds": 0,
+      "trees": [
+        "rock_tallA"
+      ],
+      "rocks": [
+        "craterLarge",
+        "crater",
+        "rock_tallC",
+        "meteorHalf"
+      ],
+      "small": [
+        "rock_smallA"
+      ],
+      "treeSize": 3.0,
+      "rockSize": 2.4,
+      "smallSize": 0.6,
+      "treesPer100": 0,
+      "rocksPer100": 7,
+      "smallPer100": 2,
+      "ground": "cave",
+      "border": "playground",
+      "borderLow": "#5E616B",
+      "borderHigh": "#9EA1AB",
+      "particles": [
+        "none"
+      ],
       "ambience": "night",
-      "music": ["night"]
+      "music": [
+        "night"
+      ]
     },
     {
       "id": "mars",
       "from": "desert",
       "hour": "Day",
-      "top": "#C85A30", "side": "#8A3A22", "water": "#B5654A",
-      "sky": "#EBAE96", "fog": "#E3A48C", "zenith": "#B86A62", "sun": "#FFE0C8", "light": "#FFE6D8",
-      "fogStart": 35, "fogEnd": 120, "clouds": 0.05,
-      "trees": ["rock_tallB", "rock_tallD", "rocksTall"],
-      "rocks": ["meteorFull", "rock_largeB", "craterLarge"],
-      "small": ["rocksSmall"],
-      "treeSize": 4.0, "rockSize": 1.8, "smallSize": 0.6,
-      "treesPer100": 5, "rocksPer100": 5, "smallPer100": 2,
-      "border": "desert", "borderLow": "#9C3C22", "borderHigh": "#C45C36",
-      "particles": ["sand"],
+      "top": "#C85A30",
+      "side": "#8A3A22",
+      "water": "#B5654A",
+      "sky": "#EBAE96",
+      "fog": "#E3A48C",
+      "zenith": "#B86A62",
+      "sun": "#FFE0C8",
+      "light": "#FFE6D8",
+      "fogStart": 35,
+      "fogEnd": 120,
+      "clouds": 0.05,
+      "trees": [
+        "rock_tallB",
+        "rock_tallD",
+        "rocksTall"
+      ],
+      "rocks": [
+        "meteorFull",
+        "rock_largeB",
+        "craterLarge"
+      ],
+      "small": [
+        "rocksSmall"
+      ],
+      "treeSize": 4.0,
+      "rockSize": 1.8,
+      "smallSize": 0.6,
+      "treesPer100": 5,
+      "rocksPer100": 5,
+      "smallPer100": 2,
+      "border": "desert",
+      "borderLow": "#9C3C22",
+      "borderHigh": "#C45C36",
+      "particles": [
+        "sand"
+      ],
       "ambience": "desert",
-      "music": ["volcano", "desert"]
+      "music": [
+        "volcano",
+        "desert"
+      ]
     },
     {
       "id": "candy",
       "from": "playground",
       "hour": "Morning",
-      "top": "#F7B9D3", "side": "#FFF0D6", "water": "#9FE3F0",
-      "sky": "#DCC8F4", "fog": "#E8DAF8", "zenith": "#A88DE2", "sun": "#FFF2D0",
-      "fogStart": 50, "fogEnd": 140, "clouds": 0.15, "cloudColor": "#FFFFFF", "cloudShade": "#F2D2E8",
-      "trees": ["@balloon", "@bigshroom", "@balloon"],
-      "rocks": ["@bigshroom", "mushroom_redTall"],
-      "small": ["flower_purpleA"],
-      "treeSize": 3.4, "rockSize": 1.8, "smallSize": 0.6,
-      "treesPer100": 7, "rocksPer100": 4, "smallPer100": 2,
+      "top": "#F7B9D3",
+      "side": "#FFF0D6",
+      "water": "#9FE3F0",
+      "sky": "#DCC8F4",
+      "fog": "#E8DAF8",
+      "zenith": "#A88DE2",
+      "sun": "#FFF2D0",
+      "fogStart": 50,
+      "fogEnd": 140,
+      "clouds": 0.15,
+      "cloudColor": "#FFFFFF",
+      "cloudShade": "#F2D2E8",
+      "trees": [
+        "@balloon",
+        "@bigshroom",
+        "@balloon"
+      ],
+      "rocks": [
+        "@bigshroom",
+        "mushroom_redTall"
+      ],
+      "small": [
+        "flower_purpleA"
+      ],
+      "treeSize": 3.4,
+      "rockSize": 1.8,
+      "smallSize": 0.6,
+      "treesPer100": 7,
+      "rocksPer100": 4,
+      "smallPer100": 2,
       "ground": "clouds",
-      "border": "playground", "borderLow": "#F0B5CF", "borderHigh": "#FFF3E2",
-      "particles": ["sparkles"],
+      "border": "playground",
+      "borderLow": "#F0B5CF",
+      "borderHigh": "#FFF3E2",
+      "particles": [
+        "sparkles"
+      ],
       "ambience": "clouds",
-      "music": ["clouds", "lake"]
+      "music": [
+        "clouds",
+        "lake"
+      ]
     }
   ]
 }
