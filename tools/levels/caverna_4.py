@@ -35,8 +35,8 @@ L.stairs(21, 30, 13, 32, 0, 8, along="r")    # escadaria: 8 degraus
 L.fill(5, 24, 12, 40, 8)                     # terraço do vilão
 L.fill(5, 41, 12, 44, 6)                     # primeira vala
 L.fill(5, 45, 12, 48, 8)                     # terraço leste, parte 1
-L.fill(5, 49, 12, 51, 6)                     # segunda vala
-L.fill(5, 52, 12, 57, 8)                     # terraço leste, parte 2
+L.fill(5, 49, 12, 57, 8)                     # terraço leste, parte 2
+L.fill(5, 38, 6, 39, 13)                     # topo da torre (sobe-se pela mola)
 L.stairs(13, 54, 21, 56, 8, 0, along="r")    # desce para a toca
 L.fill(22, 46, 36, 57, 0)                    # toca leste
 L.fill(31, 41, 33, 45, 0)                    # corredor da toca à praça
@@ -69,7 +69,9 @@ L.put(24, 25, "creature", "species=frog;behavior=jumper;roam=2")
 L.put(34, 31, "creature", "species=mole;behavior=wander;roam=3")
 L.put(23, 33, "creature", "species=bat;behavior=shy;roam=3")
 L.put(36, 36, "creature", "species=mole;behavior=wander;roam=2")
-L.line(35, 26, 35, 34, "nut", every=2)
+L.line(32, 26, 32, 34, "nut", every=2)
+L.put(35, 28, "lava", "size=5x3")          # primeira lava do mundo, sozinha: o caminho largo é o resto da praça
+L.put(33, 25, "heart")
 L.line(22, 23, 22, 29, "nut", every=2)
 L.put(29, 34, "nut"); L.put(25, 31, "nut"); L.put(33, 28, "nut")
 L.put(36, 23, "prop", "model=rock_largeD;size=2.5")
@@ -80,9 +82,12 @@ L.put(22, 40, "prop", "model=mushroom_tanTall;size=1.5")
 L.put(21, 30, "checkpoint")
 L.put(19, 31, "nut"); L.put(17, 30, "nut"); L.put(15, 32, "nut")
 L.put(12, 31, "checkpoint")
-L.put(6, 26, "nut"); L.put(6, 38, "nut"); L.put(11, 26, "nut")
+L.put(6, 26, "nut"); L.put(6, 38, "gear"); L.put(11, 26, "nut")
+L.put(7, 38, "spring", "height=6")        # a torre: a mola lança até o topo
+L.put(5, 39, "heart")
+L.entity(6, 39, "zipline", "dx=24;dy=-5;dz=0;speed=8", y=13, yaw=90)   # desce do topo até o terraço leste
 L.line(9, 26, 9, 32, "nut", every=2)
-L.put(8, 38, "gear")
+L.put(8, 38, "nut")
 L.put(8, 34, "chaser", "look=hooded;speed=3;sight=9;leash=14;hp=1")
 L.put(10, 36, "creature", "species=bat;behavior=shy;roam=3")
 L.put(5, 30, "prop", "model=rock_tallA;size=3")
@@ -93,8 +98,6 @@ L.put(12, 42, "spring", "height=4")
 L.put(9, 46, "checkpoint")
 L.put(7, 46, "nut"); L.put(11, 46, "nut"); L.put(7, 47, "nut")
 L.put(10, 47, "creature", "species=frog;behavior=jumper;roam=2")
-L.entity(9, 49, "ropebridge", "length=7;width=1.4;yaw=90;gaps=3,5", y=8)
-L.put(12, 49, "spring", "height=4")
 L.put(9, 53, "checkpoint")
 L.put(8, 55, "gear")
 L.put(6, 54, "nut"); L.put(11, 54, "nut"); L.put(6, 56, "nut")
@@ -103,9 +106,14 @@ L.put(6, 54, "nut"); L.put(11, 54, "nut"); L.put(6, 56, "nut")
 L.put(22, 55, "checkpoint")
 L.entity(32, 43, "tunnel", "w=6;d=10;h=3;yaw=90")
 L.put(32, 43, "chest", "kind=nut;amount=10")
-L.line(25, 49, 25, 55, "nut", every=2)
+L.line(23, 49, 23, 55, "nut", every=2)
+L.put(25, 52, "lava", "size=7x3")         # poça larga; a volta é pelos lados
+for c in (50, 52, 54):
+    L.entity(25, c, "crumble", "w=2.5;d=2.5;delay=1.5;respawn=3", y=0)
+    L.entity(25, c, "nut", y=1)
+
 L.put(30, 50, "creature", "species=mole;behavior=wander;roam=3")
-L.put(26, 53, "creature", "species=frog;behavior=jumper;roam=2")
+L.put(28, 48, "creature", "species=frog;behavior=jumper;roam=2")
 L.put(34, 54, "creature", "species=bat;behavior=shy;roam=3")
 L.entity(29, 52, "house", "w=6;d=6;h=3;look=ruin;door=o", y=0)
 L.put(29, 52, "gear")
@@ -115,15 +123,11 @@ L.put(23, 48, "prop", "model=mushroom_redTall;size=1.5")
 L.put(35, 51, "nut"); L.put(23, 56, "nut")
 L.put(32, 47, "checkpoint")
 
-# ---------- missões ----------
+# ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
-L.mission("ruinas", ("checkpoint:*", 2, "flag"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
-L.mission("casas", ("collect:nut", 10, "magnet"))
 L.mission("subida", ("checkpoint:*", 2, "flag"))
 L.mission("torre", ("collect:gear", 1, "gear"))
-L.mission("pontes", ("checkpoint:*", 2, "flag"))
-L.mission("arrancada", ("collect:gear", 1, "gear"))
-L.mission("toca", ("collect:nut", 8, "nut"))
+L.mission("ponte", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 L.save()
