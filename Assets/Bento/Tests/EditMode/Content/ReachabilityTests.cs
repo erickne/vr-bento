@@ -108,6 +108,45 @@ namespace Bento.Tests
             Assert.IsEmpty(errors, string.Join("\n", errors));
         }
 
+        /// <summary>
+        /// As peças da fase que a criança alcança depois de cumprir todas as missões (com o pulo duplo e o jato
+        /// que a fase entrega), como (tipo, argumentos). Usado para conferir itens escondidos fora das missões.
+        /// </summary>
+        internal static List<(string type, Params args)> ReachableAtEnd(LevelDef def)
+        {
+            var pieces = new List<Piece>();
+            (int r, int c) start = (-1, -1);
+            for (var r = 0; r < def.Rows; r++)
+            for (var c = 0; c < def.things[r].Length; c++)
+            {
+                var key = def.things[r][c];
+                if (key == 'S') { start = (r, c); continue; }
+                var legend = Array.Find(def.legend, l => l.key.Length == 1 && l.key[0] == key);
+                if (legend != null) pieces.Add(new Piece { Type = legend.type, Args = new Params(legend.args), R = r, C = c, At = def.CellCenter(r, c) });
+            }
+            foreach (var e in def.entities)
+                pieces.Add(new Piece
+                {
+                    Type = e.type, Args = new Params(e.args), At = new Vector3(e.x, e.y, e.z), Yaw = e.yaw,
+                    C = Mathf.RoundToInt(e.x / def.cell + (def.Columns - 1) * 0.5f),
+                    R = Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell),
+                });
+            if (start.r < 0) return new List<(string, Params)>();
+            _lava = LavaCells(def, pieces);
+            _low = ContentStories.LowGravityCells(def);
+            _sticky = ContentStories.StickyCells(def);
+            _jet = false;
+            // O pulo duplo só vale se alguma missão o entrega; o jato, se a mochila está ao alcance.
+            var jump = def.missions.Any(m => m.steps.Any(s => s.goal == "ability:double_jump")) ? 2 : 1;
+            var reach = Reach(def, pieces, start, jump);
+            if (pieces.Any(p => p.Type == "jetpack" && Touches(def, reach, p)))
+            {
+                _jet = true;
+                reach = Reach(def, pieces, start, jump);
+            }
+            return pieces.Where(p => Touches(def, reach, p)).Select(p => (p.Type, p.Args)).ToList();
+        }
+
         private static int Supply(List<Piece> pieces, string kind) => pieces.Sum(p =>
             p.Type == kind ? Mathf.Max(1, p.Args.GetInt("amount", 1))
             : kind == "villain" && (p.Type == "chaser" || p.Type == "patrol") ? 1
