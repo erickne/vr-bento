@@ -14,15 +14,29 @@ namespace Bento.Core
         private static Mesh _cone;
         private static Material _ground;
 
-        /// <summary>Material da cor pedida, compartilhado entre todas as peças dessa cor.</summary>
+        /// <summary>
+        /// Material da cor pedida, compartilhado entre todas as peças dessa cor. É o das peças de jogo e personagens:
+        /// plástico do estilo (cartão 70) com contorno fino; a cor não muda.
+        /// </summary>
         public static Material Paint(Color color)
         {
+            if (!ToyLook.Off) return ToyLook.Paint(color, ToyLook.Finish.Matte, ToyLook.Kind.Plastic, true);
             if (!Materials.TryGetValue(color, out var material) || material == null)
             {
                 material = new Material(Resources.Load<Shader>("Shaders/LowPoly")) { color = color, enableInstancing = true };
                 Materials[color] = material;
             }
             return material;
+        }
+
+        // Cenário (modelos e pedras): sem contorno, textura pelo tipo de cor, cor puxada para o estilo.
+        // Enfeite pequeno de chão (flor, cogumelo) fica com a cor original: nada berrante onde se anda.
+        private const float QuietDecorM = 0.6f;
+        private static Material Scenery(Color color, float size)
+        {
+            if (ToyLook.Off) return Paint(color);
+            var kind = ToyLook.KindOf(color);
+            return ToyLook.Paint(size >= QuietDecorM ? Palette.Toyify(color) : color, ToyLook.Finish.Matte, kind, false);
         }
 
         /// <summary>Material do chão: grama por cima e pedra dos lados, tingidas pela cor dos vértices.</summary>
@@ -41,7 +55,9 @@ namespace Bento.Core
             var part = GameObject.CreatePrimitive(type);
             // Na hora, e não no fim do quadro: um colisor fantasma atrapalha raios lançados no mesmo quadro.
             Object.DestroyImmediate(part.GetComponent<Collider>());
-            return Place(part, parent, localPosition, localScale, color);
+            var placed = Place(part, parent, localPosition, localScale, color);
+            Round(placed, type == PrimitiveType.Cube ? RoundMesh.Shape.Box : type == PrimitiveType.Cylinder ? RoundMesh.Shape.Cylinder : (RoundMesh.Shape?)null);
+            return placed;
         }
 
         /// <summary>Cone de altura 1 e raio 0,5 antes da escala, com a base na posição pedida.</summary>
@@ -49,7 +65,11 @@ namespace Bento.Core
         {
             var cone = new GameObject("Cone", typeof(MeshFilter), typeof(MeshRenderer));
             cone.GetComponent<MeshFilter>().sharedMesh = _cone != null ? _cone : (_cone = ConeMesh(7));
-            return Place(cone, parent, localPosition, localScale, color);
+            var placed = Place(cone, parent, localPosition, localScale, color);
+            // Cone pequeno (pinheiro em pilha, espinho) fica com os 7 lados: muitos, e a ponta não pede chanfro.
+            var size = placed.transform.lossyScale;
+            if (Mathf.Max(size.x, size.y, size.z) >= RoundConeMinM) Round(placed, RoundMesh.Shape.Cone);
+            return placed;
         }
 
         /// <summary>Verdadeiro se existe um modelo do Kenney com esse nome.</summary>
@@ -75,7 +95,7 @@ namespace Bento.Core
             var model = Object.Instantiate(prefab, parent, false);
             model.name = name;
             model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            Recolor(model, tint);
+            Recolor(model, tint, size);
 
             var bounds = Bounds(model);
             var scale = size / Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z, 0.001f);
@@ -94,6 +114,17 @@ namespace Bento.Core
             return model;
         }
 
+        private const float RoundConeMinM = 1.2f;   // m: cone menor que isto não é arredondado
+
+        // Cantos arredondados (cartão 70): mesma caixa que o primitivo ocupa, só sem quina viva.
+        // O raio sai da escala no mundo de agora; peça minúscula fica com o primitivo.
+        private static void Round(GameObject go, RoundMesh.Shape? shape)
+        {
+            if (ToyLook.Off || !shape.HasValue) return;
+            var mesh = RoundMesh.For(shape.Value, go.transform.lossyScale);
+            if (mesh != null) go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        }
+
         private static GameObject Place(GameObject go, Transform parent, Vector3 position, Vector3 scale, Color color)
         {
             go.transform.SetParent(parent, false);
@@ -103,7 +134,7 @@ namespace Bento.Core
             return go;
         }
 
-        private static void Recolor(GameObject model, Color? tint)
+        private static void Recolor(GameObject model, Color? tint, float size)
         {
             foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
             {
@@ -132,9 +163,11 @@ namespace Bento.Core
                     if (tint.HasValue) color = Color.Lerp(color, new Color(tint.Value.r, tint.Value.g, tint.Value.b), tint.Value.a);
                     // Cor arredondada: menos materiais diferentes, mais desenhos juntos no iPad.
                     color = new Color(Mathf.Round(color.r * 64f) / 64f, Mathf.Round(color.g * 64f) / 64f, Mathf.Round(color.b * 64f) / 64f, 1f);
-                    paints[i] = Paint(color);
+                    paints[i] = Scenery(color, size);
                 }
                 renderer.sharedMaterials = paints;
+                // Normais lisas e degradê: o modelo facetado fica redondo sem mudar a silhueta.
+                if (!ToyLook.Off && filter != null) filter.sharedMesh = ToyLook.Smooth(filter.sharedMesh);
             }
         }
 
@@ -233,8 +266,9 @@ namespace Bento.Core
         public static GameObject Rock(Transform parent, Vector3 localPosition, Vector3 size, Color color, float yaw = 0f, int shape = 0)
         {
             var rock = new GameObject("Rock", typeof(MeshFilter), typeof(MeshRenderer));
-            rock.GetComponent<MeshFilter>().sharedMesh = RockMesh(shape);
+            rock.GetComponent<MeshFilter>().sharedMesh = ToyLook.Off ? RockMesh(shape) : ToyLook.Smooth(RockMesh(shape));
             var go = Place(rock, parent, localPosition, size, color);
+            go.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Off ? Paint(color) : ToyLook.Paint(Palette.Toyify(color), ToyLook.Finish.Matte, ToyLook.Kind.Stone, false);
             go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             return go;
         }
@@ -352,14 +386,19 @@ namespace Bento.Core
         /// Material do chão ajustado ao tema: a grama fica com cor e manchas (floresta);
         /// neve, pedra e areia usam só o claro e escuro da textura, mais suave, para não virar chiado.
         /// </summary>
+        private const float SoftGroundDetail = 0.5f;   // força máxima da textura do chão
+        private const float SoftGroundBlur = 1.4f;     // desfoque mínimo (nível de mip)
+        private const float SoftGroundHue = 0.5f;      // quanto da cor da textura fica, no máximo
+        private const float SoftGroundPatches = 0.8f;  // manchas grandes, no mínimo
+
         public static Material Ground(string theme)
         {
-            var key = (theme ?? "").ToLowerInvariant();
+            var key = (theme ?? "").ToLowerInvariant() + (ToyLook.Off ? "#antes" : "");
             if (GroundsByTheme.TryGetValue(key, out var material) && material != null) return material;
             material = new Material(Ground());
             // detail = força da textura, hue = quanto da cor dela fica, soft = desfoque (mip), patches, snow.
             // Os números de cada tema moram no ThemeDef (BuiltinThemes ou themes.json).
-            var style = ThemeRegistry.Get(key).Ground;
+            var style = ThemeRegistry.Get((theme ?? "").ToLowerInvariant()).Ground;
             float detail = style.Detail, hue = style.Hue, soft = style.Soft, patches = style.Patches, snow = style.Snow, gloss = style.Gloss, veins = style.Veins;
             Color? dark = style.Dark, light = style.Light;
             material.SetFloat("_Detail", detail);
@@ -372,6 +411,15 @@ namespace Bento.Core
             if (dark.HasValue) material.SetColor("_PatchDark", dark.Value);
             if (light.HasValue) material.SetColor("_PatchLight", light.Value);
             if (veins > 0f) material.SetColor("_VeinColor", new Color(1f, 0.48f, 0.12f));
+            if (!ToyLook.Off)
+            {
+                // Estilo (cartão 70): menos chiado fino, mais manchas grandes de tom.
+                material.SetFloat("_Detail", Mathf.Min(detail, SoftGroundDetail));
+                material.SetFloat("_Soft", Mathf.Max(soft, SoftGroundBlur));
+                material.SetFloat("_TexHue", Mathf.Min(hue, SoftGroundHue));
+                // Manchas de grama funda e seca só onde há grama (cor da textura) ou o tema tem tons próprios.
+                if (hue > 0.5f || dark.HasValue || light.HasValue) material.SetFloat("_Patches", Mathf.Max(patches, SoftGroundPatches));
+            }
             GroundsByTheme[key] = material;
             return material;
         }

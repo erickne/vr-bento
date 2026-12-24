@@ -268,7 +268,8 @@ namespace Bento.App
             GogglesDisplay.Note("BentoXR fps=" + ((Time.frameCount - frames) / 3f).ToString("0.0") + " alvo=" + Application.targetFrameRate
                 + " qualidade=" + QualitySettings.GetQualityLevel() + " aa=" + QualitySettings.antiAliasing + " vsync=" + QualitySettings.vSyncCount
                 + " escalaOlho=" + UnityEngine.XR.XRSettings.eyeTextureResolutionScale + " olho=" + UnityEngine.XR.XRSettings.eyeTextureWidth + "x" + UnityEngine.XR.XRSettings.eyeTextureHeight
-                + " sombras=" + QualitySettings.shadows + "/" + QualitySettings.shadowResolution);
+                + " sombras=" + QualitySettings.shadows + "/" + QualitySettings.shadowResolution
+                + (Game.LevelRoot != null ? " " + StyleMeter.Measure(Game.LevelRoot) : ""));
             Near();
             // Uma vez só: da próxima abertura em diante o jogo volta ao normal (e continua anotando no arquivo).
             GogglesDisplay.EndAutoTest();

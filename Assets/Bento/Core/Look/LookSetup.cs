@@ -83,6 +83,7 @@ namespace Bento.Core
             sun.shadowStrength = theme.Dark > 0f ? DimShadowStrength : 1f;
             sun.shadowBias = 0.05f;
             sun.shadowNormalBias = 0.4f;
+            if (!ToyLook.Off) ToyLook.ApplyLight(Palette.For(theme), sun, theme.Dark);
 
             QualitySettings.shadows = ShadowQuality.All;
             QualitySettings.shadowResolution = ShadowResolution.High;

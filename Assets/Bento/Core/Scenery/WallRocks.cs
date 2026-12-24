@@ -85,7 +85,8 @@ namespace Bento.Core
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = Art.Paint(Color.white); // a cor vem dos vértices
+            // A cor vem dos vértices. No estilo (cartão 70): pedra fosca, sem contorno.
+            renderer.sharedMaterial = ToyLook.Off ? Art.Paint(Color.white) : ToyLook.Paint(Color.white, ToyLook.Finish.Matte, ToyLook.Kind.Stone, false);
             renderer.shadowCastingMode = ShadowCastingMode.Off; // a parede já faz sombra
             return count;
         }
