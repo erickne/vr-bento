@@ -197,6 +197,16 @@ namespace Bento.App
             if (GogglesDisplay.AutoTest) StartCoroutine(AutoGoggles());
         }
 
+        // Foto crua da tela do aparelho (RGB, de baixo para cima), para o diagnóstico pelo cabo.
+        private static IEnumerator Shot(string file)
+        {
+            yield return new WaitForEndOfFrame();
+            var image = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.persistentDataPath, file), image.GetRawTextureData());
+            Destroy(image);
+        }
+
         private IEnumerator AutoGoggles()
         {
             yield return new WaitForSecondsRealtime(4f);
@@ -211,14 +221,13 @@ namespace Bento.App
                 yield return new WaitForSecondsRealtime(2f);
                 GogglesDisplay.Report("mapa " + (i + 1));
             }
-            ScreenCapture.CaptureScreenshot("xr-mapa.png");
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("xr-mapa.rgb");
             Enter(_levels[0]);
             for (var i = 0; i < 4; i++)
             {
                 yield return new WaitForSecondsRealtime(2f);
                 GogglesDisplay.Report("fase " + (i + 1) + " vista=" + _cameras.Mode + " camera=" + (Game.Camera != null ? Game.Camera.GetType().Name : "nenhuma"));
-                if (i == 1) ScreenCapture.CaptureScreenshot("xr-fase.png");
+                if (i == 1) yield return Shot("xr-fase.rgb");
             }
             // Uma vez só: da próxima abertura em diante o jogo volta ao normal (e continua anotando no arquivo).
             GogglesDisplay.EndAutoTest();
