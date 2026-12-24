@@ -9,17 +9,42 @@ namespace Bento.Core
         private readonly GameContext _game;
         private readonly IDisposable _subscription;
 
-        public Wardrobe(GameContext game)
+        public Wardrobe(GameContext game) : this(game, StoryCatalog.Default) { }
+
+        /// <summary>Guarda-roupa de uma historinha: mostra e veste só os itens dela.</summary>
+        public Wardrobe(GameContext game, string story)
         {
             _game = game;
+            Story = story;
             _subscription = game.Events.Subscribe<SecretFound>(e => Unlock(e.Id));
+        }
+
+        /// <summary>
+        /// A historinha da partida: escolhe quais itens aparecem e vestem (CosmeticCatalog.ForStory).
+        /// As chaves do inventário são as mesmas de sempre, então nenhum save muda de forma.
+        /// </summary>
+        public string Story { get; set; }
+
+        /// <summary>Os itens da historinha, em ordem fixa.</summary>
+        public System.Collections.Generic.IReadOnlyList<Cosmetic> Items => CosmeticCatalog.ForStory(Story);
+
+        /// <summary>Os mundos da historinha, na ordem dos contadores.</summary>
+        public string[] Worlds => CosmeticCatalog.Worlds(Story);
+
+        /// <summary>Os itens da historinha num slot.</summary>
+        public System.Collections.Generic.List<Cosmetic> ForSlot(string slot) => CosmeticCatalog.ForSlot(Story, slot);
+
+        private bool InStory(Cosmetic item)
+        {
+            foreach (var c in Items) if (c == item) return true;
+            return false;
         }
 
         /// <summary>Chave do inventário que marca o item como achado.</summary>
         public static string SkinKey(string id) => "skin:" + id;
         private static string WearKey(string slot, string id) => "wear:" + slot + ":" + id;
 
-        /// <summary>A criança já achou o item?</summary>
+        /// <summary>A criança já achou o item? Vale para item de qualquer historinha (o save não perde nada).</summary>
         public bool Owns(string id) => CosmeticCatalog.Find(id) != null && _game.Inventory.Get(SkinKey(id)) > 0;
 
         /// <summary>Marca o item como achado. Id desconhecido não faz nada.</summary>
@@ -32,16 +57,16 @@ namespace Bento.Core
         /// <summary>O id vestido no slot, ou null.</summary>
         public string Worn(string slot)
         {
-            foreach (var c in CosmeticCatalog.ForSlot(slot))
+            foreach (var c in ForSlot(slot))
                 if (_game.Inventory.Get(WearKey(slot, c.Id)) > 0) return c.Id;
             return null;
         }
 
-        /// <summary>Veste o item (e tira o que estava no mesmo slot). Só vale para item achado.</summary>
+        /// <summary>Veste o item (e tira o que estava no mesmo slot). Só vale para item achado e desta historinha.</summary>
         public void Wear(string id)
         {
             var item = CosmeticCatalog.Find(id);
-            if (item == null || !Owns(id)) return;
+            if (item == null || !Owns(id) || !InStory(item)) return;
             Clear(item.Slot);
             _game.Inventory.Set(WearKey(item.Slot, id), 1);
         }
@@ -49,7 +74,7 @@ namespace Bento.Core
         /// <summary>Tira o que está no slot.</summary>
         public void Clear(string slot)
         {
-            foreach (var c in CosmeticCatalog.ForSlot(slot))
+            foreach (var c in ForSlot(slot))
                 if (_game.Inventory.Get(WearKey(slot, c.Id)) > 0) _game.Inventory.Set(WearKey(slot, c.Id), 0);
         }
 

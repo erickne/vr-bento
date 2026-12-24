@@ -185,14 +185,14 @@ namespace Bento.App
                 _wardrobe.Apply(_motor.Avatar);
                 if (!_map.Visible) Game.Player.Frozen = false;
             };
-            _map.WardrobeRequested += () => _wardrobeScreen.Show(_wardrobe);
+            _map.WardrobeRequested += ShowWardrobe;
             _map.HubRequested += () => { _map.Hide(); Begin(HubLevel); };
             // O espelho da nave abre o mesmo guarda-roupa, com a criança parada enquanto escolhe.
             Game.Events.Subscribe<Signal>(e =>
             {
                 if (e.Name != "wardrobe" || _wardrobeScreen.Visible) return;
                 Game.Player.Frozen = true;
-                _wardrobeScreen.Show(_wardrobe);
+                ShowWardrobe();
             });
             // O álbum mora no inventário: assim ele entra no save sem campo novo.
             Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
@@ -339,12 +339,17 @@ namespace Bento.App
             // A vista também mora no inventário (como a dificuldade): o próximo save não a apaga.
             Game.Inventory.Set(ViewChoice.SaveKind, (int)ViewChoice.Load(_store, _slot));
             _motor.Avatar?.SetCharacter(CharacterRoster.InGame(_story, _slot));
+            // Cada historinha veste os itens dela (a Viagem ao espaço tem os seus); o save é o mesmo inventário.
+            _wardrobe.Story = _story;
 
             _done.Clear();
             if (_saved?.completedLevels != null) _done.AddRange(_saved.completedLevels);
             _lastLevel = _saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null;
             ShowMap(_lastLevel);
         }
+
+        // Guarda-roupa da historinha da partida, com o herói dela no meio (na nave do Bipe, o robô azul).
+        private void ShowWardrobe() => _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
 
         // Troca de vista pela pausa: vale na hora e fica no perfil.
         private void ChangeView(ViewMode mode)

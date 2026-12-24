@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Os 39 itens fixos do jogo (6 nos quatro primeiros mundos, 3 nos cinco novos), todos desenhados por código.</summary>
-    public static class CosmeticCatalog
+    /// <summary>Os 39 itens fixos da nave do Bipe (6 nos quatro primeiros mundos, 3 nos cinco novos), todos desenhados por código.</summary>
+    public static partial class CosmeticCatalog
     {
         private static readonly Color Tan = new Color(0.8f, 0.62f, 0.35f);
         private static readonly Color Brown = new Color(0.4f, 0.25f, 0.12f);
@@ -79,22 +79,41 @@ namespace Bento.Core
             new Cosmetic("nuvens_arcoiris", CosmeticSlot.Trail, CosmeticWorld.Clouds, RainbowTrail),
         };
 
-        /// <summary>Todos os itens, em ordem fixa.</summary>
+        /// <summary>Todos os itens da nave do Bipe, em ordem fixa.</summary>
         public static IReadOnlyList<Cosmetic> All => Items;
 
-        /// <summary>O item com esse id, ou null.</summary>
+        /// <summary>
+        /// O item com esse id, de qualquer historinha, ou null. Procura em todas: um item que o save já tem
+        /// continua valendo mesmo se a criança o achou em outra historinha.
+        /// </summary>
         public static Cosmetic Find(string id)
         {
             if (id == null) return null;
             for (var i = 0; i < Items.Count; i++) if (Items[i].Id == id) return Items[i];
+            for (var i = 0; i < SpaceItems.Count; i++) if (SpaceItems[i].Id == id) return SpaceItems[i];
             return null;
         }
 
-        /// <summary>Os itens escondidos num mundo.</summary>
-        public static List<Cosmetic> ForWorld(string world) => Items.FindAll(c => c.World == world);
+        /// <summary>Os itens escondidos num mundo (os mundos não se repetem entre historinhas).</summary>
+        public static List<Cosmetic> ForWorld(string world)
+        {
+            var found = Items.FindAll(c => c.World == world);
+            found.AddRange(SpaceItems.FindAll(c => c.World == world));
+            return found;
+        }
 
-        /// <summary>Os itens de um slot.</summary>
+        /// <summary>Os itens de um slot na nave do Bipe.</summary>
         public static List<Cosmetic> ForSlot(string slot) => Items.FindAll(c => c.Slot == slot);
+
+        /// <summary>Os itens da historinha; historinha sem itens próprios usa os da nave do Bipe.</summary>
+        public static IReadOnlyList<Cosmetic> ForStory(string story) => story == SpaceStory ? SpaceItems : Items;
+
+        /// <summary>Os itens de um slot na historinha.</summary>
+        public static List<Cosmetic> ForSlot(string story, string slot) =>
+            new List<Cosmetic>(ForStory(story)).FindAll(c => c.Slot == slot);
+
+        /// <summary>Os mundos com itens na historinha, na ordem dos contadores.</summary>
+        public static string[] Worlds(string story) => story == SpaceStory ? CosmeticWorld.Space : CosmeticWorld.All;
 
         private static void P(Transform t, PrimitiveType type, float x, float y, float z, float sx, float sy, float sz, Color c, float rx = 0f, float ry = 0f, float rz = 0f)
         {

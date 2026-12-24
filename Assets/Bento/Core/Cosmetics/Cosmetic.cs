@@ -27,8 +27,14 @@ namespace Bento.Core
         public const string Ice = "gelo";
         public const string Swamp = "pantano";
         public const string Clouds = "nuvens";
-        /// <summary>Todos os mundos, na ordem dos contadores.</summary>
+        /// <summary>Todos os mundos da nave do Bipe, na ordem dos contadores.</summary>
         public static readonly string[] All = { Forest, Cave, Lake, Mountain, Desert, Volcano, Ice, Swamp, Clouds };
+        // Viagem ao espaço: os três mundos dela têm itens próprios (CosmeticCatalog.ForStory).
+        public const string Moon = "lua";
+        public const string Mars = "marte";
+        public const string Candy = "doces";
+        /// <summary>Os mundos da Viagem ao espaço, na ordem dos contadores.</summary>
+        public static readonly string[] Space = { Moon, Mars, Candy };
     }
 
     /// <summary>Um item de personalização: onde encaixa, de que mundo vem e como se desenha.</summary>

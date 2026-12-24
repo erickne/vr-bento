@@ -84,6 +84,7 @@ namespace Bento.App
         private readonly List<RenderTexture> _textures = new List<RenderTexture>();
         private readonly List<Image> _tabs = new List<Image>();
         private readonly List<Text> _counters = new List<Text>();
+        private readonly List<string> _counterWorlds = new List<string>();
         private int _page;
         private int _cursor;
         private int _stickX;
@@ -102,11 +103,17 @@ namespace Bento.App
         /// <summary>Página da grade mostrada agora (0 na primeira).</summary>
         public int Page => _page;
         /// <summary>Quantas páginas a grade do slot escolhido tem.</summary>
-        public int PageCount => Mathf.Max(1, (CosmeticCatalog.ForSlot(SelectedSlot).Count + TilesPerPage - 1) / TilesPerPage);
+        public int PageCount => Mathf.Max(1, (SlotItems().Count + TilesPerPage - 1) / TilesPerPage);
         /// <summary>Quantos contadores de mundo estão na tela.</summary>
         public int CounterCount => _counters.Count;
         /// <summary>O boneco que aparece no meio (para os testes).</summary>
         public PlayerAvatar Avatar => _avatar;
+        /// <summary>O herói da historinha no meio da sala (null é o robô azul de sempre).</summary>
+        public CharacterDef Hero { get; private set; }
+        /// <summary>Os ids dos quadrinhos da página mostrada, na ordem da grade.</summary>
+        public IReadOnlyList<string> TileIds => _tileIds;
+        /// <summary>Os mundos dos contadores no alto, na ordem da tela.</summary>
+        public IReadOnlyList<string> CounterWorlds => _counterWorlds;
 
         /// <summary>Cria a sala, escondida, como filha de parent. input é opcional (joystick/teclado).</summary>
         public static WardrobeScreen Create(Transform parent, IInput input = null)
@@ -118,10 +125,11 @@ namespace Bento.App
             return screen;
         }
 
-        /// <summary>Monta a sala com o guarda-roupa dado e mostra.</summary>
-        public void Show(Wardrobe wardrobe)
+        /// <summary>Monta a sala com o guarda-roupa dado e mostra. hero é quem a criança é na historinha (null: o robô azul).</summary>
+        public void Show(Wardrobe wardrobe, CharacterDef hero = null)
         {
             _wardrobe = wardrobe;
+            Hero = hero;
             Clear();
             _content = Stretch("Content", transform);
             BuildCounters();
@@ -161,6 +169,9 @@ namespace Bento.App
         }
 
         private void OnDestroy() => Clear();
+
+        // Os itens do slot escolhido na historinha do guarda-roupa (antes de abrir, os da nave do Bipe).
+        private List<Cosmetic> SlotItems() => _wardrobe != null ? _wardrobe.ForSlot(SelectedSlot) : CosmeticCatalog.ForSlot(SelectedSlot);
 
         // ---------- Entrada por joystick/teclado ----------
 
@@ -248,6 +259,9 @@ namespace Bento.App
                 case CosmeticWorld.Ice: return "ring";
                 case CosmeticWorld.Swamp: return "flag";
                 case CosmeticWorld.Clouds: return "wing";
+                case CosmeticWorld.Moon: return "crystal";
+                case CosmeticWorld.Mars: return "firestone";
+                case CosmeticWorld.Candy: return "candy";
                 default: return "circle";
             }
         }
@@ -264,6 +278,9 @@ namespace Bento.App
                 case CosmeticWorld.Ice: return new Color(0.7f, 0.95f, 1f);
                 case CosmeticWorld.Swamp: return new Color(0.55f, 0.75f, 0.25f);
                 case CosmeticWorld.Clouds: return new Color(1f, 0.75f, 0.9f);
+                case CosmeticWorld.Moon: return new Color(0.8f, 0.85f, 1f);
+                case CosmeticWorld.Mars: return new Color(1f, 0.5f, 0.3f);
+                case CosmeticWorld.Candy: return new Color(1f, 0.55f, 0.8f);
                 default: return Color.white;
             }
         }
@@ -283,11 +300,15 @@ namespace Bento.App
         private void BuildCounters()
         {
             _counters.Clear();
+            _counterWorlds.Clear();
             var top = new Vector2(0.5f, 1f);
-            var n = CosmeticWorld.All.Length;
+            // Os mundos da historinha da partida: na Viagem ao espaço são lua, marte e doces.
+            var worlds = _wardrobe.Worlds;
+            var n = worlds.Length;
             for (var i = 0; i < n; i++)
             {
-                var world = CosmeticWorld.All[i];
+                var world = worlds[i];
+                _counterWorlds.Add(world);
                 var row = i / CountersPerRow;
                 var inRow = Mathf.Min(CountersPerRow, n - row * CountersPerRow);
                 var x = CountersCenterX + (i % CountersPerRow - (inRow - 1) / 2f) * CounterWidthPx;
@@ -305,7 +326,7 @@ namespace Bento.App
         {
             for (var i = 0; i < _counters.Count; i++)
             {
-                var world = CosmeticWorld.All[i];
+                var world = _counterWorlds[i];
                 _counters[i].text = _wardrobe.OwnedCount(world) + "/" + _wardrobe.TotalCount(world);
             }
         }
@@ -344,7 +365,7 @@ namespace Bento.App
             _borders.Clear();
 
             // Só a página atual: no máximo GridColumns x GridRows quadrinhos, sempre do mesmo tamanho.
-            var all = CosmeticCatalog.ForSlot(SelectedSlot);
+            var all = SlotItems();
             var start = Mathf.Min(_page * TilesPerPage, Mathf.Max(0, all.Count - 1));
             var items = all.GetRange(start, Mathf.Min(TilesPerPage, all.Count - start));
             var columns = Mathf.Max(1, Mathf.Min(GridColumns, items.Count));
@@ -468,6 +489,8 @@ namespace Bento.App
             root.transform.position = new Vector3(0f, PhotoY - 20f, 0f);
             _avatarRoot = root.transform;
             _avatar = PlayerAvatar.Create(_avatarRoot);
+            // O herói da historinha primeiro; as roupas vão por cima (Apply volta às cores dele).
+            if (Hero != null) _avatar.SetCharacter(Hero);
             _wardrobe.Apply(_avatar);
 
             var camGo = new GameObject("WardrobeAvatarCamera");
