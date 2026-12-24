@@ -73,6 +73,9 @@ namespace Bento.Core
             var data = Build(cue, variant);
             if (data == null) return null;
             if (echo) data = Synth.Echo(data, EchoDelaySeconds, EchoFeedback, EchoTaps);
+            // filtro passa-baixa atrasa a descida: os últimos 10 ms sempre vão a zero (sem estalo no fim)
+            int tail = Mathf.Min(data.Length / 4, Synth.SampleRate / 100);
+            for (int i = 0; i < tail; i++) data[data.Length - 1 - i] *= (float)i / tail;
             return Synth.Limit(data, Ceiling);
         }
 

@@ -130,10 +130,10 @@ namespace Bento.Core
         {
             float seconds = Lengths.TryGetValue(layer, out var s) ? s : LoopSeconds;
             var full = Render(layer, seconds);
-            Normalize(full, PeakVolume);
-            // metade da taxa: média de duas em duas (já tira o agudo que não cabe)
+            // metade da taxa: média de duas em duas (já tira o agudo que não cabe); o pico é acertado depois
             var half = new float[full.Length / 2];
             for (int i = 0; i < half.Length; i++) half[i] = 0.5f * (full[2 * i] + full[2 * i + 1]);
+            Normalize(half, PeakVolume);
             return half;
         }
 
