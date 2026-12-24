@@ -116,3 +116,19 @@ private void Update()
     if (PlayerWithin(Radius)) Game.Player.RequestGravity(MoonGravity);
 }
 ```
+
+## Peças do espaço (`Mechanics/Space`, historinha `espaco`)
+
+| Nome | O que faz | Argumentos |
+|---|---|---|
+| `lowgravity` | zona de gravidade baixa (Lua); sem visual | `size=LxC` em células ou `radius` em m; `g` (0.3); `top` (40 m) |
+| `jetpack` | mochila a jato: pega encostando, vai para as costas; segurar o pulo no ar empurra (22 m/s² por 2 s de tanque); o tanque enche ao pisar no chão | `thrust`, `tank` |
+| `fuelpad` | plataforma de combustível: enche o tanque na hora | `size=LxC` (1x1) |
+| `sticky` | caramelo: anda devagar e pula baixo em cima | `size=LxC` (2x2) |
+| `bouncy` | gelatina: quica sozinho sempre na mesma altura | `size=LxC` (2x2), `height` de 3 a 6 m (4), `color` |
+| `crystal`, `firestone`, `candy` | tesouros dos três mundos (coletáveis com esses tipos) | `amount` |
+
+Missões: `collect:jetpack`, `collect:crystal`, `collect:firestone`, `collect:candy`.
+O teste de alcance entende a Lua (dentro de `lowgravity`: sobe 4 degraus, cruza 3 células), o jato (depois de alcançar a
+mochila: sobe 3, cruza 3), o caramelo (não sobe nada) e a gelatina (como mola). Os números ficam em
+`Tests/EditMode/Content/ContentStories.cs`.
