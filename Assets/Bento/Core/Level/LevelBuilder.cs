@@ -13,6 +13,7 @@ namespace Bento.Core
             root.SetParent(parent, false);
             level.Root = root;
             game.LevelRoot = root;
+            game.Items.AllowForLevel(def.items);
 
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);

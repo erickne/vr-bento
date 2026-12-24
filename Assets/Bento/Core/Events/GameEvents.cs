@@ -62,6 +62,12 @@ namespace Bento.Core
     /// <summary>A ferramenta da mão foi usada. Tool: "bubbler", "lantern"...</summary>
     public struct ToolUsed { public string Tool; public Vector3 Origin; public Vector3 Direction; }
 
+    /// <summary>O cinto de itens mudou: item na mão, itens que a criança tem ou os que a fase deixa usar. Publicado pelo ItemBelt.</summary>
+    public struct BeltChanged { public string Active; public int Available; }
+
+    /// <summary>A criança ganhou um item de uso novo (mochila a jato, arma de brinquedo). Publicado pelo ItemBelt, uma vez por item.</summary>
+    public struct ItemGranted { public string Item; }
+
     /// <summary>Recarga da ferramenta da mão. Left é quanto falta: 1 logo depois de disparar, 0 quando já pode disparar.</summary>
     public struct ToolRecharge { public string Tool; public float Left; }
 

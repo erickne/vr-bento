@@ -44,8 +44,11 @@ namespace Bento.Mechanics
             var wasRecharging = _cooldown > 0f;
             _cooldown -= Time.deltaTime;
             // Conta a recarga para o botão e o HUD: a cada quadro enquanto dura, e um 0 quando acaba.
-            if (wasRecharging) _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = RechargeLeft });
+            var inHand = _game.Items.IsActive(ItemBelt.Bubbler);
+            if (wasRecharging && inHand) _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = RechargeLeft });
             Prune();
+            // Com outro item do cinto na mão, o botão de usar é dele.
+            if (!inHand) { _queuedFor = 0f; return; }
             if (_game.Input == null) return;
             // Toque dado durante a recarga não se perde: fica guardado um instante e sai quando a recarga acaba.
             if (_game.Input.Frame.UsePressed) _queuedFor = QueueS;

@@ -134,6 +134,7 @@ namespace Bento.App
             _pause.HomeRequested += ShowTitle;
             _pause.ViewRequested += ChangeView;
             BubblerTool.Attach(Game, transform);
+            ToyBelt.Attach(Game, transform); // mochila a jato e armas de brinquedo do cinto de itens
             Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
             _voice.Volume = ParentsPanel.SavedSfx;
@@ -326,6 +327,7 @@ namespace Bento.App
             _save = new SaveService(Game, _store, _slot, _story);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
+            Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
             if (_saved != null) _save.Apply(_saved);
             // O pulo duplo vem desde o começo (pedido do dono): criança pequena espera que o segundo toque pule.
             Game.Player.Abilities.Grant(Ability.DoubleJump);

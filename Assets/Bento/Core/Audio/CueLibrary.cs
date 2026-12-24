@@ -130,6 +130,14 @@ namespace Bento.Core
                         Synth.Sweep(hz * 1.2f, hz * 0.5f, 0.3f, 0.4f), Synth.Noise(0.06f, 0.3f, 0.6f));
                 case "step":   // passo grave que se ouve de longe
                     return Synth.Mix(Synth.Noise(0.18f, 0.55f, 0.03f), Synth.Sweep(hz * 0.9f, hz * 0.5f, 0.18f, 0.45f));
+                case Cue.ItemSwitch: return Synth.Sequence(Note(G5, 0.05f), Note(C6, 0.08f, 0.4f));
+                case Cue.JetpackPuff: return Synth.Mix(Synth.Noise(0.18f, 0.35f, 0.12f), Synth.Sweep(120, 160, 0.18f, 0.2f));
+                case Cue.IceShot: return Synth.Mix(Synth.Sweep(1800, 2600, 0.18f, 0.35f), Synth.Sequence(Note(C7, 0.05f, 0.3f), Note(G6, 0.08f, 0.3f)));
+                case Cue.MagnetPull: return Synth.Mix(Synth.Sweep(180, 420, 0.35f, 0.4f), Synth.Sweep(190, 430, 0.35f, 0.25f));
+                case Cue.BoomerangThrow: return Synth.Sequence(Synth.Sweep(400, 700, 0.12f, 0.35f), Synth.Sweep(700, 400, 0.12f, 0.35f), Synth.Sweep(400, 700, 0.12f, 0.3f));
+                case Cue.PaintShot: return Synth.Sweep(500, 220, 0.14f, 0.5f);
+                case Cue.PaintSplat: return Synth.Mix(Synth.Noise(0.12f, 0.5f, 0.3f), Synth.Sweep(300, 120, 0.12f, 0.35f));
+                case Cue.BlowerGust: return Synth.Noise(0.45f, 0.45f, 0.08f);
             }
             return null;
         }

@@ -30,7 +30,9 @@ namespace Bento.Tests
             "mine", "factory", "cave", "cavepart", "mood",
             // Vilões do cartão 61.
             "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
-            "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena"
+            "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena",
+            // Itens do cartão 62.
+            "itempickup", "ridesaucer"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };

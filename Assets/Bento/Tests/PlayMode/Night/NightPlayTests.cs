@@ -181,12 +181,19 @@ namespace Bento.Tests
         public IEnumerator Pecas_nao_tem_colisor()
         {
             yield return null;
-            foreach (var name in new[] { "campfire", "hider", "hooded", "saucer" })
+            foreach (var name in new[] { "campfire", "hider", "hooded" })
             {
                 var go = _game.Mechanics.Spawn(name, TestKit.At(_game, new Vector3(40f, 0f, 40f)));
                 _extra.Add(go);
                 Assert.AreEqual(0, go.GetComponentsInChildren<Collider>().Length, name);
             }
+            // Cartão 62: o disco voador ganhou um só colisor, o topo de pisar (e nada mais).
+            var saucer = _game.Mechanics.Spawn("saucer", TestKit.At(_game, new Vector3(40f, 0f, 40f)));
+            _extra.Add(saucer);
+            var colliders = saucer.GetComponentsInChildren<Collider>();
+            Assert.AreEqual(1, colliders.Length, "saucer");
+            Assert.IsFalse(colliders[0].isTrigger);
+            Assert.Greater(colliders[0].bounds.min.y, 2f, "só lá em cima: embaixo do disco a criança passa");
         }
     }
 }

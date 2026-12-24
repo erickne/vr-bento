@@ -255,6 +255,58 @@ As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; ve
 - `waterwheel`, `windmill`: rodas com plataformas (`WaterWheel.cs`, `Windmill.cs`, base `Wheel.cs`).
 Fogo reutilizável: `FlameDance.Create(...)`; vento visível: `ElementArt.Streaks(...)` e `WindFlag.Create(...)`.
 Enfeites animados do cenário (sem colisor, só na borda) ficam em `Core/Scenery/DecorProps.cs`, uma lista por tema.
+### Itens do cinto: mochila a jato, armas de brinquedo e discos voadores
+
+A criança carrega um item de uso por vez; o botão de usar (o mesmo da bolha) vale só para o item na mão.
+Com mais de um item na fase aparece, no alto no meio do HUD (abaixo da missão), a fileira de ícones (o da mão grande e aceso):
+tocar num ícone troca; no joystick o botão de cima (`SwitchToolPressed`) passa para o próximo; no óculos o anel
+de recarga mostra o ícone do item da mão. O cinto mora em `Core/Items/ItemBelt.cs` (`Game.Items`): cada item é
+uma mecânica que se registra com nome e ícone (`Game.Items.Register`), o Core nunca cita as mecânicas.
+
+**O campo `items` da fase.** Lista opcional, no topo do JSON do nível, dos itens que valem ali além da bolha:
+
+```json
+"items": ["jetpack", "icegun", "magnet", "boomerang", "paint", "blower"]
+```
+
+Sem o campo vale só a bolha (é assim em todas as fases da nave do Bipe e da historinha 2). A criança guarda no
+save os itens que achou (`items` e `activeItem` no `SaveData`; save antigo sem esses campos abre só com a bolha),
+mas numa fase sem o campo eles não aparecem e não disparam.
+
+**Achar um item.** Peça `itempickup`, arg `id` = `jetpack`, `icegun`, `magnet`, `boomerang`, `paint` ou `blower`:
+o ícone do item girando num pedestal. Pegar põe no cinto e já na mão; quem já tem não vê a peça. Meta de missão
+`item:<id>`. Ponha o mesmo nome em `items` da fase, senão a criança pega e não pode usar.
+
+| Item (`id`) | O que faz | Forte contra | Fraco contra |
+|---|---|---|---|
+| `jetpack` | segurar usar sobe enquanto tem combustível; soltar no ar desce devagar | | |
+| `icegun` | raio reto: congela o vilão num bloco de gelo de pisar (4 s); não tira vida | vilão | ladrão |
+| `magnet` | puxa as coisas de pegar de ~10 m por 3 s; arranca a peça do ladrão | ladrão | vilão |
+| `boomerang` | vai e volta em arco, acerta vários e tira 1 vida de cada (o último golpe é da bolha ou do pisão) | | |
+| `paint` | bola lenta em arco: vilão pintado fica sem ver e anda perdido (5 s); mancha o chão, que some | ladrão | |
+| `blower` | vento em cone: empurra vilões e coisas leves; quem cai da plataforma reaparece em casa, tonto | ladrão | vilão |
+
+Forte aparece com estrelinhas douradas e efeito mais longo; fraco com fumacinha cinza e efeito curto. Ninguém se
+machuca: o vilão só vai para a mochila pela bolha ou pelo pisão, como sempre. A mira usa a mesma ajuda da bolha.
+O anel em volta do ícone mostra a recarga de cada arma; com a mochila a jato ele é a barra de combustível.
+
+**Mochila a jato** (`Mechanics/Tools/JetpackTool.cs`). Tanque de `TankS` = 2,5 s, sobe a `RiseMps` = 4,5 m/s, teto
+de `MaxHeightM` = 7 m acima do chão de onde decolou e `MaxAirS` = 6 s no ar com o jato. Enche devagar no chão e
+na hora num **posto de combustível**: a peça `fuelpad` (a mesma da historinha 2) também enche esta mochila.
+A mochila da historinha 2 (`jetpack` no `legend`, que estica o pulo) é outra peça e continua igual.
+
+**Disco voador de hoje** (`saucer`). Agora dá para ficar em pé em cima dele, e ele leva a criança no sobe e desce
+sem escorregar. `Tests/EditMode/Itens/ItensSaucerShortcutTests.cs` confere, em toda fase conferida, que do topo
+do disco o pulo não alcança chão que do chão não se alcançaria (sem atalho).
+
+**Disco voador de pilotar** (`ridesaucer`). A criança pula na cúpula e embarca; o direcional (ou o direcional
+da tela) move no plano, numa altura fixa, devagar, sem atravessar parede; o pulo desce. A câmera só acompanha,
+sem girar. Sombra escura no chão. Args: `area` (raio da área de voo, m, padrão 8), `height` (altura do voo acima
+do ponto da peça, m, padrão 2,5), `speed` (m/s, padrão 3). O disco nunca sai do círculo de raio `area` em volta
+de onde nasceu: use isso para que ele não leve a um atalho.
+
+O `parquinho` (historinha de teste) tem o campo `items` com tudo, as seis peças de achar, um posto, um disco de
+pilotar, um vilão (`patrol`, 3 vidas) e um ladrão para experimentar as armas.
 
 ---
 

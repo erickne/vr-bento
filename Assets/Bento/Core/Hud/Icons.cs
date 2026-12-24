@@ -11,7 +11,7 @@ namespace Bento.Core
     /// continua escuro, então o contorno sobrevive ao tingimento. "circle", "ring" e a bolha ficam de fora do estilo:
     /// os dois primeiros são fundos/pontos brancos feitos para receber cor, e a bolha é translúcida.
     /// </summary>
-    public static class Icons
+    public static partial class Icons
     {
         private const int Size = 128;
         private const string Fallback = "circle";
@@ -36,6 +36,7 @@ namespace Bento.Core
             ["robot"] = Robot, ["robot-mono"] = r => Mono(r, Robot), ["friends"] = Friends,
             ["antenna"] = Antenna, ["door"] = Door, ["cross"] = Cross,
             ["eye"] = Eye, ["robot-back"] = RobotBack,
+            ["icegun"] = IceGun, ["boomerang"] = Boomerang, ["paint"] = PaintBall, ["blower"] = Blower, ["saucer"] = SaucerIcon,
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
