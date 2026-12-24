@@ -50,7 +50,58 @@ Os argumentos de cada peça estão nos cartões em `docs/tasks/` e no topo de ca
 - Bichos: `creature`, `pen`. Espécies por mundo: floresta `bunny`, `fox`, `squirrel`, `hedgehog`; caverna `frog`, `bat`, `mole`; lago `bird`, `duck`, `turtle`; montanha `goat`, `penguin`.
 - Itens: `powerup`, `ability`, `workshop`, `secret`.
 - Noite: `campfire`, `wood` (um `collectible` com `kind=wood`), `hider`, `hooded`, `saucer`.
-- Vilões: `chaser`, `patrol`, `thief`.
+- Vilões: `chaser`, `patrol`, `thief` e os do cartão 61 (abaixo).
+
+## Vilões do cartão 61
+
+Registrados por `VillainMechanics.Register(Game.Mechanics)`. Todos têm **vida** (bolinhas vermelhas aparecem na cabeça
+no primeiro golpe): pisão, barrigada ou bolha tiram um ponto; o vilão pisca, voa para trás, fica atordoado e volta um
+pouco mais bravo (12% mais rápido por ponto). Só o último ponto manda para a mochila (`collect:villain` conta aí).
+Vida padrão no normal: pequeno 2, normal 3, grande 4, chefão 6; fácil um a menos (nunca menos de 2), difícil um a mais.
+`hp=` na fase manda. **Vale também para `chaser` e `patrol`** (pedido do dono); velocidade e caminhos deles não mudaram.
+
+Argumentos que todos aceitam: `hp`, `speed`, `sight`, `color=RRGGBB` (variação de bioma sem classe nova) e
+`size=` (1 normal, até 4): maior fica mais lento (÷√size), ganha 2 pontos de vida por "1" a mais, alcança mais longe
+e pousa mais pesado; de `size=1.8` para cima faz passos que se ouvem de longe.
+
+Movimentos que qualquer vilão (inclusive `chaser`/`patrol`) liga por argumento: `jump=1` (pula muro baixo e buraco curto),
+`superjump=1` (agacha tremendo, alvo no chão, onda que empurra, fica tonto), `sprint=1` (raspa o pé, faixa no chão,
+corre reto, cansa; bate na parede e fica tonto mais tempo), `shoot=mud|nut|goo|coconut|snow` (aviso, arco com alvo no
+chão; `straight=1` reto; `every=` segundos). Sem esses argumentos o vilão de sempre fica igual.
+Regras de justiça: ninguém entra nem atira a 3 m do ponto de volta; 2 s sem pegar depois do respawn; no máximo
+2 projéteis por vilão e 8 por fase. Fácil avisa mais tempo, descansa mais e anda mais devagar.
+
+Cada tipo tem voz própria (`voice_<tipo>_idle|warn|hit|defeat|step`): resmunga a cada 7–13 s com a criança perto,
+avisa antes de atacar (o som é parte do aviso), reclama do golpe e se despede.
+
+| Nome | O que é | Como vencer | Trecho bom | Argumentos próprios |
+|---|---|---|---|---|
+| `hopper` | sapo-robô verde que anda aos pulos e dá super salto | sair do alvo; pisão ou bolha, melhor tonto | campo aberto | `superjump=0` |
+| `charger` | javali de lata que dispara em linha reta | pular para o lado; parede deixa tonto | corredor com pilares | `dash` (m) |
+| `cannon` | planta-canhão parada que cospe lama em arco | sair do alvo; pisar na flor ou bolha | atrás de cobertura | `shoot`, `straight`, `every`, `range` |
+| `monkey` | macaco no alto jogando cocos; foge aos pulos | subir até ele; bolha de longe | plataformas altas | `every` |
+| `bomber` | pássaro-drone que voa e solta gosma | só a bolha (pisão não alcança) | descampado | `every` |
+| `crab` | caranguejo de casco na frente | dar a volta (bolha nas costas) ou pisão | arena pequena | — |
+| `mole` | toupeira que vem por baixo da terra | sair quando a terra tremer; depois pisão/bolha | chão de terra | — |
+| `ghost` | fantasma de lençol: só anda se ninguém olha | olhar para ele e chegar; pisão ou bolha | noite, caverna | — |
+| `twins` | grandão de duas caras que vira dois pequenos | vencer o grande e depois os dois | sala média | `small=1` |
+| `roller` | tatu que vira bola e rebate nas paredes | esperar desenrolar cansado | sala murada | `roll` (m) |
+| `snowman` | boneco de neve: bola deixa lenta (não tira coração) | pisão ou bolha | montanha, gelo | `every` |
+| `giant` | gigante de pedra (~4 m); pisa e solta anel no chão | pular o anel; pisão quando senta; bolha sempre | campo aberto | — |
+| `boulder` | tatu gigante que rola longe | esperar cansar; bolha | sala murada grande | — |
+| `tower` | pernas-de-pau alto que joga coco longe e recua | bolha, ou pisão de um lugar alto | trilha longa | `range`, `every` |
+| `boss` | chefão de bioma (todos os ataques em ordem) | golpe só na janela tonta/cansada | arena | `theme` |
+| `boss_frog` | rei sapo: pulos e super salto; fase 2 gosma; 3 corrida | janela depois do salto/tiro | arena `stone` | — |
+| `boss_bull` | rei javali: corrida; fase 2 super salto; 3 lama | fazer bater nos pilares | arena com `pillars=4` | — |
+| `boss_flower` | rainha planta: lama em arco; fase 2 tiro reto; 3 salto | esconder atrás do pilar, bater quando cansa | arena `crystal` | — |
+| `boss_armadillo` | rei tatu: rola rebatendo; fase 2 nozes; 3 salto | esperar desenrolar | arena `log` | — |
+| `boss_bird` | rainha pássaro: voa soltando gosma, pousa cansada | pisão ou bolha quando pousa | arena `ice` com `springs` | — |
+| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1) |
+
+Fases dos chefões: a cada terço da vida perdida ele ruge e ganha um ataque novo. A arena fecha o portão quando a criança
+entra, chama o chefão do outro lado, põe o ponto de volta perto do portão (do lado de dentro) e mostra a vida dele em
+bolinhas grandes no alto. Sem corações (`OutOfLives`) ou saindo do anel, a luta recomeça do zero na próxima entrada.
+Para a fase exigir o chefão: missão com `goal: "signal:boss"` (ou o `signal=` escolhido).
 
 ## Peças dos biomas
 

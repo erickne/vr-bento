@@ -1,0 +1,403 @@
+using System;
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    public enum BaddieState { Active, Stunned, Captured }
+
+    /// <summary>
+    /// Base dos vilões novos do cartão 61. Cuida do que todos têm igual: chão, visual, "!" de aviso, pisão, barrigada,
+    /// bolha, golpes até a mochila, pega (respawn sem machucar) e as regras de justiça (zona segura, 2 s depois do respawn).
+    /// Cada tipo só escreve o jeito de andar e de atacar em Think.
+    /// </summary>
+    public abstract class Baddie : MechanicBehaviour, IBubbleTarget
+    {
+        protected const float BubbleStunS = 3.5f;
+        protected const float PoundStunS = 2f;
+        protected const float HitStunS = 2f;
+        private const float PoundRadiusM = 2.5f;
+        private const float StompRadiusM = 0.9f;        // vezes Width
+        private const float StompAboveM = 0.55f;
+        private const float StompFallMps = 1f;
+        private const float StompBounceMps = 9f;
+        private const float ShrinkS = 0.6f;
+        private const float StunHoverM = 0.3f;
+        private const float HoverLerp = 8f;              // por segundo
+        protected const float CatchRadiusM = 0.9f;
+        protected const float CatchHeightM = 1.5f;
+        private const float SightHeightM = 3f;
+        private const float MarkAboveM = 0.5f;
+        private const float MarkBobM = 0.08f;
+        private const float MarkBobHz = 6f;
+        private const float TurnLerp = 8f;               // por segundo
+        private const string VillainKind = "villain";
+
+        private Transform _mark;
+        private GameObject _bubble;
+        private float _hover;
+        private float _stun;
+        private float _shrink;
+        private Vector3 _shrinkFrom;
+        private IDisposable _poundSub;
+        private BaddieVoice _voice;
+        private bool _wasWarning;
+
+        /// <summary>Nome do tipo, como foi registrado (hopper, crab...). Vai para a mochila como "villain:tipo".</summary>
+        protected abstract string Type { get; }
+        /// <summary>Velocidade de andar padrão, em m/s.</summary>
+        protected virtual float DefaultSpeedMps => 2.5f;
+        /// <summary>Distância em que vê a criança, em metros.</summary>
+        protected virtual float DefaultSightM => 10f;
+        /// <summary>Diferença de altura em que ainda vê a criança.</summary>
+        protected virtual float SightHeight => SightHeightM;
+        /// <summary>Tamanho, para a vida padrão (pequeno 2, normal 3, grande 4, chefão 6, no normal).</summary>
+        protected virtual BaddieSize Size => BaddieSize.Normal;
+        /// <summary>Largura relativa (o chefão é largo: o pisão vale mais longe do centro).</summary>
+        protected virtual float Width => 1f;
+        /// <summary>Tamanho padrão (1 = normal; os grandes e os chefões vêm maiores). "size=" na fase manda.</summary>
+        protected virtual float DefaultScale => 1f;
+        /// <summary>Nome da voz (voice_&lt;nome&gt;_...). Padrão: o tipo.</summary>
+        protected virtual string Voice => Type;
+        /// <summary>Altura onde o pisão vale (o chefão cansado se abaixa).</summary>
+        protected virtual float StompTopM => HeightM;
+
+        public const float MinScale = 0.6f;
+        public const float MaxScale = 4f;
+        public const float HpPerScale = 2f;       // cada "1" de tamanho a mais: 2 pontos de vida a mais
+        public const float BigStepsScale = 1.8f;  // a partir deste tamanho faz passos que se ouvem de longe
+
+        protected Pace Pace { get; private set; }
+        protected Fairness Fair { get; private set; }
+        /// <summary>Movimentos especiais (pode ser null quando o tipo não usa nenhum).</summary>
+        protected MoveKit Moves { get; set; }
+        protected BaddieLook Body { get; private set; }
+        protected Transform Visual { get; private set; }
+        protected Transform Pose { get; private set; }
+        protected Transform Model { get; private set; }
+        private float _speed;
+        private Health _health;
+        private HealthView _healthView;
+        /// <summary>Velocidade de andar: fica mais bravo (rápido) a cada ponto de vida perdido.</summary>
+        protected float Speed => _speed * (_health != null ? _health.Anger : 1f);
+        protected float Sight { get; private set; }
+        protected Vector3 Home { get; private set; }
+        /// <summary>Liga o "!" por cima da cabeça (além dos avisos dos movimentos).</summary>
+        protected bool Alert { get; set; }
+
+        public BaddieState State { get; private set; } = BaddieState.Active;
+        /// <summary>Golpes que ainda faltam.</summary>
+        public int HitsLeft => _health.Left;
+        /// <summary>Vida cheia deste vilão.</summary>
+        public int HitsMax => _health.Max;
+        /// <summary>Bolinhas de vida, piscar e empurrão do golpe.</summary>
+        public HealthView HealthView => _healthView;
+        /// <summary>Altura do topo da cabeça, em metros.</summary>
+        public float HeightM => (Body != null ? Body.HeightM : 1.5f) * Scale;
+        /// <summary>Tamanho (1 = normal). Maior = mais lento, mais vida, mais alcance e pouso mais pesado.</summary>
+        public float Scale { get; private set; } = 1f;
+        /// <summary>A voz dele (para testes).</summary>
+        public BaddieVoice Sounds => _voice;
+        /// <summary>Largura vezes tamanho: alcance do pisão e da pega.</summary>
+        protected float Reach => Width * Scale;
+        /// <summary>Verdadeiro enquanto o "!" está aceso (aviso de ataque).</summary>
+        public bool Warning => _mark != null && _mark.gameObject.activeSelf;
+        /// <summary>Os movimentos especiais, para testes e para quem precisa saber a fase do ataque.</summary>
+        public MoveKit Kit => Moves;
+
+        public Vector3 BubbleCenter => transform.position + Vector3.up * (HeightM * 0.45f + _hover);
+        public bool CanBeBubbled => State != BaddieState.Captured && BubbleReach;
+
+        public override bool Answers(string goal) => State != BaddieState.Captured && goal == "collect:" + VillainKind;
+
+        // ---------- O que cada tipo escreve ----------
+
+        /// <summary>Lê os argumentos próprios e liga os movimentos. Chamado depois do visual montado.</summary>
+        protected virtual void Setup(Params args) { }
+        /// <summary>Um passo de vida enquanto está livre (nem tonto nem preso).</summary>
+        protected abstract void Think(float dt);
+        /// <summary>O pisão (e a barrigada) contam agora? Senão a criança só quica.</summary>
+        protected virtual bool StompWorks => true;
+        /// <summary>A bolha conta agora? Senão estoura no casco.</summary>
+        protected virtual bool BubbleWorks => true;
+        /// <summary>A bolha consegue chegar nele agora? (Debaixo da terra, não.)</summary>
+        protected virtual bool BubbleReach => true;
+        /// <summary>Levou o último golpe. Padrão: encolhe e vai para a mochila.</summary>
+        protected virtual void Beaten() => Capture();
+        /// <summary>Acordou do atordoamento.</summary>
+        protected virtual void Woke() { }
+        /// <summary>Levou um golpe que não bastou (o chefão muda de fase).</summary>
+        protected virtual void Hurt() { }
+        /// <summary>Some com o que o tipo criou fora de si mesmo.</summary>
+        protected virtual void Cleanup() { }
+
+        // ---------- Montagem ----------
+
+        protected override void OnInit(Params args)
+        {
+            Pace = Pace.From(Game);
+            Scale = Mathf.Clamp(args.GetFloat("size", DefaultScale), MinScale, MaxScale);
+            Fair = new Fairness(Game);
+            _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps)) * Pace.Speed / Mathf.Sqrt(Scale);
+            Sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));
+            Physics.SyncTransforms();
+            if (VillainMotion.TryGround(transform.position, transform.position.y, 3f, 1f, null, out var y))
+                transform.position = new Vector3(transform.position.x, y, transform.position.z);
+            Home = transform.position;
+
+            Visual = Child("Visual", transform);
+            Pose = Child("Pose", Visual);
+            Model = Child("Model", Pose);
+            Color? color = args.Has("color") ? args.GetColor("color", Color.white) : (Color?)null;
+            Body = BuildLook(args, color);
+            Model.localScale = Vector3.one * Scale;
+            // Depois do visual: o tipo pode decidir o tamanho lendo os argumentos (os gêmeos pequenos).
+            _health = args.Has("hp") ? Health.From(args, Size, Game)
+                : new Health(Health.Default(Size, Health.Level(Game)) + Mathf.Max(0, Mathf.RoundToInt((Scale - 1f) * HpPerScale)));
+            _voice = new BaddieVoice(Game, transform, Voice, Scale >= BigStepsScale, Scale);
+            _bubble = VillainLook.BuildBubble(Visual, Mathf.Max(1.3f, HeightM * 0.95f), HeightM * 0.45f);
+            _bubble.SetActive(false);
+            BuildMark();
+            _healthView = new HealthView(Game, transform, Pose, _health, HeightM);
+            Moves = MoveKit.FromArgs(args, Game, transform, Pose, HeightM, Fair, Type, () => Catch());
+            if (Moves != null) Moves.Heft = Scale;
+            _poundSub = Game.Events.Subscribe<ActionMove>(OnActionMove);
+            Setup(args);
+        }
+
+        /// <summary>Monta o visual. Padrão: o tipo registrado.</summary>
+        protected virtual BaddieLook BuildLook(Params args, Color? color) => BaddieLook.Build(Model, Type, color);
+
+        /// <summary>Kit de movimentos dos argumentos, ou um vazio para o tipo ligar os seus.</summary>
+        protected MoveKit EnsureKit() =>
+            Moves ??= new MoveKit(Game, transform, Pose, HeightM, Fair, Type, () => Catch()) { Heft = Scale };
+
+        private static Transform Child(string name, Transform parent)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            return t;
+        }
+
+        private void BuildMark()
+        {
+            _mark = Child("Alert", transform);
+            var yellow = new Color(1f, 0.9f, 0.1f);
+            Art.Part(PrimitiveType.Capsule, _mark, new Vector3(0f, 0.2f, 0f), new Vector3(0.16f, 0.22f, 0.16f), yellow);
+            Art.Part(PrimitiveType.Sphere, _mark, Vector3.zero, Vector3.one * 0.17f, yellow);
+            _mark.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            _poundSub?.Dispose();
+            Fair?.Dispose();
+            Moves?.Dispose();
+            Cleanup();
+        }
+
+        // ---------- Golpes ----------
+
+        /// <summary>A bolha da criança acertou.</summary>
+        public void OnBubbleHit()
+        {
+            if (State == BaddieState.Captured) return;
+            if (!BubbleWorks)
+            {
+                Game.Audio.Play(Cue.ShellBlock, transform.position);
+                Game.Audio.Play(Cue.BubblePop, transform.position, 0.5f);
+                Blocked();
+                return;
+            }
+            Game.Audio.Play(Cue.BubbleCatch, transform.position);
+            Hit(BubbleStunS, true);
+        }
+
+        /// <summary>A bolha ou o pisão bateram e não contaram (casco, bola, chefão sem janela).</summary>
+        protected virtual void Blocked() { }
+
+        private void OnActionMove(ActionMove move)
+        {
+            if (move.Kind != "pound" || State == BaddieState.Captured || !StompWorks) return;
+            if (Vector3.Distance(move.Position, transform.position) <= PoundRadiusM) Hit(PoundStunS, false);
+        }
+
+        /// <summary>Um golpe: o último manda para a mochila (ou o que o tipo fizer em Beaten); os outros atordoam.</summary>
+        protected void Hit(float stunSeconds, bool bubble)
+        {
+            if (State == BaddieState.Captured) return;
+            Moves?.Cancel();
+            Alert = false;
+            if (!_health.Take())
+            {
+                Stun(stunSeconds, bubble);
+                _healthView.Hurt(Player.Body.position);
+                _voice.Hit();
+                Hurt();
+                return;
+            }
+            _healthView.Hide();
+            _voice.Defeat();
+            Beaten();
+        }
+
+        /// <summary>Atordoa por seconds. Com bubble, fica dentro de uma bolha azul.</summary>
+        protected void Stun(float seconds, bool bubble)
+        {
+            if (State == BaddieState.Captured) return;
+            if (State == BaddieState.Stunned) { _stun = Mathf.Max(_stun, seconds); return; }
+            State = BaddieState.Stunned;
+            _stun = seconds;
+            Moves?.Cancel();
+            Body.SetEyesClosed(true);
+            _bubble.SetActive(bubble);
+        }
+
+        /// <summary>Encolhe voando até a mochila da criança.</summary>
+        protected void Capture()
+        {
+            if (State == BaddieState.Captured) return;
+            State = BaddieState.Captured;
+            Moves?.Cancel();
+            _shrink = 0f;
+            _shrinkFrom = transform.position;
+            _mark.gameObject.SetActive(false);
+            Body.SetEyesClosed(true);
+            _bubble.SetActive(true);
+            Game.Audio.Play(Cue.PowerUp, transform.position);
+        }
+
+        private void UpdateCaptured(float dt)
+        {
+            _shrink += dt / ShrinkS;
+            var t = Mathf.Clamp01(_shrink);
+            var pack = Player.Center - Player.Body.forward * 0.3f;
+            transform.position = Vector3.Lerp(_shrinkFrom, pack, t * t);
+            transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.08f, t);
+            if (t < 1f) return;
+            Game.Events.Publish(new VillainCaptured { Look = Type, Position = pack });
+            Game.Events.Publish(new Collected { Kind = VillainKind, Amount = 1, Position = pack });
+            Game.Inventory.Add(VillainKind + ":" + Type, 1);
+            Destroy(gameObject);
+        }
+
+        // Pisão: a criança caindo em cima da cabeça. Sempre dá o quique; só conta se StompWorks.
+        private bool Stomped()
+        {
+            if (Player.Grounded || Player.Velocity.y > -StompFallMps) return false;
+            var feet = Player.Body.position;
+            if (MoveMath.Planar(feet - transform.position).magnitude > StompRadiusM * Reach) return false;
+            var top = transform.position.y + StompTopM + _hover;
+            if (feet.y < top - StompAboveM || feet.y > top + StompAboveM) return false;
+            var v = Player.Velocity;
+            Player.Launch(new Vector3(v.x, StompBounceMps, v.z));
+            if (!StompWorks) { Game.Audio.Play(Cue.ShellBlock, transform.position); Blocked(); return true; }
+            Hit(HitStunS, false);
+            return true;
+        }
+
+        // ---------- Quadro a quadro ----------
+
+        protected virtual void Update()
+        {
+            if (Player == null) return;
+            var dt = Time.deltaTime;
+            Fair.Tick(dt);
+            if (State == BaddieState.Captured) { UpdateCaptured(dt); return; }
+            _healthView.Tick(dt, Player.Body);
+            if (Stomped()) return;
+            if (State == BaddieState.Stunned)
+            {
+                _stun -= dt;
+                if (_stun <= 0f)
+                {
+                    State = BaddieState.Active;
+                    Body.SetEyesClosed(false);
+                    _bubble.SetActive(false);
+                    Woke();
+                }
+            }
+            else Think(dt);
+
+            var hoverGoal = State == BaddieState.Stunned && _bubble.activeSelf ? StunHoverM : 0f;
+            _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-HoverLerp * dt));
+            Visual.localPosition = new Vector3(0f, _hover, 0f);
+            var alert = State == BaddieState.Active && (Alert || (Moves != null && Moves.Warning));
+            if (_mark.gameObject.activeSelf != alert) _mark.gameObject.SetActive(alert);
+            if (alert && !_wasWarning) _voice.Warn();
+            _wasWarning = alert;
+            _voice.Tick(dt, State == BaddieState.Active);
+            if (alert) _mark.localPosition = new Vector3(0f, HeightM + MarkAboveM + Mathf.Abs(Mathf.Sin(Time.time * MarkBobHz)) * MarkBobM, 0f);
+        }
+
+        // ---------- Ajudas para os tipos ----------
+
+        /// <summary>Vê a criança (perto, quase na mesma altura, fora da zona segura)?</summary>
+        protected bool Sees()
+        {
+            var at = Player.Body.position;
+            return MoveMath.Planar(at - transform.position).magnitude <= Sight && Mathf.Abs(at.y - transform.position.y) < SightHeight
+                   && !Fair.InSafeZone(at);
+        }
+
+        /// <summary>Distância no plano até a criança.</summary>
+        protected float PlayerDistance => MoveMath.Planar(Player.Body.position - transform.position).magnitude;
+
+        /// <summary>Direção no plano até a criança (normalizada).</summary>
+        protected Vector3 ToPlayer => MoveMath.Planar(Player.Body.position - transform.position).normalized;
+
+        /// <summary>Encostou na criança?</summary>
+        protected bool Touching(float radius = CatchRadiusM)
+        {
+            var feet = Player.Body.position;
+            return MoveMath.Planar(feet - transform.position).magnitude <= radius * Reach && Mathf.Abs(feet.y - transform.position.y) < CatchHeightM;
+        }
+
+        /// <summary>Pegou a criança: ela volta ao ponto seguro (sem machucar). Falso se ela estava protegida.</summary>
+        protected bool Catch()
+        {
+            if (Fair.PlayerSafe || Player.Frozen) return false;
+            Game.Events.Publish(new PlayerCaught { By = Type, Position = Player.Body.position });
+            Player.Respawn();
+            Game.Audio.Play(Cue.Respawn, transform.position);
+            return true;
+        }
+
+        /// <summary>Anda rente ao chão. Parede ou buraco: tenta o pulo curto (se tiver). Nunca entra na zona segura.</summary>
+        protected bool Walk(Vector3 dir, float speed, float dt)
+        {
+            dir = MoveMath.Planar(dir);
+            if (dir.sqrMagnitude < 0.0001f) return false;
+            dir.Normalize();
+            var here = transform.position;
+            var step = speed * dt;
+            var next = here + dir * step;
+            if (Fair.InSafeZone(next) && !Fair.InSafeZone(here)) { Face(dir, dt); return false; }
+            if (BaddieMotion.Blocked(here, dir, step + 0.4f * Reach, Player.Body, out _)
+                || !VillainMotion.TryStep(transform, next, dir, dt, Player.Body))
+            {
+                Face(dir, dt);
+                Moves?.TryHop(dir);
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Vira para dir aos poucos.</summary>
+        protected void Face(Vector3 dir, float dt, float lerp = TurnLerp)
+        {
+            dir = MoveMath.Planar(dir);
+            if (dir.sqrMagnitude < 0.0001f) return;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-lerp * dt));
+        }
+
+        /// <summary>Volta andando para casa. Verdadeiro quando chegou.</summary>
+        protected bool GoHome(float dt)
+        {
+            var to = MoveMath.Planar(Home - transform.position);
+            if (to.magnitude < 0.4f) return true;
+            Walk(to, Speed * 0.6f, dt);
+            return false;
+        }
+    }
+}

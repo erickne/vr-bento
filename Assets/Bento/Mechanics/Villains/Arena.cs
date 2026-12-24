@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    public enum ArenaState { Waiting, Fighting, Won }
+
+    /// <summary>
+    /// "arena": anel murado para a luta com o chefão. A criança entra pelo portão (virado para a frente da peça),
+    /// o portão fecha, o chefão aparece do outro lado e a vida dele fica grande no alto do anel. Dentro há um ponto
+    /// seguro de volta, pilares para se esconder, molas e um coração. Vencido o chefão, o portão abre, sai festa e o
+    /// sinal "signal:&lt;signal&gt;" (padrão "boss"). Sem corações ou saindo do anel, tudo volta ao começo.
+    /// Argumentos: style=stone|log|crystal|ice; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart.
+    /// </summary>
+    public sealed class Arena : MechanicBehaviour
+    {
+        public const float DefaultRadiusM = 9f;
+        public const float WallHeightM = 3.2f;     // mais alto que o pulo duplo
+        public const float WallThickM = 0.7f;
+        public const float SegmentM = 1.6f;
+        public const float GateHalfDeg = 13f;
+        public const float CloseInsideM = 2f;      // fecha quando a criança está tanto para dentro da borda
+        public const float LeaveOutsideM = 1.5f;   // conta como saiu se passa tanto da borda
+        public const float SafeFromWallM = 2.5f;   // ponto seguro: perto do portão, do lado de dentro
+        public const float BarHeightM = 6.5f;
+        public const float BarPipM = 0.6f;
+        public const float BarGapM = 0.8f;
+        public const float GateRiseS = 0.6f;
+        public const float PartyS = 3f;
+        public const int PartyBits = 36;
+        public const float SightFactor = 2.5f;     // o chefão enxerga o anel inteiro
+
+        private float _radius;
+        private string _bossName;
+        private string _bossArgs;
+        private string _signal;
+        private Color _wallColor;
+        private Transform _gate;
+        private float _gateT;
+        private Transform _bar;
+        private readonly List<Transform> _pips = new List<Transform>();
+        private GameObject _boss;
+        private Vector3 _oldRespawn;
+        private int _barMax;
+        private IDisposable _livesSub;
+        private readonly List<(Transform t, Vector3 v)> _party = new List<(Transform, Vector3)>();
+        private float _partyClock;
+        private bool _resetPending;
+        private bool _needLeave;      // depois de recomeçar, só arma de novo quando a criança sair do anel
+
+        public ArenaState State { get; private set; } = ArenaState.Waiting;
+        /// <summary>O chefão desta luta (null fora da luta).</summary>
+        public GameObject Boss => _boss;
+        /// <summary>Portão fechado?</summary>
+        public bool GateClosed => _gate.gameObject.activeSelf;
+        /// <summary>Ponto seguro dentro do anel.</summary>
+        public Vector3 SafePoint => transform.position + transform.forward * (_radius - SafeFromWallM);
+        /// <summary>Bolinhas cheias na barra grande de vida do chefão.</summary>
+        public int BarFull { get; private set; }
+        /// <summary>A barra grande está à mostra?</summary>
+        public bool BarShown => _bar.gameObject.activeSelf;
+        public float Radius => _radius;
+
+        public override bool Answers(string goal) => State != ArenaState.Won && GoalKey.Matches(goal, "signal:" + _signal);
+
+        protected override void OnInit(Params args)
+        {
+            _radius = Mathf.Max(4f, args.GetFloat("radius", DefaultRadiusM));
+            _bossName = args.GetString("boss", "boss");
+            _signal = args.GetString("signal", "boss");
+            var extra = "sight=" + (_radius * SightFactor).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (args.Has("theme")) extra += ";theme=" + args.GetString("theme");
+            if (args.Has("hp")) extra += ";hp=" + args.GetInt("hp", 6);
+            _bossArgs = extra;
+            var style = args.GetString("style", "stone").ToLowerInvariant();
+            _wallColor = WallColor(style);
+            BuildWall(style);
+            BuildGate();
+            BuildPillars(args.GetInt("pillars", 3), style);
+            BuildHelpers(args.GetInt("springs", 0), args.GetBool("heart", true));
+            BuildBar();
+            _livesSub = Game.Events.Subscribe<OutOfLives>(_ => _resetPending = true);
+        }
+
+        private void OnDestroy() => _livesSub?.Dispose();
+
+        private static Color WallColor(string style) => style switch
+        {
+            "log" => new Color(0.55f, 0.35f, 0.18f),
+            "crystal" => new Color(0.65f, 0.45f, 0.95f),
+            "ice" => new Color(0.75f, 0.9f, 1f),
+            _ => new Color(0.6f, 0.6f, 0.64f)
+        };
+
+        // Peça com colisor (os muros seguram a criança e o chefão).
+        private Transform Solid(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 scale, Color color, float yaw = 0f)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = "ArenaWall";
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = Art.Paint(color);
+            return go.transform;
+        }
+
+        private void BuildWall(string style)
+        {
+            var count = Mathf.CeilToInt(2f * Mathf.PI * _radius / SegmentM);
+            for (var i = 0; i < count; i++)
+            {
+                var deg = i * 360f / count;
+                if (Mathf.Abs(Mathf.DeltaAngle(deg, 0f)) < GateHalfDeg) continue;
+                var a = deg * Mathf.Deg2Rad;
+                var at = new Vector3(Mathf.Sin(a) * _radius, 0f, Mathf.Cos(a) * _radius);
+                var shade = Color.Lerp(_wallColor, Color.white, (i % 2) * 0.12f);
+                switch (style)
+                {
+                    case "log":
+                        Solid(PrimitiveType.Cylinder, transform, at + Vector3.up * WallHeightM * 0.5f,
+                            new Vector3(SegmentM * 0.75f, WallHeightM * 0.5f, SegmentM * 0.75f), shade);
+                        Art.Cone(transform, at + Vector3.up * (WallHeightM + 0.25f), new Vector3(0.8f, 0.5f, 0.8f), Color.Lerp(shade, Color.black, 0.2f));
+                        break;
+                    case "crystal":
+                        Solid(PrimitiveType.Cube, transform, at + Vector3.up * WallHeightM * 0.55f,
+                            new Vector3(SegmentM * 1.05f, WallHeightM * (1f + (i % 3) * 0.12f), WallThickM), shade, deg);
+                        break;
+                    default:
+                        Solid(PrimitiveType.Cube, transform, at + Vector3.up * WallHeightM * 0.5f,
+                            new Vector3(SegmentM * 1.05f, WallHeightM, WallThickM), shade, deg);
+                        if (i % 2 == 0)
+                            Solid(PrimitiveType.Cube, transform, at + Vector3.up * (WallHeightM + 0.25f),
+                                new Vector3(SegmentM * 0.5f, 0.5f, WallThickM), shade, deg);
+                        break;
+                }
+            }
+            // Duas torres marcando o portão, com bandeirinhas: dá para achar a entrada de longe.
+            foreach (var s in new[] { -1f, 1f })
+            {
+                var a = s * (GateHalfDeg + 2f) * Mathf.Deg2Rad;
+                var at = new Vector3(Mathf.Sin(a) * _radius, 0f, Mathf.Cos(a) * _radius);
+                Solid(PrimitiveType.Cylinder, transform, at + Vector3.up * (WallHeightM * 0.6f), new Vector3(1.1f, WallHeightM * 0.6f, 1.1f), _wallColor);
+                Art.Part(PrimitiveType.Cylinder, transform, at + Vector3.up * (WallHeightM * 1.2f + 0.8f), new Vector3(0.06f, 0.8f, 0.06f), Color.white);
+                Art.Part(PrimitiveType.Cube, transform, at + new Vector3(0.35f, WallHeightM * 1.2f + 1.35f, 0f), new Vector3(0.7f, 0.45f, 0.05f), new Color(1f, 0.3f, 0.3f));
+            }
+        }
+
+        private void BuildGate()
+        {
+            var width = 2f * _radius * Mathf.Sin(GateHalfDeg * Mathf.Deg2Rad) + 0.6f;
+            _gate = Solid(PrimitiveType.Cube, transform, new Vector3(0f, WallHeightM * 0.5f, _radius),
+                new Vector3(width, WallHeightM, WallThickM * 0.8f), Color.Lerp(_wallColor, new Color(0.9f, 0.6f, 0.2f), 0.5f));
+            _gate.name = "ArenaGate";
+            _gate.gameObject.SetActive(false);
+        }
+
+        private void BuildPillars(int count, string style)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var a = (i + 0.5f) * Mathf.PI * 2f / Mathf.Max(1, count) + Mathf.PI * 0.25f;
+                var at = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (_radius * 0.5f);
+                var type = style == "log" ? PrimitiveType.Cylinder : PrimitiveType.Cube;
+                var p = Solid(type, transform, at + Vector3.up * 1.2f, new Vector3(1.1f, type == PrimitiveType.Cylinder ? 1.2f : 2.4f, 1.1f), _wallColor);
+                p.name = "ArenaPillar";
+            }
+        }
+
+        private void BuildHelpers(int springs, bool heart)
+        {
+            for (var i = 0; i < springs && Game.Mechanics.Has("spring"); i++)
+            {
+                var a = (i + 0.25f) * Mathf.PI * 2f / springs + Mathf.PI;
+                Place("spring", new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (_radius * 0.72f), "");
+            }
+            if (heart && Game.Mechanics.Has("heart")) Place("heart", new Vector3(0f, 0.6f, -_radius * 0.75f), "");
+        }
+
+        private GameObject Place(string name, Vector3 local, string args, float yaw = 0f) =>
+            Game.Mechanics.Spawn(name, new SpawnContext
+            {
+                Game = Game, Parent = transform.parent, Position = transform.TransformPoint(local),
+                Yaw = transform.eulerAngles.y + yaw, Args = new Params(args)
+            });
+
+        private void BuildBar()
+        {
+            _bar = new GameObject("BossHealth").transform;
+            _bar.SetParent(transform, false);
+            _bar.localPosition = Vector3.up * BarHeightM;
+            Art.Part(PrimitiveType.Sphere, _bar, Vector3.up * 0.9f, new Vector3(0.9f, 0.5f, 0.2f), new Color(1f, 0.82f, 0.15f));   // coroa: é do chefão
+            _bar.gameObject.SetActive(false);
+        }
+
+        private void RebuildPips(int max)
+        {
+            foreach (var p in _pips) if (p != null) Destroy(p.gameObject);
+            _pips.Clear();
+            _barMax = max;
+            var start = -(max - 1) * BarGapM * 0.5f;
+            for (var i = 0; i < max; i++)
+                _pips.Add(Art.Part(PrimitiveType.Sphere, _bar, new Vector3(start + i * BarGapM, 0f, 0f), Vector3.one * BarPipM, new Color(1f, 0.25f, 0.35f)).transform);
+        }
+
+        // ---------- Quadro a quadro ----------
+
+        private void Update()
+        {
+            if (Player == null) return;
+            var dt = Time.deltaTime;
+            AnimateGate(dt);
+            UpdateParty(dt);
+            var d = VillainMotion.Planar(Player.Body.position - transform.position).magnitude;
+            switch (State)
+            {
+                case ArenaState.Waiting:
+                    if (_needLeave && d > _radius) _needLeave = false;
+                    if (!_needLeave && d < _radius - CloseInsideM) Begin();
+                    break;
+                case ArenaState.Fighting:
+                    if (_resetPending || d > _radius + LeaveOutsideM) { ResetFight(); break; }
+                    UpdateBar();
+                    if (_boss == null) Win();
+                    break;
+            }
+            _resetPending = false;
+        }
+
+        private void AnimateGate(float dt)
+        {
+            var closed = State == ArenaState.Fighting;
+            _gateT = Mathf.MoveTowards(_gateT, closed ? 1f : 0f, dt / GateRiseS);
+            _gate.gameObject.SetActive(_gateT > 0f);
+            _gate.localPosition = new Vector3(0f, WallHeightM * (_gateT - 0.5f), _radius);
+        }
+
+        private void Begin()
+        {
+            State = ArenaState.Fighting;
+            _gateT = Mathf.Max(_gateT, 0.01f);
+            _gate.gameObject.SetActive(true);
+            _oldRespawn = Player.RespawnPoint;
+            Player.RespawnPoint = SafePoint;
+            _boss = Place(_bossName, new Vector3(0f, 0f, -_radius * 0.45f), _bossArgs, 0f);
+            var max = BossHits(out var _);
+            RebuildPips(Mathf.Max(1, max));
+            _bar.gameObject.SetActive(true);
+            Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
+        }
+
+        private int BossHits(out int left)
+        {
+            left = 0;
+            if (_boss == null) return 0;
+            var b = _boss.GetComponent<Baddie>();
+            if (b != null) { left = b.HitsLeft; return b.HitsMax; }
+            var v = _boss.GetComponent<Villain>();
+            if (v != null) { left = v.HitsLeft; return Mathf.Max(_barMax, v.HitsLeft); }
+            return 0;
+        }
+
+        private void UpdateBar()
+        {
+            BossHits(out var left);
+            if (_boss == null) left = 0;
+            BarFull = left;
+            for (var i = 0; i < _pips.Count; i++)
+                _pips[i].localScale = Vector3.one * (BarPipM * (i < left ? 1f : 0.45f));
+            if (Game.Camera != null && Game.Camera.PlanarForward.sqrMagnitude > 0.0001f)
+                _bar.rotation = Quaternion.LookRotation(Game.Camera.PlanarForward, Vector3.up);
+        }
+
+        private void Win()
+        {
+            State = ArenaState.Won;
+            BarFull = 0;
+            _bar.gameObject.SetActive(false);
+            Game.Audio.Play(Cue.MissionDone, transform.position, 1f);
+            Game.Events.Publish(new Signal { Name = _signal });
+            StartParty();
+        }
+
+        /// <summary>Volta tudo ao começo (sem corações ou saiu do anel): chefão novo na próxima entrada.</summary>
+        public void ResetFight()
+        {
+            if (State != ArenaState.Fighting) return;
+            State = ArenaState.Waiting;
+            _needLeave = true;
+            if (_boss != null) Destroy(_boss);
+            _boss = null;
+            _bar.gameObject.SetActive(false);
+            Player.RespawnPoint = _oldRespawn;
+        }
+
+        private void StartParty()
+        {
+            var colors = new[] { new Color(1f, 0.3f, 0.3f), new Color(1f, 0.85f, 0.2f), new Color(0.3f, 0.8f, 1f), new Color(0.4f, 0.9f, 0.3f), new Color(0.9f, 0.4f, 0.9f) };
+            for (var i = 0; i < PartyBits; i++)
+            {
+                var bit = Art.Part(PrimitiveType.Cube, transform, Vector3.up * 2f, Vector3.one * 0.25f, colors[i % colors.Length]).transform;
+                var a = i * Mathf.PI * 2f / PartyBits;
+                _party.Add((bit, new Vector3(Mathf.Sin(a) * 4f, 9f + (i % 4), Mathf.Cos(a) * 4f)));
+            }
+            _partyClock = PartyS;
+        }
+
+        private void UpdateParty(float dt)
+        {
+            if (_party.Count == 0) return;
+            _partyClock -= dt;
+            for (var i = 0; i < _party.Count; i++)
+            {
+                var (t, v) = _party[i];
+                v += Vector3.down * 9f * dt;
+                t.localPosition += v * dt;
+                t.Rotate(200f * dt, 300f * dt, 0f);
+                _party[i] = (t, v);
+            }
+            if (_partyClock > 0f) return;
+            foreach (var (t, _) in _party) Destroy(t.gameObject);
+            _party.Clear();
+        }
+    }
+}
