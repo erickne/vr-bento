@@ -14,6 +14,13 @@ namespace Bento.Core
         private const float MaxDeltaTime = 0.05f;      // s, evita saltos depois de um engasgo
         private const float RollHeight = 0.6f;         // m, altura do corpo ao rolar
         private const float StandClearance = 0.95f;    // fração do raio usada para ver se há espaço para levantar
+        // Combinações e dancinhas (cartão 65).
+        private const float WallGraceSeconds = 0.2f;   // s: a parede encostada ainda vale para o pulo de parede (folga)
+        private const float WallMaxNormalY = 0.3f;     // inclinação máxima de uma superfície para contar como parede
+        private const float LedgeProbeM = 3f;          // m à frente onde um degrau faz o pulo correndo ficar alto
+        private static readonly float[] LedgeProbeHeights = { 0.45f, 0.95f, 1.45f, 1.95f }; // m acima dos pés
+        private const float SlidePulseSeconds = 0.12f; // s entre avisos de escorregão (as caixas no caminho quebram)
+        private const int DanceBeatsPerLoop = 4;       // o som da dança toca a cada laço
 
         private GameContext _game;
         private CharacterController _controller;
@@ -28,6 +35,11 @@ namespace Bento.Core
         private float _askSpeed = 1f, _askJump = 1f, _askGrip = 1f, _askRise;   // pedidos de chão e vento deste quadro
         private float _askGravity = 1f, _askThrust;                             // pedidos de gravidade e de jato deste quadro
         private readonly Collider[] _overlaps = new Collider[8];
+        private Vector3 _wallNormal;
+        private int _wallId;
+        private float _wallSeenAt = -99f;
+        private float _slidePulse;
+        private int _danceLoops;
 
         public MotorSettings Settings { get; private set; }
 
@@ -42,6 +54,16 @@ namespace Bento.Core
         /// <summary>O fôlego acabou e ainda não voltou o bastante para correr.</summary>
         public bool Exhausted => _model.Exhausted;
         public PlayerAbilities Abilities { get; private set; }
+        /// <summary>Está dançando uma dancinha (Bipe, bichos e HUD acompanham).</summary>
+        public bool Dancing => _model.DanceIndex > 0;
+        /// <summary>Qual dancinha: 0 nenhuma, 1 a 4.</summary>
+        public int DanceIndex => _model.DanceIndex;
+        /// <summary>Segundos desde que a dancinha atual começou (para quem dança junto bater no ritmo).</summary>
+        public float DanceTime => _model.DanceTime;
+        /// <summary>No mergulho (corrida + pulo).</summary>
+        public bool Diving => _model.Diving;
+        /// <summary>No escorregão (corrida + ação).</summary>
+        public bool Sliding => _model.Sliding;
         public bool Frozen { get; set; }
         public bool Held { get; set; }
         public Vector3 RespawnPoint { get; set; }
@@ -107,6 +129,9 @@ namespace Bento.Core
 
         public void RequestThrust(float upAcceleration) => _askThrust = Mathf.Max(_askThrust, upAcceleration);
 
+        /// <summary>Desliga a corrida e enche o fôlego (fotos e testes que encadeiam movimentos).</summary>
+        public void ResetRun() => _model.ResetRun();
+
         public void Respawn()
         {
             Teleport(RespawnPoint, transform.eulerAngles.y);
@@ -130,19 +155,31 @@ namespace Bento.Core
             if (!Frozen && _game.Input != null)
             {
                 var frame = _game.Input.Frame;
-                command.MoveWorld = frame.Move.y * forward + frame.Move.x * right;
+                // Direcional de joystick com analógico não anda: ele dança (frame.Dance).
+                if (!frame.MoveIsDpad) command.MoveWorld = frame.Move.y * forward + frame.Move.x * right;
                 command.RunToggle = frame.Run; // Run no InputFrame é o pedido de ligar/desligar
                 command.JumpPressed = frame.JumpPressed;
                 command.JumpHeld = frame.JumpHeld;
                 command.ActionPressed = frame.ActionPressed;
+                command.Dance = frame.Dance;
+                command.OtherPressed = frame.UsePressed || frame.InteractPressed || frame.SwitchToolPressed || frame.PausePressed;
             }
+            else if (Frozen) _model.StopDance();
             command.Facing = transform.forward;
+            if (Time.time - _wallSeenAt <= WallGraceSeconds)
+            {
+                command.WallNormal = _wallNormal;
+                command.WallId = _wallId;
+            }
+            if (command.MoveWorld.sqrMagnitude > 0.01f) command.LedgeAhead = LedgeAhead(command.MoveWorld);
 
             Abilities.Tick(dt);
             if (Held)
             {
                 // Quem segura move o corpo; aqui só zera a velocidade para a queda recomeçar do zero ao soltar.
                 _model.Velocity = Vector3.zero;
+                _model.StopDance();
+                _avatar.SetDance(0, 0f);
                 _grounded = false;
                 return;
             }
@@ -158,6 +195,7 @@ namespace Bento.Core
             if (_model.JumpedThisStep || _model.DoubleJumpedThisStep) OnJumped(_model.DoubleJumpedThisStep);
             if (_model.DashStartedThisStep) OnAction("dash", 1f);
             if (_model.RollStartedThisStep) OnAction("roll", 1f);
+            Combos(dt);
             UpdateCrouch();
 
             var wasGrounded = _grounded;
@@ -167,6 +205,62 @@ namespace Bento.Core
 
             Rotate(command, firstPerson, forward, dt);
             Footsteps(before);
+        }
+
+        // Avisos, sons e poses das combinações e das dancinhas.
+        private void Combos(float dt)
+        {
+            var at = transform.position;
+            if (_model.DiveStartedThisStep) { OnAction("dive", 1f); _game.Audio.Play(Cue.Dive, at); }
+            if (_model.SpinStartedThisStep) { _avatar.Spin(); OnAction("spin", 1f); _game.Audio.Play(Cue.Spin, at); }
+            if (_model.WallJumpedThisStep) { _avatar.Twist(); OnAction("walljump", 1f); _game.Audio.Play(Cue.WallJump, at); }
+            if (_model.SlideStartedThisStep) { _slidePulse = 0f; _game.Audio.Play(Cue.Slide, at); }
+            if (_model.Sliding)
+            {
+                // Avisa ao longo do caminho, não só no começo: a caixa que está na frente também quebra.
+                _slidePulse -= dt;
+                if (_slidePulse <= 0f) { _slidePulse = SlidePulseSeconds; OnAction("slide", 1f); }
+            }
+
+            var move = _model.Pounding ? "pound" : _model.Sliding ? "slide" : _model.Rolling ? "roll"
+                     : _model.Dashing ? "dash" : _model.Diving ? "dive" : "";
+            _avatar.SetMove(move);
+
+            if (_model.DanceStartedThisStep) _danceLoops = -1;
+            _avatar.SetDance(_model.DanceIndex, _model.DanceTime);
+            if (_model.DanceIndex > 0)
+            {
+                var loop = Mathf.FloorToInt(_model.DanceTime / (PlayerAvatar.DanceBeatSeconds * DanceBeatsPerLoop));
+                if (loop != _danceLoops)
+                {
+                    _danceLoops = loop;
+                    _game.Audio.Play(Cue.DanceOf(_model.DanceIndex), at);
+                }
+            }
+        }
+
+        /// <summary>Há degrau, parede ou plataforma logo à frente, na altura de um pulo?</summary>
+        private bool LedgeAhead(Vector3 moveWorld)
+        {
+            var dir = new Vector3(moveWorld.x, 0f, moveWorld.z).normalized;
+            foreach (var h in LedgeProbeHeights)
+            {
+                var origin = transform.position + Vector3.up * h;
+                if (Physics.Raycast(origin, dir, out var hit, LedgeProbeM, ~0, QueryTriggerInteraction.Ignore)
+                    && hit.collider != _controller && !hit.transform.IsChildOf(transform)) return true;
+            }
+            return false;
+        }
+
+        // A parede encostada (lado do corpo) fica guardada um instante para o pulo de parede.
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (Mathf.Abs(hit.normal.y) > WallMaxNormalY) return;
+            var normal = new Vector3(hit.normal.x, 0f, hit.normal.z);
+            if (normal.sqrMagnitude < 0.01f) return;
+            _wallNormal = normal.normalized;
+            _wallId = hit.collider.GetInstanceID();
+            _wallSeenAt = Time.time;
         }
 
         private void OnJumped(bool isDouble)
@@ -179,13 +273,13 @@ namespace Bento.Core
         private void OnAction(string kind, float power)
         {
             _game.Events.Publish(new ActionMove { Kind = kind, Position = transform.position, Power = power });
-            if (kind == "pound") _game.Audio.Play(Cue.Land, transform.position);
+            if (kind == "pound") _game.Audio.Play(power > 1f ? Cue.Slam : Cue.Land, transform.position);
         }
 
         /// <summary>Baixa o corpo ao rolar; só volta ao normal se não houver nada em cima.</summary>
         private void UpdateCrouch()
         {
-            if (_model.Rolling) SetCrouched(true);
+            if (_model.Rolling || _model.Sliding) SetCrouched(true);
             else if (_crouched && HasRoomToStand()) SetCrouched(false);
         }
 
@@ -220,6 +314,7 @@ namespace Bento.Core
         {
             Vector3 facing;
             if (firstPerson) facing = forward;
+            else if (_model.DanceIndex > 0) facing = -forward; // dançando, vira de frente para a câmera
             else
             {
                 facing = command.MoveWorld;

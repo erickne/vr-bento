@@ -15,6 +15,16 @@ namespace Bento.Core
         public bool ActionPressed;
         /// <summary>Para onde o corpo olha; é a direção de rolar quando a criança está parada.</summary>
         public Vector3 Facing;
+        /// <summary>Há degrau, parede ou plataforma logo à frente: com a corrida ligada o pulo fica alto (sem mergulho).</summary>
+        public bool LedgeAhead;
+        /// <summary>Normal (no plano) da parede encostada agora; zero sem parede.</summary>
+        public Vector3 WallNormal;
+        /// <summary>Qual parede é (para o pulo de parede valer uma vez por parede).</summary>
+        public int WallId;
+        /// <summary>Dancinha pedida neste passo: 0 nenhuma, 1 a 4.</summary>
+        public int Dance;
+        /// <summary>Outro botão apertado neste passo (usar, interagir, trocar): interrompe a dança.</summary>
+        public bool OtherPressed;
     }
 
     /// <summary>
@@ -49,6 +59,19 @@ namespace Bento.Core
         private bool _rollJustEnded;   // o rolar acabou: a velocidade dele não escorrega para o passo seguinte
         private float _staminaRest;    // s que faltam para o fôlego começar a voltar
         private const float RunMinInput = 0.1f; // tamanho do comando abaixo do qual a corrida não gasta fôlego
+
+        // Combinações com a corrida (cartão 65).
+        private float _sinceRunPress = 99f;   // s desde o último aperto do botão de correr
+        private float _sinceGroundJump = 99f; // s desde o último pulo normal do chão (para "pulo e logo corrida")
+        private bool _keepRunOn;              // a combinação usou o aperto de correr: a corrida fica ligada
+        private bool _diving;
+        private Vector3 _diveVelocity;
+        private bool _usedSpin;
+        private float _slideLeft;
+        private Vector3 _slideDir;
+        private float _wallKickLeft;
+        private Vector3 _wallKick;
+        private readonly System.Collections.Generic.HashSet<int> _usedWalls = new System.Collections.Generic.HashSet<int>();
 
         public MotorModel(MotorSettings settings, PlayerAbilities abilities)
         {
@@ -92,6 +115,26 @@ namespace Bento.Core
         public bool DashStartedThisStep { get; private set; }
         /// <summary>Verdadeiro só no passo em que um rolar começou.</summary>
         public bool RollStartedThisStep { get; private set; }
+        /// <summary>No mergulho (corrida + pulo), até pousar.</summary>
+        public bool Diving => _diving;
+        /// <summary>O escorregão (corrida + ação) está valendo neste passo.</summary>
+        public bool Sliding { get; private set; }
+        /// <summary>Verdadeiro só no passo em que um mergulho começou.</summary>
+        public bool DiveStartedThisStep { get; private set; }
+        /// <summary>Verdadeiro só no passo em que a cambalhota no ar começou.</summary>
+        public bool SpinStartedThisStep { get; private set; }
+        /// <summary>Verdadeiro só no passo em que um escorregão começou.</summary>
+        public bool SlideStartedThisStep { get; private set; }
+        /// <summary>Verdadeiro só no passo em que um pulo de parede saiu.</summary>
+        public bool WallJumpedThisStep { get; private set; }
+        /// <summary>Dancinha atual: 0 parado, 1 a 4.</summary>
+        public int DanceIndex { get; private set; }
+        /// <summary>Segundos desde que a dancinha atual começou.</summary>
+        public float DanceTime { get; private set; }
+        /// <summary>Verdadeiro só no passo em que uma dancinha começou (ou trocou).</summary>
+        public bool DanceStartedThisStep { get; private set; }
+        /// <summary>Verdadeiro só no passo em que a dancinha parou.</summary>
+        public bool DanceEndedThisStep { get; private set; }
 
         /// <summary>Desliga a corrida e enche o fôlego (ex.: começo de fase).</summary>
         public void ResetRun()
@@ -134,6 +177,14 @@ namespace Bento.Core
             PoundLandedThisStep = false;
             DashStartedThisStep = false;
             RollStartedThisStep = false;
+            DiveStartedThisStep = false;
+            SpinStartedThisStep = false;
+            SlideStartedThisStep = false;
+            WallJumpedThisStep = false;
+            DanceStartedThisStep = false;
+            DanceEndedThisStep = false;
+            _sinceRunPress = command.RunToggle ? 0f : _sinceRunPress + deltaTime;
+            _sinceGroundJump += deltaTime;
             var velocity = Velocity;
             if (_rollJustEnded)
             {
@@ -147,6 +198,10 @@ namespace Bento.Core
                 _coyoteLeft = _s.CoyoteTime;
                 _usedDouble = false;
                 _longJump = false;
+                _diving = false;
+                _usedSpin = false;
+                _wallKickLeft = 0f;
+                _usedWalls.Clear();
             }
             else _coyoteLeft = Mathf.Max(0f, _coyoteLeft - deltaTime);
             _bufferLeft = command.JumpPressed ? _s.JumpBuffer : Mathf.Max(0f, _bufferLeft - deltaTime);
@@ -163,7 +218,11 @@ namespace Bento.Core
             }
 
             var move = Vector3.ClampMagnitude(new Vector3(command.MoveWorld.x, 0f, command.MoveWorld.z), 1f);
-            if (command.ActionPressed) StartAction(command, move, grounded);
+            // "Correndo" para as combinações: corrida ligada, ou o botão de correr apertado quase junto.
+            var pressedRun = !Exhausted && _sinceRunPress <= _s.ComboWindow;
+            var running = !Exhausted && (RunOn || pressedRun);
+            UpdateDance(command, move, grounded, deltaTime);
+            if (command.ActionPressed) StartAction(command, move, grounded, running, pressedRun);
 
             // Horizontal: vai até a velocidade alvo; no ar com menos controle.
             // Os movimentos da ação mandam na velocidade horizontal enquanto duram.
@@ -184,18 +243,52 @@ namespace Bento.Core
                     height = _s.PoundBounceHeight;
                     _bounceLeft = 0f;
                 }
-                else if (_dashLeft > 0f)
+                else if (_dashLeft > 0f || _slideLeft > 0f)
                 {
-                    // Pulo longo: leva a velocidade da arrancada para o ar.
+                    // Pulo longo: leva a velocidade da arrancada (ou do escorregão) para o ar.
                     height = _s.LongJumpHeight;
                     _longJump = true;
-                    _longJumpVelocity = _dashDir * _s.DashSpeed;
+                    _longJumpVelocity = _dashLeft > 0f ? _dashDir * _s.DashSpeed : _slideDir * _s.SlideSpeed;
+                    _slideLeft = 0f;
                     EndDash();
                 }
+                else if (running && move.magnitude >= _s.DashMinInput && !command.LedgeAhead)
+                {
+                    // Mergulho: correndo, o pulo vira um salto comprido e baixo. Com degrau na frente fica sempre o pulo
+                    // alto, senão a criança correndo não sobe mais em nada.
+                    height = _s.DiveHeight;
+                    StartDive(move, pressedRun);
+                }
+                else _sinceGroundJump = 0f;
                 _rollLeft = 0f;
                 vertical = Mathf.Sqrt(2f * _s.Gravity * height * jumpMultiplier);
                 BeginJump();
+                if (_diving) _cutApplied = true; // o mergulho tem arco fixo: soltar cedo não encurta
                 JumpedThisStep = true;
+            }
+            else if (command.RunToggle && !grounded && _jumping && vertical > 0f && _sinceGroundJump <= _s.ComboWindow
+                     && !_diving && !_longJump && !Exhausted && move.magnitude >= _s.DashMinInput && !command.LedgeAhead)
+            {
+                // Pulou e logo apertou correr: ainda vale como mergulho, baixando o arco.
+                vertical = Mathf.Min(vertical, Mathf.Sqrt(2f * _s.Gravity * _s.DiveHeight * jumpMultiplier));
+                StartDive(move, true);
+                _cutApplied = true;
+            }
+            else if (command.JumpPressed && !grounded && _coyoteLeft <= 0f && !_pounding && running
+                     && command.WallNormal.sqrMagnitude > 0.01f && !_usedWalls.Contains(command.WallId))
+            {
+                // Pulo de parede: correndo, encostado numa parede, empurra para longe dela. Uma vez por parede até pousar.
+                var normal = new Vector3(command.WallNormal.x, 0f, command.WallNormal.z).normalized;
+                vertical = Mathf.Sqrt(2f * _s.Gravity * _s.WallJumpHeight * jumpMultiplier);
+                _usedWalls.Add(command.WallId);
+                _wallKick = normal * _s.WallKickSpeed;
+                _wallKickLeft = _s.WallKickSeconds;
+                _diving = false;
+                _longJump = false;
+                BeginJump();
+                _cutApplied = true;
+                WallJumpedThisStep = true;
+                if (pressedRun) _keepRunOn = true;
             }
             else if (command.JumpPressed && !grounded && _coyoteLeft <= 0f && !_usedDouble && !_pounding
                      && _abilities.Has(Ability.DoubleJump))
@@ -206,6 +299,26 @@ namespace Bento.Core
                 _longJump = false;
                 BeginJump();
                 DoubleJumpedThisStep = true;
+            }
+            else if (command.JumpPressed && !grounded && _coyoteLeft <= 0f && !_pounding && running && !_usedSpin && !_longJump)
+            {
+                // Cambalhota: correndo, pular de novo no ar dá um impulsinho, uma vez. Não vale no pulo longo,
+                // que já é o mais comprido; somada ao mergulho alcança no máximo o mesmo que ele.
+                // Perto do topo sobe um pouquinho; já caindo, só freia a queda: apertar tarde não dá mais alcance.
+                var spinRise = Mathf.Sqrt(2f * _s.Gravity * _s.SpinHeight * jumpMultiplier);
+                vertical = Mathf.Max(vertical, Mathf.Min(spinRise, vertical + spinRise));
+                _usedSpin = true;
+                var ahead = _diving ? _diveVelocity : (move.sqrMagnitude > 0.01f ? move : command.Facing);
+                ahead.y = 0f;
+                if (ahead.sqrMagnitude > 0.0001f)
+                {
+                    if (_diving) _diveVelocity += ahead.normalized * _s.SpinBoost;
+                    else horizontal += ahead.normalized * _s.SpinBoost;
+                }
+                BeginJump();
+                _cutApplied = true;
+                SpinStartedThisStep = true;
+                if (pressedRun) _keepRunOn = true;
             }
 
             if (_jumping && vertical <= 0f) _jumping = false;
@@ -247,8 +360,67 @@ namespace Bento.Core
             if (Rise > 0f && vertical < Rise) vertical = Mathf.MoveTowards(vertical, Rise, _s.RiseAcceleration * deltaTime);
 
             horizontal = ActionHorizontal(horizontal, deltaTime);
+            if (DanceIndex > 0) horizontal = Vector3.zero;
+            // A combinação gastou o aperto de correr: se ele tinha desligado a corrida, liga de novo.
+            if (_keepRunOn)
+            {
+                _keepRunOn = false;
+                if (!Exhausted) RunOn = true;
+            }
             Velocity = new Vector3(horizontal.x, vertical, horizontal.z);
             return Velocity;
+        }
+
+        private void StartDive(Vector3 move, bool pressedRun)
+        {
+            _diving = true;
+            _diveVelocity = move.normalized * _s.DiveSpeed;
+            SpendStamina(_s.DiveStaminaCost);
+            DiveStartedThisStep = true;
+            if (pressedRun) _keepRunOn = true;
+        }
+
+        private void SpendStamina(float cost)
+        {
+            Stamina = Mathf.Max(0f, Stamina - cost);
+            _staminaRest = _s.RunRefillDelay;
+            if (Stamina <= 0f)
+            {
+                RunOn = false;
+                Exhausted = true;
+            }
+        }
+
+        // Dancinha: só parada no chão; qualquer outro comando interrompe.
+        private void UpdateDance(MotorCommand command, Vector3 move, bool grounded, float deltaTime)
+        {
+            // O chão do CharacterController pisca por um quadro às vezes: vale o mesmo tempo de folga do pulo.
+            var airborne = !grounded && (_coyoteLeft <= 0f || _jumping);
+            var interrupted = airborne || move.magnitude > _s.DanceStopInput || command.JumpPressed || command.ActionPressed
+                              || command.RunToggle || command.OtherPressed || _pounding || _dashLeft > 0f || _rollLeft > 0f || _slideLeft > 0f;
+            if (DanceIndex > 0 && (interrupted || (command.Dance > 0 && command.Dance != DanceIndex)))
+            {
+                DanceIndex = 0;
+                DanceTime = 0f;
+                DanceEndedThisStep = !(command.Dance > 0 && !interrupted);
+            }
+            if (command.Dance > 0 && !interrupted && DanceIndex == 0)
+            {
+                DanceIndex = Mathf.Clamp(command.Dance, 1, 4);
+                DanceTime = 0f;
+                DanceStartedThisStep = true;
+                return;
+            }
+            if (DanceIndex > 0) DanceTime += deltaTime;
+        }
+
+        /// <summary>Para a dancinha (cena, menu, volta ao ponto seguro).</summary>
+        public void StopDance()
+        {
+            if (DanceIndex == 0) return;
+            DanceIndex = 0;
+            DanceTime = 0f;
+            DanceEndedThisStep = true;
         }
 
         /// <summary>Troca a velocidade e cancela coiote, pulo guardado e movimentos da ação.</summary>
@@ -269,12 +441,17 @@ namespace Bento.Core
             _dashLeft = 0f;
             _rollLeft = 0f;
             _longJump = false;
+            _diving = false;
+            _slideLeft = 0f;
+            _wallKickLeft = 0f;
             Dashing = false;
             Rolling = false;
+            Sliding = false;
+            StopDance();
         }
 
         /// <summary>Decide o que o botão de ação faz agora: barrigada no ar, arrancada andando, rolar parado.</summary>
-        private void StartAction(MotorCommand command, Vector3 move, bool grounded)
+        private void StartAction(MotorCommand command, Vector3 move, bool grounded, bool running, bool pressedRun)
         {
             if (_pounding) return;
             if (!grounded)
@@ -285,14 +462,27 @@ namespace Bento.Core
                 _coyoteLeft = 0f;
                 _jumping = false;
                 _longJump = false;
+                _diving = false;
+                _wallKickLeft = 0f;
                 _dashLeft = 0f;
                 _rollLeft = 0f;
+                _slideLeft = 0f;
                 return;
             }
-            if (_dashLeft > 0f || _rollLeft > 0f) return;
+            if (_dashLeft > 0f || _rollLeft > 0f || _slideLeft > 0f) return;
             if (move.magnitude >= _s.DashMinInput)
             {
                 if (_dashCooldown > 0f) return;
+                if (running)
+                {
+                    // Escorregão: correndo, a ação vira um carrinho baixo que derruba caixas no caminho.
+                    _slideDir = move.normalized;
+                    _slideLeft = _s.SlideSeconds;
+                    SpendStamina(_s.SlideStaminaCost);
+                    SlideStartedThisStep = true;
+                    if (pressedRun) _keepRunOn = true;
+                    return;
+                }
                 _dashDir = move.normalized;
                 _dashLeft = _s.DashSeconds;
                 DashStartedThisStep = true;
@@ -311,7 +501,21 @@ namespace Bento.Core
         {
             Dashing = false;
             Rolling = false;
+            Sliding = false;
             if (_pounding) return Vector3.zero;
+            if (_slideLeft > 0f)
+            {
+                Sliding = true;
+                _slideLeft -= deltaTime;
+                if (_slideLeft <= 0f) { _slideLeft = 0f; _dashCooldown = _s.DashCooldown; }
+                return _slideDir * (_s.SlideSpeed * SpeedScale);
+            }
+            if (_wallKickLeft > 0f)
+            {
+                _wallKickLeft -= deltaTime;
+                return _wallKick;
+            }
+            if (_diving) return _diveVelocity;
             if (_dashLeft > 0f)
             {
                 Dashing = true;
