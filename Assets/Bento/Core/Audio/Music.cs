@@ -16,10 +16,33 @@ namespace Bento.Core
 
         private static AudioClip _calm;
 
-        /// <summary>As músicas gravadas de Resources/Music, em ordem de nome (vazio se não houver).</summary>
+        /// <summary>Temas (pastas de Resources/Music) que têm música própria, além do menu.</summary>
+        public static readonly string[] Themes =
+            { "forest", "cave", "night", "lake", "mountain", "desert", "volcano", "ice", "swamp", "clouds" };
+
+        private const string Root = "Music/";
+        private const string FallbackTheme = "forest"; // tema sem pasta toca a da floresta
+        private const string MenuTheme = "menu";       // título e mapa
+
+        /// <summary>As músicas do menu (título e mapa); se não houver, as da floresta.</summary>
         public static AudioClip[] Playlist()
         {
-            var clips = Resources.LoadAll<AudioClip>("Music");
+            var clips = Load(MenuTheme);
+            return clips.Length > 0 ? clips : Load(FallbackTheme);
+        }
+
+        /// <summary>As músicas gravadas do tema, em ordem de nome; tema sem pasta (ou nulo) cai em forest.</summary>
+        public static AudioClip[] PlaylistFor(string theme)
+        {
+            var key = string.IsNullOrWhiteSpace(theme) ? FallbackTheme : theme.Trim().ToLowerInvariant();
+            var clips = Load(key);
+            return clips.Length > 0 ? clips : Load(FallbackTheme);
+        }
+
+        // Carrega só a pasta do tema, em ordem de nome para o rodízio ser sempre o mesmo.
+        private static AudioClip[] Load(string folder)
+        {
+            var clips = Resources.LoadAll<AudioClip>(Root + folder);
             System.Array.Sort(clips, (a, b) => string.CompareOrdinal(a.name, b.name));
             return clips;
         }

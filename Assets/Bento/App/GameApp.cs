@@ -42,6 +42,7 @@ namespace Bento.App
         private DifficultyPicker _difficulty;
         private System.IDisposable _outOfLives;
         private string _levelId;
+        private string _musicKey;
         private Hud _hud;
         private WorldMap _map;
         private SaveData _saved;
@@ -116,8 +117,7 @@ namespace Bento.App
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
             _audio.SfxVolume = ParentsPanel.SavedSfx;
-            var playlist = Music.Playlist();
-            if (playlist.Length > 0) _audio.PlayPlaylist(playlist); else _audio.PlayMusic(Music.Calm());
+            PlayMusicFor(null);
 
             InputRouter.CreateDefault(Game, transform);
             _touch = GetComponentInChildren<TouchInput>(true);
@@ -203,6 +203,7 @@ namespace Bento.App
 
         private void ShowTitle()
         {
+            PlayMusicFor(null);
             _pause.Close();
             _map.Hide();
             Game.Player.Frozen = true;
@@ -230,6 +231,7 @@ namespace Bento.App
 
         private void ShowMap(string current)
         {
+            PlayMusicFor(null);
             var index = System.Array.IndexOf(_levels, current);
             if (index < 0) index = FirstOpen();
             ShowPage(index / LevelsPerWorld, current);
@@ -309,6 +311,7 @@ namespace Bento.App
             _level = LevelBuilder.Build(Game, def, transform);
             _audio.SetAmbience(def.theme);
             _fx.SetTheme(def.theme);
+            PlayMusicFor(def.theme);
             Game.Camera.Follow(Game.Player);
             Game.Camera.Snap();
 
@@ -331,6 +334,16 @@ namespace Bento.App
                 Game.Camera.Snap();
             }
             _save.Bind(def.id, _missions);
+        }
+
+        // Música do lugar: cada tema tem a sua lista; null é o menu (título e mapa). Não recomeça se já é a mesma.
+        private void PlayMusicFor(string theme)
+        {
+            var key = theme ?? "";
+            if (key == _musicKey) return;
+            _musicKey = key;
+            var playlist = theme == null ? Music.Playlist() : Music.PlaylistFor(theme);
+            if (playlist.Length > 0) _audio.PlayPlaylist(playlist); else _audio.PlayMusic(Music.Calm());
         }
 
         // Acabaram os corações: ninguém "morre", a fase só começa de novo com os corações cheios.
