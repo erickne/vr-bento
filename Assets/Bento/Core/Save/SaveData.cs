@@ -23,6 +23,8 @@ namespace Bento.Core
         public string[] items = Array.Empty<string>();
         /// <summary>O último item escolhido no cinto (vazio = bolha).</summary>
         public string activeItem;
+        /// <summary>Falas da narração já ouvidas nesta historinha (Narration.ClipName). Save antigo não tem: nada ouvido.</summary>
+        public string[] heard = Array.Empty<string>();
 
         /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
         [Serializable]

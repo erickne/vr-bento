@@ -13,6 +13,10 @@ namespace Bento.Core
         private readonly string _story;
         private readonly List<string> _completedLevels = new List<string>();
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
+        private readonly List<string> _heard = new List<string>();
+        private bool _bound;
+        private string _boundLevel;
+        private MissionRunner _boundMissions;
 
         public SaveService(GameContext game, ISaveStore store, int slot, string story)
         {
@@ -42,6 +46,7 @@ namespace Bento.Core
                 completedLevels = _completedLevels.ToArray(),
                 items = _game.Items.Owned,
                 activeItem = _game.Items.Preferred,
+                heard = _heard.ToArray(),
             };
             if (_game.Player != null)
             {
@@ -66,11 +71,28 @@ namespace Bento.Core
             _game.Items.Load(data.items, data.activeItem);
             // Mantém os níveis já concluídos para não perdê-los no próximo save.
             foreach (var level in data.completedLevels ?? Array.Empty<string>()) AddCompleted(level);
+            // Narração já ouvida: save antigo não tem o campo e começa sem nada ouvido.
+            foreach (var key in data.heard ?? Array.Empty<string>())
+                if (!string.IsNullOrEmpty(key) && !_heard.Contains(key)) _heard.Add(key);
+        }
+
+        /// <summary>A fala da narração já foi ouvida neste perfil e historinha?</summary>
+        public bool HasHeard(string key) => !string.IsNullOrEmpty(key) && _heard.Contains(key);
+
+        /// <summary>Marca a fala como ouvida; com o save ligado a uma fase, grava na hora.</summary>
+        public void MarkHeard(string key)
+        {
+            if (string.IsNullOrEmpty(key) || _heard.Contains(key)) return;
+            _heard.Add(key);
+            if (_bound) Write(_boundLevel, _boundMissions);
         }
 
         /// <summary>Daqui em diante grava sozinho nos marcos do jogo.</summary>
         public void Bind(string level, MissionRunner missions)
         {
+            _bound = true;
+            _boundLevel = level;
+            _boundMissions = missions;
             _subscriptions.Add(_game.Events.Subscribe<CheckpointReached>(e =>
             {
                 var data = Capture(level, missions);
@@ -92,6 +114,7 @@ namespace Bento.Core
         /// <summary>Solta as inscrições.</summary>
         public void Dispose()
         {
+            _bound = false;
             foreach (var subscription in _subscriptions) subscription.Dispose();
             _subscriptions.Clear();
         }

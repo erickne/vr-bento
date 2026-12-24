@@ -48,6 +48,8 @@ namespace Bento.Mechanics
         private const float BodySizeM = 0.6f;
         private const float LookPitchFactor = 0.3f;   // quanto do desnível vira inclinação do corpo
         private const float CheerS = 1.2f;            // tempo comemorando depois de um passo da missão
+        private const float TalkHz = 3f;              // sílabas por segundo quando a narração fala
+        private const float TalkSquash = 0.08f;       // quanto o corpo achata e estica ao "falar"
 
         private static readonly Color DotDone = new Color(0.2f, 0.75f, 0.3f);
         private static readonly Color DotTodo = new Color(0.6f, 0.6f, 0.6f);
@@ -81,6 +83,14 @@ namespace Bento.Mechanics
         public int Spins { get; private set; }
         /// <summary>Está dançando junto com a criança.</summary>
         public bool Dancing { get; private set; }
+        /// <summary>A narração está falando: o corpo pulsa como quem fala.</summary>
+        public bool Talking { get; set; }
+
+        /// <summary>Mostra um ícone no balão por alguns segundos (a narração usa para os ícones da fala).</summary>
+        public void ShowIcon(string icon)
+        {
+            if (!string.IsNullOrEmpty(icon)) ShowOverride(icon);
+        }
 
         // A criança está dançando? (só o motor de verdade dança; o de teste não)
         private PlayerMotor DancingMotor => _game.Player is PlayerMotor m && m.Dancing ? m : null;
@@ -273,6 +283,8 @@ namespace Bento.Mechanics
             var beat = Dancing ? dancer.DanceTime / PlayerAvatar.DanceBeatSeconds : 0f;
             if (Dancing) bob = Mathf.Abs(Mathf.Sin(beat * Mathf.PI)) * DanceBounceM;
             _visual.localPosition = new Vector3(0f, bob, 0f);
+            var talk = Talking ? TalkSquash * Mathf.Abs(Mathf.Sin(Time.time * TalkHz * Mathf.PI)) : 0f;
+            _visual.localScale = new Vector3(1f + talk * 0.5f, 1f - talk, 1f + talk * 0.5f);
 
             var look = _game.Player.Center - transform.position;
             look.y *= LookPitchFactor;   // olha a criança sem tombar a cabeça para baixo
