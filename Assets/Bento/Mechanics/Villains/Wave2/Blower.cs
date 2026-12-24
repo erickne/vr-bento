@@ -29,6 +29,7 @@ namespace Bento.Mechanics
         protected override string Type => "blower";
         protected override float DefaultSpeedMps => 1f;
         protected override bool BubbleWorks => Swapping;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Setup(Params args) { _fan = Body.Get("Fan"); _clock = BlowS; Wind = 1; }
 

@@ -34,6 +34,7 @@ namespace Bento.Mechanics
         protected override float FlyHeightM => 0f;
         protected override bool StompWorks => Flopping;
         protected override bool BubbleReach => !Hidden;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Begin(Params args) { transform.position = Home + Vector3.down * HiddenM; _clock = RestS; }
 

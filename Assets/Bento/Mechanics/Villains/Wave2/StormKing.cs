@@ -54,7 +54,7 @@ namespace Bento.Mechanics
                 case Mode.Drift:
                     var c = engaged ? Player.Body.position - ToPlayer * 4f : Home;
                     c.y = Ground(c) + FlyM;
-                    transform.position = Vector3.MoveTowards(transform.position, c, Speed * dt);
+                    FlyToward(c, Speed * dt);
                     if (engaged) Face(ToPlayer, dt);
                     if (_clock > 0f || !engaged || Fair.PlayerSafe) break;
                     _mode = Mode.Blow; _clock = BlowS; Game.Audio.Play(Cue.VillainBlow, transform.position);
@@ -93,7 +93,7 @@ namespace Bento.Mechanics
                     break;
                 case Mode.Breath:
                     var low = transform.position; low.y = Ground(low) + BreathM;
-                    transform.position = Vector3.MoveTowards(transform.position, low, 3f * dt);
+                    FlyToward(low, 3f * dt);
                     Pose.localScale = new Vector3(0.9f, 0.75f, 0.9f);
                     if (_clock > 0f) break;
                     Pose.localScale = Vector3.one;

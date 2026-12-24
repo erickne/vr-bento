@@ -33,6 +33,7 @@ namespace Bento.Mechanics
         protected override float DefaultSightM => 12f;
         protected override bool StompWorks => Exposed;
         protected override bool BubbleReach => !FinOnly;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Setup(Params args)
         {

@@ -350,6 +350,17 @@ Para criar um tipo novo: herde de `Baddie` (`Mechanics/Villains/Baddie.cs`), esc
 Para um chefão: herde de `Boss`, diga `Look`, `Voice`, `Configure` (ataques da fase 1) e `OnPhase` (o que entra depois).
 Toda regra de justiça (zona segura, 2 s depois do respawn, teto de projéteis) já vem de `Fairness` e `MoveKit`.
 
+### Paredes e sinal de fraqueza (cartão 74)
+
+Nenhum vilão muda `transform.position` direto. Quem anda usa `Walk` (que chama `VillainMotion.TryStep`: varre uma
+cápsula do corpo, desliza ao longo da parede, não sobe degrau maior que 0,6 m nem sai do chão); quem voa usa
+`FlyToward` (varre uma esfera, para em parede e teto); empurrões usam `TryStep` com `out wall` (parede para o
+empurrão). Travado contra parede por 1,5 s, o vilão desiste: fica 4 s sem ver a criança e volta para casa.
+Quem só cai numa janela (casco aberto, de costas, cansado) diz `HasWindow => true`; se o jeito tem regra própria,
+sobrescreva `WeakNow` e `WeakSpot`. A seta amarela (`WeakSign`) fica num filho `WeakSign` da raiz, fora do visual, e
+acende sozinha quando a janela abre. Fora os chefões, a vida padrão não passa de `Baddie.NonBossMaxHits` (6);
+quem precisa de menos sobrescreve `MaxHits` (o caranguejo: 3).
+
 ### Leva 2 (cartão 66)
 
 Os tipos novos ficam em `Mechanics/Villains/Wave2/`, um por arquivo, e o visual de cada um em

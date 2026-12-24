@@ -37,6 +37,7 @@ namespace Bento.Mechanics
         protected override float FlyHeightM => FloatM;
         protected override bool BubbleWorks => Tired;
         protected override bool StompWorks => Tired;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Begin(Params args) { _spout = Body.Get("Spout"); _clock = RestS; }
 

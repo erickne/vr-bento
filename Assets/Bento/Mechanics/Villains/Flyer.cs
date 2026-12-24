@@ -45,8 +45,7 @@ namespace Bento.Mechanics
         protected Vector3 Above(Vector3 at, float height) => new Vector3(at.x, GroundY(at) + height, at.z);
 
         /// <summary>Voa em linha reta até goal, no máximo speed m/s.</summary>
-        protected void FlyTo(Vector3 goal, float speed, float dt) =>
-            transform.position = Vector3.MoveTowards(transform.position, goal, speed * dt);
+        protected void FlyTo(Vector3 goal, float speed, float dt) => FlyToward(goal, speed * dt);
 
         /// <summary>Bate as asas: hz batidas por segundo, deg de abertura.</summary>
         protected void Flap(float hz, float deg)

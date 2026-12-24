@@ -48,9 +48,8 @@ namespace Bento.Mechanics
             var radius = engaged ? OrbitRadiusM : CircleRadiusM;
             _angle += Speed / radius * dt;
             var goal = new Vector3(center.x + Mathf.Sin(_angle) * radius, Home.y + FlyHeightM, center.z + Mathf.Cos(_angle) * radius);
-            var to = goal - transform.position;
             var step = Speed * 1.6f * dt;
-            transform.position += to.magnitude > step ? to.normalized * step : to;
+            FlyToward(goal, step);
             Face(engaged && Moves.Shoot.Clock.Phase == MovePhase.Warn ? ToPlayer : new Vector3(Mathf.Cos(_angle), 0f, -Mathf.Sin(_angle)), dt);
             Moves.Tick(dt, engaged);
             var flap = Mathf.Sin(Time.time * FlapHz * Mathf.PI * 2f) * 35f;

@@ -32,6 +32,7 @@ namespace Bento.Mechanics
         protected override bool StompWorks => Cooled;
         protected override bool BubbleWorks => Cooled;
         protected override bool BubbleReach => !Sunk;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Setup(Params args)
         {
