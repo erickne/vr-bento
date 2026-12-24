@@ -22,6 +22,9 @@ Shader "Bento/Toy"
         _Grad ("Gradient", Range(0,1)) = 0.12
         // Textura: 0 plástico liso, 1 madeira, 2 pedra, 3 pelo/tecido, 4 folha. _TexAmount = força.
         _Kind ("Kind", Float) = 0
+        // Personagens e peças de jogo: quanto a luz perde a cor do tema (0 = toda a cor, 1 = só claro e escuro),
+        // para a criança reconhecer o robô, o Bipe e o amarelo de mexer em qualquer bioma.
+        _Neutral ("Neutral light", Range(0,1)) = 0
         _TexAmount ("Texture Amount", Range(0,1)) = 1
     }
     SubShader
@@ -44,7 +47,7 @@ Shader "Bento/Toy"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
 
             fixed4 _Color;
-            float _NoFog, _Gloss, _Metal, _Emit, _Grad, _Kind, _TexAmount;
+            float _NoFog, _Gloss, _Metal, _Emit, _Grad, _Kind, _TexAmount, _Neutral;
             fixed4 _LightColor0;
             // Do tema (LookSetup / ToyLook): cor da sombra e do preenchimento, e o ruído compartilhado.
             fixed4 _VrShadowTint;
@@ -123,6 +126,7 @@ Shader "Bento/Toy"
                 // Preenchimento: luz fria e fraca de trás do sol, para o lado escuro não virar chapado.
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
                 light += _VrFillTint.rgb * fill * (1.0 - sun);
+                light = lerp(light, dot(light, float3(0.3, 0.59, 0.11)).xxx, _Neutral);
 
                 float grain = Grain(i.world, n);
                 float3 albedo = i.color.rgb * (1.0 + grain);

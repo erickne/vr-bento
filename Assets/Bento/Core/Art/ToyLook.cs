@@ -17,6 +17,7 @@ namespace Bento.Core
         public enum Kind { Plastic, Wood, Stone, Fur, Leaf }
 
         private const int NoiseSize = 128;              // px da textura de ruído (repete sem emenda)
+        private const float GamePieceNeutral = 0.65f;  // quanto a luz das peças de jogo perde a cor do tema
         private const float ContactAlpha = 0.5f;       // escuridão no meio da sombra de contato
         private const float ContactLift = 0.03f;        // m acima do chão, contra z-fighting
         private static readonly Color ContactColor = new Color(0.10f, 0.10f, 0.22f);
@@ -45,6 +46,8 @@ namespace Bento.Core
             material.SetFloat("_Emit", finish == Finish.Emissive ? 1f : 0f);
             material.SetFloat("_Kind", (float)kind);
             material.SetFloat("_Outline", outline ? 1f : 0f);
+            // Peça com contorno é peça de jogo ou personagem: a luz do tema não muda a cor dela.
+            material.SetFloat("_Neutral", outline ? GamePieceNeutral : 0f);
             // Sem contorno, a passada nem entra na fila: não paga a chamada de desenho.
             material.SetShaderPassEnabled("Always", outline);
             Materials[key] = material;
