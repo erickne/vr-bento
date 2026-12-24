@@ -9,6 +9,7 @@ namespace Bento.Core
     {
         // O subsistema de vídeo só existe depois que o XR termina de iniciar.
         private const float XrStartDelay = 1f; // s
+        private const float RecenterDelay = 0.6f; // s
         // Segurar o gatilho do visor (a tela) por isso volta para a tela, sem tirar o celular do óculos.
         public const float ExitHoldSeconds = 2f;
 
@@ -40,6 +41,20 @@ namespace Bento.Core
             Mode = mode;
             Build();
             GogglesDisplay.Set(Mode == ViewMode.Goggles);
+            if (Mode == ViewMode.Goggles) StartCoroutine(RecenterSoon());
+        }
+
+        /// <summary>Alinha a frente do visor com a frente do personagem (ao entrar numa fase).</summary>
+        public void Recenter()
+        {
+            if (Mode == ViewMode.Goggles) StartCoroutine(RecenterSoon());
+        }
+
+        // O sensor leva um instante para subir: recentralizar na hora de ligar ainda não pega.
+        private IEnumerator RecenterSoon()
+        {
+            yield return new WaitForSecondsRealtime(RecenterDelay);
+            GogglesDisplay.Recenter();
         }
 
         private static ViewMode Resolve(ViewMode mode)

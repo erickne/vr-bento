@@ -93,6 +93,8 @@ namespace Bento.Core
 
         /// <summary>Centro do botão de pular, em pixels da tela (útil para testes).</summary>
         public Vector2 JumpCenter { get { EnsureLayout(); return _jump.Center; } }
+        /// <summary>Centro do botão de usar (disparo), em pixels de tela.</summary>
+        public Vector2 UseCenter { get { EnsureLayout(); return _use.Center; } }
 
         /// <summary>
         /// Falso enquanto um menu está na frente (abertura, mapa, guarda-roupa): os controles somem e os toques

@@ -7,7 +7,9 @@ namespace Bento.Mechanics
     /// <summary>A ferramenta da mão: lança bolhas que capturam bichos e guarda a fila de quem foi capturado.</summary>
     public sealed class BubblerTool : MonoBehaviour
     {
-        private const float CooldownS = 0.45f;
+        private const float CooldownS = 0.3f;
+        // Tempo em que um toque dado cedo demais ainda vale.
+        private const float QueueS = 0.4f;
         private const int MaxCarried = 3;
         private const float AssistRangeM = 14f;
         private const float AssistConeThirdPersonDeg = 30f;
@@ -17,6 +19,7 @@ namespace Bento.Mechanics
         private GameContext _game;
         private float _cooldown;
         private readonly List<Creature> _carried = new List<Creature>();
+        private float _queuedFor;
         private readonly List<BubbleProjectile> _flying = new List<BubbleProjectile>();
 
         /// <summary>Liga a ferramenta à partida. O App chama quando a partida começa.</summary>
@@ -37,8 +40,13 @@ namespace Bento.Mechanics
         {
             _cooldown -= Time.deltaTime;
             Prune();
-            if (_game.Input == null || !_game.Input.Frame.UsePressed) return;
+            if (_game.Input == null) return;
+            // Toque dado durante a recarga não se perde: fica guardado um instante e sai quando a recarga acaba.
+            if (_game.Input.Frame.UsePressed) _queuedFor = QueueS;
+            else _queuedFor -= Time.deltaTime;
+            if (_queuedFor <= 0f) return;
             if (_cooldown > 0f || _game.Player == null || _game.Camera == null || _game.Player.Frozen) return;
+            _queuedFor = 0f;
             Fire();
         }
 

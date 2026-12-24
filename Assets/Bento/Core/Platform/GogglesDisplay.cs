@@ -106,6 +106,14 @@ namespace Bento.Core
 #endif
         }
 
+        /// <summary>Faz a frente do visor ser a frente do jogo de novo (ao entrar numa fase). Sem óculos não faz nada.</summary>
+        public static void Recenter()
+        {
+#if !UNITY_EDITOR
+            if (_on) Api.Recenter();
+#endif
+        }
+
         /// <summary>Verdadeiro se o arquivo-marcador de diagnóstico está no aparelho (posto pelo cabo).</summary>
         public static bool AutoTest => System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "auto-goggles"));
 
