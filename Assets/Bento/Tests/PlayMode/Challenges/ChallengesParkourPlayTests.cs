@@ -92,7 +92,7 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Trampolines_LaunchTowardTheNext()
         {
-            var t = _kit.Spawn<Trampolines>("trampolines", Vector3.zero, "n=3;gap=4;height=3");
+            var t = _kit.Spawn<Trampolines>("trampolines", Vector3.zero, "n=3;gap=3;height=3");
             _kit.Stand(new Vector3(0f, 0.45f, 2f));
             yield return null; yield return null;
             Assert.AreEqual(1, t.Bounces);
@@ -104,11 +104,13 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Trampolines_RealChildReachesTheNextBed()
         {
-            var t = _kit.Spawn<Trampolines>("trampolines", Vector3.zero, "n=2;gap=4;height=3");
+            var t = _kit.Spawn<Trampolines>("trampolines", Vector3.zero, "n=2;gap=3;height=3");
             var motor = _kit.Real(new Vector3(0f, 1.5f, 2f));
+            _kit.Input.Held = new InputFrame { Move = new Vector2(0f, 1f) };
             for (var s = 0f; s < 3f && t.Bounces < 2; s += Time.deltaTime) yield return null;
+            _kit.Input.Held = default;
             Assert.AreEqual(2, t.Bounces, "caiu na segunda cama e pulou de novo");
-            Assert.AreEqual(6f, motor.Body.position.z, 0.9f);
+            Assert.AreEqual(5f, motor.Body.position.z, 0.9f, "segurando para a frente chega na próxima cama");
         }
 
         [UnityTest]

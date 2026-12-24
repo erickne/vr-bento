@@ -48,7 +48,7 @@ namespace Bento.Mechanics
             _ghost.transform.SetParent(transform, false);
             for (var i = 0; i < n; i++)
             {
-                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, 0.16f, seg - 0.04f), false, "Plank" + i);
+                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, 0.16f, seg), false, "Plank" + i);
                 var plank = ChallengeArt.Plank(pad.T, Vector3.zero, new Vector3(_width, 0.15f, seg - 0.06f), i % 2 == 0 ? Magic : MagicLight);
                 BiomeArt.Glowing(plank);
                 _looks[i] = plank.GetComponentsInChildren<Renderer>();

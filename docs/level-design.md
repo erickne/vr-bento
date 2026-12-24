@@ -159,6 +159,60 @@ Como o teste de alcance enxerga cada uma: `lava` é chão que não se pisa; `lil
 `cloudbounce`, `geyser` e `updraft` valem como `spring` (leva até `height` menos meio metro); `vinewall` como `ladder`; `drift` como `platform`.
 Ponha sempre uma volta sem a peça perigosa à vista, ou um checkpoint antes dela: ninguém "morre", mas voltar cansa.
 
+### Desafios do cartão 67
+
+Em `Assets/Bento/Mechanics/Challenges/`, registrados sozinhos por `ChallengeMechanics` (um `IMechanicPack`). Servem em qualquer
+tema. A peça corre ao longo do seu +z a partir da origem (gire com `yaw`); a criança entra pelo lado `z<0`. Todo perigo avisa
+antes (pisca branco ou laranja, faz tique-taque, chia ou ronca) e o que custa coração tem a área marcada no chão.
+O que cai do céu ou balança tem sombra. Sobre o vão, cair 3 m abaixo da borda volta à última beira (um coração).
+Foto de todas: `docs/img/desafios/sheet-desafios.jpg`.
+
+| Peça | O que faz | Argumentos (padrão) |
+|---|---|---|
+| `swaybridge` | ponte pênsil: afunda e balança onde a criança pisa, range | `length=10`; `w=1.6`; `sway=0.2` m |
+| `plankrun` | tábuas que caem uma a uma depois que se pisa na primeira; cada uma treme e range 1 s antes; voltam depois | `n=8`; `w=1.8`; `pace=0.9` s por tábua |
+| `spinbridge` | viga sobre um pilar que gira 90° (fecha a passagem); lâmpadas verdes, piscam amarelo com tique antes | `length=8`; `w=1.8`; `open=4`; `closed=3` s; `offset` |
+| `buttonbridge` | botão no chão 1,2 m antes; pisar faz as tábuas brotarem; some `stay` s depois, piscando, nunca debaixo da criança | `length=8`; `w=1.8`; `stay=10` s |
+| `icebridge` | blocos de gelo derretem só com a criança parada em cima (estalo na metade); andando, nenhum cai; voltam a congelar | `length=8`; `w=1.8`; `melt=2.5` s |
+| `drawbridge` | ponte levadiça em pé; segurar usar na manivela baixa aos poucos (catraca); `signal` baixa sozinha | `length=8`; `w=2`; `seconds=2.5`; `signal=` |
+| `rainbow` | arco-íris que fica `on` s, pisca 1,5 s com tique, some `off` s e volta | `length=8`; `w=1.8`; `arc=0.8` m; `on=5`; `off=2.5`; `offset` |
+| `logroll` | tronco que rola e empurra para o lado; com `flip` troca de lado, parando antes | `length=8`; `r=0.6`; `push=1` m/s; `flip=0` s |
+| `pillars` | pilares de alturas diferentes (degrau ≤ 1 m) | `n=6`; `gap=2.2`; `rise=0.6`; `heights=` (lista em m) |
+| `blinkpads` | plataformas pares e ímpares se revezam, sempre com um momento em que as duas estão lá; piscam antes | `n=6`; `gap=2.4`; `beat=6` s (ciclo); `overlap=1.2` s; `offset` |
+| `spinpads` | carrossel de discos em volta de um mastro | `n=4`; `r=2.4`; `speed=30` °/s |
+| `liftpads` | plataformas que sobem e descem em contratempo, com paradas em cima e embaixo | `n=4`; `gap=2.2`; `h=2`; `period=5` s |
+| `conveyor` | esteira (negativo = contra) | `length=8`; `w=1.8`; `speed=2` m/s |
+| `trampolines` | camas elásticas que jogam até a próxima | `n=4`; `gap=3` (até 3,2) m; `height=3` m; segurar para a frente leva à próxima, solto pula no lugar |
+| `pendulums` | tábuas penduradas balançando de lado, vizinhas em contratempo | `n=3`; `gap=2.4`; `swing=30` °; `chain=4` m |
+| `hammers` | marretas de brinquedo batem na faixa vermelha; tremem, piscam e fazem tique 1 s antes; ficam `up` s erguidas | `n=3`; `gap=3`; `w=2.4`; `up=2.5` s |
+| `sawrun` | serrinhas de espuma correm de lado num trilho à vista; param `rest` s em cada ponta e piscam antes de sair | `n=3`; `gap=2.5`; `w=3`; `speed=2`; `rest=1.6` |
+| `songblocks` | blocos-nota existem só enquanto a caixinha de música toca; piscam no fim; o bloco sob a criança espera | `n=5`; `gap=2.3`; `rise=0.4`; `play=6`; `rest=2.5` |
+| `autostairs` | escada rolante que desce; andando se sobe, parada se desce | `h=2`; `length=6`; `w=1.8`; `speed=1.2` m/s |
+| `lavariver` | rio de lava com pedras-jangada (faixas em sentidos opostos) | `lanes=3`; `span=10`; `drift=1.2` m/s |
+| `lavatide` | maré de lava cobre as pedras baixas; ronca e borbulha 2 s antes; ilhas altas sempre seguras | `n=4`; `gap=2`; `w=3`; `low=5`; `high=3` s |
+| `lavafall` | cascata de lava atravessando o caminho; pinga e chia antes de cair | `w=3`; `on=3`; `off=3` s; `offset` |
+| `lavahop` | bolhas de lava pulam de um poço ao outro por cima do caminho; anel no chão acende 1 s antes | `n=2`; `gap=2.5`; `w=3`; `every=3` s |
+| `hotfloor` | fileiras de ladrilho esquentam em vez (morno → quente → frio); a outra fileira é segura | `n=6`; `w=3`; `warm=1.5`; `hot=1.5` s |
+| `chasm` | abismo com pedras de pisar (vão ≤ 1,7 m) | `span=7`; `w=4`; `stones=` |
+| `narrowpath` | viga estreita em zigue-zague sobre o vazio, bolinhas-guia | `length=8`; `w=0.7`; `zig=1.2`; `turns=3` |
+| `ghostbridge` | ponte invisível que aparece perto da criança com poeirinha | `length=8`; `w=1.6`; `reveal=3` m |
+| `chainlift` | elevador de correntes com grade, espera embaixo e em cima | `h=6`; `seconds=4`; `wait=3` |
+| `cablecar` | bondinho entre duas estações | `dz=14`; `dy=3`; `seconds=6`; `wait=3` |
+| `birdline` | passarões em fila: as costas são plataforma, sobem e descem, cantam | `n=4`; `gap=2.6`; `rise=0.3`; `bob=0.4` |
+| `flock` | bando de passarinhos cruza o caminho e empurra de lado (não machuca); pia e faz sombra antes | `span=10`; `depth=2`; `every=5`; `push=1.5` m |
+| `balloons` | usar agarra o cacho e sobe até a plataforma lá em cima; pular solta | `h=4`; `dz=4`; `seconds=3` |
+| `soapbubbles` | bolha gigante prende quem encosta, anda para a frente e estoura depois de tremer; pular estoura | `drift=1.5`; `life=5`; `every=6` s |
+| `leafride` | folhas gigantes planam do começo ao fim e voltam | `n=4`; `length=12`; `speed=1.3`; `rise=0` |
+| `airship` | dirigível com convés e grade, do píer até o destino em arco | `dx=0`; `dy=2`; `dz=14`; `arc=2`; `seconds=8`; `wait=3` |
+| `floatrocks` | ilhotas flutuantes em escada (degrau ≤ 1 m), balançando | `n=5`; `gap=2.6`; `rise=0.6` |
+| `voidwind` | passarela sobre o vazio com `gust` de lado; atravessa na pausa | `length=10`; `w=1.6`; `force=2`; `on=1.5`; `off=3` |
+| `gustcorridor` | `headwind` com blocos para pular e pilares para contornar | `length=12`; `w=3`; `force=1.2` |
+| `windferry` | duas ilhas com vão longo e `tailwind` por cima que estica o pulo | `gap=4.5`; `force=4`; `rise=0` |
+| `vortexlift` | `whirlwind` num pátio com ilha alta à frente; `ramp=0` tira a rampa de volta | `height=6`; `r=1.6`; `ramp=1` |
+
+O teste de alcance lê de `ChallengeReach.Link` o começo e o fim de cada desafio (como ponte), e de `ChallengeReach.Hazard`
+o chão de lava de `lavariver` e `lavatide`. Quem cria um desafio novo declara os dois ali.
+
 ## Regras que o teste confere
 
 `tools/test.sh edit` roda `ContentLevelsTests` e `ReachabilityTests`:

@@ -44,7 +44,7 @@ namespace Bento.Mechanics
             _wear = new float[n]; _gone = new float[n]; _cracked = new bool[n]; _drips = new ParticleSystem[n];
             for (var i = 0; i < n; i++)
             {
-                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, Thickness, seg - 0.05f), false, "Ice" + i);
+                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, Thickness, seg), false, "Ice" + i);
                 var look = new GameObject("Look").transform;
                 look.SetParent(pad.T, false);
                 Art.Part(PrimitiveType.Cube, look, new Vector3(0f, -0.5f, 0f), new Vector3(_width, 1f, seg - 0.06f), Frost);

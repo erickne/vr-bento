@@ -10,6 +10,7 @@ namespace Bento.Mechanics
     public sealed class Trampolines : Challenge
     {
         private const float Radius = 0.9f;            // m de cada cama
+        private const float MaxGap = 3.2f;            // m entre camas: o que o andar (3,5 m/s) cobre no ar
         private const float Gravity = 25f;            // m/s², a do corpo da criança
         private const float FallFactor = 1.6f;        // a queda é mais pesada que a subida (MotorSettings)
         private const float SquashSeconds = 0.25f;    // s do afundar e voltar da lona
@@ -28,7 +29,8 @@ namespace Bento.Mechanics
         protected override void Build(Params args)
         {
             var n = Mathf.Clamp(args.GetInt("n", 4), 1, 10);
-            _gap = Mathf.Clamp(args.GetFloat("gap", 4f), 2f, 7f);
+            // Até MaxGap o salto para a frente é o do andar: segurando para a frente chega, solto pula no lugar.
+            _gap = Mathf.Clamp(args.GetFloat("gap", 3f), 2f, MaxGap);
             _height = Mathf.Clamp(args.GetFloat("height", 3f), 1.5f, 6f);
             _beds = new Pad[n]; _mats = new Transform[n]; _squash = new float[n]; _rearm = new float[n];
             for (var i = 0; i < n; i++)

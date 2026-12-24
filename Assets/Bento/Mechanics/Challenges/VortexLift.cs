@@ -6,7 +6,7 @@ namespace Bento.Mechanics
     /// <summary>
     /// Elevador de redemoinho ("vortexlift"): o redemoinho do cartão 60 ("whirlwind") num pátio, e uma ilha alta logo
     /// à frente (+z) com o topo um pouco abaixo da boca do funil. Lá em cima a criança sai girando e cai na ilha; uma
-    /// trilha de brilhinhos aponta a ilha. A ilha tem uma rampa de volta para descer andando.
+    /// trilha de brilhinhos aponta a ilha. A ilha tem uma rampa de volta para descer andando (ramp=0 tira).
     /// </summary>
     public sealed class VortexLift : Challenge
     {
@@ -38,7 +38,8 @@ namespace Bento.Mechanics
                 var spark = ElementArt.Sparkle(transform, 0f);
                 spark.localPosition = new Vector3(0f, k * _height / 5f, Top.z * k / 5f);
             }
-            // Rampa de volta (do outro lado da ilha) para descer sem pular.
+            // Rampa de volta (do outro lado da ilha) para descer sem pular; ramp=0 quando a ilha encosta em chão alto.
+            if (args.GetInt("ramp", 1) == 0) return;
             var run = _height * 2.2f;
             var ramp = AddPad(transform, new Vector3(0f, Top.y * 0.5f, Top.z + IslandSize * 0.5f + run * 0.5f), new Vector3(1.4f, 0.3f, Mathf.Sqrt(run * run + Top.y * Top.y)), false, "Ramp");
             ramp.T.localRotation = Quaternion.Euler(Mathf.Atan2(Top.y, run) * Mathf.Rad2Deg, 0f, 0f);

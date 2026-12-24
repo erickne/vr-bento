@@ -38,7 +38,7 @@ namespace Bento.Mechanics
             _planks = new Pad[n]; _looks = new Transform[n]; _dust = new ParticleSystem[n]; _shown = new float[n];
             for (var i = 0; i < n; i++)
             {
-                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, 0.15f, seg - 0.05f), false, "Ghost" + i);
+                var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * seg), new Vector3(_width, 0.15f, seg), false, "Ghost" + i);
                 var look = ChallengeArt.Plank(pad.T, Vector3.zero, new Vector3(_width, 0.14f, seg - 0.08f), Ghost);
                 BiomeArt.Glowing(look);
                 look.transform.localScale = new Vector3(1f, 0.01f, 1f);

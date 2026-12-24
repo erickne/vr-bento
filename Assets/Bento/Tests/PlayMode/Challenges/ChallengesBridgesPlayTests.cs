@@ -29,12 +29,13 @@ namespace Bento.Tests
             yield return null;
             Assert.IsTrue(ChallengesKit.Floor(new Vector3(0f, 0f, 5f)), "a ponte segura no meio");
             var idle = 0f;
-            for (var i = 0; i < 60; i++) { idle = Mathf.Max(idle, Mathf.Abs(bridge.SwayNow)); yield return null; }
+            // Tempo de jogo, não quadros: sem tela os quadros são curtíssimos.
+            for (var s = 0f; s < 2f; s += Time.deltaTime) { idle = Mathf.Max(idle, Mathf.Abs(bridge.SwayNow)); yield return null; }
             _kit.Stand(new Vector3(0f, -0.1f, 5f));
             var loaded = 0f;
             var start = _kit.Fake.Body.position;
             var moved = 0f;
-            for (var i = 0; i < 90; i++)
+            for (var s = 0f; s < 2.5f; s += Time.deltaTime)
             {
                 loaded = Mathf.Max(loaded, Mathf.Abs(bridge.SwayNow));
                 moved = Mathf.Max(moved, (_kit.Fake.Body.position - start).magnitude);

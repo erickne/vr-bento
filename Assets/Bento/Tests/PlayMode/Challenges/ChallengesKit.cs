@@ -21,7 +21,7 @@ namespace Bento.Tests
             Game = TestKit.Game(out Fake, out Input, playerAt);
             ChallengeMechanics.Register(Game.Mechanics);
             // Os ventos do cartão 60 entram nos combinados de vento.
-            if (!Game.Mechanics.Has("sidewind")) ElementMechanics.Register(Game.Mechanics);
+            // Os biomas já trazem os elementos do cartão 60 (BiomeMechanics chama ElementMechanics).
             if (!Game.Mechanics.Has("updraft")) BiomeMechanics.Register(Game.Mechanics);
         }
 
