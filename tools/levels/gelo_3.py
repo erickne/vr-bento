@@ -2,10 +2,15 @@
 escada de 9 degraus com estalactites, planalto com vilão, túnel de gelo, sala com botão pesado e ponte, e no fim a torre
 (escada, troncos e deck) com a tirolesa comprida de volta à nave. O percurso gira para dentro no sentido anti-horário.
 Rocha (9) em volta; fosso de 1 célula só em volta de chão de altura 8. Rode: python3 tools/levels/gelo_3.py
+
+Cartão 64A: ao norte da campina da nave, a Arena de Gelo da Rainha Pássaro (chefão; missão nova "chefe" depois da
+"nave", e "volta" para voltar à nave); no caminho até ela, troncos e pedras que caem sobre a água gelada até o
+bumerangue. Bonecos de neve, javali de lata, sapo-robô e pássaro-drone no caminho de sempre.
 """
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 
 def moat(level, min_height=8):
@@ -37,6 +42,8 @@ L.fill(15, 8, 17, 21, 7)                          # E: túnel de gelo (altura 7 
 L.fill(12, 3, 20, 7, 7)                           # E: sala sul (botão)
 L.fill(10, 3, 11, 7, 6)                           # a vala sob a ponte
 L.fill(5, 3, 9, 7, 7)                             # E: sala norte (escada)
+L.fill(10, 40, 27, 57, 0)                         # F: pátio da arena (cartão 64A), ao norte da campina
+L.fill(28, 48, 30, 51, 0)                         # passagem da campina para o pátio
 moat(L)
 
 # ---------- A: campina ----------
@@ -105,6 +112,23 @@ x1, z1 = L.xz(37, 51)
 L.entity(6, 15.5, "zipline", f"dx={x1 - x0:g};dy=-16;dz={z1 - z0:g};speed=9;rise=1;endrise=6", y=16,
          yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
+# ---------- F: arena da Rainha Pássaro e o bumerangue (cartão 64A) ----------
+L.put(29, 50, "checkpoint")
+L.entity(17, 50, "arena", "boss=boss_bird;style=ice;springs=2;theme=ice", y=0, yaw=180)
+L.put(27, 41, "checkpoint")
+tower_over(L, 26, 42, 0, 0.0, "itempickup", "id=boomerang", n=4, crumbles=2, kind="ice")
+pool(L, 22, 42, 3, 7, "ice")
+L.put(11, 56, "chest", "kind=nut;amount=8")
+L.put(26, 56, "snowman", "every=4")
+L.put(11, 42, "brazier"); L.put(27, 56, "brazier")
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.put(36, 52, "snowman", "every=5")
+L.put(18, 28, "charger", "color=8B6B4A")
+L.put(19, 6, "hopper", "color=8FD3FF")
+L.entity(33, 36, "bomber", "every=4", y=0)
+L.put(17, 9, "roller")
+
 # ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
@@ -113,4 +137,6 @@ L.mission("vilao", ("collect:villain", 1, "star"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+L.mission("chefe", ("signal:boss", 1, "star"))     # cartão 64A: o chefão, depois de tudo
+L.mission("volta", ("zone:nave", 1, "star"))
+finish(L)

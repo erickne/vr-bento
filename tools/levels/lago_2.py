@@ -8,6 +8,7 @@ Alturas só 0 a 8: o 9 é a pedra. Rode: python3 tools/levels/lago_2.py
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 L = Level("lago-2", "Palafitas", "lake", 60, 40)
 
@@ -40,6 +41,7 @@ L.fill(15, 34, 19, 34, 1)
 L.fill(20, 34, 25, 34, 9)                        # leste: só as fileiras 15 a 19 têm chão
 L.fill(15, 27, 20, 27, 9)                        # oeste: só as fileiras 21 a 25 têm chão
 L.fill(38, 20, 38, 22, 1)                        # nicho do coração
+L.fill(26, 10, 26, 10, 1)                        # cartão 64A: passagem secreta na rocha entre A e B
 
 # ---------- A: praia da nave ----------
 L.spawn(33, 6, yaw=90)
@@ -92,6 +94,19 @@ L.put(8, 54, "zone", "id=nave;w=4;h=3;d=4")
 L.put(5, 50, "gear")
 palms((12, 40), (3, 52))
 
+# ---------- cartão 64A: canhão de gelo, palafita do canal, passagem secreta, caranguejos ----------
+L.put(35, 10, "itempickup", "id=icegun")         # o terceiro item do cinto, na praia da nave
+# Palafita alta no canto do canal: troncos que sobem saindo da margem leste. Cair na água funda custa um coração.
+L.entity(15.4, 33.1, "stumps", "count=3;gap=2.2;rise=0.8;radius=0.6;h=6;yaw=270", y=1.6)
+L.entity(15.6, 29, "deck", "w=3;d=2.4;look=wood;rail=true;posts=true", y=3.6)
+L.entity(15.6, 28.4, "chest", "kind=nut;amount=12", y=3.6)
+L.entity(15.6, 29.7, "heart", y=3.6)
+# um pedaço da rocha entre a praia e o canal desliza quando a criança encosta: atalho escondido
+L.entity(26, 10, "secretdoor", "w=1.8;h=2.6;span=6;look=rock")
+# vilões da praia: dois caranguejos e um javali de lata
+L.put(30, 36, "crab"); L.put(36, 46, "crab")
+L.put(31, 18, "charger")
+
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -100,4 +115,4 @@ L.mission("torre", ("collect:nut", 8, "jump"))
 L.mission("vigia", ("checkpoint:*", 2, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun"])

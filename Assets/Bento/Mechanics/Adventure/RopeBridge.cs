@@ -21,6 +21,8 @@ namespace Bento.Mechanics
         private const float SwayDegrees = 3f;        // graus, máximo de balanço visual
         private const float SwayRate = 1.8f;         // rad/s
         private const float SwayPhaseStep = 0.7f;    // rad de defasagem entre tábuas
+        private const float PlankToneJitter = 0.12f; // fração de variação do tom de cada tábua
+        private const float LanternSize = 0.55f;     // m da lanterna em cima de cada poste
 
         private readonly List<Transform> _visuals = new List<Transform>();
 
@@ -46,8 +48,10 @@ namespace Bento.Mechanics
                 solid.transform.localPosition = new Vector3(0f, -PlankThickness * 0.5f, z);
                 var box = solid.AddComponent<BoxCollider>();
                 box.size = new Vector3(width, PlankThickness, PlankDepth);
+                // Tábuas de tons e larguras um pouco diferentes: madeira velha, não uma régua.
+                var tone = brown * (1f + PlankToneJitter * Mathf.Sin(i * 2.3f));
                 var visual = Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -PlankThickness * 0.5f, z),
-                    new Vector3(width, PlankThickness, PlankDepth), brown);
+                    new Vector3(width * (1f - 0.06f * Mathf.Abs(Mathf.Sin(i * 1.7f))), PlankThickness, PlankDepth), tone);
                 _visuals.Add(visual.transform);
                 PlankCount++;
             }
@@ -66,8 +70,11 @@ namespace Bento.Mechanics
                 wall.transform.localPosition = new Vector3(x + side * RailWallThickness * 0.5f, RailWallHeight * 0.5f, span * 0.5f);
                 wall.AddComponent<BoxCollider>().size = new Vector3(RailWallThickness, RailWallHeight, span);
                 foreach (var z in new[] { 0f, span })
+                {
                     Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight * 0.5f, z),
                         new Vector3(0.1f, RailHeight * 0.5f, 0.1f), brown);
+                    Art.Model("Town/lantern", transform, new Vector3(x, RailHeight, z), LanternSize);
+                }
             }
         }
 

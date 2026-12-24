@@ -10,6 +10,7 @@ mundo, com caminho livre ao lado) e `ice`. Rode: python3 tools/levels/montanha_2
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 def moat(L, min_height=8):
     """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
@@ -38,6 +39,10 @@ for col, h in zip(range(16, 22), (5, 4, 4, 4, 4, 5)):
 L.stairs(10, 38, 8, 45, 6, 8, along="r")       # ligação 3
 L.fill(1, 2, 7, 45, 8)                         # faixa 4 (cume, para oeste)
 moat(L)
+# cartão 64A: vale da mina a leste da faixa 1 e abismo a leste do cume
+L.fill(21, 48, 37, 57, 0)                      # vale da mina
+L.fill(33, 46, 35, 47, 0)                      # passagem da faixa 1 para o vale (com porteira)
+kit64a.pit(L, 1, 47, 7, 57)                    # abismo: rocha em volta, só o cume encosta
 
 # ---------- 1: campina e estalactites ----------
 L.spawn(34, 4, yaw=90)
@@ -96,6 +101,21 @@ x0, z0 = L.xz(4, 4)
 x1, z1 = L.xz(37, 8)
 L.entity(4, 4, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=9;rise=10;endrise=6", y=8, yaw=170)
 
+# ---------- cartão 64A: mina, cabine sobre o abismo, vilões ----------
+# Mina (opcional): porteira com alavanca na ponta da faixa 1; lá dentro tem carrinho, elevador e o baú da galeria.
+L.entity(34, 46.5, "gate", "w=6;signal=mina")
+L.put(36, 43, "lever", "signal=mina")
+L.entity(26, 52.5, "mine", "size=small")
+L.line(35, 49, 35, 56, "nut", every=3)
+# Cabine do teleférico: uma plataforma vai e volta sobre o abismo até a laje do coração (cair custa um coração).
+L.entity(4, 46.6, "platform", "dx=13;dz=0;seconds=4.5;wait=1.5;w=3;d=3", y=8)
+L.entity(4, 55.4, "deck", "w=4;d=5;look=stone;rail=true", y=8)
+L.entity(3.4, 55.4, "chest", "kind=nut;amount=12", y=8)
+L.entity(4.8, 55.4, "heart", y=8)
+# vilões: boneco de neve no cume e um rival que faz ronda na faixa 2
+L.put(2, 28, "snowman", "every=4")
+L.put(23, 10, "patrol", "look=rival;speed=2.4;sight=6;leash=9;path=8,0|-6,0")
+
 # ---------- missões ----------
 L.mission("caminho", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
@@ -105,4 +125,4 @@ L.mission("estacao", ("collect:gear", 1, "gear"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun"])

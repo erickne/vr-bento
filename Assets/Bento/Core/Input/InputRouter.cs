@@ -88,6 +88,6 @@ namespace Bento.Core
             f.Move.magnitude > ActivityThreshold || f.Look.magnitude > ActivityThreshold
             || f.JumpPressed || f.JumpHeld || f.UsePressed || f.UseHeld || f.InteractPressed
             || f.ActionPressed || f.ActionHeld || f.Run
-            || f.SwitchToolPressed || f.PausePressed;
+            || f.SwitchToolPressed || f.PausePressed || f.Dance > 0;
     }
 }

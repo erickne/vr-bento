@@ -108,15 +108,212 @@ namespace Bento.Core
             foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
             {
                 var originals = renderer.sharedMaterials;
-                var paints = new Material[originals.Length];
-                for (var i = 0; i < originals.Length; i++)
+                Color[] colors;
+                // Modelo com textura de paleta (kits da cidade e do pirata): cada cor da paleta vira um pedaço da malha
+                // com o material liso de sempre, porque o shader do jogo não lê textura.
+                var filter = renderer.GetComponent<MeshFilter>();
+                var atlas = Atlas(originals);
+                if (atlas != null && filter != null && filter.sharedMesh != null)
                 {
-                    var color = originals[i] != null && originals[i].HasProperty("_Color") ? originals[i].color : Color.gray;
+                    var split = Split(filter.sharedMesh, atlas, originals);
+                    filter.sharedMesh = split.Mesh;
+                    colors = split.Colors;
+                }
+                else
+                {
+                    colors = new Color[originals.Length];
+                    for (var i = 0; i < originals.Length; i++)
+                        colors[i] = originals[i] != null && originals[i].HasProperty("_Color") ? originals[i].color : Color.gray;
+                }
+                var paints = new Material[colors.Length];
+                for (var i = 0; i < colors.Length; i++)
+                {
+                    var color = colors[i];
                     if (tint.HasValue) color = Color.Lerp(color, new Color(tint.Value.r, tint.Value.g, tint.Value.b), tint.Value.a);
-                    color.a = 1f;
+                    // Cor arredondada: menos materiais diferentes, mais desenhos juntos no iPad.
+                    color = new Color(Mathf.Round(color.r * 64f) / 64f, Mathf.Round(color.g * 64f) / 64f, Mathf.Round(color.b * 64f) / 64f, 1f);
                     paints[i] = Paint(color);
                 }
                 renderer.sharedMaterials = paints;
+            }
+        }
+
+        // ---- Modelos com textura de paleta (cartão 69) ----
+        private struct SplitMesh { public Mesh Mesh; public Color[] Colors; }
+        private static readonly Dictionary<Mesh, SplitMesh> Splits = new Dictionary<Mesh, SplitMesh>();
+        private static readonly Dictionary<Texture, Texture2D> Readable = new Dictionary<Texture, Texture2D>();
+
+        private static Texture2D Atlas(Material[] materials)
+        {
+            foreach (var m in materials)
+                if (m != null && m.HasProperty("_MainTex") && m.mainTexture is Texture2D t) return t;
+            return null;
+        }
+
+        // Uma cópia que dá para ler na CPU (a importada não precisa ficar legível; a paleta é pequena).
+        private static Texture2D ReadableCopy(Texture2D source)
+        {
+            if (source.isReadable) return source;
+            if (Readable.TryGetValue(source, out var copy) && copy != null) return copy;
+            copy = null;
+            try
+            {
+                var rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                Graphics.Blit(source, rt);
+                var keep = RenderTexture.active;
+                RenderTexture.active = rt;
+                copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+                copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                copy.Apply();
+                RenderTexture.active = keep;
+                RenderTexture.ReleaseTemporary(rt);
+            }
+            catch (System.Exception)
+            {
+                copy = null; // sem placa de vídeo (testes em lote): fica cinza
+            }
+            Readable[source] = copy;
+            return copy;
+        }
+
+        // Separa os triângulos pela cor da paleta embaixo deles. Guardada por malha: cada modelo só é separado uma vez.
+        private static SplitMesh Split(Mesh mesh, Texture2D atlas, Material[] materials)
+        {
+            if (Splits.TryGetValue(mesh, out var done) && done.Mesh != null) return done;
+            var tint = materials.Length > 0 && materials[0] != null && materials[0].HasProperty("_Color") ? materials[0].color : Color.white;
+            var pixels = ReadableCopy(atlas);
+            var uv = mesh.uv;
+            var groups = new Dictionary<int, List<int>>();
+            var order = new List<int>();
+            for (var s = 0; s < mesh.subMeshCount; s++)
+            {
+                var tris = mesh.GetTriangles(s);
+                for (var i = 0; i + 2 < tris.Length; i += 3)
+                {
+                    var key = 0;
+                    if (pixels != null && uv.Length == mesh.vertexCount)
+                    {
+                        var at = (uv[tris[i]] + uv[tris[i + 1]] + uv[tris[i + 2]]) / 3f;
+                        var c = (Color32)pixels.GetPixelBilinear(at.x, at.y);
+                        key = (c.r >> 3) << 10 | (c.g >> 3) << 5 | (c.b >> 3);
+                    }
+                    if (!groups.TryGetValue(key, out var list)) { list = new List<int>(); groups[key] = list; order.Add(key); }
+                    list.Add(tris[i]); list.Add(tris[i + 1]); list.Add(tris[i + 2]);
+                }
+            }
+            var split = new Mesh { name = mesh.name + "_paleta", indexFormat = mesh.indexFormat };
+            split.vertices = mesh.vertices;
+            split.normals = mesh.normals;
+            split.subMeshCount = order.Count;
+            var colors = new Color[order.Count];
+            for (var g = 0; g < order.Count; g++)
+            {
+                split.SetTriangles(groups[order[g]], g);
+                var key = order[g];
+                colors[g] = pixels == null ? Color.gray
+                    : new Color(((key >> 10) & 31) / 31f, ((key >> 5) & 31) / 31f, (key & 31) / 31f) * tint;
+            }
+            split.RecalculateBounds();
+            done = new SplitMesh { Mesh = split, Colors = colors };
+            Splits[mesh] = done;
+            return done;
+        }
+
+        // ---- Pedra facetada (cartão 69): pedra de verdade em vez de bola ----
+        /// <summary>Quantos formatos de pedra facetada existem.</summary>
+        public const int RockShapes = 6;
+        private const float RockBump = 0.28f;      // fração do raio que cada canto sobe ou desce
+        private const int RockStrata = 5;          // faixas de cor (estratos) da base ao topo
+        private static readonly Mesh[] RockMeshes = new Mesh[RockShapes * 2];
+
+        /// <summary>
+        /// Pedra facetada de cor color, com estratos e facetas de brilhos diferentes, sem colisor. Ocupa exatamente
+        /// size (caixa) em volta de localPosition (o centro); shape escolhe um dos RockShapes formatos.
+        /// </summary>
+        public static GameObject Rock(Transform parent, Vector3 localPosition, Vector3 size, Color color, float yaw = 0f, int shape = 0)
+        {
+            var rock = new GameObject("Rock", typeof(MeshFilter), typeof(MeshRenderer));
+            rock.GetComponent<MeshFilter>().sharedMesh = RockMesh(shape);
+            var go = Place(rock, parent, localPosition, size, color);
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return go;
+        }
+
+        /// <summary>
+        /// Malha da pedra facetada (caixa de lado 1 centrada na origem; a cor dos vértices traz estratos e facetas).
+        /// coarse: 32 faces em vez de 128, para as muitas pedras das paredes de cenário.
+        /// </summary>
+        public static Mesh RockMesh(int shape, bool coarse = false)
+        {
+            shape = ((shape % RockShapes) + RockShapes) % RockShapes;
+            var slot = shape + (coarse ? RockShapes : 0);
+            if (RockMeshes[slot] != null) return RockMeshes[slot];
+            // Octaedro dividido duas vezes, cantos empurrados para dentro ou para fora, base meio achatada.
+            var points = new List<Vector3> { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+            var faces = new List<int> { 0, 4, 3, 0, 3, 5, 0, 5, 2, 0, 2, 4, 1, 3, 4, 1, 5, 3, 1, 2, 5, 1, 4, 2 };
+            for (var level = 0; level < (coarse ? 1 : 2); level++)
+            {
+                var mids = new Dictionary<long, int>();
+                int Mid(int a, int b)
+                {
+                    var key = a < b ? (long)a << 32 | (uint)b : (long)b << 32 | (uint)a;
+                    if (mids.TryGetValue(key, out var m)) return m;
+                    points.Add(((points[a] + points[b]) * 0.5f).normalized);
+                    mids[key] = points.Count - 1;
+                    return points.Count - 1;
+                }
+                var next = new List<int>();
+                for (var i = 0; i < faces.Count; i += 3)
+                {
+                    int a = faces[i], b = faces[i + 1], c = faces[i + 2];
+                    int ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    next.AddRange(new[] { a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca });
+                }
+                faces = next;
+            }
+            for (var i = 0; i < points.Count; i++)
+            {
+                var p = points[i] * (1f + (Noise(shape, i) - 0.5f) * 2f * RockBump);
+                p.y = Mathf.Max(p.y, -0.55f);              // base chata para assentar
+                p.x *= 1f + shape * 0.06f; p.z *= 1.1f - shape * 0.04f;
+                points[i] = p;
+            }
+            var bounds = new Bounds(points[0], Vector3.zero);
+            foreach (var p in points) bounds.Encapsulate(p);
+            var vertices = new Vector3[faces.Count];
+            var colors = new Color32[faces.Count];
+            var triangles = new int[faces.Count];
+            for (var i = 0; i < faces.Count; i += 3)
+            {
+                for (var k = 0; k < 3; k++)
+                {
+                    var p = points[faces[i + k]] - bounds.center;
+                    vertices[i + k] = new Vector3(p.x / bounds.size.x, p.y / bounds.size.y, p.z / bounds.size.z);
+                    triangles[i + k] = i + k;
+                }
+                var mid = (vertices[i] + vertices[i + 1] + vertices[i + 2]) / 3f;
+                var normal = Vector3.Cross(vertices[i + 1] - vertices[i], vertices[i + 2] - vertices[i]).normalized;
+                var band = Mathf.FloorToInt((mid.y + 0.5f) * RockStrata + Noise(shape + 7, i) * 0.6f);
+                var shade = (band % 2 == 0 ? 1f : 0.84f) - Noise(shape + 13, i) * 0.12f;
+                if (normal.y > 0.6f) shade = Mathf.Min(1f, shade + 0.08f); // o alto pega luz e poeira
+                var b = (byte)Mathf.RoundToInt(Mathf.Clamp01(shade) * 255f);
+                colors[i] = colors[i + 1] = colors[i + 2] = new Color32(b, b, b, 255);
+            }
+            var mesh = new Mesh { name = "rock" + slot, vertices = vertices, triangles = triangles, colors32 = colors };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            RockMeshes[slot] = mesh;
+            return mesh;
+        }
+
+        // Ruído fixo de 0 a 1 por (semente, índice): o mesmo formato em toda execução.
+        private static float Noise(int seed, int i)
+        {
+            unchecked
+            {
+                var h = (uint)(seed * 73856093) ^ (uint)(i * 19349663) ^ 0x9e3779b9u;
+                h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
+                return (h & 0xffffff) / (float)0xffffff;
             }
         }
 

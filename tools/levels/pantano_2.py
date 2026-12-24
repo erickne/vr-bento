@@ -4,6 +4,7 @@ Heights só 0 a 8 (9 é a moita). Rode: python3 tools/levels/pantano_2.py"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 WALKABLE = "012345678~"
 
@@ -105,6 +106,16 @@ L.put(17, 56, "zone", "id=nave;w=5;h=3;d=5")
 L.put(18, 53, "gear")
 L.put(15, 53, "nut")
 
+# ---------- cartão 64A: tocos sobre o vão da tirolesa, macaco e planta cuspideira ----------
+# Da clareira da nave, tocos sobem sobre o vazio até um ninho com baú (cair custa um coração).
+L.entity(13.6, 54, "stumps", "count=3;gap=2.2;rise=0.8;radius=0.6;h=6;yaw=0", y=0.8)
+L.entity(10.2, 54, "deck", "w=3;d=3;look=wood;rail=true;posts=true", y=3.2)
+L.entity(9.8, 53.5, "chest", "kind=nut;amount=12", y=3.2)
+L.entity(10.6, 54.5, "heart", y=3.2)
+# vilões: macaco que joga cocos na mesa e planta cuspideira no lamaçal
+L.put(6, 44, "monkey", "every=3")
+L.put(30, 40, "spitter", "every=3")
+
 # seis missões, nunca duas seguidas do mesmo tipo de meta
 L.mission("porcas", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -112,4 +123,4 @@ L.mission("vilao", ("collect:villain", 1, "villain"))
 L.mission("torre", ("zone:torre", 1, "star"))
 L.mission("botao", ("signal:ponte", 1, "hand"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "ship"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun", "boomerang"])

@@ -22,6 +22,8 @@ namespace Bento.Mechanics
         private const float LumpEveryM = 1.4f;
         private const float WaterFeetM = 0.12f;   // pé abaixo disto, dentro do lago, é água
         private const float ChimneyM = 12f;      // altura da chaminé
+        private const float StrataM = 1.5f;      // altura de cada faixa de cor (estrato) da parede
+        private const float StrataShade = 0.12f; // quanto um estrato escurece o outro
 
         private string _kind;
         private float _w, _d, _h;
@@ -87,6 +89,18 @@ namespace Bento.Mechanics
 
         private float Rnd(int i) => CastleKit.Hash(_seed, i);
 
+        // Pedra facetada visual (sem colisor), no lugar das bolas e caixas de antes.
+        private GameObject Rock(Vector3 at, Vector3 size, Color color, int k, Transform g)
+        {
+            var rock = Site.Shape(PrimitiveType.Cube, at, size, color, 0f, g);
+            rock.GetComponent<MeshFilter>().sharedMesh = Art.RockMesh(Mathf.FloorToInt(Rnd(k * 19) * Art.RockShapes));
+            return rock;
+        }
+
+        // Cor da faixa da altura y: as paredes ganham estratos, como rocha de verdade.
+        private static Color Stratum(Color c, float y) =>
+            Mathf.FloorToInt(y / StrataM) % 2 == 0 ? c : Color.Lerp(c, new Color(0.62f, 0.50f, 0.40f) * c.grayscale * 1.6f, StrataShade * 2f) * (1f - StrataShade * 0.5f);
+
         // Um lado: colisor reto (com vão, se aberto) e pedras irregulares por cima para não parecer parede.
         private void Side(string name, Vector3 a, Vector3 c, float h, Transform g)
         {
@@ -111,15 +125,16 @@ namespace Bento.Mechanics
                     var r = Rnd(k + row * 31);
                     var at = a + u * s + Vector3.up * y + inward * (-0.1f + r * 0.2f);
                     var size = new Vector3(1.3f + r * 0.9f, 1.4f + Rnd(k * 3) * 0.8f, 1.2f + Rnd(k * 5) * 0.5f);
-                    var lump = Site.Shape(r > 0.5f ? PrimitiveType.Sphere : PrimitiveType.Cube, at, size,
-                        Style.Vary(Style.Wall, Rnd(k * 7)), Rnd(k * 11) * 90f, g);
-                    lump.transform.localRotation = Quaternion.Euler(Rnd(k * 13) * 30f, Rnd(k * 11) * 90f, Rnd(k * 17) * 30f);
+                    // Pedra facetada, com a cor do estrato da altura dela: parede de rocha, não bolha.
+                    var tone = Stratum(Style.Vary(Style.Wall, Rnd(k * 7)), y);
+                    var lump = Rock(at, size, tone, k, g);
+                    lump.transform.localRotation = Quaternion.Euler(Rnd(k * 13) * 14f, Rnd(k * 11) * 90f, Rnd(k * 17) * 14f);
                 }
             }
             if (open) // pedras do arco em cima do vão
                 for (var i = -1; i <= 1; i++)
-                    Site.Shape(PrimitiveType.Sphere, mid + u * (i * hole.Width * 0.33f) + Vector3.up * (hole.Top + 0.5f), new Vector3(1.8f, 1.1f, 1.4f),
-                        Style.Trim, 0f, g);
+                    Rock(mid + u * (i * hole.Width * 0.33f) + Vector3.up * (hole.Top + 0.5f), new Vector3(1.8f, 1.1f, 1.4f),
+                        Style.Trim, 40 + i, g);
         }
 
         private void Ceiling()
@@ -133,9 +148,12 @@ namespace Bento.Mechanics
                 {
                     k++;
                     var r = Rnd(500 + k);
-                    Site.Shape(PrimitiveType.Sphere, new Vector3(x, _h + 0.7f + r * 0.6f, z), new Vector3(3.4f, 1.2f + r, 3.4f), Style.Vary(Style.Wall, r), 0f, g);
-                    if (r > 0.45f)
-                        Art.Cone(g, new Vector3(x + r, 0f, z - r), new Vector3(0.4f + r * 0.3f, -(0.8f + r * 1.2f), 0.4f + r * 0.3f), Style.Trim);
+                    Rock(new Vector3(x, _h + 0.7f + r * 0.6f, z), new Vector3(3.4f, 1.2f + r, 3.4f), Style.Vary(Style.Trim, r), 500 + k, g)
+                        .transform.localRotation = Quaternion.Euler(0f, r * 360f, 0f);
+                    // Estalactites: uma grande e uma fina em quase todo pedaço de teto.
+                    if (r > 0.2f)
+                        Art.Cone(g, new Vector3(x + r, 0f, z - r), new Vector3(0.4f + r * 0.3f, -(0.8f + r * 1.2f), 0.4f + r * 0.3f), Style.Vary(Style.Trim, 1f - r));
+                    Art.Cone(g, new Vector3(x - 0.9f + r, 0f, z + 0.8f), new Vector3(0.22f, -(0.4f + Rnd(520 + k) * 0.7f), 0.22f), Style.Trim);
                 }
         }
 
@@ -147,7 +165,8 @@ namespace Bento.Mechanics
                 var side = i % 2 == 0 ? -1f : 1f;
                 var r = Rnd(900 + i);
                 var at = new Vector3(side * (_w * 0.5f + 0.8f + r * 2.5f), 0.8f + (i / 2) * 1.1f, -_d * 0.5f + r * 2f);
-                Site.Shape(PrimitiveType.Sphere, at, new Vector3(2.6f + r, 2.2f + r, 2.4f), Style.Vary(Style.Wall, r), 0f, g);
+                Rock(at, new Vector3(2.6f + r, 2.2f + r, 2.4f), Stratum(Style.Vary(Style.Wall, r), at.y), 900 + i, g)
+                    .transform.localRotation = Quaternion.Euler(0f, r * 360f, 0f);
                 Site.Solid(at, new Vector3(1.8f, 1.6f, 1.8f));
             }
             for (var i = 0; i < 4; i++)

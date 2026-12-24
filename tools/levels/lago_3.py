@@ -8,6 +8,7 @@ baú, item escondido, torre de rede de 9 degraus e a nave). Alturas só 0 a 8: o
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 L = Level("lago-3", "Vila de pescadores", "lake", 60, 40)
 
@@ -42,6 +43,7 @@ L.fill(16, 52, 16, 53, 9)
 L.fill(16, 54, 16, 56, 0)
 L.fill(24, 54, 24, 56, 9)
 L.fill(24, 52, 24, 53, 0)
+kit64a.pit(L, 10, 10, 14, 13)                   # cartão 64A: poço fundo no canto noroeste da praça (rocha em dois lados)
 
 # ---------- 1: praia de partida ----------
 L.spawn(35, 5, yaw=0)
@@ -98,6 +100,21 @@ L.put(26, 14, "rocket", "tilt=20")
 L.put(24, 14, "zone", "id=nave;w=4;h=3;d=4")
 palms((20, 12), (28, 20), (20, 48))
 
+# ---------- cartão 64A: poço do pescador, moinho, gongo, vilões ----------
+# Tocos sobem na diagonal sobre o poço até a laje do baú (cair custa um coração).
+L.entity(15.2, 14.2, "stumps", "count=4;gap=2.2;rise=0.7;radius=0.6;h=7;yaw=315", y=1.6)
+L.entity(11.3, 11.3, "deck", "w=3;d=3;look=wood;rail=true;posts=true", y=4)
+L.entity(11, 11, "chest", "kind=nut;amount=12", y=4)
+L.entity(11.7, 11.7, "heart", y=4)
+# moinho de vento na praça (opcional: sobe-se por dentro até a janela das pás)
+L.entity(18, 45, "mill", "floors=2;look=wood")
+# gongo perto da porta da praça acende os dois braseiros
+L.put(28, 25, "gong", "signal=gong")
+L.put(29, 29, "brazier", "signal=gong"); L.put(29, 35, "brazier", "signal=gong")
+# vilões: dois caranguejos na praça e um sapo-robô no cais do norte
+L.put(20, 30, "crab"); L.put(27, 44, "crab")
+L.put(5, 30, "hopper")
+
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -106,4 +123,4 @@ L.mission("casas", ("collect:nut", 10, "star"))
 L.mission("praca", ("checkpoint:*", 2, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun", "boomerang"])

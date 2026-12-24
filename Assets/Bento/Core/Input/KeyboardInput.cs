@@ -33,6 +33,9 @@ namespace Bento.Core
                 frame.SwitchToolPressed = kb.qKey.wasPressedThisFrame;
                 frame.PausePressed = kb.escapeKey.wasPressedThisFrame;
                 frame.Run = kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame; // interruptor
+                // Teclas 1 a 4: as dancinhas (no joystick é o direcional).
+                frame.Dance = kb.digit1Key.wasPressedThisFrame ? 1 : kb.digit2Key.wasPressedThisFrame ? 2
+                            : kb.digit3Key.wasPressedThisFrame ? 3 : kb.digit4Key.wasPressedThisFrame ? 4 : 0;
             }
 
             if (mouse != null)

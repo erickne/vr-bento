@@ -9,6 +9,7 @@ Peças novas, cada uma sozinha e com volta segura: `crumble` (corredor sul: se c
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 
 def moat(level, min_height=7, width=2):
@@ -129,6 +130,26 @@ L.line(12, 10, 12, 20, "nut", every=2)
 L.put(15, 10, "checkpoint")
 L.put(18, 11, "nut"); L.put(22, 10, "nut"); L.put(26, 12, "nut")
 
+# ---------- cartão 64A: poço do lampião, chamas, gongo e vilões da caverna ----------
+# Poço do lampião: um fosso na rocha ao lado do nicho do coração. Acender o lampião faz aparecer pedras
+# sobre o fosso, subindo; troncos levam a uma laje alta com baú. Cair no poço volta à bandeira (um coração).
+kit64a.pit(L, 16, 24, 23, 35)
+L.entity(22, 36, "lantern", "n=5;step=2.5;rise=0.6", y=3, yaw=270)
+L.entity(22, 28.4, "stumps", "count=2;gap=2.2;rise=0.6;radius=0.6;h=5;yaw=270", y=6.5)
+L.entity(21.5, 25.5, "deck", "w=3;d=4;look=stone;rail=true", y=7.5)
+L.entity(21, 25.5, "chest", "kind=nut;amount=12", y=7.5)
+L.entity(22.5, 25.5, "heart", y=7.5)
+L.entity(20, 36, "torch"); L.entity(23, 39, "torch")
+# Ruínas: uma fileira de chamas que acendem em onda protege a engrenagem do canto (dá para dar a volta).
+L.entity(6, 8.6, "flameline", "n=5;spacing=1.5;on=1.5;off=2.2;wave=0.3", yaw=90)
+# Salão: o gongo acende dois braseiros.
+L.put(36, 48, "gong", "signal=gong")
+L.put(27, 48, "brazier", "signal=gong"); L.put(27, 52, "brazier", "signal=gong")
+L.entity(33, 19, "torch"); L.entity(34, 27, "torch")
+# Vilões: fantasma de lençol nas ruínas (só anda se ninguém olha) e uma toupeira no chão de terra do salão.
+L.put(7, 12, "ghost")
+L.put(32, 46, "mole")
+
 # ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pedras", ("checkpoint:*", 2, "flag"))
@@ -136,4 +157,4 @@ L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("saliencia", ("collect:gear", 1, "gear"))
 L.mission("troncos", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
-L.save()
+kit64a.save(L)

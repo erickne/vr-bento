@@ -8,7 +8,7 @@ namespace Bento.Mechanics
     /// Visual dos vilões novos (cartão 61) e dos avisos deles (alvo no chão, estrelas, fumaça, faixa da corrida).
     /// Cada um tem silhueta e cor próprias que se leem de longe; todos com olhos amarelos e sobrancelha brava de desenho.
     /// </summary>
-    public sealed class BaddieLook
+    public sealed partial class BaddieLook
     {
         private static readonly Color EyeGlow = new Color(1f, 0.95f, 0.4f);
         private static readonly Color Pupil = new Color(0.08f, 0.06f, 0.1f);
@@ -48,7 +48,7 @@ namespace Bento.Mechanics
                 case "snowman": v.Snowman(parent, color ?? new Color(0.96f, 0.97f, 1f)); break;
                 case "giant": v.Giant(parent, color ?? new Color(0.55f, 0.6f, 0.5f)); break;
                 case "tower": v.Tower(parent, color ?? new Color(0.25f, 0.75f, 0.75f)); break;
-                default: v.Boss(parent, color ?? ThemeColor("forest")); break;
+                default: if (!v.Wave2(parent, type, color)) v.Boss(parent, color ?? ThemeColor("forest")); break;
             }
             return v;
         }
@@ -504,6 +504,27 @@ namespace Bento.Mechanics
                 case "snow":
                     Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.55f, Color.white);
                     Art.Part(PrimitiveType.Sphere, parent, new Vector3(0.1f, 0.12f, 0.12f), Vector3.one * 0.22f, new Color(0.75f, 0.9f, 1f));
+                    break;
+                case "rock":
+                    Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, new Vector3(0.75f, 0.6f, 0.7f), new Color(0.55f, 0.52f, 0.5f));
+                    Art.Part(PrimitiveType.Sphere, parent, new Vector3(0.18f, 0.15f, 0.1f), Vector3.one * 0.3f, new Color(0.4f, 0.65f, 0.3f));
+                    break;
+                case "fire":
+                    Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.6f, new Color(1f, 0.45f, 0.1f));
+                    Art.Part(PrimitiveType.Sphere, parent, new Vector3(0f, 0.1f, 0.1f), Vector3.one * 0.35f, new Color(1f, 0.9f, 0.3f));
+                    break;
+                case "egg":
+                    Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, new Vector3(0.5f, 0.65f, 0.5f), new Color(0.98f, 0.95f, 0.85f));
+                    Art.Part(PrimitiveType.Sphere, parent, new Vector3(0.12f, 0.1f, 0.2f), Vector3.one * 0.12f, new Color(0.5f, 0.75f, 0.95f));
+                    break;
+                case "web":
+                    Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.55f, new Color(0.95f, 0.95f, 1f, 1f));
+                    Art.Part(PrimitiveType.Cube, parent, Vector3.zero, new Vector3(0.75f, 0.05f, 0.05f), new Color(0.8f, 0.8f, 0.9f));
+                    Art.Part(PrimitiveType.Cube, parent, Vector3.zero, new Vector3(0.05f, 0.75f, 0.05f), new Color(0.8f, 0.8f, 0.9f));
+                    break;
+                case "spark":
+                    Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.5f, new Color(1f, 0.95f, 0.3f));
+                    Art.Part(PrimitiveType.Cube, parent, Vector3.zero, new Vector3(0.12f, 0.8f, 0.12f), new Color(1f, 1f, 0.7f));
                     break;
                 default:
                     Art.Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.65f, new Color(0.62f, 0.36f, 0.12f));

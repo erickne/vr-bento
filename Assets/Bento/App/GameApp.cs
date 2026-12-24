@@ -17,8 +17,10 @@ namespace Bento.App
         private const string AlbumPrefix = "album:";
         /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
         public const string HubLevel = "nave";
-        private const float DifficultyScale = 0.4f;      // 3 botões de 300 px num espaço de 420x110
+        private const float DifficultyScale = 0.55f;     // 3 botões de 300 px num espaço de 600x180
         private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
+        private const float SavedGroundProbeM = 30f;     // quanto abaixo do ponto de volta salvo ainda conta como chão
+        private const float SavedGroundLiftM = 1f;       // o raio parte um pouco acima do ponto (pés no chão)
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
@@ -44,6 +46,8 @@ namespace Bento.App
         private DifficultyPicker _difficulty;
         private System.IDisposable _outOfLives;
         private string _levelId;
+        // Última fase da historinha em que a criança esteve: é para ela que o mapa volta (a nave não conta).
+        private string _lastLevel;
         private string _musicKey;
         private Hud _hud;
         private WorldMap _map;
@@ -338,7 +342,8 @@ namespace Bento.App
 
             _done.Clear();
             if (_saved?.completedLevels != null) _done.AddRange(_saved.completedLevels);
-            ShowMap(_saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null);
+            _lastLevel = _saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null;
+            ShowMap(_lastLevel);
         }
 
         // Troca de vista pela pausa: vale na hora e fica no perfil.
@@ -370,8 +375,11 @@ namespace Bento.App
         private void ShowMap(string current)
         {
             PlayMusicFor(null);
+            // Sem fase indicada (saiu da nave, save antigo): volta para onde a criança estava, nunca para o começo.
+            if (System.Array.IndexOf(_levels, current) < 0) current = _lastLevel;
             var index = System.Array.IndexOf(_levels, current);
-            if (index < 0) index = FirstOpen();
+            if (index < 0) { index = FirstOpen(); current = _levels[index]; }
+            _lastLevel = current;
             ShowPage(index / LevelsPerPage, current);
         }
 
@@ -388,15 +396,24 @@ namespace Bento.App
             var count = Mathf.Min(perPage, _levels.Length - from);
             var world = new string[count];
             System.Array.Copy(_levels, from, world, 0, count);
-            _map.SetPaging(_page, pages, System.Array.TrueForAll(world, _done.Contains), from);
+            // O mundo seguinte abre com este terminado, ou se a criança já chegou mais longe (fases novas entraram no meio depois).
+            var reached = System.Array.TrueForAll(world, _done.Contains) || Frontier() >= from + count
+                || System.Array.IndexOf(_levels, _lastLevel) >= from + count;
+            _map.SetPaging(_page, pages, reached, from);
             _map.Show(world, _done.ToArray(), current);
         }
 
         private int FirstOpen()
         {
-            for (var i = 0; i < _levels.Length; i++)
-                if (!_done.Contains(_levels[i])) return i;
-            return Mathf.Max(0, _levels.Length - 1);
+            return Mathf.Clamp(Frontier(), 0, Mathf.Max(0, _levels.Length - 1));
+        }
+
+        // A fase logo depois da mais avançada já terminada. Fase pulada lá atrás não puxa a criança de volta.
+        private int Frontier()
+        {
+            for (var i = _levels.Length - 1; i >= 0; i--)
+                if (_done.Contains(_levels[i])) return i + 1;
+            return 0;
         }
 
         private void ShowAlbum()
@@ -432,7 +449,8 @@ namespace Bento.App
             _hud.SetVisible(true);
             _wardrobe.Apply(_motor.Avatar);
             Open(levelId, _saved);
-            _saved = null;
+            // A visita à nave não gasta o save da fase: ao voltar, a fase continua de onde parou.
+            if (levelId != HubLevel) { _saved = null; _lastLevel = levelId; }
             Game.Player.Frozen = false;
             if (levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0 && !_coach.Running && !_coach.Finished) _coach.Begin();
         }
@@ -466,15 +484,29 @@ namespace Bento.App
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
             _hud.SetChecklist(System.Array.ConvertAll(def.missions, m => m.steps.Length > 0 ? m.steps[0].icon : "star"), _missions.MissionIndex);
             _missions.Start();
-            if (resuming && saved.hasRespawn)
+            // Ponto de volta salvo sem chão embaixo (a fase mudou de desenho): fica o começo da fase.
+            if (resuming && saved.hasRespawn && !string.IsNullOrEmpty(saved.mission) && HasGroundBelow(new Vector3(saved.respawnX, saved.respawnY, saved.respawnZ)))
             {
                 var point = new Vector3(saved.respawnX, saved.respawnY, saved.respawnZ);
                 Game.Player.RespawnPoint = point;
                 Game.Player.Teleport(point, 0f);
                 Game.Camera.Snap();
             }
-            _save.Bind(def.id, _missions);
+            // Na nave o save continua apontando para a fase da historinha (sem missão: o ponto de volta é da nave).
+            if (def.id == HubLevel) _save.Bind(_lastLevel ?? def.id, null); else _save.Bind(def.id, _missions);
             _friends.Bridge?.BindLevel(def.id, _level.Spawned, def, _missions);
+        }
+
+        /// <summary>Há chão (colisor sólido, fora o corpo da criança) até SavedGroundProbeM abaixo do ponto?</summary>
+        public bool HasGroundBelow(Vector3 point)
+        {
+            Physics.SyncTransforms();
+            var from = point + Vector3.up * SavedGroundLiftM;
+            var hits = Physics.RaycastAll(from, Vector3.down, SavedGroundProbeM + SavedGroundLiftM, ~0, QueryTriggerInteraction.Ignore);
+            var body = Game.Player?.Body;
+            foreach (var hit in hits)
+                if (body == null || !hit.collider.transform.IsChildOf(body)) return true;
+            return false;
         }
 
         // Convidado: vai para a fase em que o anfitrião entrou (se ela existe nesta historinha).

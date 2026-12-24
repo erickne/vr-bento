@@ -9,6 +9,7 @@ um fosso de 1 célula afasta quem está no alto (altura 8) da rocha. Rode: pytho
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 
 def moat(level, min_height=8):
@@ -41,6 +42,11 @@ L.fill(24, 51, 37, 57, 8)                         # D: planalto da bola de neve
 L.fill(12, 52, 23, 56, 7)                         # E: caverna de gelo (altura 7 dispensa o fosso)
 L.fill(4, 50, 11, 57, 8)                          # F: pátio da escada de corda
 moat(L)
+# cartão 64A: vale da gruta (atrás da campina) e fenda de gelo (ao norte do lago)
+L.fill(13, 3, 27, 20, 0)                          # G: vale da gruta
+L.fill(28, 5, 29, 7, 0)                           # passagem da campina para o vale
+kit64a.pit(L, 19, 23, 27, 31)                     # H: fenda, só com rocha em volta
+L.fill(28, 27, 29, 27, 0)                         # beira da fenda, saindo da margem norte do lago
 
 # ---------- A: campina ----------
 L.spawn(34, 4, yaw=90)
@@ -103,6 +109,20 @@ x1, z1 = L.xz(35, 9)
 L.entity(6, 55, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=9;rise=4.5;endrise=6", y=14,
          yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
+# ---------- cartão 64A: gruta, fenda com plataforma, boneco de neve ----------
+# G: gruta pronta (opcional) no vale atrás da campina; lá dentro, um baú.
+L.entity(27, 7, "cave", "size=small")
+L.entity(20, 9, "chest", "kind=nut;amount=12", y=0)
+L.line(25, 4, 25, 18, "nut", every=4)
+# H: fenda. Uma plataforma vai e vem sobre o buraco até a laje do coração (cair custa um coração).
+L.entity(27.3, 27, "platform", "dx=0;dz=8;seconds=3;wait=1.2;w=3;d=3", y=0)
+L.entity(21, 27, "deck", "w=4;d=4;look=stone;rail=true", y=0)
+L.entity(20.6, 26.2, "chest", "kind=nut;amount=10", y=0)
+L.entity(21.4, 27.8, "heart", y=0)
+# vilões do gelo: boneco de neve que joga bolas no planalto e um encapuzado de ronda no corredor
+L.put(25, 56, "snowman", "every=3")
+L.put(36, 32, "patrol", "look=hooded;speed=2.2;sight=6;leash=8;path=6,0|-4,0")
+
 # ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
@@ -112,4 +132,4 @@ L.mission("cabras", ("deliver:goat", 2, "paw"))
 L.mission("caverna", ("collect:gear", 1, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet", "jetpack"])

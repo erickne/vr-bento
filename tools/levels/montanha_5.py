@@ -5,10 +5,15 @@ Trechos, em ordem:
   3 subida e faixa das estalactites            4 ponte com tábuas faltando até o terraço: bola de neve, ladrão, ruína e túnel com segredos
   5 coluna de vento até o terraço alto (estalactites)   6 cume: molas, zona de decolagem
 Tudo que não é ilha é buraco. Peças: `ice`, `icicle`, `snowball` e `updraft`, cada uma num trecho. Rode: python3 tools/levels/montanha_5.py
+
+Cartão 64A: a leste da ilha da nave, o Vale do Castelo (opcional): castelo pequeno de gelo (alavanca, ponte levadiça,
+pátio, torres) com a pistola de tinta e um baú no pátio; troncos e pedras que caem sobre a água gelada até o coração;
+pernas-de-pau, boneco de neve e torre de cocos no vale; javali de lata, macaco e pássaro-drone no caminho de sempre.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 def moat(L, min_height=8):
     """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
@@ -34,6 +39,7 @@ L.fill(19, 35, 27, 60, 6)                      # terraço do meio
 for col, h in zip(range(25, 35), (5, 4, 4, 4, 4, 4, 4, 4, 4, 5)):
     L.fill(22, col, 27, col, h)                # vala rasa sob a segunda ponte de corda
 L.fill(10, 52, 17, 66, 8)                      # terraço alto: só se chega pelo vento
+L.fill(30, 49, 47, 77, 1)                      # cartão 64A: Vale do Castelo, colado na ilha da nave
 moat(L)
 
 # ---------- 1: ilha da nave (começo plano) ----------
@@ -95,6 +101,25 @@ L.entity(6, 58, "gear", "", y=14)
 L.entity(7, 59, "zone", "id=decolar;w=8;h=4;d=8", y=14)
 L.entity(7, 62, "rocket", "launch=true", y=14)
 
+# ---------- cartão 64A: Vale do Castelo (opcional) ----------
+L.put(44, 50, "checkpoint")
+L.entity(39, 66, "castle", "size=small;look=ice", y=1, yaw=90)
+L.entity(39, 66, "itempickup", "id=paint", y=1)
+L.entity(37, 66, "chest", "kind=nut;amount=12", y=1)
+L.put(46, 52, "checkpoint")
+tower_over(L, 46, 54, 0, 1.0, "heart", "", n=4, crumbles=2, kind="ice")
+L.entity(31, 54, "chest", "kind=nut;amount=6", y=1)
+pool(L, 42, 54, 3, 7, "ice", base=1.0)
+L.put(32, 51, "giant")
+L.put(47, 76, "snowman", "every=4")
+L.put(30, 76, "tower", "every=4;range=10")
+
+# ---------- cartão 64A: mais vilões no caminho de sempre ----------
+L.put(39, 13, "charger", "color=8B6B4A")
+L.entity(23, 57, "monkey", "every=4", y=6)
+L.entity(15, 60, "bomber", "every=4", y=8)
+L.put(25, 16, "snowman", "every=5")
+
 # ---------- missões ----------
 L.mission("base", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
@@ -104,4 +129,4 @@ L.mission("ruina", ("collect:gear", 1, "gear"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
 L.mission("decolar", ("collect:gear", 1, "gear"), ("zone:decolar", 1, "star"))
 
-L.save()
+finish(L)

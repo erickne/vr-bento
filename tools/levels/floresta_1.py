@@ -4,6 +4,7 @@ Os primeiros passos são planos e sem perigo (tutorial); mud e lilypad aparecem 
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 L = Level("floresta-1", "Clareira", "forest", 60, 40)
 WALL = 9   # com só dígitos no mapa, '9' é parede: ninguém sobe
@@ -101,6 +102,29 @@ L.mark(15, 1, 17, 1, ".")
 L.put(16, 0, "heart")
 L.put(23, 7, "checkpoint")                                   # antes da porta que volta à nave
 
+# --- cartão 64A: grota, vento, moinho, vilões e a porta da cabana ---
+# Grota: um fosso dentro da rocha do meio. Do topo da colina sai uma beira; troncos que sobem, uma ponte com
+# buraco e uma laje com baú. Cair no fosso volta à bandeira do topo (custa um coração no normal).
+kit64a.pit(L, 14, 18, 23, 41)
+kit64a.ledge(L, 12, 32, 8); kit64a.ledge(L, 13, 32, 8)
+L.entity(11, 31, "brazier"); L.entity(11, 33, "brazier")
+L.entity(14.1, 32, "stumps", "count=3;gap=2.2;rise=0.5;radius=0.6;h=5;yaw=180", y=8)
+L.entity(17.4, 32, "gapbridge", "length=8;gap=1.6;w=2", y=9, yaw=180)
+L.entity(22.4, 32, "deck", "w=4;d=2.8;look=wood;rail=true", y=9)
+L.entity(22.4, 31, "chest", "kind=nut;amount=12", y=9)
+L.entity(22.4, 33, "heart", y=9)
+for r in (15.2, 16.3):
+    L.entity(r, 32, "nut", y=9.2)
+# Campina: a primeira rajada de vento (bandeira levanta antes) e um moinho para subir.
+L.entity(32.5, 39, "gust", "length=8;width=4;force=2.5;on=2;off=3")
+L.entity(35.6, 25, "mill", "floors=2;look=wood;speed=30", yaw=180)
+# Cabana: a porta tem grade; a alavanca do lado de fora abre (a engrenagem de dentro é a quarta, sobra).
+L.entity(7.1, 6, "gate", "w=3;signal=cabana")
+L.put(8, 9, "lever", "signal=cabana")
+# Vilões: sapo-robô sem super salto perto da cabana e um javali na colina (nenhum atira nas primeiras fases).
+L.put(17, 6, "hopper", "superjump=0")
+L.put(4, 34, "charger")
+
 # --- missões (6, curtas; nunca o mesmo tipo de meta duas vezes seguidas) ---
 L.mission("andar", ("collect:nut", 5, "nut"))
 L.mission("pular", ("checkpoint:*", 2, "flag"))
@@ -108,4 +132,4 @@ L.mission("bolha", ("bubble:bunny", 1, "bubble"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("colina", ("checkpoint:*", 3, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-L.save()
+kit64a.save(L)

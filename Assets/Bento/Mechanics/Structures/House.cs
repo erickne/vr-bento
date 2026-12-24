@@ -20,6 +20,9 @@ namespace Bento.Mechanics
         private const float RoofRise = 1.2f;         // m de altura do telhado de duas águas
         private const float RoofOverhang = 0.3f;     // m que o telhado passa das paredes
         private const float RoofThickness = 0.15f;   // m
+        private const float DressOut = 0.35f;        // m da parede até a lanterna e o barril, por fora
+        private const float LanternSize = 1.3f;      // m
+        private const float BarrelSize = 0.9f;       // m
         private const float FadeSeconds = 0.25f;     // s para ficar transparente ou voltar
         private const float SeeThroughAlpha = 0.25f; // opacidade do que está transparente
         private const float SeeThroughShade = 0.9f;  // o material transparente não tem luz: escurece um pouco para casar
@@ -94,6 +97,20 @@ namespace Bento.Mechanics
             BuildWalls(door, look == "ruin", wallColor);
             if (_hasRoof) BuildRoof(look);
             if (floors == 2) BuildUpperFloor(door);
+            if (look != "ruin") Dress(door);
+        }
+
+        // Cartão 69: lanterna ao lado da porta e um barril num canto, por fora e sem colisor (não mudam onde se pisa).
+        private void Dress(string door)
+        {
+            var facing = door == "n" ? Vector3.forward : door == "l" ? Vector3.right : door == "o" ? Vector3.left : Vector3.back;
+            var across = new Vector3(facing.z, 0f, -facing.x);
+            var depth = Mathf.Abs(facing.z) > 0.5f ? _d : _w;
+            var width = Mathf.Abs(facing.z) > 0.5f ? _w : _d;
+            var front = facing * (depth * 0.5f + DressOut);
+            var yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
+            Art.Model("Town/lantern", transform, front + across * (DoorWidth * 0.5f + 0.35f), LanternSize, yaw);
+            Art.Model("Pirate/barrel", transform, front + across * -(width * 0.5f - 0.5f), BarrelSize, yaw);
         }
 
         private void BuildWalls(string door, bool ruin, Color color)

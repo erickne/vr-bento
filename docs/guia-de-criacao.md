@@ -254,6 +254,18 @@ As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; ve
 - `lever`, `gate`, `crank`, `button`, `pushcrate`, `gong`, `cannon`, `lantern`: objetos de mexer com o botão usar, ligados por `signal` (base `UseObject.cs`); a `pushcrate` também anda quando a criança anda contra ela.
 - `waterwheel`, `windmill`: rodas com plataformas (`WaterWheel.cs`, `Windmill.cs`, base `Wheel.cs`).
 Fogo reutilizável: `FlameDance.Create(...)`; vento visível: `ElementArt.Streaks(...)` e `WindFlag.Create(...)`.
+
+**Desafios do cartão 67 (exemplos para copiar).** Em `Assets/Bento/Mechanics/Challenges/`, registrados por `ChallengeMechanics`
+(descoberto sozinho, não precisa de linha em outro lugar). Toda peça herda de `Challenge.cs`, que já faz o trabalho chato:
+- `AddPad(...)` cria um piso; quem está em cima é levado junto quando ele se mexe, e `Belt` empurra (esteira, tronco).
+- `Hurt(...)` tira um coração e volta ao ponto seguro; `SafePoint(...)` guarda a beira; `FellInto(...)` é a queda de 3 m no vão.
+- `Shadow(...)` põe sombra embaixo do que voa; `Sound(...)` só toca perto; `UsePressed`/`UseHeld`/`JumpPressed` leem os botões.
+- `SpawnPiece("gust", ...)` monta um combinado com peças já registradas (os ventos do cartão 60).
+- Desenho comum em `ChallengeArt.cs` (tábua, corda, poste, pedra flutuante, lava, abismo, piscar de aviso).
+Exemplos: ponte que anda (`SwayBridge.cs`), perigo com aviso (`Hammers.cs`), carona segurando (`Balloons.cs`, `SoapBubbles.cs`),
+queda no vão (`Chasm.cs`). Ao criar um, declare o caminho em `ChallengeReach.cs` e ponha o nome em `ChallengeMechanics.Names`
+(o teste `ChallengesReachTests` reprova quem esquece). Testes em `Tests/PlayMode/Challenges/`; foto: `BENTO_DESAFIOS_SHOT=<pasta>`
+com o filtro `ChallengesPhotoPlayTests`.
 Enfeites animados do cenário (sem colisor, só na borda) ficam em `Core/Scenery/DecorProps.cs`, uma lista por tema.
 ### Itens do cinto: mochila a jato, armas de brinquedo e discos voadores
 
@@ -319,6 +331,15 @@ Para criar um tipo novo: herde de `Baddie` (`Mechanics/Villains/Baddie.cs`), esc
 `voice_<tipo>_idle|warn|hit|defeat` em `Cue` e o tom em `CueLibrary.Voices`. Registre em `VillainMechanics`.
 Para um chefão: herde de `Boss`, diga `Look`, `Voice`, `Configure` (ataques da fase 1) e `OnPhase` (o que entra depois).
 Toda regra de justiça (zona segura, 2 s depois do respawn, teto de projéteis) já vem de `Fairness` e `MoveKit`.
+
+### Leva 2 (cartão 66)
+
+Os tipos novos ficam em `Mechanics/Villains/Wave2/`, um por arquivo, e o visual de cada um em
+`BaddieLook.Wave2.cs` (parte da mesma classe `BaddieLook`). Para um voador, herde de `Flyer` (`FlyHeightM`, `Begin`,
+`FlyTo`, `Above`, `Flap`): ele cai para perto do chão quando atordoado e o pisão só vale baixo. `Baddie` ganhou
+`Shove` (empurra sem tirar coração), `Heal` e `Grow`; `StompPoint` e `BubbleCenter` podem mudar onde o golpe conta
+(a centopeia usa o rabo). Quem cria vilões ou muros usa `VillainCaps` (teto de vivos por fase). Chefões novos usam os
+mesmos `Look`/`Configure`/`OnPhase`; o `Look` pode ser qualquer visual da leva 2, e a coroa vem sozinha.
 
 ## (e) Uma fase com o `levelkit`
 
@@ -439,3 +460,61 @@ Dois ganchos pequenos no motor sustentam isso: `SynthAudio.MusicFade` (fração 
 **Testar e fotografar.** Construções novas ganham um caso em `CastleLayoutTests` (caminho do chão até o alto e de volta)
 e, se mexem a criança, um teste em `Tests/PlayMode/Castle/CastlePlayTests.cs` com o corpo de verdade
 (`PlayerMotor.Create`) e o piloto `CastlePilot.Walk`, que anda pelos pontos de `Site.Walk`.
+## (f) Movimentos especiais e dancinhas
+
+Tudo vive no motor (`Core/Player`). A conta é `MotorModel` (testada sem Unity em
+`Tests/EditMode/Movimentos/MovimentosComboTests.cs`); `PlayerMotor` traz os comandos, as sondas de degrau e de
+parede, os sons e os avisos; `PlayerAvatar` faz as poses. Os números ficam em `MotorSettings`, na parte
+"Combinações com a corrida".
+
+**Combinações.** "Correndo" quer dizer corrida ligada **ou** o botão de correr apertado até `ComboWindow`
+(0,35 s) antes. Sem fôlego (`Exhausted`), nada de combinação. Quando a combinação usou o aperto de correr, a
+corrida fica ligada no fim (o aperto não a desliga).
+
+| Movimento | Como | O que faz | Aviso (`ActionMove.Kind`) | Som |
+|---|---|---|---|---|
+| Mergulho | pular correndo, andando | salto comprido e baixo (`DiveHeight`, `DiveSpeed`), gasta fôlego, soltar não encurta | `dive` | `Cue.Dive` |
+| Cambalhota | correndo, pular de novo no ar | impulsinho (`SpinHeight`, `SpinBoost`), uma vez por pulo, depois do pulo duplo | `spin` | `Cue.Spin` |
+| Escorregão | correndo, ação | carrinho baixo (`SlideSpeed`, `SlideSeconds`), gasta fôlego, abaixa o corpo | `slide` (a cada 0,12 s no caminho) | `Cue.Slide` |
+| Pulo de parede | correndo, no ar, encostado numa parede, pular | empurra para longe da parede; uma vez por parede até pousar | `walljump` | `Cue.WallJump` |
+| Barrigada | no ar, ação (depois do pulo duplo é a forte) | a de sempre; a forte agora tem som próprio | `pound` | `Cue.Land` / `Cue.Slam` |
+
+Regras que seguram as fases:
+
+- Correndo **na direção de um degrau** (algo a até 3 m na frente, entre 0,45 m e 1,95 m de altura), o pulo
+  fica sempre o alto de sempre, para subir.
+- Pular e logo apertar correr (dentro da janela, ainda subindo, sem degrau na frente) também vira mergulho.
+- Nenhuma combinação vai mais longe que o pulo longo que já existia (arrancada + pulo, uns 6,3 m no plano):
+  `CombosNeverReachFartherThanTheOldDashLongJump` reprova quem mudar isso. Se uma fase ficar furável, ajuste o
+  movimento, não a fase.
+- A cambalhota perto do topo sobe um pouquinho; já caindo, só freia a queda (apertar tarde não dá mais alcance).
+- Caixa (`crate`) quebra com `slide`. Quem quiser reagir a outro movimento escuta `ActionMove` pelo `Kind`.
+
+No toque, enquanto a criança corre de verdade pela primeira vez, os botões Pular e Correr piscam juntos de leve
+(até o primeiro mergulho ou 10 s somados): é a dica, sem texto.
+
+**Dancinhas.** Quatro, de 4 batidas de 0,4 s em laço, cada uma com corpo inteiro (braços, pernas, cabeça e
+antena) e uma musiquinha (`Cue.Dance1..4`) que toca a cada laço:
+
+| Seta / tecla | Dança |
+|---|---|
+| cima / 1 | robô (braços em L aos trancos) |
+| direita / 2 | pião (gira com os braços abertos) |
+| baixo / 3 | agachadinho (sobe e desce) |
+| esquerda / 4 | tchauzinho (balança com os braços para cima) |
+
+- Joystick: o direcional dança, o analógico anda. Um controle sem analógico continua andando pelo direcional:
+  `GamepadInput` só passa a dançar depois de ver o analógico esquerdo mexer. Os menus continuam navegando pelo
+  direcional (`InputFrame.Move`); só o robô o ignora (`InputFrame.MoveIsDpad`).
+- Teclado: teclas 1 a 4.
+- Toque: segurar o dedo parado em cima do robô por meio segundo; cada vez, a próxima dança. Arrastou, vira
+  andar ou olhar como sempre.
+- Só dança parado no chão. Andar, pular, ação, correr, usar, interagir, trocar item ou pausar interrompe.
+- Na terceira pessoa o robô vira de frente para a câmera. Na primeira pessoa e no óculos a câmera não mexe:
+  toca o som, o Bipe vem dançar no meio da frente e o painel do pulso balança de leve.
+- Quem dança junto lê `PlayerMotor.Dancing`, `DanceIndex` e `DanceTime` (para bater no ritmo):
+  o Bipe (`Bipe.Dancing`), os bichos a até 6 m (`Creature.WatchingDance`: param, olham e pulam) e o `WristHud`.
+
+**Fotos.** `MovimentosShotPlayTests` fotografa 3 quadros de cada movimento e dança quando `BENTO_MOVES` aponta uma
+pasta (rode o Unity com `-testFilter MovimentosShotPlayTests`, sob a trava `/private/tmp/bento-unity.lock`, como
+o `tools/shot.sh`). A folha fica em `docs/img/movimentos/sheet-movimentos.jpg`.

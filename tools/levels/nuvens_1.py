@@ -12,6 +12,7 @@ só quica ou usa os degraus). Só a borda e os cantos cortados são céu aberto.
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 D = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -52,6 +53,7 @@ L.stairs(15, 33, 7, 36, 6, 14, along="r")      # subida: nove degraus
 L.fill(2, 28, 7, 52, 14)                       # terraço da torre
 L.fill(2, 4, 11, 20, 14)                       # planalto oeste, do outro lado da garganta
 sea(L, cut=6)
+kit64a.pit(L, 21, 48, 28, 58)                  # cartão 64A: abismo de céu no canto sudeste (sem chão de nuvem)
 
 # ---------- trecho 1: campina e trilha (andar e juntar) ----------
 L.spawn(22, 6, yaw=90)
@@ -106,6 +108,21 @@ x0, z0 = L.xz(10, 6)
 x1, z1 = L.xz(21, 11)
 L.entity(10, 6, "zipline", f"dx={x1 - x0:g};dy=-13;dz={z1 - z0:g};speed=8;rise=1.5")
 
+# ---------- cartão 64A: farol, abismo de céu, vento de frente e pássaro-bomba ----------
+L.entity(15, 52, "lighthouse", "floors=4")                # farol no mar de nuvens (opcional, mirante alto)
+L.entity(15, 49, "nut"); L.entity(15, 55, "nut")
+# Abismo: uma nuvem que anda leva até uma ilha de pedra com baú. Cair volta à bandeira (custa um coração).
+L.put(23, 44, "checkpoint")
+L.entity(23, 46.6, "drift", "path=9,0,0;seconds=4;wait=1.2;w=3;d=3", y=0)
+L.entity(23, 53.5, "deck", "w=4;d=4;look=stone;rail=true", y=0)
+L.entity(22.6, 53, "chest", "kind=nut;amount=12", y=0)
+L.entity(23.6, 54.2, "heart", y=0)
+# vento de frente na trilha: anda-se mais devagar, sem perigo
+L.entity(22, 16.5, "headwind", "length=10;width=4;force=2", yaw=90)
+# vilões do céu: pássaro-bomba sobre o terraço e um encapuzado na praça
+L.put(3, 47, "bomber", "every=4")
+L.put(23, 38, "patrol", "look=hooded;speed=2.2;sight=6;leash=8;path=-6,0|0,0")
+
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))
 L.mission("passaros", ("deliver:bird", 2, "paw"))
@@ -114,4 +131,4 @@ L.mission("garganta", ("checkpoint:*", 2, "flag"))
 L.mission("coelhos", ("deliver:bunny", 2, "paw"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet", "jetpack"])

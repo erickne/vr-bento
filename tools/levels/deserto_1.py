@@ -8,6 +8,7 @@ O miolo do mapa é uma serra que ninguém sobe. Rode: python3 tools/levels/deser
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 D = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -46,7 +47,7 @@ def yaw_to(L, r0, c0, r1, c1):
 
 
 
-L = Level("deserto-1", "Oásis de Partida", "desert", 60, 30)
+L = Level("deserto-1", "Oásis de Partida", "desert", 60, 40)   # 64A: +10 fileiras ao sul (vale da pirâmide)
 
 # ---------- chão ----------
 L.fill(20, 2, 27, 55, 0)                        # faixa sul: nave, lagoa, cactal, vento
@@ -56,6 +57,10 @@ L.fill(3, 40, 10, 55, 10)                       # planalto leste (vala de 4 cél
 L.fill(14, 6, 17, 45, 6)                        # serra do miolo (ninguém sobe)
 skirt(L)
 ring(L)
+# cartão 64A: cânion ao sul. Rocha (altura 9) em volta de um fosso; só a beira do norte é chão.
+L.fill(30, 29, 37, 41, 9)
+kit64a.pit(L, 31, 30, 36, 40)
+kit64a.ledge(L, 30, 33, 0)
 
 # ---------- 1. campina da nave e lagoa de areia (a primeira peça, sozinha) ----------
 L.spawn(24, 4, yaw=90)
@@ -111,6 +116,30 @@ L.entity(7, 20, "heart", "", y=14)
 L.line(9, 33, 9, 30, "nut", every=1)
 L.entity(8, 12, "zipline", f"dx={(6 - 12) * 2};dy=-10;dz={(8 - 25) * 2};speed=8;rise=2.5", y=10, yaw=yaw_to(L, 8, 12, 25, 6))
 
+# ---------- cartão 64A: vale da pirâmide (opcional) ----------
+L.entity(33.5, 8.5, "pyramid", "size=small;look=sand", yaw=180)
+L.entity(31, 8.5, "nut", y=0); L.entity(31.5, 7.5, "nut", y=0); L.entity(31.5, 9.5, "nut", y=0)
+# canhão de brinquedo: acertar a frente da pirâmide acende os braseiros da porta
+L.put(29, 20, "cannon", "aim=-23,0,1;signal=fogo")
+L.entity(28.6, 6.5, "brazier", "signal=fogo"); L.entity(28.6, 10.5, "brazier", "signal=fogo")
+# cânion: pedras que caem e troncos sobre o fosso até a laje do baú (cair custa um coração)
+L.entity(31.2, 33, "crumble", "w=2.5;d=2.5;delay=1.2;respawn=3", y=0.5)
+L.entity(32.6, 34.2, "crumble", "w=2.5;d=2.5;delay=1.2;respawn=3", y=1.2)
+L.entity(33.9, 35.6, "stumps", "count=3;gap=2.2;rise=0.6;radius=0.6;h=6;yaw=90", y=1.8)
+L.entity(34.5, 39.2, "deck", "w=3;d=4;look=stone;rail=true", y=3)
+L.entity(34, 39.2, "chest", "kind=nut;amount=12", y=3)
+L.entity(35.3, 39.2, "heart", y=3)
+# a bola gigante rola pelo corredor do leste; os pilares são o esconderijo
+L.entity(36, 44, "boulder", "length=24;r=1.2;speed=5;period=8;hide=6,12,18", yaw=90)
+L.put(36, 57, "chest", "kind=nut;amount=10")
+L.put(32, 56, "nut"); L.put(31, 46, "nut")
+# redemoinho que sobe até a serra do miolo, com um tesouro lá em cima
+L.put(19, 30, "whirlwind", "r=1.6;height=8;rise=5")
+L.put(15, 30, "chest", "kind=nut;amount=8"); L.put(15, 32, "heart")
+# vilões do deserto: javali de lata no vale e tatu que rola perto do corredor
+L.put(32, 22, "charger")
+L.put(33, 50, "roller")
+
 # ---------- missões ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("raposa", ("deliver:fox", 1, "paw"))
@@ -119,4 +148,4 @@ L.mission("tenda", ("collect:nut", 8, "nut"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet"])

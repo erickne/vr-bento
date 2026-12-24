@@ -7,10 +7,15 @@ Cinco trechos, nenhum igual ao vizinho, um checkpoint em cada: campina dos coelh
 numa ilhota que só o pula-nuvem alcança), base da torre (explorar a casa, capturar pássaros), arena (subir e fugir do vilão),
 torre (parkour vertical com vento, nuvem que sobe e rede).
 O chão de nuvem baixo cobre o resto do mapa; as ilhas altas têm encosta de 2 em 2 degraus (a criança não sobe).
+
+Cartão 64A: o mar de nuvem do sudoeste virou a Praça do Disco (opcional): disco voador de pilotar até a laje do
+coração, torre de vigia de quatro andares com baú no alto, troncos e pedras que caem sobre a nuvem de chuva até a
+mochila a jato, pássaros-drone, sapo-robô e macaco; rajada de vento na passarela e mais vilões na base da torre.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+from fases_b import finish, tower_over, pool
 
 D = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -110,6 +115,27 @@ x0, z0 = L.xz(23, 47)
 x1, z1 = L.xz(7, 12)
 L.entity(23, 47, "zipline", f"dx={x1 - x0:g};dy=-29.5;dz={z1 - z0:g};speed=9", y=31.5)  # volta voando para a nave
 
+# ---------- cartão 64A: Praça do Disco (sudoeste, opcional) ----------
+L.put(14, 16, "checkpoint")
+L.entity(18, 10, "castletower", "floors=4;shape=round;roof=cone;climb=stairs;door=e;look=light", y=0)
+L.entity(18, 10, "chest", "kind=nut;amount=12", y=4 * 3.5)
+L.put(21, 22, "ridesaucer", "area=15;height=7;speed=3")
+L.entity(26, 27, "deck", "w=4;d=4;rail=true;look=stone", y=7)
+L.entity(26, 27, "heart", y=7)
+L.entity(26.5, 27.5, "nut", "amount=4", y=7)
+L.put(27, 7, "checkpoint")
+tower_over(L, 27, 4, 0, 0.0, "itempickup", "id=jetpack", n=4, crumbles=2, kind="storm")
+pool(L, 23.5, 4, 4, 7, "storm")
+L.entity(16, 24, "bomber", "every=4", y=0)
+L.entity(26, 14, "bomber", "every=5", y=0)
+L.put(22, 17, "hopper", "color=E8F0FF")
+
+# ---------- cartão 64A: mais desafio no caminho de sempre ----------
+L.entity(2, 26, "gust", "length=12;width=3;force=1.2;on=1.2;off=4", y=4, yaw=90)
+L.put(5, 52, "monkey", "every=4")
+L.put(12, 47, "hopper", "color=B8D8FF")
+L.entity(26, 50, "bomber", "every=4", y=12)
+
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))
 L.mission("coelhos", ("deliver:bunny", 2, "paw"))
@@ -119,4 +145,4 @@ L.mission("vilao", ("collect:villain", 1, "villain"))
 L.mission("nuvem", ("signal:nuvem", 1, "jump"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+finish(L)

@@ -96,7 +96,57 @@ avisa antes de atacar (o som é parte do aviso), reclama do golpe e se despede.
 | `boss_flower` | rainha planta: lama em arco; fase 2 tiro reto; 3 salto | esconder atrás do pilar, bater quando cansa | arena `crystal` | — |
 | `boss_armadillo` | rei tatu: rola rebatendo; fase 2 nozes; 3 salto | esperar desenrolar | arena `log` | — |
 | `boss_bird` | rainha pássaro: voa soltando gosma, pousa cansada | pisão ou bolha quando pousa | arena `ice` com `springs` | — |
-| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1) |
+| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1), `floor=ice|lava`, `wind=1`, `dark=1` (cartão 66) |
+| **Leva 2 (cartão 66): voadores** | | | | |
+| `diver` | gavião que circula alto, grita, marca o chão e mergulha | sair do alvo; com o bico preso no chão, pisão ou bolha | descampado | — |
+| `geese` | fila de quatro gansos que atravessa buzinando | sair da faixa; bolha leva um ganso por vez | ponte, corredor | `lane` (m) |
+| `owl` | coruja que dorme de dia; no escuro acorda e dá rasante | de dia, pisão ou bolha; de noite, desviar e bater quando pousa | noite, caverna | `dark=1` |
+| `bat` | morcego pendurado no teto; cai quando a criança passa embaixo | desviar; cansado, perto do chão, pisão ou bolha | caverna | — |
+| `bee` | abelha que voa em zigue-zague e pica | pisão quando ela desce; bolha | jardim, flores | — |
+| `dragonfly` | libélula que paira e dá bote reto | pular de lado; cansada, bolha | lago | — |
+| `gull` | gaivota que rouba uma porca e foge | bolha nela: devolve a porca | praia, porto | — |
+| `vulture` | urubu que espera a criança ficar parada e solta ovo | não ficar parado; descansando no galho, bolha | deserto | — |
+| `balloonist` | sapinho de balão que solta pedras de cima | estourar o balão com bolhas (cada golpe desce um pouco) | vale, abismo | `shoot` (`rock`) |
+| `flyfish` | peixe que salta da água e cai debatendo | sair do alvo; debatendo no chão, pisão ou bolha | beira d'água | — |
+| **Leva 2: um ou dois por bioma** | | | | |
+| `magma` | bolha de lava que sobe, cospe fogo e esfria | esperar a casca cinza; quente, tudo quica | vulcão | — |
+| `penguin` | pinguim que escorrega de barriga e rebate | sair do caminho; tonto no fim, pisão | gelo | — |
+| `sandshark` | barbatana na areia; pula de um anel | sair do anel; fora da areia, bolha ou pisão | deserto | — |
+| `stormcloud` | nuvem que marca um raio e desce gasta | sair do alvo; gasta e baixinha, pisão ou bolha | nuvens | — |
+| `spider` | aranha que desce do fio e cospe teia (deixa lento) | desviar; no chão descansando, pisão ou bolha | caverna | — |
+| `puffer` | baiacu que incha e empurra (sem tirar coração) | esperar murchar, depois bolha | água, praia | — |
+| **Leva 2: jeitos novos de atrapalhar** | | | | |
+| `knight` | cavaleiro de escudo: a frente bloqueia | fazer correr e errar; de costas, bolha ou pisão | corredor | — |
+| `mimic` | parece uma porca no chão; acorda quando a criança chega | desconfiar de porca solta; acordado, fugir e bater com bolha ou pisão | perto de coletáveis | — |
+| `whistler` | apita e chama dois reforços | bolha no aviso cancela o apito | sala média | `call` (`bee`) |
+| `medic` | enfermeiro que cura o vilão machucado | vencer o enfermeiro primeiro | junto de outros vilões | — |
+| `beaver` | castor que ergue muros de madeira no caminho | dar a volta ou pular; o muro some com ele | trilha estreita | — |
+| `sumo` | lutador que bate o pé e empurra para longe | ficar longe da beira; cansado, bolha | plataforma alta | — |
+| `popper` | balão de confete que incha e estoura empurrando | correr na hora do tremor; murcho, pisão | festa, cidade | — |
+| `tossers` | dupla: um joga o amigo no alvo | sair do alvo; sozinho, bolha | campo aberto | — |
+| `stack` | torre de três bichos que tomba na linha | sair da linha; cada golpe tira uma peça | sala média | — |
+| `blower` | ventilador que sopra para trás e depois puxa | segurar firme, pular de lado; trocando, bolha | ponte, beira | — |
+| **Leva 2: grandes** | | | | |
+| `centipede` | centopeia de gomos que segue a cabeça | só o rabo leva golpe; cada golpe tira um gomo | campo aberto | — |
+| `octopus` | polvo que bate quatro braços em sequência | sair de cada alvo; cansado, bolha | praia, arena | — |
+| `golem` | golem que joga três pedras e senta | sair dos alvos; sentado, bolha ou pisão | campo aberto | — |
+| `cloudwhale` | baleia de nuvem que incha e sopra | segurar contra o vento; cansada, bolha | nuvens | — |
+| **Leva 2: chefões** | | | | |
+| `boss_eagle` | rei águia: voa alto, mergulha e prende o bico; fase 2 ovo; 3 mais rápido | derrubado no chão é a janela | arena `stone`, `wind=1` | — |
+| `boss_magma` | rei da lava: some e sobe perto, cospe 2/3/4 fogos, esfria | casca cinza é a janela | arena `floor=lava` (o chão afunda) | — |
+| `boss_yeti` | iéti: neve e corrida de barriga; fase 2 super salto; 3 mais neve | caído escorregando | arena `ice`, `floor=ice` | — |
+| `boss_worm` | rainha minhoca: anda sob a areia, sai do anel; fase 2 sai 2×; 3 cospe | fora da areia, cansada | arena `log` | — |
+| `boss_glow` | rainha vaga-lume: apaga, acende, rasante; fase 2 faíscas; 3 dois rasantes | tonta com a própria luz | arena `crystal`, `dark=1` | — |
+| `boss_storm` | rei nuvem: sopra e marca 1/2/3 raios | sem fôlego, baixinho | arena `ice`, `wind=1` | — |
+| `boss_duo` | irmãos de concha: um luta, o outro descansa na concha; trocam | quem correu fica cansado | arena `stone` | — |
+| `boss_robot` | robô que perde peças: braços na fase 2, esteiras na 3 | cansado depois de cada ataque | arena `stone` | — |
+| `boss_slime` | rei geleca: pula e cresce a cada fase; 3 cospe gosma | tonto depois do super salto | arena `crystal` | — |
+
+Argumentos de arena do cartão 66 (desligados por padrão): `floor=ice` deixa o chão escorregadio dentro do anel;
+`floor=lava` faz um anel de lava em volta do chão firme, que encolhe a cada fase do chefão (85%, 70%, 55% do raio) e
+manda de volta quem pisa nela; `wind=1` sopra rajadas de lado de tempos em tempos; `dark=1` passa `dark=1` ao chefão e
+põe cogumelos que brilham na beira (a luz do jogo não escurece de verdade: os materiais não leem a luz ambiente).
+Tetos: no máximo 24 vilões vivos por fase (os reforços do `whistler` respeitam isso), 2 chamadas por `whistler` e 3 muros por `beaver`.
 
 Fases dos chefões: a cada terço da vida perdida ele ruge e ganha um ataque novo. A arena fecha o portão quando a criança
 entra, chama o chefão do outro lado, põe o ponto de volta perto do portão (do lado de dentro) e mostra a vida dele em
@@ -219,6 +269,60 @@ e no alto da chaminé da caverna. Ponha sempre um em lugar fácil (pátio, conv�
 seção "Peças". Cada construção daqui anota os próprios pisos e passagens e tem o próprio teste (`CastleLayoutTests`) que
 confere o caminho de fora até o alto e de volta. Numa fase, deixe as missões pedirem coisas fora delas ou na entrada, até o
 teste de alcance aprender estas peças.
+
+### Desafios do cartão 67
+
+Em `Assets/Bento/Mechanics/Challenges/`, registrados sozinhos por `ChallengeMechanics` (um `IMechanicPack`). Servem em qualquer
+tema. A peça corre ao longo do seu +z a partir da origem (gire com `yaw`); a criança entra pelo lado `z<0`. Todo perigo avisa
+antes (pisca branco ou laranja, faz tique-taque, chia ou ronca) e o que custa coração tem a área marcada no chão.
+O que cai do céu ou balança tem sombra. Sobre o vão, cair 3 m abaixo da borda volta à última beira (um coração).
+Foto de todas: `docs/img/desafios/sheet-desafios.jpg`.
+
+| Peça | O que faz | Argumentos (padrão) |
+|---|---|---|
+| `swaybridge` | ponte pênsil: afunda e balança onde a criança pisa, range | `length=10`; `w=1.6`; `sway=0.2` m |
+| `plankrun` | tábuas que caem uma a uma depois que se pisa na primeira; cada uma treme e range 1 s antes; voltam depois | `n=8`; `w=1.8`; `pace=0.9` s por tábua |
+| `spinbridge` | viga sobre um pilar que gira 90° (fecha a passagem); lâmpadas verdes, piscam amarelo com tique antes | `length=8`; `w=1.8`; `open=4`; `closed=3` s; `offset` |
+| `buttonbridge` | botão no chão 1,2 m antes; pisar faz as tábuas brotarem; some `stay` s depois, piscando, nunca debaixo da criança | `length=8`; `w=1.8`; `stay=10` s |
+| `icebridge` | blocos de gelo derretem só com a criança parada em cima (estalo na metade); andando, nenhum cai; voltam a congelar | `length=8`; `w=1.8`; `melt=2.5` s |
+| `crankbridge` | ponte levadiça em pé; segurar usar na manivela baixa aos poucos (catraca); `signal` baixa sozinha | `length=8`; `w=2`; `seconds=2.5`; `signal=` |
+| `rainbow` | arco-íris que fica `on` s, pisca 1,5 s com tique, some `off` s e volta | `length=8`; `w=1.8`; `arc=0.8` m; `on=5`; `off=2.5`; `offset` |
+| `logroll` | tronco que rola e empurra para o lado; com `flip` troca de lado, parando antes | `length=8`; `r=0.6`; `push=1` m/s; `flip=0` s |
+| `pillars` | pilares de alturas diferentes (degrau ≤ 1 m) | `n=6`; `gap=2.2`; `rise=0.6`; `heights=` (lista em m) |
+| `blinkpads` | plataformas pares e ímpares se revezam, sempre com um momento em que as duas estão lá; piscam antes | `n=6`; `gap=2.4`; `beat=6` s (ciclo); `overlap=1.2` s; `offset` |
+| `spinpads` | carrossel de discos em volta de um mastro | `n=4`; `r=2.4`; `speed=30` °/s |
+| `liftpads` | plataformas que sobem e descem em contratempo, com paradas em cima e embaixo | `n=4`; `gap=2.2`; `h=2`; `period=5` s |
+| `conveyor` | esteira (negativo = contra) | `length=8`; `w=1.8`; `speed=2` m/s |
+| `trampolines` | camas elásticas que jogam até a próxima | `n=4`; `gap=3` (até 3,2) m; `height=3` m; segurar para a frente leva à próxima, solto pula no lugar |
+| `pendulums` | tábuas penduradas balançando de lado, vizinhas em contratempo | `n=3`; `gap=2.4`; `swing=30` °; `chain=4` m |
+| `hammers` | marretas de brinquedo batem na faixa vermelha; tremem, piscam e fazem tique 1 s antes; ficam `up` s erguidas | `n=3`; `gap=3`; `w=2.4`; `up=2.5` s |
+| `sawrun` | serrinhas de espuma correm de lado num trilho à vista; param `rest` s em cada ponta e piscam antes de sair | `n=3`; `gap=2.5`; `w=3`; `speed=2`; `rest=1.6` |
+| `songblocks` | blocos-nota existem só enquanto a caixinha de música toca; piscam no fim; o bloco sob a criança espera | `n=5`; `gap=2.3`; `rise=0.4`; `play=6`; `rest=2.5` |
+| `autostairs` | escada rolante que desce; andando se sobe, parada se desce | `h=2`; `length=6`; `w=1.8`; `speed=1.2` m/s |
+| `lavariver` | rio de lava com pedras-jangada (faixas em sentidos opostos) | `lanes=3`; `span=10`; `drift=1.2` m/s |
+| `lavatide` | maré de lava cobre as pedras baixas; ronca e borbulha 2 s antes; ilhas altas sempre seguras | `n=4`; `gap=2`; `w=3`; `low=5`; `high=3` s |
+| `lavafall` | cascata de lava atravessando o caminho; pinga e chia antes de cair | `w=3`; `on=3`; `off=3` s; `offset` |
+| `lavahop` | bolhas de lava pulam de um poço ao outro por cima do caminho; anel no chão acende 1 s antes | `n=2`; `gap=2.5`; `w=3`; `every=3` s |
+| `hotfloor` | fileiras de ladrilho esquentam em vez (morno → quente → frio); a outra fileira é segura | `n=6`; `w=3`; `warm=1.5`; `hot=1.5` s |
+| `chasm` | abismo com pedras de pisar (vão ≤ 1,7 m) | `span=7`; `w=4`; `stones=` |
+| `narrowpath` | viga estreita em zigue-zague sobre o vazio, bolinhas-guia | `length=8`; `w=0.7`; `zig=1.2`; `turns=3` |
+| `ghostbridge` | ponte invisível que aparece perto da criança com poeirinha | `length=8`; `w=1.6`; `reveal=3` m |
+| `chainlift` | elevador de correntes com grade, espera embaixo e em cima | `h=6`; `seconds=4`; `wait=3` |
+| `cablecar` | bondinho entre duas estações | `dz=14`; `dy=3`; `seconds=6`; `wait=3` |
+| `birdline` | passarões em fila: as costas são plataforma, sobem e descem, cantam | `n=4`; `gap=2.6`; `rise=0.3`; `bob=0.4` |
+| `flock` | bando de passarinhos cruza o caminho e empurra de lado (não machuca); pia e faz sombra antes | `span=10`; `depth=2`; `every=5`; `push=1.5` m |
+| `balloons` | usar agarra o cacho e sobe até a plataforma lá em cima; pular solta | `h=4`; `dz=4`; `seconds=3` |
+| `soapbubbles` | bolha gigante prende quem encosta, anda para a frente e estoura depois de tremer; pular estoura | `drift=1.5`; `life=5`; `every=6` s |
+| `leafride` | folhas gigantes planam do começo ao fim e voltam | `n=4`; `length=12`; `speed=1.3`; `rise=0` |
+| `airship` | dirigível com convés e grade, do píer até o destino em arco | `dx=0`; `dy=2`; `dz=14`; `arc=2`; `seconds=8`; `wait=3` |
+| `floatrocks` | ilhotas flutuantes em escada (degrau ≤ 1 m), balançando | `n=5`; `gap=2.6`; `rise=0.6` |
+| `voidwind` | passarela sobre o vazio com `gust` de lado; atravessa na pausa | `length=10`; `w=1.6`; `force=2`; `on=1.5`; `off=3` |
+| `gustcorridor` | `headwind` com blocos para pular e pilares para contornar | `length=12`; `w=3`; `force=1.2` |
+| `windferry` | duas ilhas com vão longo e `tailwind` por cima que estica o pulo | `gap=4.5`; `force=4`; `rise=0` |
+| `vortexlift` | `whirlwind` num pátio com ilha alta à frente; `ramp=0` tira a rampa de volta | `height=6`; `r=1.6`; `ramp=1` |
+
+O teste de alcance lê de `ChallengeReach.Link` o começo e o fim de cada desafio (como ponte), e de `ChallengeReach.Hazard`
+o chão de lava de `lavariver` e `lavatide`. Quem cria um desafio novo declara os dois ali.
 
 ## Regras que o teste confere
 
