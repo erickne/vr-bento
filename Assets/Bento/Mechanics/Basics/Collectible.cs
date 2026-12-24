@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Coisa que a criança pega chegando perto: gira, flutua e pode ser puxada pelo imã.</summary>
-    public class Collectible : MechanicBehaviour
+    public class Collectible : MechanicBehaviour, INetPiece
     {
         private const float HoverHeight = 0.7f;      // m acima do chão
         private const float SpinSpeed = 120f;        // graus por segundo
@@ -18,6 +18,7 @@ namespace Bento.Mechanics
         private float _radius = 0.9f;
         private Transform _visual;
         private float _phase;
+        private bool _taken;
 
         /// <summary>Tipo fixo dos atalhos (nut, gear). Nulo = vem do argumento kind.</summary>
         protected virtual string FixedKind => null;
@@ -90,12 +91,25 @@ namespace Bento.Mechanics
                     transform.position = Vector3.MoveTowards(transform.position, Player.Center, MagnetSpeed * Time.deltaTime);
             }
 
-            if (!PlayerWithin(_radius)) return;
+            if (_taken || !PlayerWithin(_radius)) return;
 
+            _taken = true;
             var big = _amount > 1 || _kind != "nut";
             Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
             Game.Audio.Play(big ? Cue.CollectBig : Cue.Collect, transform.position);
             Destroy(gameObject);
         }
+
+        /// <summary>O amigo pegou esta no aparelho dele: some daqui e conta aqui também.</summary>
+        public bool ApplyRemote(NetAction action)
+        {
+            if (_taken || action.Action != "collect") return false;
+            _taken = true;
+            Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
+            Destroy(gameObject);
+            return true;
+        }
+
+        public bool Owns(string action, string arg) => false;
     }
 }

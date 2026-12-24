@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Botão de pisar: afunda, fica verde e avisa com um Signal, uma única vez.</summary>
-    public sealed class PressurePlate : MechanicBehaviour
+    public sealed class PressurePlate : MechanicBehaviour, INetPiece
     {
         private const float DiscHeight = 0.12f;      // m
         private const float SinkDepth = 0.08f;       // m que afunda ao ser apertado
@@ -42,5 +42,19 @@ namespace Bento.Mechanics
             Game.Events.Publish(new Signal { Name = _signal });
             Game.Audio.Play(Cue.Checkpoint, transform.position);
         }
+
+        /// <summary>O amigo apertou este no aparelho dele: afunda aqui também e avisa as pontes daqui.</summary>
+        public bool ApplyRemote(NetAction action)
+        {
+            if (Pressed || action.Action != "signal") return false;
+            Pressed = true;
+            _disc.localPosition -= new Vector3(0f, SinkDepth, 0f);
+            _disc.GetComponent<Renderer>().sharedMaterial = Art.Paint(new Color(0.2f, 0.75f, 0.25f));
+            Game.Events.Publish(new Signal { Name = _signal });
+            return true;
+        }
+
+        /// <summary>O Signal com este nome saiu deste botão (já apertado).</summary>
+        public bool Owns(string action, string arg) => Pressed && action == "signal" && arg == _signal;
     }
 }

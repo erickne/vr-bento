@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Bandeira de checkpoint: grava o ponto seguro na primeira vez que a criança chega perto.</summary>
-    public sealed class Checkpoint : MechanicBehaviour
+    public sealed class Checkpoint : MechanicBehaviour, INetPiece
     {
         private static readonly Color Gray = new Color(0.6f, 0.6f, 0.6f);
         private static readonly Color Green = new Color(0.2f, 0.8f, 0.3f);
@@ -33,5 +33,17 @@ namespace Bento.Mechanics
             Game.Events.Publish(new CheckpointReached { Id = _id, Position = transform.position });
             Game.Audio.Play(Cue.Checkpoint, transform.position);
         }
+
+        /// <summary>O amigo chegou nesta bandeira: fica verde aqui e conta para as missões. O ponto seguro daqui não muda.</summary>
+        public bool ApplyRemote(NetAction action)
+        {
+            if (_reached || action.Action != "checkpoint") return false;
+            _reached = true;
+            _flag.GetComponent<MeshRenderer>().sharedMaterial = Art.Paint(Green);
+            Game.Events.Publish(new CheckpointReached { Id = _id, Position = transform.position });
+            return true;
+        }
+
+        public bool Owns(string action, string arg) => false;
     }
 }

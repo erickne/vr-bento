@@ -72,7 +72,7 @@ namespace Bento.Mechanics
     /// Vilão de pega-pega ("chaser" e "patrol"): vê a criança, avisa com um "!", corre atrás e,
     /// se pega, ela volta ao ponto seguro e perde até 3 porcas. Ninguém se machuca. Bolha ou barrigada o atordoam.
     /// </summary>
-    public sealed class Villain : MechanicBehaviour, IBubbleTarget
+    public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece
     {
         // Ajuste (padrões dos argumentos)
         private const float DefaultSpeedMps = 4.2f;
@@ -248,6 +248,22 @@ namespace Bento.Mechanics
             Game.Inventory.Add(VillainKind + ":" + _look, 1);
             Destroy(gameObject);
         }
+
+        /// <summary>O amigo venceu este vilão no aparelho dele: aqui ele vai direto para a mochila.</summary>
+        public bool ApplyRemote(NetAction action)
+        {
+            if (action.Action != "villain" || State == VillainState.Captured) return false;
+            State = VillainState.Captured;
+            CancelWarning();
+            var at = transform.position;
+            Game.Events.Publish(new VillainCaptured { Look = _look, Position = at });
+            Game.Events.Publish(new Collected { Kind = VillainKind, Amount = 1, Position = at });
+            Game.Inventory.Add(VillainKind + ":" + _look, 1);
+            Destroy(gameObject);
+            return true;
+        }
+
+        public bool Owns(string action, string arg) => false;
 
         private void Stun(float seconds)
         {

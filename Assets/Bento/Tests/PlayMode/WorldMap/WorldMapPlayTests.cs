@@ -132,7 +132,7 @@ namespace Bento.Tests
             Assert.IsNull(_map.NodeButton(2));
             var count = 0;
             foreach (var b in _root.GetComponentsInChildren<UnityEngine.UI.Button>(true))
-                if (b != _map.BackButton && b != _map.AlbumButton && b != _map.WardrobeButton && b != _map.HubButton && b != _map.PrevButton && b != _map.NextButton) count++;
+                if (b != _map.BackButton && b != _map.AlbumButton && b != _map.WardrobeButton && b != _map.HubButton && b != _map.FriendsButton && b != _map.PrevButton && b != _map.NextButton) count++;
             Assert.AreEqual(2, count);
         }
 

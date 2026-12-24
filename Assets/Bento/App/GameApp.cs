@@ -65,6 +65,7 @@ namespace Bento.App
         private SessionClock _clock;
         private WardrobeScreen _wardrobeScreen;
         private PlayerMotor _motor;
+        private FriendsScreen _friends;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
 
         public GameContext Game { get; private set; }
@@ -74,6 +75,8 @@ namespace Bento.App
         public StoryCard Story => _storyCard;
         public Wardrobe Wardrobe => _wardrobe;
         public WardrobeScreen WardrobeScreen => _wardrobeScreen;
+        /// <summary>Tela de jogar a dois (e a sessão aberta, se houver).</summary>
+        public FriendsScreen Friends => _friends;
         public string CurrentLevel => _level?.Def.id;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -150,6 +153,11 @@ namespace Bento.App
             _map.BackRequested += ShowTitle;
             _map.AlbumRequested += ShowAlbum;
             _map.PageRequested += delta => ShowPage(_page + delta, null);
+            // Jogar a dois: a tela abre por cima do mapa; o convidado segue a fase do anfitrião.
+            _friends = FriendsScreen.Create(Game, transform, () => _story, () => _slot, () => _level?.Def.id ?? "");
+            _map.FriendsRequested += () => { _map.Hide(); _friends.Show(); };
+            _friends.Closed += () => ShowPage(_page, null);
+            _friends.FollowLevel += FollowFriend;
 
             _album = AlbumScreen.Create(transform);
             _album.BackRequested += _album.Hide;
@@ -203,6 +211,7 @@ namespace Bento.App
             PlayMusicFor(null);
             _pause.Close();
             _map.Hide();
+            _friends.End();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _title.Show();
@@ -261,6 +270,7 @@ namespace Bento.App
         {
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
+            _friends.Bridge?.UnbindLevel();
             var perPage = LevelsPerPage;
             var pages = (_levels.Length + perPage - 1) / perPage;
             _page = Mathf.Clamp(page, 0, pages - 1);
@@ -354,6 +364,18 @@ namespace Bento.App
                 Game.Camera.Snap();
             }
             _save.Bind(def.id, _missions);
+            _friends.Bridge?.BindLevel(def.id, _level.Spawned, def, _missions);
+        }
+
+        // Convidado: vai para a fase em que o anfitrião entrou (se ela existe nesta historinha).
+        private void FollowFriend(string levelId)
+        {
+            if (_title.Visible || _storyCard == null) return;
+            if (levelId != HubLevel && System.Array.IndexOf(_levels, levelId) < 0) return;
+            if (_level != null && _level.Def.id == levelId && !_map.Visible) return;
+            _pause.Close();
+            _map.Hide();
+            Begin(levelId);
         }
 
         // Música do lugar: cada tema tem a sua lista; null é o menu (título e mapa). Não recomeça se já é a mesma.

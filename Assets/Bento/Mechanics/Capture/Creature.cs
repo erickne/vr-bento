@@ -9,7 +9,7 @@ namespace Bento.Mechanics
     /// Bicho do nível. Passeia livre, vira passageiro de uma bolha e termina feliz no cercadinho.
     /// Nunca se machuca nem some: se a bolha estoura, volta para casa.
     /// </summary>
-    public sealed class Creature : MechanicBehaviour
+    public sealed class Creature : MechanicBehaviour, INetPiece
     {
         // Andar livre
         private const float WanderSpeedMps = 1.2f;
@@ -137,6 +137,34 @@ namespace Bento.Mechanics
             State = CreatureState.Delivered;
             Game.Events.Publish(new CreatureDelivered { Species = Species, Position = _penSpot });
         }
+
+        // ---------- Jogo a dois ----------
+
+        /// <summary>Repete aqui o que o amigo fez com este bicho: bolha (segue o robô dele), estouro ou entrega no ponto dado.</summary>
+        public bool ApplyRemote(NetAction action)
+        {
+            switch (action.Action)
+            {
+                case "bubble":
+                    if (State != CreatureState.Free || action.Friend == null) return false;
+                    Bubble(action.Friend);
+                    return State == CreatureState.Bubbled;
+                case "escape":
+                    if (State != CreatureState.Bubbled) return false;
+                    Escape();
+                    return true;
+                case "deliver":
+                    if (State == CreatureState.Delivered) return false;
+                    // A bolha do amigo pode não ter chegado aqui: entrega mesmo assim, sem contar bolha de novo.
+                    if (State == CreatureState.Free) { State = CreatureState.Bubbled; BuildRing(); }
+                    // Chega ao ponto exato que o amigo usou (raio quase zero).
+                    Deliver(action.At, 0.01f);
+                    return true;
+            }
+            return false;
+        }
+
+        public bool Owns(string action, string arg) => false;
 
         // ---------- Quadro a quadro ----------
 

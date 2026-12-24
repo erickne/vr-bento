@@ -33,6 +33,8 @@ namespace Bento.Core
             ["crystal"] = Crystal, ["firestone"] = Firestone, ["candy"] = Candy, ["jetpack"] = Jetpack,
             ["gear-mono"] = r => Mono(r, Gear), ["paw-mono"] = r => Mono(r, Paw), ["star-mono"] = r => Mono(r, StarIcon),
             ["home-mono"] = r => Mono(r, Home),
+            ["robot"] = Robot, ["robot-mono"] = r => Mono(r, Robot), ["friends"] = Friends,
+            ["antenna"] = Antenna, ["door"] = Door, ["cross"] = Cross,
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
@@ -372,6 +374,64 @@ namespace Bento.Core
             r.Box(64, 74, 34, 7, 3, 0, red);
             r.Circle(42, 96, 5f, Color.white);
             r.Circle(86, 96, 5f, Color.white);
+        }
+
+        // Robô do jogo de lado a lado: cabeça redonda com visor, antena e corpo. cx/cy = centro, k = escala.
+        private static void RobotAt(Raster r, float cx, float cy, float k, Color suit)
+        {
+            r.Capsule(new Vector2(cx, cy + 34 * k), new Vector2(cx, cy + 46 * k), 3f * k, Ink);
+            r.Circle(cx, cy + 48 * k, 6f * k, new Color(1f, 0.4f, 0.4f));
+            r.Box(cx, cy - 26 * k, 26 * k, 20 * k, 10 * k, 0, suit);
+            r.Circle(cx, cy + 8 * k, 30 * k, Color.white);
+            r.Box(cx, cy + 8 * k, 20 * k, 12 * k, 10 * k, 0, new Color(0.12f, 0.14f, 0.26f));
+            r.Circle(cx - 9 * k, cy + 9 * k, 4.5f * k, new Color(0.6f, 0.95f, 1f));
+            r.Circle(cx + 9 * k, cy + 9 * k, 4.5f * k, new Color(0.6f, 0.95f, 1f));
+        }
+
+        /// <summary>Um robô (o personagem da criança).</summary>
+        private static void Robot(Raster r) => RobotAt(r, 64, 62, 1.05f, new Color(0.3f, 0.55f, 0.95f));
+
+        /// <summary>Dois robôs lado a lado: jogar a dois.</summary>
+        private static void Friends(Raster r)
+        {
+            RobotAt(r, 40, 58, 0.85f, new Color(1f, 0.6f, 0.2f));
+            RobotAt(r, 88, 58, 0.85f, new Color(0.3f, 0.55f, 0.95f));
+        }
+
+        /// <summary>Antena com ondas: chamar o amigo.</summary>
+        private static void Antenna(Raster r)
+        {
+            var steel = new Color(0.78f, 0.8f, 0.9f);
+            var wave = new Color(0.35f, 0.85f, 0.45f);
+            foreach (var radius in new[] { 26f, 42f })
+            {
+                r.Ring(64, 70, radius, 7, wave);
+                // Só os arcos dos lados: apaga o de cima e o de baixo.
+                r.Box(64, 70 + radius, 14, 10, 0, 0, default, true);
+                r.Box(64, 70 - radius, 14, 10, 0, 0, default, true);
+            }
+            // O mastro vem depois, para o apagador dos arcos não cortar ele.
+            r.SmoothPoly(new[] { new Vector2(64, 66), new Vector2(84, 14), new Vector2(44, 14) }, 3, steel);
+            r.Circle(64, 70, 11, new Color(1f, 0.4f, 0.4f));
+            r.Box(64, 16, 30, 6, 3, 0, new Color(0.45f, 0.48f, 0.58f));
+        }
+
+        /// <summary>Porta aberta: entrar na casa do amigo.</summary>
+        private static void Door(Raster r)
+        {
+            var wood = new Color(0.86f, 0.58f, 0.3f);
+            r.Box(64, 62, 36, 50, 8, 0, new Color(0.45f, 0.28f, 0.14f));
+            r.Box(64, 60, 28, 44, 4, 0, new Color(1f, 0.92f, 0.55f));
+            r.Poly(new[] { new Vector2(36, 16), new Vector2(72, 26), new Vector2(72, 98), new Vector2(36, 104) }, wood);
+            r.Circle(64, 60, 5, Gold);
+        }
+
+        /// <summary>Um x vermelho: não deu, caiu.</summary>
+        private static void Cross(Raster r)
+        {
+            var red = new Color(0.92f, 0.25f, 0.25f);
+            r.Capsule(new Vector2(30, 30), new Vector2(98, 98), 13, red);
+            r.Capsule(new Vector2(30, 98), new Vector2(98, 30), 13, red);
         }
     }
 }
