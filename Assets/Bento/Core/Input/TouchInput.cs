@@ -87,10 +87,16 @@ namespace Bento.Core
         /// </summary>
         public bool GogglesMode => _game?.Camera != null && _game.Camera.FirstPerson;
 
+        /// <summary>
+        /// Falso enquanto um menu está na frente (abertura, mapa, guarda-roupa): os controles somem e os toques
+        /// não viram comando, senão o pulo escondido atrás do menu dispara junto com o botão do menu.
+        /// </summary>
+        public bool Playing { get; set; } = true;
+
         private void ApplyVisible()
         {
             if (_canvas == null) return;
-            var show = _wantVisible && !GogglesMode;
+            var show = _wantVisible && Playing && !GogglesMode;
             if (_canvas.gameObject.activeSelf != show) _canvas.gameObject.SetActive(show);
         }
 
@@ -169,6 +175,7 @@ namespace Bento.Core
         private Role Classify(Vector2 pos, float w, float h)
         {
             // Gatilho do visor: toca a tela em qualquer lugar. Segurar 2 s (CameraDirector) volta para a tela.
+            if (!Playing) return Role.Ignored;
             if (GogglesMode) return Role.Jump;
             if (pos.x < w * EdgeRejectOfWidth || pos.x > w * (1f - EdgeRejectOfWidth)) return Role.Ignored;
             if (_pause.Hit(pos)) return Role.Pause;
