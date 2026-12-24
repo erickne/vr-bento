@@ -8,6 +8,7 @@ namespace Bento.Core
     {
         /// <summary>Teto de partículas vivas somando todas as camadas do tema.</summary>
         public const int MaxParticles = 120;
+        private const float Calmness = 0.4f;         // fração das partículas de ambiente: muitas confundiam a vista
         private const float BoxWidthM = 15f;       // largura e fundo da caixa, em metros
         private const float AheadM = 4.5f;           // a caixa fica à frente da câmera, onde a criança aparece
         private static Material _material;
@@ -161,7 +162,7 @@ namespace Bento.Core
             main.gravityModifier = 0f;
 
             var emission = ps.emission;
-            emission.rateOverTime = spec.PerSecond;
+            emission.rateOverTime = spec.PerSecond * Calmness;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;

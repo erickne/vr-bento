@@ -11,6 +11,11 @@ namespace Bento.Core
 
         private const float MaxOffset = 0.3f;        // fração do lado da célula
         private const float SizeVariation = 0.2f;    // ±20% no tamanho
+        // O dono achou o chão poluído de coisinhas brilhantes: bem menos enfeite pequeno e menos pedra.
+        private const float SmallDensity = 0.3f;     // fração dos enfeites pequenos pedidos pelo tema
+        private const float RockDensity = 0.6f;      // fração das pedras pedidas pelo tema
+        private const float SmallFade = 0.45f;       // quanto a cor do enfeite pequeno vai para o cinza (0 a 1)
+        private const float SmallDim = 0.85f;        // brilho do enfeite pequeno
         private const int CloudCount = 12;
         private const float CloudMinHeight = 25f;    // m
         private const float CloudMaxHeight = 40f;    // m
@@ -70,8 +75,8 @@ namespace Bento.Core
             var total = def.Rows * def.Columns;
             var used = new HashSet<Vector2Int>();
             info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint);
-            info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells, total), set.RockSize, true, set.RockTint);
-            info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells, total), set.SmallSize, false, set.SmallTint);
+            info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
+            info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
             info.Small += Scatter(def, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
             if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng, CloudCount, CloudMinHeight, CloudMaxHeight, set.CloudTint);
             if (set.CloudsBelow) info.Clouds += MakeClouds(def, go.transform, rng, BelowCloudCount, BelowMinHeight, BelowMaxHeight, set.CloudTint);
@@ -79,7 +84,22 @@ namespace Bento.Core
             return go.transform;
         }
 
-        private static int WantedCount(int per100, int cells) => Mathf.RoundToInt(per100 * cells / 100f);
+        // Enfeite pequeno não disputa atenção com o que se pega: sem contorno e com a cor mais apagada.
+        private static void Calm(GameObject made)
+        {
+            foreach (var renderer in made.GetComponentsInChildren<Renderer>())
+            {
+                var block = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(block);
+                block.SetFloat("_Outline", 0f);
+                var color = renderer.sharedMaterial != null && renderer.sharedMaterial.HasProperty("_Color") ? renderer.sharedMaterial.color : Color.white;
+                var grey = color.grayscale;
+                block.SetColor("_Color", Color.Lerp(color, new Color(grey, grey, grey, color.a), SmallFade) * SmallDim);
+                renderer.SetPropertyBlock(block);
+            }
+        }
+
+        private static int WantedCount(float per100, int cells) => Mathf.RoundToInt(per100 * cells / 100f);
 
         private static char ThingAt(LevelDef def, int r, int c) =>
             r < def.things.Length && c < def.things[r].Length ? def.things[r][c] : '.';
@@ -125,7 +145,11 @@ namespace Bento.Core
                 var made = name.StartsWith("@")
                     ? Prop(name, parent, at, size * scale, yaw, rng, solid)
                     : Art.Model(name, parent, at, size * scale, yaw, tint, solid);
-                if (made != null) placed++;
+                if (made != null)
+                {
+                    placed++;
+                    if (!solid) Calm(made);
+                }
             }
             return placed;
         }
