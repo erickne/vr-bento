@@ -44,7 +44,7 @@
       "particles": [
         "none"
       ],
-      "ambience": "night",
+      "ambience": "space",
       "music": [
         "night"
       ]
@@ -92,7 +92,7 @@
       "particles": [
         "sand"
       ],
-      "ambience": "desert",
+      "ambience": "mars",
       "music": [
         "volcano",
         "desert"
@@ -139,7 +139,7 @@
       "particles": [
         "sparkles"
       ],
-      "ambience": "clouds",
+      "ambience": "candy",
       "music": [
         "clouds",
         "lake"

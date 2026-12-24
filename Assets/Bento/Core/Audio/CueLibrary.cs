@@ -242,7 +242,7 @@ namespace Bento.Core
             { "boss", (110f, true) }, { "frogking", (130f, true) }, { "bullking", (90f, true) },
             { "flowerqueen", (260f, false) }, { "armadilloking", (140f, true) }, { "birdqueen", (480f, false) },
             // Leva 2 (cartão 66).
-            { "diver", (820f, false) }, { "geese", (560f, true) }, { "owl", (300f, false) }, { "bat", (1100f, false) }, { "bee", (640f, true) },
+            { "diver", (820f, false) }, { "geese", (560f, true) }, { "flock", (560f, true) }, { "pickpocket", (720f, false) }, { "owl", (300f, false) }, { "bat", (1100f, false) }, { "bee", (640f, true) },
             { "dragonfly", (980f, false) }, { "gull", (760f, true) }, { "vulture", (240f, true) }, { "balloonist", (600f, false) }, { "flyfish", (700f, true) },
             { "magma", (200f, true) }, { "penguin", (520f, true) }, { "sandshark", (210f, false) }, { "stormcloud", (160f, false) }, { "spider", (880f, true) },
             { "puffer", (450f, true) }, { "knight", (360f, true) }, { "mimic", (680f, true) }, { "whistler", (500f, false) }, { "medic", (740f, false) },
