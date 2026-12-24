@@ -30,6 +30,10 @@ namespace Bento.Core
         private const float LookMaxYawDegrees = 65f;
         private const float LookMaxPitchDegrees = 25f;
         private const float LookRate = 6f;                // por segundo
+        private const float LookHeadShare = 0.6f;         // a cabeça vira 60% do caminho; os olhos fazem o resto
+        private const float EyeRangeDegrees = 30f;        // ângulo que leva a pupila até a borda do olho
+        private const float PupilTravel = 0.22f;          // deslocamento máximo da pupila, em unidades locais do olho
+        private const float PupilWander = 0.15f;          // passeio da pupila sem alvo, em unidades locais do olho
         // Peças moles
         private const float SpringStiffness = 90f;
         private const float SpringDamping = 9f;
@@ -373,9 +377,10 @@ namespace Bento.Core
                 dirWorld = LookTarget.position - head.position;
                 var parent = head.parent != null ? head.parent : transform;
                 var local = Quaternion.Inverse(parent.rotation) * dirWorld;
-                var yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -LookMaxYawDegrees, LookMaxYawDegrees);
+                // Os olhos vão na frente: a cabeça só acompanha parte do giro, senão a pupila fica sempre no meio.
+                var yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg * LookHeadShare, -LookMaxYawDegrees, LookMaxYawDegrees);
                 var flat = new Vector2(local.x, local.z).magnitude;
-                var pitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg, -LookMaxPitchDegrees, LookMaxPitchDegrees);
+                var pitch = Mathf.Clamp(-Mathf.Atan2(local.y, flat) * Mathf.Rad2Deg * LookHeadShare, -LookMaxPitchDegrees, LookMaxPitchDegrees);
                 var goal = Quaternion.Euler(pitch, yaw, 0f);
                 _lookOffset = Quaternion.Slerp(_lookOffset, goal, 1f - Mathf.Exp(-LookRate * dt));
             }
@@ -389,10 +394,13 @@ namespace Bento.Core
                 Vector3 offset;
                 if (LookTarget != null)
                 {
-                    var d = e.T.InverseTransformDirection((LookTarget.position - e.T.position).normalized);
-                    offset = new Vector3(Mathf.Clamp(d.x, -1f, 1f), Mathf.Clamp(d.y, -1f, 1f), 0f) * 0.22f;
+                    // Ângulo que falta até o alvo, visto do olho já com a cabeça virada, levado linear até a borda.
+                    var d = e.T.InverseTransformDirection(LookTarget.position - e.T.position);
+                    var side = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                    var up = Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+                    offset = new Vector3(Mathf.Clamp(side / EyeRangeDegrees, -1f, 1f), Mathf.Clamp(up / EyeRangeDegrees, -1f, 1f), 0f) * PupilTravel;
                 }
-                else offset = new Vector3(Ease.Wobble(_time * 0.4f, _seed + 5f), Ease.Wobble(_time * 0.35f, _seed + 9f) * 0.6f, 0f) * 0.15f;
+                else offset = new Vector3(Ease.Wobble(_time * 0.4f, _seed + 5f), Ease.Wobble(_time * 0.35f, _seed + 9f) * 0.6f, 0f) * PupilWander;
                 e.Pupil.localPosition = e.PupilAt + offset;
             }
         }
