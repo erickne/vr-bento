@@ -21,7 +21,7 @@ namespace Bento.Mechanics
         private Transform _hips;
         private Transform _head;
         private RigMode _base = RigMode.Normal;
-        private bool _closed;
+        private bool _closed, _fleeing, _watching;
 
         /// <summary>Quantas peças visuais foram criadas.</summary>
         public int PartCount { get; private set; }
@@ -59,7 +59,21 @@ namespace Bento.Mechanics
         /// <summary>Fugindo (o ladrão): corre baixinho olhando para trás.</summary>
         public void SetFleeing(bool fleeing)
         {
-            _base = fleeing ? RigMode.Flee : RigMode.Normal;
+            _fleeing = fleeing;
+            ApplyBase();
+        }
+
+        /// <summary>Assistindo a dancinha da criança (parado): bate palminha e balança. Correndo, a fuga manda.</summary>
+        public void SetDanceWatch(bool watching)
+        {
+            if (_watching == watching) return;
+            _watching = watching;
+            ApplyBase();
+        }
+
+        private void ApplyBase()
+        {
+            _base = _fleeing ? RigMode.Flee : _watching ? RigMode.Cheer : RigMode.Normal;
             if (!_closed) _rig.SetMode(_base);
         }
 

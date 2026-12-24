@@ -91,6 +91,8 @@ namespace Bento.Mechanics
                                            && PlayerDistance < WeakHintM;
         /// <summary>Só dá para vencer numa janela (cansado, de costas, murcho...): a seta acende quando ela abre.</summary>
         protected virtual bool HasWindow => false;
+        /// <summary>Cansado ou tonto agora (só o visual: corpo caído e ofegando). Padrão: a janela dos ataques do kit.</summary>
+        protected virtual bool TiredLook => Moves != null && Moves.Weak;
         private const float WeakHintM = 12f;             // a seta só acende com a criança por perto
         /// <summary>Onde a seta do ponto fraco aponta, no espaço do vilão. Padrão: em cima da cabeça.</summary>
         protected virtual Vector3 WeakSpot => Vector3.up * (HeightM + 0.9f);
@@ -431,6 +433,7 @@ namespace Bento.Mechanics
             Body.SetEyesClosed(true);
             Body.SetBubble(true);
             Body.Drive(0f);   // voando para a mochila: as pernas param
+            Body.SetCaptured(true);
             _bubble.SetActive(true);
             Game.Audio.Play(Cue.VillainCaptured, transform.position);
         }
@@ -501,7 +504,7 @@ namespace Bento.Mechanics
             var alert = State == BaddieState.Active && (Alert || (Moves != null && Moves.Warning));
             if (_mark.gameObject.activeSelf != alert) _mark.gameObject.SetActive(alert);
             if (alert && !_wasWarning) { _voice.Warn(); Body.Warn(); }
-            DriveLook(dt);
+            DriveLook(dt, alert);
             _wasWarning = alert;
             _voice.Tick(dt, State == BaddieState.Active);
             // Ponto fraco aberto agora: a seta amarela aponta para ele (um lugar só, fora do visual).
@@ -515,13 +518,19 @@ namespace Bento.Mechanics
 
         // O passo do visual vem do quanto o vilão andou neste quadro, na escala do visual (o pé não escorrega).
         // Chefão: a janela de fraqueza aparece no rosto e no corpo.
-        private void DriveLook(float dt)
+        // De costas (o perna-de-pau recua olhando a criança): o passo vai para trás. Avisando: encolhe para o bote.
+        private void DriveLook(float dt, bool alert)
         {
-            var moved = MoveMath.Planar(transform.position - _lastPosition).magnitude;
+            var delta = MoveMath.Planar(transform.position - _lastPosition);
+            var moved = delta.magnitude;
             _lastPosition = transform.position;
-            Body.Drive(dt > 0f ? moved / dt / Mathf.Max(0.01f, Scale) : 0f);
+            var backward = moved > 0f && Vector3.Dot(delta, Visual.forward) < -BackwardShare * moved;
+            Body.Drive(dt > 0f ? moved / dt / Mathf.Max(0.01f, Scale) : 0f, backward);
+            Body.SetWindup(alert);
+            Body.SetWinded(State == BaddieState.Active && TiredLook);
             if (BossRules) Body.SetWeak(State == BaddieState.Active && BossWindow);
         }
+        private const float BackwardShare = 0.3f;   // parte do passo para trás que já conta como andar de costas
 
         // Dancinha perto: para e olha a criança (com teto de tempo). Fica de olhos abertos, sem atacar.
         private bool WatchDance(float dt)

@@ -71,6 +71,9 @@ namespace Bento.Mechanics
                 case "tower": v.Tower(p, color ?? new Color(0.25f, 0.75f, 0.75f)); break;
                 default: if (!v.Wave2(p, type, color)) v.Boss(p, color ?? ThemeColor("forest")); break;
             }
+            v.MakeHead();
+            v._parts.Clear();
+            v._rig.Layer = v.Layer;
             v._rig.Size = v.HeightM;
             v._rig.LegLength = v._leg > 0f ? v._leg : v.HeightM * LegFraction;
             v._rig.DefaultFace = RigFace.Angry;
@@ -212,6 +215,8 @@ namespace Bento.Mechanics
                     break;
             }
             if (rx != 0f || ry != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, ry, rz);
+            var round = type == PrimitiveType.Sphere || type == PrimitiveType.Cube;
+            Remember(t, at, round ? scale * 0.5f : new Vector3(scale.x * 0.5f, scale.y, scale.z * 0.5f), t.localRotation);
             PartCount++;
             return t;
         }
@@ -222,6 +227,7 @@ namespace Bento.Mechanics
             var t = Shapes.Spike(parent, at, 1f, 0.5f, color).transform;
             t.localScale = scale;
             if (rx != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, 0f, rz);
+            Remember(t, at + t.localRotation * new Vector3(0f, scale.y * 0.5f, 0f), scale * 0.5f, t.localRotation);
             PartCount++;
             return t;
         }
@@ -253,6 +259,7 @@ namespace Bento.Mechanics
             var eye = Shapes.Ball(parent, at, Vector3.one * size, EyeGlow, true).transform;
             var pupil = Shapes.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil, true).transform;
             _rig.AddEye(eye, pupil);
+            Remember(eye, at, Vector3.one * (size * 0.5f), Quaternion.identity, true);
             var browAt = at + new Vector3(0f, size * 0.62f, 0.02f);
             var browSize = new Vector3(size * 1.25f, size * 0.28f, size * 0.3f);
             var angry = P(PrimitiveType.Cube, parent, browAt, browSize, brow, rz: side * 25f);
@@ -305,8 +312,14 @@ namespace Bento.Mechanics
             {
                 var leg = Leg(s < 0 ? RigJoint.LegL : RigJoint.LegR, p, new Vector3(s * 0.2f, 1.3f, 0f), out _);
                 _named[s < 0 ? "LegL" : "LegR"] = leg;
-                P(PrimitiveType.Cylinder, leg, new Vector3(0f, -0.65f, 0f), new Vector3(0.1f, 0.65f, 0.1f), wood);
-                P(PrimitiveType.Sphere, leg, new Vector3(0f, -1.28f, 0.05f), new Vector3(0.22f, 0.1f, 0.3f), Dark(wood));
+                // Perna de pau em duas partes com joelho no meio: dobra para trás e o pé de apoio planta no chão.
+                P(PrimitiveType.Cylinder, leg, new Vector3(0f, -0.33f, 0f), new Vector3(0.1f, 0.33f, 0.1f), wood);
+                var knee = _rig.Joint(s < 0 ? RigJoint.KneeL : RigJoint.KneeR) == null && leg != p
+                    ? _rig.AddJoint(s < 0 ? RigJoint.KneeL : RigJoint.KneeR, leg, new Vector3(0f, -0.65f, 0f)) : leg;
+                var shin = knee == leg ? new Vector3(0f, -0.65f, 0f) : Vector3.zero;
+                P(PrimitiveType.Sphere, knee, shin, Vector3.one * 0.13f, Dark(wood));
+                P(PrimitiveType.Cylinder, knee, shin + new Vector3(0f, -0.32f, 0f), new Vector3(0.09f, 0.32f, 0.09f), wood);
+                P(PrimitiveType.Sphere, knee, shin + new Vector3(0f, -0.63f, 0.05f), new Vector3(0.22f, 0.1f, 0.3f), Dark(wood));
             }
             P(PrimitiveType.Sphere, p, new Vector3(0f, 1.6f, 0f), new Vector3(0.75f, 0.7f, 0.65f), c);
             P(PrimitiveType.Sphere, p, new Vector3(0f, 1.5f, 0.2f), new Vector3(0.45f, 0.35f, 0.35f), Light(c));
@@ -321,7 +334,7 @@ namespace Bento.Mechanics
         }
 
         /// <summary>Coroa dourada de chefão, no alto da cabeça (altura y, sem escala).</summary>
-        public static void BuildCrown(Transform parent, float y, float width)
+        public static Transform BuildCrown(Transform parent, float y, float width)
         {
             var gold = new Color(1f, 0.82f, 0.15f);
             var crown = new GameObject("Crown").transform;
@@ -334,6 +347,7 @@ namespace Bento.Mechanics
                 Art.Cone(crown, new Vector3(Mathf.Sin(a) * width * 0.4f, 0.15f, Mathf.Cos(a) * width * 0.4f), new Vector3(0.12f, 0.22f, 0.12f), gold);
             }
             Art.Part(PrimitiveType.Sphere, crown, new Vector3(0f, 0.05f, width * 0.5f), Vector3.one * 0.12f, new Color(0.9f, 0.15f, 0.3f));
+            return crown;
         }
 
         // Sapo-robô: corpo largo e baixo, olhos saltados no alto, pernas de trás grandes, mola na barriga.

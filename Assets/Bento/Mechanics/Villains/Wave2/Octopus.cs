@@ -37,6 +37,7 @@ namespace Bento.Mechanics
         protected override float Width => 1.4f;
         protected override float DefaultSightM => 13f;
         protected override bool StompWorks => Tired;
+        protected override bool TiredLook => Tired;   // cansado: corpo caído, ofegando
         protected override bool BubbleWorks => Tired;
         protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
         protected override float StompTopM => Tired ? HeightM * 0.55f : HeightM;
