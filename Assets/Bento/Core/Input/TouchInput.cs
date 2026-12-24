@@ -14,7 +14,6 @@ namespace Bento.Core
     {
         // --- Ajustes (pixels, segundos, graus) ---
         private const float StickRadiusOfHeight = 0.12f;   // raio do direcional, fração da altura
-        private const float RunStick = 0.9f;               // Move acima disso liga Run
         private const float ButtonMinCm = 2f;              // diâmetro mínimo dos botões
         private const float ButtonOfHeight = 0.14f;        // diâmetro dos botões, fração da altura
         private const float MarginOfHeight = 0.04f;        // margem das bordas, fração da altura
@@ -26,8 +25,12 @@ namespace Bento.Core
         private const float AimMaxMeters = 60f;
         private const float DefaultDpi = 160f;
         private const int CanvasOrder = 100;
+        private const float RechargeDim = 0.35f;           // transparência do ícone de disparo enquanto recarrega
+        private static readonly Color RechargeColor = new Color(1f, 0.85f, 0.2f, 0.95f);
+        private static readonly Color RunOnColor = new Color(0.2f, 0.75f, 0.35f, 0.8f);
+        private static readonly Color RunTiredColor = new Color(0.85f, 0.3f, 0.25f, 0.55f);
 
-        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause }
+        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause, Run }
 
         private sealed class Finger
         {
@@ -46,7 +49,10 @@ namespace Bento.Core
         private readonly List<int> _seen = new List<int>();
 
         private RectTransform _stickBase, _stickPin;
-        private Button_ _jump, _use, _interact, _action, _pause;
+        private Button_ _jump, _use, _interact, _action, _pause, _run;
+        private Image _rechargeRing;
+        private float _rechargeLeft;
+        private System.IDisposable _rechargeSub;
         private Vector2Int _layoutSize;
         private float _buttonDiameter;
 
@@ -71,6 +77,7 @@ namespace Bento.Core
             var touch = go.AddComponent<TouchInput>();
             touch._game = game;
             touch.Build();
+            touch._rechargeSub = game.Events.Subscribe<ToolRecharge>(e => touch._rechargeLeft = Mathf.Clamp01(e.Left));
             return touch;
         }
 
@@ -95,6 +102,14 @@ namespace Bento.Core
         public Vector2 JumpCenter { get { EnsureLayout(); return _jump.Center; } }
         /// <summary>Centro do botão de usar (disparo), em pixels de tela.</summary>
         public Vector2 UseCenter { get { EnsureLayout(); return _use.Center; } }
+        /// <summary>Centro do botão de correr (interruptor), em pixels de tela.</summary>
+        public Vector2 RunCenter { get { EnsureLayout(); return _run.Center; } }
+        /// <summary>Quanto o anel de recarga do disparo está cheio, 0 a 1 (útil para testes). 1 = pronto.</summary>
+        public float RechargeFill => _rechargeRing != null && _rechargeRing.gameObject.activeSelf ? _rechargeRing.fillAmount : 1f;
+        /// <summary>Transparência do ícone de disparo: mais apagado enquanto recarrega.</summary>
+        public float UseIconAlpha => _use != null ? _use.Icon.color.a : 1f;
+        /// <summary>Cor do fundo do botão de correr: mostra ligado, desligado ou sem fôlego.</summary>
+        public Color RunButtonColor => _run != null ? _run.Back.color : Color.clear;
 
         /// <summary>
         /// Falso enquanto um menu está na frente (abertura, mapa, guarda-roupa): os controles somem e os toques
@@ -110,6 +125,7 @@ namespace Bento.Core
         }
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
+        private void OnDestroy() => _rechargeSub?.Dispose();
         private void OnDisable() => EnhancedTouchSupport.Disable();
 
         // ---------------------------------------------------------------- leitura
@@ -146,6 +162,7 @@ namespace Bento.Core
                         case Role.Interact: frame.InteractPressed = true; break;
                         case Role.Action: frame.ActionPressed = true; break;
                         case Role.Pause: frame.PausePressed = true; break;
+                        case Role.Run: frame.Run = true; break; // interruptor: cada toque liga ou desliga
                     }
                 }
 
@@ -178,7 +195,6 @@ namespace Bento.Core
 
             // Toque rápido de criança ainda dá o pulo inteiro: o motor corta o pulo de quem solta cedo.
             if (Time.unscaledTime < _jumpHoldUntil) frame.JumpHeld = true;
-            if (frame.Move.magnitude > RunStick) frame.Run = true;
             UpdateVisuals(frame);
             return frame;
         }
@@ -193,6 +209,7 @@ namespace Bento.Core
             if (_jump.Hit(pos)) return Role.Jump;
             if (_use.Hit(pos)) return Role.Use;
             if (_action.Hit(pos)) return Role.Action;
+            if (_run.Hit(pos)) return Role.Run;
             if (_interactVisible && _interact.Hit(pos)) return Role.Interact;
             return pos.x < w * 0.5f ? Role.Stick : Role.Look;
         }
@@ -230,6 +247,31 @@ namespace Bento.Core
             _jump.SetPressed(frame.JumpHeld);
             _use.SetPressed(frame.UseHeld);
             _action.SetPressed(frame.ActionHeld);
+            UpdateRunButton();
+            UpdateRecharge();
+        }
+
+        // Botão de correr: verde ligado, escuro desligado, vermelho apagado sem fôlego.
+        private void UpdateRunButton()
+        {
+            var motor = _game?.Player as PlayerMotor;
+            var on = motor != null && motor.RunOn;
+            var tired = motor != null && motor.Exhausted;
+            _run.Back.color = tired ? RunTiredColor : on ? RunOnColor : Button_.IdleColor;
+            var icon = _run.Icon.color;
+            icon.a = tired ? RechargeDim : 0.95f;
+            _run.Icon.color = icon;
+        }
+
+        // Anel em volta do disparo: enche durante a recarga; o ícone fica apagado até poder disparar.
+        private void UpdateRecharge()
+        {
+            var recharging = _rechargeLeft > 0f;
+            if (_rechargeRing.gameObject.activeSelf != recharging) _rechargeRing.gameObject.SetActive(recharging);
+            _rechargeRing.fillAmount = 1f - _rechargeLeft;
+            var icon = _use.Icon.color;
+            icon.a = recharging ? RechargeDim : 0.95f;
+            _use.Icon.color = icon;
         }
 
         private void EnsureLayout()
@@ -252,6 +294,8 @@ namespace Bento.Core
             _use.Place(jumpCenter + new Vector2(-d * 1.2f, d * 0.45f), d);   // à esquerda e um pouco acima
             _interact.Place(jumpCenter + new Vector2(0f, d * 1.2f), d);      // acima do Pular
             _action.Place(jumpCenter + new Vector2(-d * 1.2f, d * 1.5f), d); // acima e à esquerda do Pular
+            // Correr fica do lado do direcional, no alto, para o polegar que anda alcançar sem cobrir o caminho.
+            _run.Place(new Vector2(margin + d * 0.5f + w * EdgeRejectOfWidth, margin + d * 2.1f), d);
             float pd = d * PauseScale;
             _pause.Place(new Vector2(w - margin - pd * 0.5f, h - margin - pd * 0.5f), pd);
 
@@ -282,6 +326,17 @@ namespace Bento.Core
             _interact = MakeButton("Interact", root, TouchSprites.Hand);
             _action = MakeButton("Action", root, TouchSprites.Bolt);
             _pause = MakeButton("Pause", root, TouchSprites.Bars);
+            _run = MakeButton("Run", root, TouchSprites.Speed);
+            _rechargeRing = MakeImage("Recharge", _use.Root, TouchSprites.Rim, RechargeColor).GetComponent<Image>();
+            var ringRt = (RectTransform)_rechargeRing.transform;
+            ringRt.anchorMin = Vector2.zero; ringRt.anchorMax = Vector2.one;
+            ringRt.offsetMin = ringRt.offsetMax = Vector2.zero;
+            ringRt.localScale = Vector3.one * 1.12f;
+            _rechargeRing.type = Image.Type.Filled;
+            _rechargeRing.fillMethod = Image.FillMethod.Radial360;
+            _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
+            _rechargeRing.fillClockwise = true;
+            _rechargeRing.gameObject.SetActive(false);
             _interact.Root.gameObject.SetActive(_interactVisible);
             Layout();
         }
@@ -307,7 +362,7 @@ namespace Bento.Core
             ic.anchorMin = Vector2.zero; ic.anchorMax = Vector2.one;
             ic.offsetMin = ic.offsetMax = Vector2.zero;
             ic.localScale = Vector3.one * 0.7f;
-            return new Button_ { Root = back, Back = back.GetComponent<Image>() };
+            return new Button_ { Root = back, Back = back.GetComponent<Image>(), Icon = ic.GetComponent<Image>() };
         }
 
         /// <summary>Um botão redondo: posição, teste de toque e cor de apertado.</summary>
@@ -317,6 +372,7 @@ namespace Bento.Core
             private static readonly Color PressedColor = new Color(0.08f, 0.08f, 0.16f, 0.7f);
             public RectTransform Root;
             public Image Back;
+            public Image Icon;
             private Vector2 _center;
             private float _diameter;
 

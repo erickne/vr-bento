@@ -199,7 +199,7 @@
    "y": 4.0,
    "z": -9.0,
    "yaw": -90,
-   "args": "dx=-18;dy=-2;dz=0;speed=8"
+   "args": "dx=-20;dy=-2;dz=0;speed=8;rise=6;endrise=6"
   },
   {
    "type": "ropebridge",
@@ -215,7 +215,7 @@
    "y": 8.0,
    "z": 31.0,
    "yaw": 170,
-   "args": "dx=8;dy=-8;dz=-60;speed=9"
+   "args": "dx=8;dy=-8;dz=-66;speed=9;rise=10;endrise=6"
   }
  ],
  "missions": [

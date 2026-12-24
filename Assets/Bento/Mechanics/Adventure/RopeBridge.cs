@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Ponte de cordas: tábuas soltas (algumas faltam) que balançam só no visual.</summary>
+    /// <summary>
+    /// Ponte de cordas: tábuas soltas (algumas faltam) que balançam só no visual, com corrimão sólido dos dois lados.
+    /// A ponte sem corrimão (a arriscada) é a "bridge".
+    /// </summary>
     public sealed class RopeBridge : MechanicBehaviour
     {
         private const float PlankStep = 0.8f;        // m entre centros de tábuas
@@ -12,6 +15,9 @@ namespace Bento.Mechanics
         private const float PlankThickness = 0.12f;  // m
         private const float RailHeight = 0.9f;       // m do corrimão
         private const float RailThickness = 0.04f;   // m
+        // Colisor do corrimão: parede fina e invisível, mais alta que a corda, para ninguém sair pelo lado.
+        private const float RailWallHeight = 1.5f;   // m acima das tábuas
+        private const float RailWallThickness = 0.2f; // m
         private const float SwayDegrees = 3f;        // graus, máximo de balanço visual
         private const float SwayRate = 1.8f;         // rad/s
         private const float SwayPhaseStep = 0.7f;    // rad de defasagem entre tábuas
@@ -54,6 +60,11 @@ namespace Bento.Mechanics
                 var rail = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight, span * 0.5f),
                     new Vector3(RailThickness, span * 0.5f, RailThickness), rope);
                 rail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                // O corrimão segura de verdade: antes era só desenho e o robô passava por ele.
+                var wall = new GameObject(side < 0 ? "RailWall_l" : "RailWall_r");
+                wall.transform.SetParent(transform, false);
+                wall.transform.localPosition = new Vector3(x + side * RailWallThickness * 0.5f, RailWallHeight * 0.5f, span * 0.5f);
+                wall.AddComponent<BoxCollider>().size = new Vector3(RailWallThickness, RailWallHeight, span);
                 foreach (var z in new[] { 0f, span })
                     Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight * 0.5f, z),
                         new Vector3(0.1f, RailHeight * 0.5f, 0.1f), brown);

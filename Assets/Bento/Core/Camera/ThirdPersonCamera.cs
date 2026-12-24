@@ -139,8 +139,9 @@ namespace Bento.Core
         /// <summary>Distância livre do foco para trás, até Distance, sem atravessar parede.</summary>
         private float ClearDistance(Vector3 back)
         {
+            // Camadas padrão: o que uma casa deixou transparente (camada "Ignore Raycast") não empurra a câmera.
             var count = Physics.SphereCastNonAlloc(_focus, CollisionRadius, back, _hits, Distance,
-                ~0, QueryTriggerInteraction.Ignore);
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             var best = Distance;
             for (var i = 0; i < count; i++)
             {

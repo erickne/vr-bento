@@ -109,7 +109,7 @@ L.entity(7, 26, "ropebridge", "length=10;width=1.6;yaw=270", y=14)
 L.entity(7, 20, "deck", "w=4;d=4;rail=true;posts=true", y=14)
 L.entity(7, 20, "heart", "", y=14)
 L.line(9, 33, 9, 30, "nut", every=1)
-L.entity(8, 12, "zipline", f"dx={(6 - 12) * 2};dy=-10;dz={(8 - 21) * 2};speed=8", y=10, yaw=yaw_to(L, 8, 12, 21, 6))
+L.entity(8, 12, "zipline", f"dx={(6 - 12) * 2};dy=-10;dz={(8 - 25) * 2};speed=8;rise=2.5", y=10, yaw=yaw_to(L, 8, 12, 25, 6))
 
 # ---------- missões ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))

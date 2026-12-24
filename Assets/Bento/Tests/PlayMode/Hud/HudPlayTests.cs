@@ -136,5 +136,52 @@ namespace Bento.Tests
             _game.Events.Publish(new MissionProgressed { Mission = "m", Step = 0, Done = 1, Count = 4 });
             Assert.AreEqual("1/4", wrist.StepText);
         }
+
+        [UnityTest]
+        public IEnumerator RechargeRingFillsAndBubbleIconShowsOffTouch()
+        {
+            var hud = Hud.Create(_game, _root.transform);
+            yield return null;
+            Assert.IsFalse(hud.RechargeShown, "sem ferramenta, sem anel");
+            _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 1f });
+            yield return null;
+            Assert.IsTrue(hud.RechargeShown, "no joystick a bolha com anel aparece");
+            Assert.AreEqual(0f, hud.ShownRecharge, 0.001f);
+            _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 0.25f });
+            yield return null;
+            Assert.AreEqual(0.75f, hud.ShownRecharge, 0.001f);
+            _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 0f });
+            yield return null;
+            Assert.AreEqual(1f, hud.ShownRecharge, 0.001f);
+
+            _input.Device = InputDeviceKind.Touch;
+            yield return null;
+            Assert.IsFalse(hud.RechargeShown, "no toque o anel fica no próprio botão");
+        }
+
+        [UnityTest]
+        public IEnumerator StaminaBarShowsOnlyWhileNotFull()
+        {
+            var floor = TestKit.Floor();
+            var motor = PlayerMotor.Create(_game, _game.LevelRoot);
+            motor.Teleport(new Vector3(0f, 0.05f, 0f), 0f);
+            var hud = Hud.Create(_game, _root.transform);
+            for (var i = 0; i < 5; i++) yield return null;
+            Assert.IsFalse(hud.StaminaShown, "cheio: sem barra");
+
+            _input.Held.Run = true;
+            yield return null;
+            _input.Held.Run = false;
+            _input.Held.Move = Vector2.up;
+            var end = Time.time + 1f;
+            while (Time.time < end) yield return null;
+            Assert.IsTrue(motor.RunOn);
+            Assert.IsTrue(hud.StaminaShown);
+            Assert.Less(hud.ShownStamina, 0.9f);
+            Assert.Greater(hud.ShownStamina, 0.7f);
+            _input.Held.Move = Vector2.zero;
+            Object.Destroy(motor.gameObject);
+            Object.Destroy(floor);
+        }
     }
 }

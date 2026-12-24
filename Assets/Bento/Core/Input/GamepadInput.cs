@@ -9,7 +9,6 @@ namespace Bento.Core
         private const float DeadZone = 0.2f;          // tamanho mínimo do analógico para contar
         private const float LookYawDegPerSec = 120f;  // analógico direito x
         private const float LookPitchDegPerSec = 80f; // analógico direito y
-        private const float RunStick = 0.9f;          // analógico quase no fim corre
 
         public InputDeviceKind Device => InputDeviceKind.Gamepad;
 
@@ -38,7 +37,8 @@ namespace Bento.Core
                 frame.InteractPressed = pad.buttonEast.wasPressedThisFrame;
                 frame.SwitchToolPressed = pad.buttonNorth.wasPressedThisFrame;
                 frame.PausePressed = pad.startButton.wasPressedThisFrame;
-                frame.Run = pad.leftTrigger.isPressed || pad.leftStickButton.isPressed;
+                // Correr é interruptor: um toque no gatilho esquerdo ou um clique no direcional liga e desliga.
+                frame.Run = pad.leftTrigger.wasPressedThisFrame || pad.leftStickButton.wasPressedThisFrame;
             }
 
             var joy = Joystick.current;
@@ -50,7 +50,6 @@ namespace Bento.Core
                 frame.JumpHeld |= joy.trigger.isPressed;
             }
 
-            if (frame.Move.magnitude > RunStick) frame.Run = true;
             return frame;
         }
 

@@ -187,7 +187,7 @@
    "y": 6.0,
    "z": -25.0,
    "yaw": 0,
-   "args": "dx=16;dz=16;dy=-6;speed=7"
+   "args": "dx=16;dz=16;dy=-6;speed=7;rise=0.5"
   },
   {
    "type": "house",

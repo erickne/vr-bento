@@ -390,7 +390,7 @@
    "y": 12.0,
    "z": 13.0,
    "yaw": 0,
-   "args": "dx=-44;dy=-11;dz=-24;speed=9"
+   "args": "dx=-48;dy=-11;dz=-24;speed=9;rise=0.5;endrise=6"
   }
  ],
  "missions": [

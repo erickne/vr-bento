@@ -98,7 +98,7 @@ for r, c in ((19, 36), (19, 44), (21, 38), (21, 46), (23, 38), (23, 44), (24, 38
 L.put(22, 36, "gear")
 L.entity(24.5, 40, "deck", "w=4;d=4;rail=true;posts=true", y=8)
 L.entity(24.5, 40, "secret", "id=floresta_verde", y=8)
-L.entity(24.5, 40, "zipline", zip_to(24.5, 40, 42, 10) + ";dy=-8;speed=9", y=8)   # volta para a nave
+L.entity(24.5, 40, "zipline", zip_to(24.5, 40, 43, 9) + ";dy=-8;speed=9;rise=8", y=8)   # volta para a nave
 
 # --- missões ---
 L.mission("porcas", ("collect:nut", 12, "nut"))

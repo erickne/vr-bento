@@ -2,14 +2,14 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Sprites 128x128 desenhados por código (círculo, aro, triângulo, mão, barras, raio), com borda suave.</summary>
+    /// <summary>Sprites 128x128 desenhados por código (círculo, aro, triângulo, mão, barras, raio, setas de correr), com borda suave.</summary>
     internal static class TouchSprites
     {
         private const int Size = 128;
         private const float Edge = 1.5f; // largura da borda suavizada, em pixels
 
         // Cache estático de sprites é permitido (não é estado de jogo).
-        private static Sprite _circle, _ring, _triangle, _hand, _bars, _bolt;
+        private static Sprite _circle, _ring, _triangle, _hand, _bars, _bolt, _rim, _speed;
 
         public static Sprite Circle => _circle != null ? _circle : _circle = Make((x, y) => Disc(x, y, 62f));
         public static Sprite Ring => _ring != null ? _ring : _ring = Make((x, y) =>
@@ -23,7 +23,21 @@ namespace Bento.Core
             Mathf.Max(Box(x, y, 40f, 64f, 12f, 40f), Box(x, y, 88f, 64f, 12f, 40f)));
 
         /// <summary>Ícone de ação: um raio.</summary>
-        public static Sprite Bolt => _bolt != null ? _bolt : _bolt = Make(BoltCoverage);
+        public static Sprite Bolt => _bolt != null ? _bolt : _bolt = Make((x, y) => Coverage(x, y, BoltShape));
+
+        /// <summary>Aro fino na borda do botão: o anel que enche durante a recarga.</summary>
+        public static Sprite Rim => _rim != null ? _rim : _rim = Make((x, y) => Mathf.Min(Disc(x, y, 63f), 1f - Disc(x, y, 53f)));
+
+        /// <summary>Ícone de correr: duas setas para a frente (>>).</summary>
+        public static Sprite Speed => _speed != null ? _speed : _speed = Make((x, y) =>
+            Mathf.Max(Coverage(x, y, Chevron(30f)), Coverage(x, y, Chevron(66f))));
+
+        // Uma seta ">" com a ponta esquerda em left.
+        private static Vector2[] Chevron(float left) => new[]
+        {
+            new Vector2(left, 104f), new Vector2(left + 20f, 104f), new Vector2(left + 46f, 64f),
+            new Vector2(left + 20f, 24f), new Vector2(left, 24f), new Vector2(left + 26f, 64f),
+        };
 
         private static readonly Vector2[] BoltShape =
         {
@@ -40,8 +54,8 @@ namespace Bento.Core
             return Mathf.Clamp01(Mathf.Min(dx, dy) / Edge);
         }
 
-        // Cobertura do raio: 4x4 amostras por pixel dão a borda suave sem calcular distância ao polígono.
-        private static float BoltCoverage(float x, float y)
+        // Cobertura de um polígono: 4x4 amostras por pixel dão a borda suave sem calcular distância.
+        private static float Coverage(float x, float y, Vector2[] shape)
         {
             const int Samples = 4;
             int inside = 0;
@@ -49,7 +63,7 @@ namespace Bento.Core
                 for (int j = 0; j < Samples; j++)
                 {
                     var p = new Vector2(x - 0.5f + (i + 0.5f) / Samples, y - 0.5f + (j + 0.5f) / Samples);
-                    if (InPolygon(p, BoltShape)) inside++;
+                    if (InPolygon(p, shape)) inside++;
                 }
             return inside / (float)(Samples * Samples);
         }

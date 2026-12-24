@@ -275,8 +275,8 @@
    "x": 27.0,
    "y": 14.0,
    "z": 16.0,
-   "yaw": -67,
-   "args": "dx=-30;dy=-14;dz=13;speed=8"
+   "yaw": -66,
+   "args": "dx=-38;dy=-14;dz=17;speed=8;rise=6.5;endrise=0.5"
   }
  ],
  "missions": [

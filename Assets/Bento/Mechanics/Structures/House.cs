@@ -1,9 +1,14 @@
+using System.Collections.Generic;
 using Bento.Core;
 using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Casinha para entrar: paredes com porta, telhado e piso de cima que somem quando a criança está dentro.</summary>
+    /// <summary>
+    /// Casinha para entrar: paredes com porta, telhado firme (dá para subir nele) e piso de cima.
+    /// Com a criança dentro, na terceira pessoa, o telhado e a parede entre a câmera e ela ficam transparentes;
+    /// na primeira pessoa nada muda. A câmera atravessa o que está transparente.
+    /// </summary>
     public sealed class House : MechanicBehaviour
     {
         private const float WallThickness = 0.25f;   // m
@@ -15,10 +20,31 @@ namespace Bento.Mechanics
         private const float RoofRise = 1.2f;         // m de altura do telhado de duas águas
         private const float RoofOverhang = 0.3f;     // m que o telhado passa das paredes
         private const float RoofThickness = 0.15f;   // m
+        private const float FadeSeconds = 0.25f;     // s para ficar transparente ou voltar
+        private const float SeeThroughAlpha = 0.25f; // opacidade do que está transparente
+        private const float SeeThroughShade = 0.9f;  // o material transparente não tem luz: escurece um pouco para casar
+        private const float CameraReach = 8f;        // m da criança até onde a parede pode estar entre ela e a câmera
+        private const int SeeThroughLayer = 2;       // "Ignore Raycast": a câmera não bate no que está transparente
+        private static Shader _clearShader;
+
+        /// <summary>Uma peça que pode ficar transparente: o desenho, o colisor e os dois materiais.</summary>
+        private sealed class Piece
+        {
+            public Renderer Renderer;
+            public Collider Collider;
+            public Material Opaque;
+            public Material Clear;
+            public Color Color;
+            public int Layer;
+            public float Alpha = 1f;
+        }
+
+        private readonly List<Piece> _roofPieces = new List<Piece>();
+        private readonly List<Piece> _wallPieces = new List<Piece>();
+        private Collider _upperFloor;
 
         private Transform _roof;
         private Transform _floorVisual;
-        private float _roofAmount = 1f;
         private float _floorAmount = 1f;
         private float _w = 6f;
         private float _d = 6f;
@@ -28,8 +54,30 @@ namespace Bento.Mechanics
 
         /// <summary>Verdadeiro enquanto a criança está dentro da casa.</summary>
         public bool Inside { get; private set; }
-        /// <summary>Verdadeiro se o telhado está à vista (ou voltando).</summary>
-        public bool RoofVisible => _hasRoof && _roofAmount > 0.001f;
+        /// <summary>Verdadeiro se o telhado está à vista (inteiro ou transparente; ele nunca some).</summary>
+        public bool RoofVisible => _hasRoof && _roof != null && _roof.gameObject.activeInHierarchy;
+        /// <summary>Opacidade do telhado: 1 inteiro, SeeThroughAlpha transparente.</summary>
+        public float RoofAlpha => _roofPieces.Count > 0 ? _roofPieces[0].Alpha : 1f;
+        /// <summary>Opacidade da parede mais transparente (1 = nenhuma está transparente).</summary>
+        public float LowestWallAlpha
+        {
+            get
+            {
+                var low = 1f;
+                foreach (var piece in _wallPieces) low = Mathf.Min(low, piece.Alpha);
+                return low;
+            }
+        }
+        /// <summary>Quantas paredes estão transparentes agora (ou indo).</summary>
+        public int ClearWalls
+        {
+            get
+            {
+                var n = 0;
+                foreach (var piece in _wallPieces) if (piece.Alpha < 0.999f) n++;
+                return n;
+            }
+        }
 
         protected override void OnInit(Params args)
         {
@@ -76,7 +124,8 @@ namespace Bento.Mechanics
             var pos = center + (alongX ? new Vector3(shift, 0f, 0f) : new Vector3(0f, 0f, shift)) + Vector3.up * (baseY + height * 0.5f);
             var wall = Art.Part(PrimitiveType.Cube, transform, pos, size, color);
             wall.name = name;
-            wall.AddComponent<BoxCollider>();
+            var collider = wall.AddComponent<BoxCollider>();
+            _wallPieces.Add(MakePiece(wall, collider, color));
         }
 
         private void BuildRoof(string look)
@@ -84,7 +133,11 @@ namespace Bento.Mechanics
             _roof = StructureMechanics.Group(transform, "Roof", new Vector3(0f, _wallHeight, 0f));
             if (look == "tent")
             {
-                Art.Cone(_roof, Vector3.zero, new Vector3(_w * 1.2f, _h * 0.8f, _d * 1.2f), new Color(0.95f, 0.8f, 0.25f));
+                var yellow = new Color(0.95f, 0.8f, 0.25f);
+                var cone = Art.Cone(_roof, Vector3.zero, new Vector3(_w * 1.2f, _h * 0.8f, _d * 1.2f), yellow);
+                var hull = cone.AddComponent<MeshCollider>();
+                hull.convex = true;
+                _roofPieces.Add(MakePiece(cone, hull, yellow));
                 return;
             }
             var red = new Color(0.7f, 0.25f, 0.2f);
@@ -96,6 +149,8 @@ namespace Bento.Mechanics
                 var slab = Art.Part(PrimitiveType.Cube, _roof, new Vector3(side * half * 0.5f, RoofRise * 0.5f, 0f),
                     new Vector3(length, RoofThickness, _d + 2f * RoofOverhang), red);
                 slab.transform.localRotation = Quaternion.Euler(0f, 0f, -side * slope);
+                // Telhado firme: antes não tinha colisor e o robô ficava em cima da parede, dentro do telhado, sumido.
+                _roofPieces.Add(MakePiece(slab, slab.AddComponent<BoxCollider>(), red));
             }
         }
 
@@ -112,6 +167,7 @@ namespace Bento.Mechanics
             floor.transform.localPosition = new Vector3((lo + hi) * 0.5f, _h - FloorThickness * 0.5f, 0f);
             var box = floor.AddComponent<BoxCollider>();
             box.size = new Vector3(hi - lo, FloorThickness, _d);
+            _upperFloor = box;
 
             _floorVisual = StructureMechanics.Group(transform, "UpperFloorVisual", new Vector3((lo + hi) * 0.5f, _h - FloorThickness * 0.5f, 0f));
             Art.Part(PrimitiveType.Cube, _floorVisual, Vector3.zero, new Vector3(hi - lo, FloorThickness, _d), new Color(0.7f, 0.5f, 0.3f));
@@ -132,11 +188,63 @@ namespace Bento.Mechanics
         {
             Inside = PlayerInsideBox(new Vector3(0f, _wallHeight * 0.5f, 0f),
                 new Vector3(_w - 2f * WallThickness, _wallHeight, _d - 2f * WallThickness));
-            _roofAmount = StructureMechanics.Fade(_roof, _roofAmount, !Inside, Time.deltaTime);
+            var camera = Game.Camera;
+            var seeThrough = Inside && camera != null && !camera.FirstPerson && Player != null;
+            var dt = Time.deltaTime;
+            foreach (var piece in _roofPieces) FadeTo(piece, seeThrough, dt);
+            var toCamera = seeThrough && camera.Camera != null ? camera.Camera.transform.position - Player.Center : Vector3.zero;
+            foreach (var piece in _wallPieces) FadeTo(piece, seeThrough && Between(piece, toCamera), dt);
+
             if (_floorVisual == null) return;
             // O colisor do piso fica sempre: só o desenho some, e só para quem está embaixo.
             var below = Inside && transform.InverseTransformPoint(Player.Center).y < _h;
             _floorAmount = StructureMechanics.Fade(_floorVisual, _floorAmount, !below, Time.deltaTime);
+            // Para quem está embaixo, a câmera também passa pelo piso de cima, como pelo telhado.
+            if (_upperFloor != null) _upperFloor.gameObject.layer = below && seeThrough ? SeeThroughLayer : 0;
+        }
+
+        // A parede está na linha que sai da criança na direção da câmera (a câmera pode estar encostada nela).
+        private bool Between(Piece piece, Vector3 toCamera)
+        {
+            if (toCamera.sqrMagnitude < 0.0001f) return false;
+            var ray = new Ray(Player.Center, toCamera.normalized);
+            return piece.Collider.Raycast(ray, out _, Mathf.Max(CameraReach, toCamera.magnitude));
+        }
+
+        private static Piece MakePiece(GameObject go, Collider collider, Color color)
+        {
+            var renderer = go.GetComponent<Renderer>();
+            return new Piece { Renderer = renderer, Collider = collider, Opaque = renderer.sharedMaterial, Color = color, Layer = go.layer };
+        }
+
+        // Vai até transparente ou inteiro em FadeSeconds. Inteiro usa o material de sempre; no meio, um transparente.
+        private static void FadeTo(Piece piece, bool clear, float dt)
+        {
+            // A câmera já pode atravessar enquanto some, para não ficar presa do lado de dentro.
+            piece.Collider.gameObject.layer = clear ? SeeThroughLayer : piece.Layer;
+            var target = clear ? SeeThroughAlpha : 1f;
+            if (Mathf.Approximately(piece.Alpha, target) && (clear || piece.Renderer.sharedMaterial == piece.Opaque)) return;
+            piece.Alpha = Mathf.MoveTowards(piece.Alpha, target, (1f - SeeThroughAlpha) * dt / FadeSeconds);
+            if (piece.Alpha >= 0.999f)
+            {
+                piece.Renderer.sharedMaterial = piece.Opaque;
+                return;
+            }
+            if (piece.Clear == null)
+            {
+                if (_clearShader == null) _clearShader = Shader.Find("Sprites/Default");
+                piece.Clear = new Material(_clearShader) { name = "HouseSeeThrough" };
+            }
+            var color = piece.Color * SeeThroughShade;
+            color.a = piece.Alpha;
+            piece.Clear.color = color;
+            piece.Renderer.sharedMaterial = piece.Clear;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var piece in _roofPieces) if (piece.Clear != null) Destroy(piece.Clear);
+            foreach (var piece in _wallPieces) if (piece.Clear != null) Destroy(piece.Clear);
         }
     }
 }

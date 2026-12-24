@@ -141,5 +141,87 @@ namespace Bento.Tests
             yield return null;
             Assert.IsFalse(_player.Held);
         }
+
+        [UnityTest]
+        public IEnumerator Zipline_WallInTheWayReleasesBeforeIt()
+        {
+            // Parede de 6 m de altura cruzando o cabo no meio: o robô solta antes, sem atravessar.
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                wall.name = "ZiplineTestWall";
+                wall.transform.position = new Vector3(5f, 3f, 0f);
+                wall.transform.localScale = new Vector3(0.5f, 6f, 4f);
+                Physics.SyncTransforms();
+                var go = Spawn("zipline", Vector3.zero, "dx=10;dy=0;speed=8");
+                var zip = go.GetComponent<Zipline>();
+                yield return null; yield return null;
+                Assert.IsTrue(zip.Riding);
+                var end = Time.time + 4f;
+                while (Time.time < end && zip.Riding)
+                {
+                    Assert.Less(_player.Body.position.x, 5f - 0.25f - 0.2f, "o corpo entrou na parede");
+                    yield return null;
+                }
+                Assert.IsFalse(zip.Riding);
+                Assert.IsFalse(_player.Held);
+                Assert.IsTrue(zip.LastStoppedByWall);
+                Assert.Less(_player.Body.position.x, 5f);
+            }
+            finally
+            {
+                Object.Destroy(wall);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RopeBridge_WalkingSidewaysIntoTheRailingStaysOnTheBridge()
+        {
+            // Ponte no alto (sem chão embaixo perto): andar de lado contra o corrimão não derruba.
+            var go = Spawn("ropebridge", new Vector3(0f, 5f, 0f), "length=8;width=1.4");
+            var motor = PlayerMotor.Create(_game, _game.LevelRoot);
+            try
+            {
+                motor.Teleport(new Vector3(0f, 5.05f, 4.4f), 0f);
+                for (var i = 0; i < 10; i++) yield return null;
+                _input.Held.Move = Vector2.right;   // a câmera de mentira olha para +z: direita é +x, o lado da ponte
+                var end = Time.time + 2f;
+                while (Time.time < end) yield return null;
+                _input.Held.Move = Vector2.left;
+                end = Time.time + 2f;
+                while (Time.time < end) yield return null;
+                _input.Held.Move = Vector2.zero;
+                for (var i = 0; i < 10; i++) yield return null;
+                Assert.Greater(motor.Body.position.y, 4.5f, "caiu da ponte pelo lado");
+                Assert.Less(Mathf.Abs(motor.Body.position.x), 0.7f + 0.05f, "saiu pelo corrimão");
+                Assert.IsTrue(motor.Grounded);
+            }
+            finally
+            {
+                Object.Destroy(motor.gameObject);
+                Object.Destroy(go);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Zipline_TallPoleHoistsThenRides()
+        {
+            var go = Spawn("zipline", Vector3.zero, "dx=8;dy=0;speed=8;rise=3");
+            var zip = go.GetComponent<Zipline>();
+            yield return null; yield return null;
+            Assert.IsTrue(zip.Riding);
+            yield return new WaitForSeconds(0.4f);
+            // Ainda subindo pelo poste: no mesmo x, mais alto que o chão.
+            Assert.Less(Mathf.Abs(_player.Body.position.x), 0.01f);
+            Assert.Greater(_player.Body.position.y, 0.5f);
+            // Subiu 3 m pelo poste (0,75 s) e já anda no cabo lá em cima: pés perto de 2,2 + 3 - 1,3 m.
+            yield return new WaitForSeconds(0.6f);
+            Assert.Greater(_player.Body.position.y, 3f);
+            yield return new WaitForSeconds(2.5f);
+            Assert.IsFalse(zip.Riding);
+            Assert.Less(Mathf.Abs(_player.Body.position.x - 8f), 1.5f);
+            // O poste da chegada é o normal: solta a 2,2 - 1,3 m do chão.
+            Assert.AreEqual(0.9f, _player.Body.position.y, 0.2f);
+        }
     }
 }

@@ -32,7 +32,7 @@ namespace Bento.Core
                 frame.InteractPressed = kb.eKey.wasPressedThisFrame;
                 frame.SwitchToolPressed = kb.qKey.wasPressedThisFrame;
                 frame.PausePressed = kb.escapeKey.wasPressedThisFrame;
-                frame.Run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                frame.Run = kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame; // interruptor
             }
 
             if (mouse != null)

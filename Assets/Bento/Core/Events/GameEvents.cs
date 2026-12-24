@@ -62,6 +62,9 @@ namespace Bento.Core
     /// <summary>A ferramenta da mão foi usada. Tool: "bubbler", "lantern"...</summary>
     public struct ToolUsed { public string Tool; public Vector3 Origin; public Vector3 Direction; }
 
+    /// <summary>Recarga da ferramenta da mão. Left é quanto falta: 1 logo depois de disparar, 0 quando já pode disparar.</summary>
+    public struct ToolRecharge { public string Tool; public float Left; }
+
     public struct MissionStepStarted { public string Mission; public int Step; public string Icon; public int Count; public string Goal; }
     public struct MissionProgressed { public string Mission; public int Step; public int Done; public int Count; }
     public struct MissionCompleted { public string Mission; }

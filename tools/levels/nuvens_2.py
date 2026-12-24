@@ -106,8 +106,8 @@ L.put(6, 20, "chaser", "look=alien;speed=3;sight=9;leash=14")
 L.line(8, 16, 8, 24, "nut", every=2)
 L.put(5, 14, "gear")
 x0, z0 = L.xz(8, 18)
-x1, z1 = L.xz(35, 46)
-L.entity(8, 18, "zipline", f"dx={x1 - x0:g};dy=-15;dz={z1 - z0:g};speed=9", y=17)  # volta voando para a nave
+x1, z1 = L.xz(32, 50)
+L.entity(8, 18, "zipline", f"dx={x1 - x0:g};dy=-15;dz={z1 - z0:g};speed=9;rise=0.5;endrise=3", y=17)  # volta voando para a nave
 
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))

@@ -68,6 +68,35 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator BlobShadow_IsSoftAndLightAndFadesWhenHigh()
+        {
+            var floor = Track(TestKit.Floor());
+            floor.transform.position += Away;
+            var target = Track(new GameObject("Target"));
+            target.transform.position = Away + new Vector3(0f, 0.05f, 0f);
+            Physics.SyncTransforms();
+            var shadow = BlobShadow.Attach(target.transform, 0.6f);
+            Track(shadow.gameObject);
+            yield return null;
+            yield return null;
+            // Antes era um disco quase preto e sem borda; agora é uma mancha clara que esmaece até a borda.
+            Assert.Less(shadow.Darkness, 0.6f, "clara no chão (antes era um disco opaco)");
+            Assert.Greater(shadow.Darkness, 0.25f, "mas ainda dá para ver onde cai");
+            var renderer = shadow.GetComponentInChildren<MeshRenderer>();
+            var texture = (Texture2D)renderer.sharedMaterial.mainTexture;
+            Assert.Less(texture.GetPixelBilinear(0.5f, 0.98f).a, 0.05f, "borda macia");
+            Assert.Greater(texture.GetPixelBilinear(0.5f, 0.5f).a, 0.95f);
+            var nearDark = shadow.Darkness;
+            var nearRadius = shadow.Radius;
+
+            target.transform.position = Away + new Vector3(0f, 5f, 0f);
+            yield return null;
+            yield return null;
+            Assert.Less(shadow.Darkness, nearDark, "mais fraca lá no alto");
+            Assert.Less(shadow.Radius, nearRadius, "e menor");
+        }
+
+        [UnityTest]
         public IEnumerator BlobShadow_HiddenWithoutGround_AndDiesWithTarget()
         {
             var target = Track(new GameObject("Target"));

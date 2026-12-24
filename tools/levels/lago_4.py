@@ -84,7 +84,7 @@ L.entity(13, 40, "saucer", "radius=3", y=D3)
 L.entity(15, 40, "plate", "signal=raio;radius=1", y=D3)
 L.entity(14, 39, "gear", y=D3)
 L.entity(14, 41, "heart", y=D3)
-L.entity(13, 39, "zipline", "dx=-44;dy=-11;dz=-24;speed=9", y=D3)       # de volta à nave do Bipe
+L.entity(13, 39, "zipline", "dx=-48;dy=-11;dz=-24;speed=9;rise=0.5;endrise=6", y=D3)       # de volta à nave do Bipe
 
 # ---------- missões ----------
 L.mission("andar", ("collect:nut", 4, "nut"))

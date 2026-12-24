@@ -36,9 +36,15 @@ namespace Bento.Mechanics
         public int Carrying { get { Prune(); return _carried.Count; } }
         public IReadOnlyList<Creature> Carried { get { Prune(); return _carried; } }
 
+        /// <summary>Quanto falta da recarga: 1 logo depois de disparar, 0 pronta.</summary>
+        public float RechargeLeft => Mathf.Clamp01(_cooldown / CooldownS);
+
         private void Update()
         {
+            var wasRecharging = _cooldown > 0f;
             _cooldown -= Time.deltaTime;
+            // Conta a recarga para o botão e o HUD: a cada quadro enquanto dura, e um 0 quando acaba.
+            if (wasRecharging) _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = RechargeLeft });
             Prune();
             if (_game.Input == null) return;
             // Toque dado durante a recarga não se perde: fica guardado um instante e sai quando a recarga acaba.
@@ -59,6 +65,7 @@ namespace Bento.Mechanics
         private void Fire()
         {
             _cooldown = CooldownS;
+            _game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 1f });
             var camera = _game.Camera;
             var frame = _game.Input.Frame;
             var origin = camera.AimOrigin;

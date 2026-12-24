@@ -7,6 +7,8 @@ namespace Bento.Core
     /// <summary>
     /// Mostra para onde ir: uma seta grande pulando em cima do alvo do passo atual (aparece até
     /// atrás de parede) e uma setinha nos pés da criança apontando o caminho.
+    /// A criança nunca fica sem seta enquanto a fase não acabou: se ninguém responde ao passo, nem ao que falta
+    /// antes dele, a seta vai para a próxima bandeira ainda não alcançada e, sem bandeira, para a zona mais perto.
     /// </summary>
     public sealed class GoalGuide : MonoBehaviour
     {
@@ -17,6 +19,8 @@ namespace Bento.Core
         private const float CompassRadiusM = 1.3f;     // distância da setinha aos pés
         private const float CompassHideM = 2.5f;         // perto do alvo a setinha some
         private const int ZTestAlways = 8;
+        private const string FallbackCheckpoint = "checkpoint:*";
+        private const string FallbackZone = "zone:*";
 
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.1f);
 
@@ -32,6 +36,12 @@ namespace Bento.Core
         public MechanicBehaviour Target { get; private set; }
         /// <summary>O objetivo que o guia está usando (pode ser o que vem antes do passo, como juntar porcas).</summary>
         public string ActiveGoal { get; private set; }
+        /// <summary>Verdadeiro quando ninguém respondia ao passo e a seta foi para uma bandeira ou zona de reserva.</summary>
+        public bool UsingFallback { get; private set; }
+        /// <summary>A seta grande está à vista.</summary>
+        public bool BeaconShown => _beacon != null && _beacon.gameObject.activeSelf;
+        /// <summary>A setinha dos pés está à vista (some perto do alvo).</summary>
+        public bool CompassShown => _compass != null && _compass.gameObject.activeSelf;
 
         public static GoalGuide Create(GameContext game, Transform parent)
         {
@@ -42,6 +52,9 @@ namespace Bento.Core
             guide.Build();
             guide._subs.Add(game.Events.Subscribe<MissionStepStarted>(e => { guide._goal = e.Goal; guide._scan = 0f; }));
             guide._subs.Add(game.Events.Subscribe<LevelCompleted>(_ => { guide._goal = null; guide._scan = 0f; }));
+            // Depois de voltar ao ponto seguro ou de fechar uma missão, procura de novo na hora.
+            guide._subs.Add(game.Events.Subscribe<PlayerRespawned>(_ => guide._scan = 0f));
+            guide._subs.Add(game.Events.Subscribe<MissionCompleted>(_ => guide._scan = 0f));
             return guide;
         }
 
@@ -64,8 +77,13 @@ namespace Bento.Core
             root.SetParent(transform, false);
             var head = Art.Cone(root, new Vector3(0f, size * 0.25f, 0f), new Vector3(size, size * 0.6f, size * 0.35f), Yellow);
             var shaft = Art.Part(PrimitiveType.Cube, root, new Vector3(0f, -size * 0.35f, 0f), new Vector3(size * 0.38f, size * 0.7f, size * 0.2f), Yellow);
-            head.GetComponent<MeshRenderer>().sharedMaterial = paint;
-            shaft.GetComponent<MeshRenderer>().sharedMaterial = paint;
+            // A seta é um sinal, não uma coisa do mundo: não faz sombra no chão.
+            foreach (var part in new[] { head, shaft })
+            {
+                var renderer = part.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = paint;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             return root;
         }
 
@@ -78,7 +96,10 @@ namespace Bento.Core
         private void LateUpdate()
         {
             _scan -= Time.deltaTime;
-            if (_scan <= 0f) { _scan = ScanEverySeconds; Target = Find(); }
+            // O alvo sumiu (foi pego, desligou) ou deixou de responder: procura outro já, sem esperar a volta.
+            // (object) para ver também o alvo destruído, que o Unity diz ser null; sem alvo, a volta normal procura.
+            var lost = (object)Target != null && (Target == null || !Target.isActiveAndEnabled || !Target.Answers(ActiveGoal));
+            if (_scan <= 0f || (lost && !string.IsNullOrEmpty(_goal))) { _scan = ScanEverySeconds; Target = Find(); }
             if (Target == null || !Target.isActiveAndEnabled || _game.Player == null)
             {
                 _beacon.gameObject.SetActive(false);
@@ -108,18 +129,31 @@ namespace Bento.Core
         private MechanicBehaviour Find()
         {
             ActiveGoal = _goal;
+            UsingFallback = false;
             if (string.IsNullOrEmpty(_goal) || _game.LevelRoot == null || _game.Player == null) return null;
             _game.LevelRoot.GetComponentsInChildren(false, _pieces);
             var best = Best(_goal);
             if (best != null) return best;
 
-            // Ninguém responde ainda: talvez falte algo antes (porcas para a oficina).
+            // Ninguém responde ainda: talvez falte algo antes (porcas para a oficina). Tenta cada pedido.
             foreach (var piece in _pieces)
             {
-                var first = piece.NeedsFirst(_goal);
+                var first = piece == null ? null : piece.NeedsFirst(_goal);
                 if (first == null) continue;
+                best = Best(first);
+                if (best == null) continue;
                 ActiveGoal = first;
-                return Best(first);
+                return best;
+            }
+
+            // Nada para apontar: a próxima bandeira, ou a zona mais perto (a saída, a nave). Nunca a seta some.
+            foreach (var fallback in new[] { FallbackCheckpoint, FallbackZone })
+            {
+                best = Best(fallback);
+                if (best == null) continue;
+                ActiveGoal = fallback;
+                UsingFallback = true;
+                return best;
             }
             return null;
         }

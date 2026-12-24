@@ -101,8 +101,8 @@ L.entity(6, 14.5, "deck", "w=4;d=4;rail=true;posts=true", y=16)
 L.entity(6, 14.5, "gear", y=16)
 L.entity(6, 14.5, "checkpoint", y=16)
 x0, z0 = L.xz(6, 15.5)
-x1, z1 = L.xz(34, 51)
-L.entity(6, 15.5, "zipline", f"dx={x1 - x0:g};dy=-16;dz={z1 - z0:g};speed=9", y=16,
+x1, z1 = L.xz(37, 51)
+L.entity(6, 15.5, "zipline", f"dx={x1 - x0:g};dy=-16;dz={z1 - z0:g};speed=9;rise=1;endrise=6", y=16,
          yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
 # ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------

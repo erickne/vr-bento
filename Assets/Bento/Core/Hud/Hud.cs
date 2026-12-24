@@ -30,6 +30,16 @@ namespace Bento.Core
         private const float HeartBlinkHz = 8f;
         private static readonly Color EmptyHeart = new Color(0.2f, 0.16f, 0.26f, 0.6f);
 
+        // Recarga do disparo e fôlego da corrida, embaixo no meio. Sem texto: anel que enche e barra.
+        private const float RechargePx = 72f;
+        private const float StaminaWidthPx = 260f;
+        private const float StaminaHeightPx = 22f;
+        private const float StatusBottomPx = 40f;
+        private const float RechargeDimAlpha = 0.35f;
+        private static readonly Color StaminaColor = new Color(0.35f, 0.9f, 0.4f, 1f);
+        private static readonly Color StaminaTiredColor = new Color(0.95f, 0.35f, 0.3f, 1f);
+        private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 1f);
+
         private static readonly string[] EffectStats = { Stat.Speed, Stat.Jump, Stat.Magnet };
 
         private sealed class Effect
@@ -107,6 +117,20 @@ namespace Bento.Core
         public int AbilityIcons => _abilityIcons.Count;
         /// <summary>Verdadeiro enquanto as três estrelas de fim de nível aparecem.</summary>
         public bool LevelStarsShown => _levelStars != null && _levelStars.activeSelf;
+        /// <summary>O ícone de bolha com anel de recarga aparece (joystick, teclado e óculos; no toque o anel fica no botão).</summary>
+        public bool RechargeShown => _rechargeRoot != null && _rechargeRoot.activeSelf;
+        /// <summary>Quanto o anel de recarga está cheio, 0 a 1. 1 = pode disparar.</summary>
+        public float ShownRecharge { get; private set; } = 1f;
+        /// <summary>A barra de fôlego aparece (só quando o fôlego não está cheio).</summary>
+        public bool StaminaShown => _staminaRoot != null && _staminaRoot.activeSelf;
+        /// <summary>Fôlego mostrado na barra, 0 a 1.</summary>
+        public float ShownStamina { get; private set; } = 1f;
+        /// <summary>A barra está vermelha: o fôlego acabou e ainda não dá para correr.</summary>
+        public bool ShownExhausted { get; private set; }
+
+        private GameObject _rechargeRoot, _staminaRoot;
+        private Image _rechargeIcon, _rechargeRing, _staminaFill;
+        private bool _sawRecharge;
 
         /// <summary>Cria o HUD como filho de parent e já o liga aos eventos da partida.</summary>
         public static Hud Create(GameContext game, Transform parent)
@@ -160,6 +184,7 @@ namespace Bento.Core
             BuildLevelStars();
             BuildRightColumn();
             BuildHearts();
+            BuildStatus();
             _checklist = UiKit.Anchored("Checklist", transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -146f), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));
@@ -170,6 +195,7 @@ namespace Bento.Core
             _subs.Add(game.Events.Subscribe<LivesChanged>(OnLivesChanged));
             _subs.Add(game.Events.Subscribe<BuffStarted>(OnBuff));
             _subs.Add(game.Events.Subscribe<AbilityGranted>(e => AddAbilityIcon(e.Ability)));
+            _subs.Add(game.Events.Subscribe<ToolRecharge>(e => { _sawRecharge = true; ShownRecharge = 1f - Mathf.Clamp01(e.Left); }));
             SyncGoggles();
 
             // O que já existia antes do HUD nascer.
@@ -528,6 +554,7 @@ namespace Bento.Core
             _nutPop = Pop(_nutText, _nutPop, dt);
             _gearPop = Pop(_gearText, _gearPop, dt);
             UpdateHearts(dt);
+            UpdateStatus();
 
             if (_cardTimer > 0f)
             {
@@ -555,6 +582,50 @@ namespace Bento.Core
                 }
                 SetFill(effect, left / effect.Total);
             }
+        }
+
+        private void BuildStatus()
+        {
+            var bottom = new Vector2(0.5f, 0f);
+            var status = UiKit.Anchored("Status", transform, bottom, bottom, new Vector2(0f, StatusBottomPx), new Vector2(600f, 120f));
+            var middle = new Vector2(0.5f, 0.5f);
+            _rechargeRoot = UiKit.Panel("Recharge", status, Glass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero,
+                Vector2.one * (RechargePx + 16f)).gameObject;
+            _rechargeIcon = UiKit.Picture("Bubble", _rechargeRoot.transform, Icons.Get("bubble"), middle, middle, Vector2.zero, Vector2.one * RechargePx * 0.7f);
+            _rechargeRing = UiKit.Picture("Ring", _rechargeRoot.transform, TouchSprites.Rim, middle, middle, Vector2.zero, Vector2.one * RechargePx);
+            _rechargeRing.color = RingColor;
+            _rechargeRing.type = Image.Type.Filled;
+            _rechargeRing.fillMethod = Image.FillMethod.Radial360;
+            _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
+            _rechargeRoot.SetActive(false);
+
+            _staminaRoot = UiKit.Panel("Stamina", status, Glass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, RechargePx + 28f), new Vector2(StaminaWidthPx + 12f, StaminaHeightPx + 12f)).gameObject;
+            _staminaFill = UiKit.Panel("Fill", _staminaRoot.transform, StaminaColor, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(6f, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx));
+            _staminaRoot.SetActive(false);
+        }
+
+        // Anel de recarga (fora do toque, que tem o anel no próprio botão) e barra de fôlego (só quando não está cheio).
+        private void UpdateStatus()
+        {
+            var touch = _game.Input != null && _game.Input.Device == InputDeviceKind.Touch;
+            var goggles = _game.Camera != null && _game.Camera.Goggles;
+            var showRecharge = _sawRecharge && (!touch || goggles);
+            if (_rechargeRoot.activeSelf != showRecharge) _rechargeRoot.SetActive(showRecharge);
+            _rechargeRing.fillAmount = ShownRecharge;
+            _rechargeRing.enabled = ShownRecharge < 1f;
+            var icon = _rechargeIcon.color;
+            icon.a = ShownRecharge < 1f ? RechargeDimAlpha : 1f;
+            _rechargeIcon.color = icon;
+
+            var motor = _game.Player as PlayerMotor;
+            ShownStamina = motor != null ? motor.Stamina : 1f;
+            ShownExhausted = motor != null && motor.Exhausted;
+            var showStamina = ShownStamina < 0.999f;
+            if (_staminaRoot.activeSelf != showStamina) _staminaRoot.SetActive(showStamina);
+            _staminaFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(StaminaHeightPx, StaminaWidthPx * ShownStamina), StaminaHeightPx);
+            _staminaFill.color = ShownExhausted ? StaminaTiredColor : StaminaColor;
         }
 
         private static float Pop(Text text, float time, float dt)

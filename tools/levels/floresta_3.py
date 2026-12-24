@@ -31,7 +31,7 @@ L.put(31, 11, "gear")
 L.entity(33, 14, "vinewall", "height=6;yaw=0", y=0)         # o cipó: sozinho, sobe até a deck
 L.entity(32, 14, "deck", "w=4;d=4;rail=true;posts=true", y=6)
 L.entity(32, 14, "checkpoint", "", y=6)
-L.entity(32, 14, "zipline", zip_to(32, 14, 24, 22) + ";dy=-6;speed=7", y=6)   # voa para a ilha 2
+L.entity(32, 14, "zipline", zip_to(32, 14, 24, 22) + ";dy=-6;speed=7;rise=0.5", y=6)   # voa para a ilha 2
 L.fill(39, 8, 39, 10, 0); L.mark(38, 8, 38, 10, ".")        # beiral ao sul, depois de um vão de 1 célula
 L.put(39, 9, "heart")
 

@@ -89,7 +89,7 @@ L.entity(5, 18, "bridge", "signal=ponte;length=8;width=3;yaw=270", y=12)
 L.put(5, 12, "gear")
 x0, z0 = L.xz(4, 11)
 x1, z1 = L.xz(23, 6)
-L.entity(4, 11, "zipline", f"dx={x1 - x0:g};dy=-11;dz={z1 - z0:g};speed=8", y=12, yaw=200)
+L.entity(4, 11, "zipline", f"dx={x1 - x0:g};dy=-11;dz={z1 - z0:g};speed=8;rise=3", y=12, yaw=200)
 
 # ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))

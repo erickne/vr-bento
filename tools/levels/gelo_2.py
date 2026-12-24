@@ -95,8 +95,8 @@ L.entity(11.5, 41, "deck", "w=6;d=6;rail=true;posts=true", y=14)
 L.entity(11.5, 41, "checkpoint", y=14)
 L.entity(12, 42, "gear", y=14)
 x0, z0 = L.xz(11.5, 43)
-x1, z1 = L.xz(5, 28)
-L.entity(11.5, 43, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=8", y=14,
+x1, z1 = L.xz(3, 24)
+L.entity(11.5, 43, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=8;rise=6.5;endrise=0.5", y=14,
          yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
 # ---------- F: volta pelo corredor ----------

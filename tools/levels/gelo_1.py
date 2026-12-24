@@ -99,8 +99,8 @@ L.entity(8, 54, "ladder", "h=6;yaw=0;look=rope", y=8)
 L.entity(6, 54, "deck", "w=6;d=6;rail=true;posts=true", y=14)
 L.entity(6, 53, "gear", "", y=14)
 x0, z0 = L.xz(6, 55)
-x1, z1 = L.xz(31, 10)
-L.entity(6, 55, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=9", y=14,
+x1, z1 = L.xz(35, 9)
+L.entity(6, 55, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=9;rise=4.5;endrise=6", y=14,
          yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
 # ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
