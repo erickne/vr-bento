@@ -33,6 +33,14 @@ Todo personagem vivo (robô, Bipe, bichos, vilões antigos) é montado por códi
 
 ## Quem usa
 
+- Robô da criança: `Core/Player/PlayerAvatar.cs` continua com a sua própria animação (as poses e dancinhas do
+  cartão 65 dependem dela), agora com as mesmas formas macias: tronco e capacete de cantos redondos, rosto numa
+  tela (olhos de luz que piscam, bochechas, boca que sorri, abre um "ó" no ar e sorri largo dançando), luvas,
+  joelhos e botas. O passo usa a mesma conta do Rig: a fase anda o que o pé de apoio varre (até 18 rad/s; acima
+  disso desliza um pouco), o quadril desce com a perna aberta, o joelho dobra na perna que vai para a frente e a
+  bota gira ao contrário para ficar rente ao chão. O pouso amassa com mola mantendo o volume. Peles, macacão
+  inteiro e os encaixes do guarda-roupa (`HeadAnchor`, `BackAnchor`, `FeetAnchor`) ficaram nos mesmos lugares.
+
 - Bichos: `Mechanics/Capture/CreatureLook.cs` (12 espécies e "outro"). `SetScared` (foge), `SetHappy`
   (comemora), `SetTrapped` (nada no ar dentro da bolha), `LookTarget` (o `Creature` liga quando a criança chega
   a 6 m).
@@ -52,3 +60,8 @@ Não mexi no `BaddieLook` nem em `Types/` (são do cartão 61). Para trocar:
    ataque e `Rig.SetMode(RigMode.Dizzy)` no atordoado.
 3. Trocar `Art.Part` por `Shapes.*` para os cantos ficarem redondos.
 4. `SetEyesClosed` passa a ser `Rig.EyesClosed` + `RigMode.Dizzy`, como no `VillainLook`.
+
+## Fotos
+
+`docs/img/personagens/sheet-personagens.jpg`: antes e depois de cada personagem em 3 poses (parado, andando e
+pulo, susto ou atordoado). Nenhum modelo de fora foi usado: tudo é feito por código.
