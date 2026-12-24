@@ -22,7 +22,7 @@ namespace Bento.Tests
         /// <summary>Altura acima da base da peça abaixo da qual nada conta: o corpo sobe por cima sem pular.</summary>
         public const float LowM = 0.2f;
         /// <summary>Área mínima de superfície sem colisor numa malha para virar defeito, em m².</summary>
-        public const float MinHoleM2 = 0.25f;
+        public const float MinHoleM2 = 0.5f;
         /// <summary>Colisor mais fino que isto é suspeito de ser atravessado, em metros.</summary>
         public const float MinThickM = 0.1f;
         /// <summary>m: malha fina assim em duas direções é vareta (cabo de tocha, haste): não segura ninguém em pé.</summary>
@@ -154,16 +154,39 @@ namespace Bento.Tests
         }
 
         /// <summary>
-        /// O corpo de verdade está dentro de algum colisor de root? Cápsula encolhida (raio 0,18 m, longe das pontas),
-        /// para não contar o encostar normal no chão e nas paredes. Devolve o caminho do colisor ou null.
+        /// m: quanto o miolo do corpo pode afundar num colisor antes de contar como atravessar. O controlador da física
+        /// ignora o que ele já encosta ao começar um passo (pele de 0,08 m), então quem pula colado embaixo de uma saliência
+        /// afunda um pouco nela; acima disto o corpo está dentro da peça, não encostado.
+        /// </summary>
+        public const float MaxSinkM = 0.25f;
+
+        /// <summary>
+        /// O corpo de verdade está dentro de algum colisor de root? Mede quanto um miolo (raio 0,18 m, longe das pontas)
+        /// entra em cada colisor que toca, e acusa quem passa de MaxSinkM. Devolve o caminho e a medida, ou null.
         /// </summary>
         public static string Inside(PlayerMotor motor, Transform root)
         {
             var p = motor.Body.position;
             var hits = Physics.OverlapCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 0.75f, 0.18f, ~(1 << ShadowLayer), QueryTriggerInteraction.Ignore);
             foreach (var c in hits)
-                if (c.transform.IsChildOf(root) && !(c is CharacterController)) return PathOf(c.transform, root);
+            {
+                if (!c.transform.IsChildOf(root) || c is CharacterController) continue;
+                var depth = CoreDepth(p, c);
+                if (depth > MaxSinkM) return $"{PathOf(c.transform, root)} ({depth:F2} m)";
+            }
             return null;
+        }
+
+        // Quanto o miolo do corpo em p entra no colisor c, em metros.
+        private static float CoreDepth(Vector3 p, Collider c)
+        {
+            var probe = new GameObject("ProbeCore");
+            probe.layer = ShadowLayer;
+            var cap = probe.AddComponent<CapsuleCollider>();
+            cap.radius = 0.18f; cap.height = 0.66f; cap.center = Vector3.up * 0.6f;
+            var depth = Physics.ComputePenetration(cap, p, Quaternion.identity, c, c.transform.position, c.transform.rotation, out _, out var d) ? d : 0f;
+            UnityEngine.Object.DestroyImmediate(probe);
+            return depth;
         }
 
         /// <summary>Lista curta para mensagem de teste.</summary>

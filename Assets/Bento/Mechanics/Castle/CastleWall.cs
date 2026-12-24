@@ -35,8 +35,9 @@ namespace Bento.Mechanics
             var g = Site.Group("Body", Vector3.zero);
             Site.See().Add(g, false);
             Site.Block(new Vector3(0f, h * 0.5f, 0f), new Vector3(Length, h, ThickM), Style.Wall, 0f, g);
-            Site.Cube(new Vector3(0f, 0.35f, 0f), new Vector3(Length, 0.7f, ThickM + 0.5f), Style.Trim, 0f, g);
-            Site.Cube(new Vector3(0f, h - 0.25f, 0f), new Vector3(Length, 0.5f, ThickM + 0.3f), Style.Trim, 0f, g);
+            // Rodapé e beiral saem da parede: são firmes (antes o rodapé de 0,7 m era só desenho e a criança entrava nele).
+            Site.Block(new Vector3(0f, 0.35f, 0f), new Vector3(Length, 0.7f, ThickM + 0.5f), Style.Trim, 0f, g);
+            Site.Block(new Vector3(0f, h - 0.25f, 0f), new Vector3(Length, 0.5f, ThickM + 0.3f), Style.Trim, 0f, g);
             Site.Cube(new Vector3(0f, h + 0.01f, 0f), new Vector3(Length, 0.04f, ThickM - 0.8f), Style.Floor, 0f, g);
             var slits = Mathf.FloorToInt(Length / SlitEveryM);
             for (var i = 0; i < slits; i++)

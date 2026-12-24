@@ -134,10 +134,10 @@ namespace Bento.Mechanics
             CastleParts.Wall(Site, new Vector3(-hw + m, y, hd - WallTM), new Vector3(-hw + m, y, -hd + WallTM), h, WallTM, color, g, true, west ?? System.Array.Empty<CastleHole>());
             // Cinta de pedra em volta, na altura do piso de cima: quatro faixas (uma placa cheia taparia o salão).
             var top = y + h - 0.15f;
-            Site.Cube(new Vector3(0f, top, -hd - 0.05f), new Vector3(_w + 0.3f, 0.3f, 0.2f), Style.Trim, 0f, g);
-            Site.Cube(new Vector3(0f, top, hd + 0.05f), new Vector3(_w + 0.3f, 0.3f, 0.2f), Style.Trim, 0f, g);
-            Site.Cube(new Vector3(hw + 0.05f, top, 0f), new Vector3(0.2f, 0.3f, _d + 0.3f), Style.Trim, 0f, g);
-            Site.Cube(new Vector3(-hw - 0.05f, top, 0f), new Vector3(0.2f, 0.3f, _d + 0.3f), Style.Trim, 0f, g);
+            Site.Block(new Vector3(0f, top, -hd - 0.05f), new Vector3(_w + 0.3f, 0.3f, 0.2f), Style.Trim, 0f, g);
+            Site.Block(new Vector3(0f, top, hd + 0.05f), new Vector3(_w + 0.3f, 0.3f, 0.2f), Style.Trim, 0f, g);
+            Site.Block(new Vector3(hw + 0.05f, top, 0f), new Vector3(0.2f, 0.3f, _d + 0.3f), Style.Trim, 0f, g);
+            Site.Block(new Vector3(-hw - 0.05f, top, 0f), new Vector3(0.2f, 0.3f, _d + 0.3f), Style.Trim, 0f, g);
             if (!windows) return;
             for (var i = -2; i <= 2; i++)
             {
@@ -149,9 +149,9 @@ namespace Bento.Mechanics
 
         private void Window(Vector3 at, float yaw, Transform g)
         {
-            Site.Cube(at, new Vector3(1f, 1.6f, WallTM + 0.08f), Style.Window, yaw, g);
-            Site.Cube(at + Vector3.up * 0.9f, new Vector3(1.3f, 0.2f, WallTM + 0.14f), Style.Trim, yaw, g);
-            Site.Cube(at - Vector3.up * 0.85f, new Vector3(1.3f, 0.12f, WallTM + 0.14f), Style.Trim, yaw, g);
+            Site.Block(at, new Vector3(1f, 1.6f, WallTM + 0.08f), Style.Window, yaw, g);   // vidro sai da parede: firme
+            Site.Block(at + Vector3.up * 0.9f, new Vector3(1.3f, 0.2f, WallTM + 0.14f), Style.Trim, yaw, g);
+            Site.Block(at - Vector3.up * 0.85f, new Vector3(1.3f, 0.12f, WallTM + 0.14f), Style.Trim, yaw, g);
         }
 
         private void Furnish(float iw, float id, float h)
@@ -169,7 +169,7 @@ namespace Bento.Mechanics
             // Mesa comprida com bancos.
             var table = new Vector3(iw * 0.38f, 0f, -id * 0.35f);
             Site.Block(table + new Vector3(0f, 0.8f, 0f), new Vector3(1.2f, 0.12f, 4.5f), Style.Wood);
-            foreach (var z in new[] { -1.8f, 1.8f }) Site.Cube(table + new Vector3(0f, 0.4f, z), new Vector3(0.9f, 0.8f, 0.15f), Style.Wood, 0f, g);
+            foreach (var z in new[] { -1.8f, 1.8f }) Site.Block(table + new Vector3(0f, 0.4f, z), new Vector3(0.9f, 0.8f, 0.15f), Style.Wood, 0f, g);
             foreach (var x in new[] { -1.1f, 1.1f }) Site.Block(table + new Vector3(x, 0.25f, 0f), new Vector3(0.4f, 0.5f, 4f), Style.Trim);
             for (var k = 0; k < 3; k++)
                 Site.Shape(PrimitiveType.Sphere, table + new Vector3(0f, 1f, -1.4f + k * 1.4f), new Vector3(0.45f, 0.25f, 0.45f),
@@ -218,6 +218,7 @@ namespace Bento.Mechanics
             {
                 var part = Site.Cube(new Vector3(0f, 2f * CastleKit.StoreyM + rise * 0.5f, s * hd * 0.5f), new Vector3(hw * 2f, 0.3f, slope), Style.Roof, 0f, g);
                 part.transform.localRotation = Quaternion.Euler(s * angle, 0f, 0f);
+                Site.Hull(part);   // telhado firme: não se atravessa nem de lado nem de cima
             }
             // Empenas: pilha de faixas que afinam, fechando o triângulo.
             for (var i = 0; i < 5; i++)
@@ -225,7 +226,7 @@ namespace Bento.Mechanics
                 var y = 2f * CastleKit.StoreyM + (i + 0.5f) * rise / 5f;
                 var width = 2f * (hd - 0.4f) * (1f - (i + 0.5f) / 5f);
                 foreach (var x in new[] { -_w * 0.5f + 0.25f, _w * 0.5f - 0.25f })
-                    Site.Cube(new Vector3(x, y, 0f), new Vector3(0.5f, rise / 5f + 0.01f, width), Style.Wall, 0f, g);
+                    Site.Block(new Vector3(x, y, 0f), new Vector3(0.5f, rise / 5f + 0.01f, width), Style.Wall, 0f, g);
             }
         }
 

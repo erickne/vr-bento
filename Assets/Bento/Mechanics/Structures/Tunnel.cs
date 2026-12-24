@@ -36,10 +36,10 @@ namespace Bento.Mechanics
                 new Vector3(w + 2f * Overhang, CeilingThickness, d), stone);
             _ceilingCollider = slab.AddComponent<BoxCollider>();
 
-            // Paredes laterais só visuais: o chão e as paredes de verdade são da grade.
+            // Paredes laterais firmes: nem toda fase põe parede de grade atrás delas, e parede que se vê tem que segurar.
             for (var side = -1; side <= 1; side += 2)
                 Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (w * 0.5f + WallThickness * 0.5f), (h + CeilingThickness) * 0.5f, 0f),
-                    new Vector3(WallThickness, h + CeilingThickness, d), Color.Lerp(stone, Color.black, 0.15f));
+                    new Vector3(WallThickness, h + CeilingThickness, d), Color.Lerp(stone, Color.black, 0.15f)).AddComponent<BoxCollider>();
         }
 
         private void Update()

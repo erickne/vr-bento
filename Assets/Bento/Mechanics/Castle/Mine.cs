@@ -52,7 +52,7 @@ namespace Bento.Mechanics
                 foreach (var sx in new[] { -1f, 1f })
                 {
                     Site.Block(new Vector3(sx * (inner - 0.3f), 2f, z), new Vector3(0.3f, 4f, 0.3f), Style.Wood);
-                    Site.Cube(new Vector3(sx * (inner - 1.2f), 3.9f, z), new Vector3(2f, 0.25f, 0.3f), Style.Wood, 0f);
+                    Site.Block(new Vector3(sx * (inner - 1.2f), 3.9f, z), new Vector3(2f, 0.25f, 0.3f), Style.Wood, 0f);
                 }
             for (var z = 3.5f; z < d - 1f; z += 4.5f)
                 Lamp(new Vector3(-inner + 0.35f, 2.6f, z));

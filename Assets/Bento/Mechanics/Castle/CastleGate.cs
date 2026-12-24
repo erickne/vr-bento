@@ -54,8 +54,10 @@ namespace Bento.Mechanics
             foreach (var x in new[] { -half + side * 0.5f, half - side * 0.5f })
             {
                 Site.Shape(PrimitiveType.Cylinder, new Vector3(x, (h + 1.2f) * 0.5f, -t * 0.5f - 0.4f), new Vector3(2.2f, (h + 1.2f) * 0.5f, 2.2f), Style.Wall, 0f, g);
-                Site.Solid(new Vector3(x, (h + 1.2f) * 0.5f, -t * 0.5f - 0.4f), new Vector3(1.6f, h + 1.2f, 1.6f));
+                // Colisor do tamanho do desenho (antes uma caixa menor deixava 0,3 m de bastião atravessável) e a tampa firme.
+                Site.SolidDisc(new Vector3(x, (h + 1.2f) * 0.5f, -t * 0.5f - 0.4f), 1.1f, h + 1.2f);
                 Site.Shape(PrimitiveType.Cylinder, new Vector3(x, h + 1.3f, -t * 0.5f - 0.4f), new Vector3(2.5f, 0.12f, 2.5f), Style.Trim, 0f, g);
+                Site.SolidDisc(new Vector3(x, h + 1.3f, -t * 0.5f - 0.4f), 1.25f, 0.24f);
                 Site.Torch(new Vector3(x + (x < 0f ? 1.15f : -1.15f), 2.6f, -t * 0.5f - 0.35f), 180f);
             }
             var outerZ = -t * 0.5f + CastleKit.ParapetThickM * 0.5f;

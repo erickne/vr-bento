@@ -49,9 +49,9 @@ namespace Bento.Mechanics
             CastleParts.Wall(Site, new Vector3(s0 - WallM * 0.5f, 0f, -ie), new Vector3(s0 - WallM * 0.5f, 0f, ie), H, WallM, Style.Wall, walls, true);
             CastleParts.Wall(Site, new Vector3(-s0 + WallM * 0.5f, 0f, ie), new Vector3(-s0 + WallM * 0.5f, 0f, -ie), H, WallM, Style.Wall, walls, true);
             foreach (var x in new[] { -1.6f, 1.6f })
-                Site.Cube(new Vector3(x, 1.5f, -s0 - 0.1f), new Vector3(0.7f, 3f, 0.4f), Style.Trim, 0f, walls);
-            Site.Cube(new Vector3(0f, 3.1f, -s0 - 0.1f), new Vector3(4f, 0.6f, 0.45f), Style.Trim, 0f, walls);
-            Site.Cube(new Vector3(0f, 3.1f, -s0 - 0.35f), new Vector3(0.9f, 0.4f, 0.1f), new Color(0.2f, 0.55f, 0.9f), 0f, walls);   // olho pintado
+                Site.Block(new Vector3(x, 1.5f, -s0 - 0.1f), new Vector3(0.7f, 3f, 0.4f), Style.Trim, 0f, walls);
+            Site.Block(new Vector3(0f, 3.1f, -s0 - 0.1f), new Vector3(4f, 0.6f, 0.45f), Style.Trim, 0f, walls);
+            Site.Block(new Vector3(0f, 3.1f, -s0 - 0.35f), new Vector3(0.9f, 0.4f, 0.1f), new Color(0.2f, 0.55f, 0.9f), 0f, walls);   // olho pintado
             Site.Cube(new Vector3(0f, 0.01f, 0f), new Vector3(2f * ie, 0.03f, 2f * ie), Style.Floor, 0f, Site.Art);
             Site.Link(new Vector3(0f, 0f, -s0 - 0.8f), new Vector3(0f, 0f, -s0 + WallM + 0.8f), true, "door");
 
@@ -63,8 +63,8 @@ namespace Bento.Mechanics
                 Site.Torch(new Vector3(x + (x < 0f ? 0.28f : -0.28f), 2.2f, -ie + corridor * 0.5f), x < 0f ? 270f : 90f);
             }
             Site.Block(new Vector3(0f, 0.5f, 1f), new Vector3(1.2f, 1f, 2.4f), Style.Trim, 0f, walls);
-            Site.Cube(new Vector3(0f, 1.05f, 1f), new Vector3(1.3f, 0.12f, 2.5f), Style.Glow, 0f, walls);
-            Site.Cube(new Vector3(0f, 1.2f, 0.1f), new Vector3(0.6f, 0.3f, 0.5f), Style.Glow, 0f, walls);
+            Site.Block(new Vector3(0f, 1.05f, 1f), new Vector3(1.3f, 0.12f, 2.5f), Style.Glow, 0f, walls);
+            Site.Block(new Vector3(0f, 1.2f, 0.1f), new Vector3(0.6f, 0.3f, 0.5f), Style.Glow, 0f, walls);
             foreach (var x in new[] { -3f, 3f }) CastleParts.Column(Site, new Vector3(x, 0f, -1.5f), H, 0.35f, walls);
             Color[] paint = { new Color(0.2f, 0.55f, 0.9f), new Color(0.9f, 0.35f, 0.25f), new Color(0.25f, 0.7f, 0.45f) };
             for (var i = 0; i < 6; i++)
@@ -145,7 +145,8 @@ namespace Bento.Mechanics
                     Site.Link(new Vector3(sx * mid, y, sz * mid), new Vector3(sx * mid, y, sz * (inner - 0.6f)), true, "corner");
             // Vasos e estatuetas de gato nos terraços.
             Site.Shape(PrimitiveType.Cylinder, new Vector3(-mid, y + 0.35f, -mid), new Vector3(0.6f, 0.35f, 0.6f), Style.Roof, 0f, g);
-            Site.Cube(new Vector3(mid, y + 0.5f, mid), new Vector3(0.4f, 1f, 0.6f), Style.Metal, 0f, g);
+            Site.SolidDisc(new Vector3(-mid, y + 0.35f, -mid), 0.3f, 0.7f);
+            Site.Block(new Vector3(mid, y + 0.5f, mid), new Vector3(0.4f, 1f, 0.6f), Style.Metal, 0f, g);
         }
 
         private void Shrine(float s, Transform g)
@@ -155,8 +156,9 @@ namespace Bento.Mechanics
             foreach (var sx in new[] { -1f, 1f })
                 foreach (var sz in new[] { -1f, 1f })
                     CastleParts.Column(Site, new Vector3(sx * c, y, sz * c), 2.8f, 0.3f, g);
-            Site.Cube(new Vector3(0f, y + 3f, 0f), new Vector3(2f * s, 0.4f, 2f * s), Style.Trim, 0f, g);
-            Art.Cone(g, new Vector3(0f, y + 3.2f - (TierM - 0.3f), 0f), new Vector3(2f * s - 0.5f, 1.6f, 2f * s - 0.5f), Style.Glow);
+            // Telhado do santuário firme: quem pula nele fica em cima.
+            Site.Block(new Vector3(0f, y + 3f, 0f), new Vector3(2f * s, 0.4f, 2f * s), Style.Trim, 0f, g);
+            Site.Hull(Art.Cone(g, new Vector3(0f, y + 3.2f - (TierM - 0.3f), 0f), new Vector3(2f * s - 0.5f, 1.6f, 2f * s - 0.5f), Style.Glow));
             Site.Block(new Vector3(0f, y + 0.4f, 0f), new Vector3(0.9f, 0.8f, 0.9f), Style.Trim, 0f, g);
             var orb = new GameObject("Orb").transform;
             orb.SetParent(Site.Live, false);

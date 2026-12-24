@@ -22,7 +22,7 @@ namespace Bento.Mechanics
             hub.SetParent(Site.Live, false);
             hub.localPosition = Ring(DoorYaw, OuterRM + 0.9f, hubY);
             hub.localRotation = Quaternion.Euler(0f, DoorYaw, 0f);
-            Site.Cube(Ring(DoorYaw, OuterRM + 0.4f, hubY), new Vector3(0.5f, 0.5f, 1.2f), Style.Trim, DoorYaw, Site.Art);
+            Site.Block(Ring(DoorYaw, OuterRM + 0.4f, hubY), new Vector3(0.5f, 0.5f, 1.2f), Style.Trim, DoorYaw, Site.Art);
             Art.Part(PrimitiveType.Sphere, hub, Vector3.zero, Vector3.one * 0.8f, Style.Trim);
             for (var i = 0; i < 4; i++)
             {
