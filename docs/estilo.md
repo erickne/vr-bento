@@ -59,5 +59,30 @@ Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/
 - O chão da caverna (`Art.Ground("cave")`) fica mais fundo e sem bege, mas mais claro que as paredes: o caminho se lê.
 - Nada de pós-processamento: tudo é conta no shader que já roda.
 
+## Luzes de ponto (cartão 79)
+
+Tochas, braseiros, fogueiras, lampiões, cristais e lava são pontos de luz (`GlowSource`, com cor, força e tremor).
+Pode haver dezenas por nível: o `GlowField` na raiz do nível guarda as inscritas e, a cada quadro, manda ao shader
+só as **8 mais perto da criança** (`_VrGlow`, `_VrGlowColor`, `_VrGlowCount`; a distância conta até a borda da poça).
+A última da lista apaga aos poucos quando outra chega perto da vaga, e longe de tudo (40 m) a luz some: não há pulo.
+
+- **Por quê assim:** o Built-in em forward só acende uma luz de ponto do Unity por passada extra (o `Toy` nem tinha
+  essa passada), e cada luz com sombra de verdade desenha a cena de novo seis vezes. Somar 8 luzes num laço dentro do
+  shader que já existe custa um pouco de conta por pixel e nenhuma passada nova.
+- **Como acende:** queda macia até o raio, luz que dá a volta na peça (o lado de trás não fica preto), cor quente.
+  No escuro e na caverna vale inteira; de dia vale um pouco mais que a metade e menos ainda no sol direto (o sol manda).
+  Peças de jogo e personagens pegam a luz mais clara que colorida (o amarelo e o robô continuam legíveis).
+- **Lanterna da criança:** no escuro ela leva uma luz própria, que acende o robô por inteiro e cede onde uma tocha já
+  ilumina (assim a sombra da criança na luz da tocha não some).
+- **Sombra barata (padrão):** a criança (corpo e cabeça) e os bichos mais perto (`LightBlocker`) viram bolas; o shader
+  escurece o que está atrás da bola em relação às duas luzes mais perto. É sombra suave e curta, só de personagem: o
+  cenário não faz sombra nas tochas. Fica discreta quando a tocha está longe do chão.
+- **Sombra de verdade (desligada):** `GlowField.RealShadowsDefault` liga um mapa de sombra do Unity na luz mais perto,
+  só no escuro e na caverna. Projeta criança, bichos e cenário, e fica bem melhor nas fotos, mas custou no Mac +0,3 a
+  +1,5 ms de placa de vídeo na vista mais cheia. Ligar só depois de medir no iPad.
+- **Peças novas de enfeite:** `standtorch` (tocha de pé), `lamppost` (poste de lampião) e `bonfire` (fogueira com roda
+  de pedras). Não queimam e não são missão; têm cápsula de colisor do tamanho do desenho. A `torch` de parede continua
+  sem colisor, encostada na parede. A `campfire` é missão: não use como enfeite.
+
 ## Custo
 - Medir com `StyleMeter.Measure(raiz, câmera, quadros)`. Sem pós-processamento de tela cheia até medir no iPad.

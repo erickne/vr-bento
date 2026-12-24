@@ -35,10 +35,11 @@ namespace Bento.Core
 
         /// <summary>
         /// Sombra de verdade (mapa de sombra do Unity, cubo de 6 lados) na luz mais perto da criança, só no escuro
-        /// (RealShadowMinDark) e na caverna. É a chave única para desligar se o iPad pesar: custa desenhar de novo, seis
-        /// vezes, o que está no alcance da luz, mais uma passada em tudo que ela toca. As outras luzes usam a sombra barata.
+        /// (RealShadowMinDark) e na caverna. Chave única, desligada até medir no iPad: no Mac custou +0,3 a +1,5 ms de
+        /// placa de vídeo na vista mais cheia (desenha de novo, seis vezes, o que está no alcance da luz, e mais uma
+        /// passada em tudo que ela toca). Desligada, todas as luzes usam a sombra barata (bolas dos personagens).
         /// </summary>
-        public const bool RealShadowsDefault = true;
+        public const bool RealShadowsDefault = false;
         /// <summary>Escuro mínimo do tema (0 a 1) para a sombra de verdade valer a pena; de dia o sol já faz sombra.</summary>
         public const float RealShadowMinDark = 0.3f;
         /// <summary>Resolução da sombra de verdade quando ligada.</summary>
