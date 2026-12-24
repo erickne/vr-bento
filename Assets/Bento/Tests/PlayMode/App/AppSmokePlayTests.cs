@@ -52,6 +52,21 @@ namespace Bento.Tests
                 game.Events.Publish(new BuffStarted { Stat = Stat.Speed, Seconds = 10f });
                 yield return new WaitForSeconds(0.5f);
                 Capture(game.Camera.Camera, shot);
+                if (System.Environment.GetEnvironmentVariable("BENTO_VIEW") == "goggles")
+                {
+                    // Como o óculos vê a fase: de frente, para cima e para baixo.
+                    var director = app.GetComponentInChildren<CameraDirector>();
+                    director.Switch(ViewMode.Goggles);
+                    yield return new WaitForSeconds(0.5f);
+                    var pitches = new[] { 0f, -35f, 45f };
+                    for (var i = 0; i < pitches.Length; i++)
+                    {
+                        game.Camera.Camera.transform.localRotation = Quaternion.Euler(pitches[i], 0f, 0f);
+                        Capture(game.Camera.Camera, shot + ".fp" + i + ".ppm", 1, false);
+                    }
+                    director.Switch(ViewMode.Screen);
+                    yield return null;
+                }
                 {
                     // Olha para o alvo do guia, para conferir a seta em cima dele e a setinha nos pés.
                     var guide = Object.FindFirstObjectByType<GoalGuide>();

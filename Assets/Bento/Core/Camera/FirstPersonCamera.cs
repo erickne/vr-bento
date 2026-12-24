@@ -44,9 +44,13 @@ namespace Bento.Core
             rig._game = game;
             rig.Goggles = goggles;
 
+            // A altura dos olhos mora num pai: no óculos o XR reescreve a posição local da câmera a cada quadro,
+            // e a altura posta direto nela se perdia (a câmera ia parar nos pés do robô).
+            var eye = new GameObject("EyeOffset");
+            eye.transform.SetParent(go.transform, false);
+            eye.transform.localPosition = new Vector3(0f, EyeHeight, 0f);
             var head = new GameObject("Head");
-            head.transform.SetParent(go.transform, false);
-            head.transform.localPosition = new Vector3(0f, EyeHeight, 0f);
+            head.transform.SetParent(eye.transform, false);
             rig._head = head.transform;
             rig._camera = head.AddComponent<Camera>();
             rig._camera.nearClipPlane = NearClip;
