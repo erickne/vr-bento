@@ -151,6 +151,7 @@ namespace Bento.Tests
             BiomeMechanics.Register(manual);
             SpaceMechanics.Register(manual); // cartão 55: o pacote do espaço também é achado sozinho
             CastleMechanics.Register(manual); // cartão 63: castelos, prédios grandes, cavernas e zonas de clima
+            ChallengeMechanics.Register(manual); // cartão 67: desafios de travessia
 
             var found = new MechanicRegistry();
             Assert.AreEqual(13, MechanicPacks.RegisterAll(found, typeof(BasicMechanics).Assembly));

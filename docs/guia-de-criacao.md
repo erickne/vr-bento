@@ -254,6 +254,18 @@ As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; ve
 - `lever`, `gate`, `crank`, `button`, `pushcrate`, `gong`, `cannon`, `lantern`: objetos de mexer com o botão usar, ligados por `signal` (base `UseObject.cs`); a `pushcrate` também anda quando a criança anda contra ela.
 - `waterwheel`, `windmill`: rodas com plataformas (`WaterWheel.cs`, `Windmill.cs`, base `Wheel.cs`).
 Fogo reutilizável: `FlameDance.Create(...)`; vento visível: `ElementArt.Streaks(...)` e `WindFlag.Create(...)`.
+
+**Desafios do cartão 67 (exemplos para copiar).** Em `Assets/Bento/Mechanics/Challenges/`, registrados por `ChallengeMechanics`
+(descoberto sozinho, não precisa de linha em outro lugar). Toda peça herda de `Challenge.cs`, que já faz o trabalho chato:
+- `AddPad(...)` cria um piso; quem está em cima é levado junto quando ele se mexe, e `Belt` empurra (esteira, tronco).
+- `Hurt(...)` tira um coração e volta ao ponto seguro; `SafePoint(...)` guarda a beira; `FellInto(...)` é a queda de 3 m no vão.
+- `Shadow(...)` põe sombra embaixo do que voa; `Sound(...)` só toca perto; `UsePressed`/`UseHeld`/`JumpPressed` leem os botões.
+- `SpawnPiece("gust", ...)` monta um combinado com peças já registradas (os ventos do cartão 60).
+- Desenho comum em `ChallengeArt.cs` (tábua, corda, poste, pedra flutuante, lava, abismo, piscar de aviso).
+Exemplos: ponte que anda (`SwayBridge.cs`), perigo com aviso (`Hammers.cs`), carona segurando (`Balloons.cs`, `SoapBubbles.cs`),
+queda no vão (`Chasm.cs`). Ao criar um, declare o caminho em `ChallengeReach.cs` e ponha o nome em `ChallengeMechanics.Names`
+(o teste `ChallengesReachTests` reprova quem esquece). Testes em `Tests/PlayMode/Challenges/`; foto: `BENTO_DESAFIOS_SHOT=<pasta>`
+com o filtro `ChallengesPhotoPlayTests`.
 Enfeites animados do cenário (sem colisor, só na borda) ficam em `Core/Scenery/DecorProps.cs`, uma lista por tema.
 ### Itens do cinto: mochila a jato, armas de brinquedo e discos voadores
 

@@ -34,6 +34,12 @@ namespace Bento.Core
         public const string Gong = "gong";           // sino e gongo
         public const string Boom = "boom";           // canhão
         public const string Bloop = "bloop";         // bolha estourando na lama ou na lava
+        // Cartão 67: sons dos desafios de travessia.
+        public const string Creak = "creak";         // madeira rangendo (ponte, tábua que vai cair)
+        public const string Tick = "tick";           // tique de aviso (some, esquenta, fecha)
+        public const string Tweet = "tweet";         // passarinho
+        public const string Sizzle = "sizzle";       // chão quente chiando
+        public const string Chime = "chime";         // brilho mágico (aparece, revela)
         // Vilões (cartão 61): avisos e ataques.
         public const string VillainCharge = "villain_charge";
         public const string VillainLand = "villain_land";

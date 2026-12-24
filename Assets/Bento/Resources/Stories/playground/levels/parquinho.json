@@ -172,7 +172,13 @@
       "z": -7.0,
       "yaw": 0,
       "args": "steal=nut;speed=3;camp=6,4"
-    }
+    },
+    { "type": "swaybridge", "x": -6.2, "y": 0, "z": -3, "yaw": 90, "args": "length=4.4" },
+    { "type": "ghostbridge", "x": -6.2, "y": 0, "z": 3, "yaw": 90, "args": "length=4.4;reveal=2.5" },
+    { "type": "birdline", "x": -6.2, "y": 0, "z": -7, "yaw": 90, "args": "n=2;gap=2;rise=0;bob=0.25" },
+    { "type": "pillars", "x": 1, "y": 0, "z": -11, "yaw": 90, "args": "n=4;gap=2.2;heights=0.4,0.9,1.4,0.7" },
+    { "type": "hotfloor", "x": 11, "y": 0, "z": -2, "yaw": 0, "args": "n=3;w=3" },
+    { "type": "vortexlift", "x": 13, "y": 0, "z": 7, "yaw": 270, "args": "height=5;ramp=0" }
   ],
   "missions": [
     {
