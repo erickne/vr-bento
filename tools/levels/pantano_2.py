@@ -1,5 +1,6 @@
 """pantano-2 "Cipoal": serpente em três faixas. Sul: lagoa de folhas e lamaçal com bichos; meio: túnel oco com vilão;
-alto: cipó até a mesa, botão e ponte, tirolesa até a nave. Heights só 0 a 8 (9 é a moita). Rode: python3 tools/levels/pantano_2.py"""
+alto: cipó até a mesa, botão e ponte, tirolesa até a nave. Seis missões.
+Heights só 0 a 8 (9 é a moita). Rode: python3 tools/levels/pantano_2.py"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
@@ -52,10 +53,7 @@ void(L, 9, 49, 13, 55)                       # vão da tirolesa
 # ---------- 1. clareira ----------
 L.spawn(34, 5, yaw=90)
 L.line(34, 7, 34, 13, "nut", every=2)
-L.put(33, 12, "checkpoint")
-L.put(36, 5, "creature", "species=frog;behavior=wander;roam=2")
 L.put(32, 4, "prop", "model=mushroom_redGroup;size=1.5")
-L.put(37, 12, "prop", "model=rocks;size=2")
 L.put(34, 14, "checkpoint")
 
 # ---------- 2. lagoa de folhas (cai = volta ao portão) ----------
@@ -66,34 +64,28 @@ for r, c in [(34, 16), (34, 18), (33, 20), (33, 22), (32, 24), (32, 26)]:
 # ---------- 3. lamaçal: bichos, caixas, cercado ----------
 L.put(32, 29, "checkpoint")
 L.put(33, 33, "mud", "size=3x3")
-L.put(31, 38, "mud", "size=3x3")
 L.put(34, 41, "mud", "size=3x3")
 L.put(35, 31, "creature", "species=frog;behavior=jumper;roam=3")
 L.put(30, 36, "creature", "species=turtle;behavior=wander;roam=3")
 L.put(35, 37, "creature", "species=bird;behavior=shy;roam=3")
 L.put(31, 44, "pen", "radius=3")
 L.put(36, 29, "crate", "drop=nut;amount=3")
-L.put(36, 33, "crate", "drop=nut;amount=3")
-L.put(30, 31, "nut"); L.put(33, 36, "nut"); L.put(36, 40, "nut"); L.put(30, 41, "nut")
+L.put(30, 31, "nut"); L.put(36, 40, "nut")
 L.put(35, 45, "heart")
-L.put(26, 46, "checkpoint")
-L.line(28, 45, 22, 45, "nut", every=2)
+L.put(25, 45, "nut")
 
 # ---------- 4. faixa do meio: túnel oco e vilão ----------
 L.entity(21, 36, "tunnel", "w=6;d=24;h=3;yaw=90")
 L.put(21, 36, "chest", "kind=nut;amount=8")
 L.put(20, 33, "secret", "id=pantano_capa")
-L.put(22, 39, "gear")
 L.put(21, 44, "checkpoint")
 L.put(21, 26, "mud", "size=3x3")
 L.put(21, 23, "chaser", "look=hooded;speed=3;sight=8;leash=10")
-L.put(23, 20, "nut"); L.put(19, 20, "nut"); L.put(23, 29, "nut"); L.put(19, 30, "nut")
-L.put(22, 17, "creature", "species=frog;behavior=wander;roam=2")
-L.put(20, 18, "checkpoint")
+L.put(23, 29, "nut"); L.put(19, 20, "nut")
 L.put(23, 42, "heart")
 
 # ---------- 5. cipó, mesa, botão e ponte ----------
-L.put(18, 18, "nut"); L.put(16, 18, "nut")
+L.put(17, 18, "nut")
 L.put(13, 18, "checkpoint")
 L.entity(12, 18, "vinewall", "height=4;yaw=0", y=4)
 L.entity(10, 18, "deck", "w=6;d=6;rail=true;posts=true", y=8)
@@ -101,12 +93,9 @@ L.entity(10, 18, "zone", "id=torre;w=4;h=3;d=4", y=8)
 L.entity(10, 17, "nut", y=8)
 L.put(8, 24, "checkpoint")
 L.put(8, 26, "plate", "signal=ponte;radius=1.1")
-L.put(6, 24, "nut"); L.put(10, 24, "nut"); L.put(6, 27, "nut")
+L.put(6, 24, "nut"); L.put(10, 24, "nut")
 L.entity(8, 29, "bridge", "signal=ponte;length=9;width=2.4;yaw=90", y=8)
-L.put(8, 34, "checkpoint")
-L.put(6, 38, "gear"); L.put(10, 38, "nut"); L.put(8, 40, "nut")
-L.put(6, 43, "creature", "species=bird;behavior=shy;roam=3")
-L.put(10, 44, "prop", "model=rocks;size=2")
+L.put(6, 38, "gear"); L.put(8, 40, "nut")
 L.entity(8, 46.4, "zipline", "dx=14;dy=-8;dz=-16;speed=7", y=8, yaw=90)
 
 # ---------- 6. clareira da nave ----------
@@ -114,17 +103,13 @@ L.put(16, 54, "checkpoint")
 L.put(15, 57, "rocket", "tilt=20")
 L.put(17, 56, "zone", "id=nave;w=5;h=3;d=5")
 L.put(18, 53, "gear")
-L.put(15, 53, "nut"); L.put(17, 54, "nut")
+L.put(15, 53, "nut")
 
+# seis missões, nunca duas seguidas do mesmo tipo de meta
 L.mission("porcas", ("collect:nut", 4, "nut"))
-L.mission("lagoa", ("checkpoint:*", 2, "flag"))
-L.mission("lama", ("collect:nut", 8, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
-L.mission("tunel", ("collect:nut", 8, "magnet"))
 L.mission("vilao", ("collect:villain", 1, "villain"))
 L.mission("torre", ("zone:torre", 1, "star"))
 L.mission("botao", ("signal:ponte", 1, "hand"))
-L.mission("mesa", ("checkpoint:*", 2, "flag"))
-L.mission("motor", ("collect:gear", 3, "gear"))
-L.mission("nave", ("zone:nave", 1, "ship"))
+L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "ship"))
 L.save()
