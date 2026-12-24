@@ -66,7 +66,7 @@ namespace Bento.Core
         }
 
         /// <summary>Quanto da cor do sol do bioma entra na cor do sol do tema (o resto segue a hora do dia).</summary>
-        private const float BiomeSunMix = 0.6f;
+        private const float BiomeSunMix = 0.85f;
 
         /// <summary>
         /// Liga a luz do bioma nos shaders (cor da sombra, preenchimento, ruído) e esquenta o sol do tema.

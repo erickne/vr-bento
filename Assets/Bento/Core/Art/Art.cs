@@ -66,7 +66,9 @@ namespace Bento.Core
             var cone = new GameObject("Cone", typeof(MeshFilter), typeof(MeshRenderer));
             cone.GetComponent<MeshFilter>().sharedMesh = _cone != null ? _cone : (_cone = ConeMesh(7));
             var placed = Place(cone, parent, localPosition, localScale, color);
-            Round(placed, RoundMesh.Shape.Cone);
+            // Cone pequeno (pinheiro em pilha, espinho) fica com os 7 lados: muitos, e a ponta não pede chanfro.
+            var size = placed.transform.lossyScale;
+            if (Mathf.Max(size.x, size.y, size.z) >= RoundConeMinM) Round(placed, RoundMesh.Shape.Cone);
             return placed;
         }
 
@@ -111,6 +113,8 @@ namespace Bento.Core
             }
             return model;
         }
+
+        private const float RoundConeMinM = 1.2f;   // m: cone menor que isto não é arredondado
 
         // Cantos arredondados (cartão 70): mesma caixa que o primitivo ocupa, só sem quina viva.
         // O raio sai da escala no mundo de agora; peça minúscula fica com o primitivo.

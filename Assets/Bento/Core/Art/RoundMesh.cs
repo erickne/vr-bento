@@ -19,9 +19,9 @@ namespace Bento.Core
         /// <summary>Teto do chanfro, em metros: peças grandes não viram sabonete.</summary>
         public const float BevelCapM = 0.14f;
         /// <summary>Abaixo deste tamanho (m, maior lado) a peça fica com o primitivo cru: não se vê o chanfro.</summary>
-        public const float TinyM = 0.25f;
+        public const float TinyM = 0.35f;
 
-        private const int BevelSteps = 2;       // divisões em cada quarto de curva
+        private const int BevelSteps = 1;       // divisões em cada quarto de curva
         private const int RoundSides = 12;      // lados do cilindro e do cone
         private const int SphereRings = 10;
         private const float Quantum = 50f;      // passos de cache por unidade de raio (2%)

@@ -14,7 +14,7 @@ Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/
 
 ## Forma
 - Nada de canto vivo: caixa, cilindro e cone saem de `RoundMesh.For(forma, escala no mundo)`. O chanfro é 22% do lado
-  menor, no máximo 14 cm; peças com menos de 25 cm ficam com o primitivo (não se vê a diferença e custa menos).
+  menor, no máximo 14 cm; peças com menos de 35 cm ficam com o primitivo (não se vê a diferença e custa menos).
 - Proporção gordinha: cabeça grande, pé largo, poucas peças grandes em vez de muitas pequenas.
 
 ## Cor
