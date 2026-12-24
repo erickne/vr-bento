@@ -12,6 +12,8 @@ namespace Bento.Mechanics
     /// o portão fecha, o chefão aparece do outro lado e a vida dele fica grande no alto do anel. Dentro há um ponto
     /// seguro de volta, pilares para se esconder, molas e um coração. Vencido o chefão, o portão abre, sai festa e o
     /// sinal "signal:&lt;signal&gt;" (padrão "boss"). Sem corações ou saindo do anel, tudo volta ao começo.
+    /// Na luta o lugar fica dramático (cartão 82): em volta escurece (clima de luta do MoodDirector, em um segundo),
+    /// a roda de braseiros acende e uma luz clara segue o chefão; vencido, a luz volta com festa de fogo colorido.
     /// Argumentos: style=stone|log|crystal|ice; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart.
     /// </summary>
     public sealed class Arena : MechanicBehaviour
@@ -65,6 +67,8 @@ namespace Bento.Mechanics
         private float _safeR, _lavaGoal;
         private float _windClock, _gust, _windPush;
         private Vector3 _windDir = Vector3.right;
+        private ArenaStage _stage;
+        private MoodDirector _director;
 
         public ArenaState State { get; private set; } = ArenaState.Waiting;
         /// <summary>O chefão desta luta (null fora da luta).</summary>
@@ -83,6 +87,10 @@ namespace Bento.Mechanics
         /// <summary>wind=1: uma rajada está soprando.</summary>
         public bool Gusting => _gust > 0f;
         public string Floor => _floor;
+        /// <summary>A roda de braseiros e a luz do chefão.</summary>
+        public ArenaStage Stage => _stage;
+        /// <summary>O maestro do clima do nível (escurece na luta).</summary>
+        public MoodDirector Director => _director;
 
         public override bool Answers(string goal) => State != ArenaState.Won && GoalKey.Matches(goal, "signal:" + _signal);
 
@@ -108,11 +116,18 @@ namespace Bento.Mechanics
             BuildBar();
             BuildFloor();
             if (_dark) BuildLamps();
+            _stage = new ArenaStage(transform, _radius, _wallColor);
+            var root = Game.LevelRoot != null ? Game.LevelRoot : transform.root;
+            _director = MoodDirector.For(Game, root.gameObject);
             _windClock = WindEveryS;
             _livesSub = Game.Events.Subscribe<OutOfLives>(_ => _resetPending = true);
         }
 
-        private void OnDestroy() => _livesSub?.Dispose();
+        private void OnDestroy()
+        {
+            _livesSub?.Dispose();
+            if (_director != null) _director.SetDrama(this, false);
+        }
 
         private static Color WallColor(string style) => style switch
         {
@@ -241,6 +256,7 @@ namespace Bento.Mechanics
             var dt = Time.deltaTime;
             AnimateGate(dt);
             UpdateParty(dt);
+            _stage.Tick(dt, State == ArenaState.Fighting ? _boss : null, Game.Audio);
             var d = VillainMotion.Planar(Player.Body.position - transform.position).magnitude;
             switch (State)
             {
@@ -266,7 +282,9 @@ namespace Bento.Mechanics
             if (_floor == "ice")
                 Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(0.75f, 0.92f, 1f));
             if (_floor != "lava") return;
-            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(1f, 0.4f, 0.08f));
+            var lava = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(1f, 0.4f, 0.08f));
+            // Lava brilha sozinha: no escuro da luta o perigo continua bem à vista.
+            if (!ToyLook.Off) lava.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(new Color(1f, 0.4f, 0.08f), ToyLook.Finish.Emissive);
             _safeDisc = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.04f, 0f), Vector3.one, new Color(0.6f, 0.57f, 0.52f)).transform;
             SetSafe(_radius * LavaSafeByPhase[0]);
             _lavaGoal = _safeR;
@@ -345,6 +363,8 @@ namespace Bento.Mechanics
             RebuildPips(Mathf.Max(1, max));
             _bar.gameObject.SetActive(true);
             Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
+            _director.SetDrama(this, true);
+            _stage.Kindle();
         }
 
         private int BossHits(out int left)
@@ -377,6 +397,8 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.MissionDone, transform.position, 1f);
             Game.Events.Publish(new Signal { Name = _signal });
             StartParty();
+            _director.SetDrama(this, false);
+            _stage.Party();
         }
 
         /// <summary>Volta tudo ao começo (sem corações ou saiu do anel): chefão novo na próxima entrada.</summary>
@@ -389,6 +411,8 @@ namespace Bento.Mechanics
             _boss = null;
             _bar.gameObject.SetActive(false);
             Player.RespawnPoint = _oldRespawn;
+            _director.SetDrama(this, false);
+            _stage.Douse();
             if (_floor == "lava") { SetSafe(_radius * LavaSafeByPhase[0]); _lavaGoal = _safeR; }
             _gust = 0f;
             _windClock = WindEveryS;

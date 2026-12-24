@@ -7,6 +7,8 @@ namespace Bento.Mechanics
     /// <summary>
     /// Maestro das zonas de clima de um nível (um só, na raiz do nível): acha a zona mais de dentro onde a criança está e
     /// mistura em BlendSeconds o visual do nível com o da zona, trocando também música e ambiente. Volta ao sair.
+    /// Por cima de tudo vem o clima de luta (cartão 82): enquanto alguém pede (a arena do chefão), escurece em volta,
+    /// fecha a névoa e apaga o céu, no dia e no escuro, e devolve quando ninguém mais pede, na volta ao começo ou no fim do nível.
     /// </summary>
     public sealed class MoodDirector : MonoBehaviour
     {
@@ -18,6 +20,29 @@ namespace Bento.Mechanics
         private static readonly int SkyTintId = Shader.PropertyToID("_VrSkyTint");
         private static readonly int GroundTintId = Shader.PropertyToID("_VrGroundTint");
         private static readonly int DarkId = Shader.PropertyToID("_VrDark");
+        private static readonly int HorizonId = Shader.PropertyToID("_Horizon");
+        private static readonly int ZenithId = Shader.PropertyToID("_Zenith");
+        private static readonly int SunAmountId = Shader.PropertyToID("_SunAmount");
+        private static readonly int CloudsId = Shader.PropertyToID("_Clouds");
+        private static readonly int StarsId = Shader.PropertyToID("_Stars");
+
+        /// <summary>Clima de luta: escuro mínimo (0 a 1); de dia vira um fim de tarde fundo, não breu.</summary>
+        public const float DramaDark = 0.72f;
+        /// <summary>Em lugar já escuro, quanto o clima de luta passa do escuro de lá (senão nada mudaria na caverna).</summary>
+        public const float DramaExtraDark = 0.15f;
+        /// <summary>Nunca mais escuro que isto: o chão, as bordas e os perigos continuam à vista.</summary>
+        public const float DramaMaxDark = 0.88f;
+        /// <summary>Fração do sol que sobra na luta (as tochas mandam).</summary>
+        public const float DramaSun = 0.4f;
+        /// <summary>Fração da luz ambiente que sobra na luta.</summary>
+        public const float DramaAmbient = 0.5f;
+        /// <summary>Névoa da luta, em metros da câmera: o anel fica, o resto some no escuro.</summary>
+        public const float DramaFogStartM = 22f, DramaFogEndM = 62f;
+        /// <summary>Quanto a névoa e o céu vão para a cor da luta.</summary>
+        public const float DramaFogMix = 0.85f;
+        /// <summary>Estrelas que aparecem no céu da luta (0 a 1).</summary>
+        public const float DramaStars = 0.6f;
+        private static readonly Color DramaFog = new Color(0.11f, 0.09f, 0.18f);
 
         /// <summary>O visual que a zona mexe.</summary>
         public struct Look
@@ -49,6 +74,11 @@ namespace Bento.Mechanics
         private string _clipKey;
         private string _baseAmbience;
         private System.IDisposable _sub;
+        private readonly List<Object> _dramaOwners = new List<Object>();
+        private float _drama;
+        private Material _sky;
+        private Color _skyHorizon, _skyZenith;
+        private float _skySun, _skyClouds, _skyStars;
 
         /// <summary>A zona onde a criança está (null fora de todas).</summary>
         public MoodZone Current { get; private set; }
@@ -60,6 +90,13 @@ namespace Bento.Mechanics
         public string MusicKey { get; private set; }
         /// <summary>Quanto da música da zona está tocando (0 a 1).</summary>
         public float MusicBlend { get; private set; }
+        /// <summary>Quanto do clima de luta está aplicado agora (0 a 1, anda em BlendSeconds).</summary>
+        public float Drama => _drama;
+        /// <summary>Alguém está pedindo o clima de luta agora?</summary>
+        public bool DramaWanted
+        {
+            get { _dramaOwners.RemoveAll(o => o == null); return _dramaOwners.Count > 0; }
+        }
 
         /// <summary>O maestro do nível (cria na raiz do nível se ainda não há).</summary>
         public static MoodDirector For(GameContext game, GameObject root)
@@ -79,6 +116,34 @@ namespace Bento.Mechanics
         /// <summary>Tira uma zona.</summary>
         public void Remove(MoodZone zone) => _zones.Remove(zone);
 
+        /// <summary>
+        /// Pede (on) ou solta o clima de luta. Vale enquanto houver alguém pedindo; quem é destruído solta sozinho.
+        /// Liga o campo de luzes do nível na hora, para as tochas de quem pediu já entrarem nele.
+        /// </summary>
+        public void SetDrama(Object owner, bool on)
+        {
+            if (owner == null) return;
+            if (!on) { _dramaOwners.Remove(owner); return; }
+            if (_dramaOwners.Contains(owner)) return;
+            _dramaOwners.Add(owner);
+            if (GetComponent<GlowField>() == null) GlowField.Apply(_game, transform, Shader.GetGlobalFloat(DarkId));
+        }
+
+        /// <summary>O visual com o clima de luta por cima, t de 0 (nada) a 1 (luta).</summary>
+        public static Look Dramatize(Look a, float t)
+        {
+            if (t <= 0f) return a;
+            var goal = Mathf.Min(DramaMaxDark, Mathf.Max(DramaDark, a.Dark + DramaExtraDark));
+            var b = a;
+            b.Dark = Mathf.Lerp(a.Dark, Mathf.Max(a.Dark, goal), t);
+            b.SunIntensity = a.SunIntensity * Mathf.Lerp(1f, DramaSun, t);
+            b.Ambient = a.Ambient * Mathf.Lerp(1f, DramaAmbient, t);
+            b.Fog = Color.Lerp(a.Fog, DramaFog, DramaFogMix * t);
+            b.FogRange = Vector2.Lerp(a.FogRange, new Vector2(Mathf.Min(a.FogRange.x, DramaFogStartM), Mathf.Min(a.FogRange.y, DramaFogEndM)), t);
+            b.Background = Color.Lerp(a.Background, DramaFog, t);
+            return b;
+        }
+
         private void Capture()
         {
             _captured = true;
@@ -95,6 +160,19 @@ namespace Bento.Mechanics
                 Ambient = RenderSettings.ambientLight, Background = cam != null ? cam.backgroundColor : Color.black
             };
             _now = _from = _to = _base;
+            // O céu do nível (domo): a luta apaga o sol e as nuvens e acende estrelas.
+            var dome = GetComponentInChildren<SkyDome>(true);
+            var r = dome != null ? dome.GetComponent<MeshRenderer>() : null;
+            _sky = r != null ? r.sharedMaterial : null;
+            if (_sky != null && _sky.HasProperty(HorizonId))
+            {
+                _skyHorizon = _sky.GetColor(HorizonId);
+                _skyZenith = _sky.GetColor(ZenithId);
+                _skySun = _sky.GetFloat(SunAmountId);
+                _skyClouds = _sky.GetFloat(CloudsId);
+                _skyStars = _sky.GetFloat(StarsId);
+            }
+            else _sky = null;
         }
 
         /// <summary>O visual de dentro de uma zona.</summary>
@@ -123,8 +201,10 @@ namespace Bento.Mechanics
 
         private void LateUpdate()
         {
-            if (_zones.Count == 0 || _game?.Player == null) return;
-            if (!_captured) Capture();
+            var wantDrama = DramaWanted;
+            if ((_zones.Count == 0 && !wantDrama && _drama <= 0f) || _game?.Player == null) return;
+            // A luta começa com o nível parado: o "antes" é o de agora (outra peça pode ter mudado o visual depois da primeira vez).
+            if (!_captured || (wantDrama && _drama <= 0f && Current == null && _t >= 1f)) Capture();
             var zone = Innermost(_game.Player.Center);
             if (zone != Current)
             {
@@ -137,13 +217,21 @@ namespace Bento.Mechanics
             }
             var instant = _snap;
             _snap = false;
+            var changed = false;
             if (instant || _t < 1f)
             {
                 _t = instant ? 1f : Mathf.MoveTowards(_t, 1f, Time.deltaTime / BlendSeconds);
                 _now = _t >= 1f ? _to : Look.Lerp(_from, _to, Mathf.SmoothStep(0f, 1f, _t));
-                Apply(_now);
+                changed = true;
             }
-            UpdateMusic(instant ? BlendSeconds : Time.deltaTime);
+            var goal = wantDrama ? 1f : 0f;
+            if (instant || _drama != goal)
+            {
+                _drama = instant ? goal : Mathf.MoveTowards(_drama, goal, Time.deltaTime / BlendSeconds);
+                changed = true;
+            }
+            if (changed) Apply(Dramatize(_now, Mathf.SmoothStep(0f, 1f, _drama)));
+            if (_zones.Count > 0) UpdateMusic(instant ? BlendSeconds : Time.deltaTime);
         }
 
         private void Apply(Look look)
@@ -158,6 +246,17 @@ namespace Bento.Mechanics
             if (_sun != null) { _sun.color = look.Sun; _sun.intensity = look.SunIntensity; }
             var cam = _game.Camera?.Camera;
             if (cam != null) cam.backgroundColor = look.Background;
+            ApplySky(Mathf.SmoothStep(0f, 1f, _drama));
+        }
+
+        private void ApplySky(float t)
+        {
+            if (_sky == null) return;
+            _sky.SetColor(HorizonId, Color.Lerp(_skyHorizon, DramaFog, DramaFogMix * t));
+            _sky.SetColor(ZenithId, Color.Lerp(_skyZenith, DramaFog * 0.6f, DramaFogMix * t));
+            _sky.SetFloat(SunAmountId, _skySun * (1f - t));
+            _sky.SetFloat(CloudsId, _skyClouds * (1f - 0.7f * t));
+            _sky.SetFloat(StarsId, Mathf.Lerp(_skyStars, Mathf.Max(_skyStars, DramaStars), t));
         }
 
         private void ChangeSound(MoodZone zone)
@@ -206,8 +305,10 @@ namespace Bento.Mechanics
         private void OnDestroy()
         {
             _sub?.Dispose();
-            // O nível acabou: devolve o visual de antes, para não sobrar escuro de caverna no próximo.
-            if (_captured && Current != null) Apply(_base);
+            // O nível acabou: devolve o visual de antes, para não sobrar escuro de caverna nem de luta no próximo.
+            var hadDrama = _drama > 0f || _dramaOwners.Count > 0;
+            _drama = 0f;
+            if (_captured && (Current != null || hadDrama)) Apply(_base);
             if (_game?.Audio is SynthAudio synth) synth.MusicFade = 1f;
         }
     }

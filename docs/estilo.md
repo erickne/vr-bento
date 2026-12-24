@@ -84,5 +84,17 @@ A última da lista apaga aos poucos quando outra chega perto da vaga, e longe de
   de pedras). Não queimam e não são missão; têm cápsula de colisor do tamanho do desenho. A `torch` de parede continua
   sem colisor, encostada na parede. A `campfire` é missão: não use como enfeite.
 
+## Arena do chefão e bolha (cartão 82)
+- Entrando na luta, o `MoodDirector` do nível põe o clima de luta por cima do visual do lugar (`SetDrama`): escuro
+  mínimo 0,72 (fase escura ganha +0,15, teto 0,88), sol a 40 %, ambiente a 50 %, névoa roxo-escura de 22 a 62 m,
+  céu sem sol e com estrelas. Entra e sai em 1 s; respawn troca na hora. Sai ao vencer, ao sair do anel, sem
+  corações e quando o nível acaba (o `OnDestroy` devolve o visual de antes).
+- `ArenaStage`: 7 braseiros de pedra na beira do anel (menos no portão) acendem um a um; cada um é uma `GlowSource`
+  de 7,5 m que só entra no campo aceso. Luz clara em cima do chefão. Na vitória o fogo cresce e troca de cor por 3 s
+  e fica aceso. Chão de lava é emissivo: perigo sempre à vista.
+- Bolha: shader `Bento/Bubble` (fila transparente, sem escrever profundidade, sem sombra), borda clara com um pouco de
+  arco-íris, dois reflexos e balanço mole. `SoapBubble.Build` mede o bicho e cobre o corpo inteiro.
+- Custo medido (Mac, 1200x900, 4x AA): luta no gelo 6,4 -> 8,9 ms, na caverna 2,7 -> 4,0 ms. Medir no iPad.
+
 ## Custo
 - Medir com `StyleMeter.Measure(raiz, câmera, quadros)`. Sem pós-processamento de tela cheia até medir no iPad.
