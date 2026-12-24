@@ -31,14 +31,15 @@ namespace Bento.Core
                 frame.JumpPressed = pad.buttonSouth.wasPressedThisFrame;
                 frame.JumpHeld = pad.buttonSouth.isPressed;
                 // Oeste (X/quadrado) é a ação; o Usar fica no gatilho direito.
-                frame.UsePressed = pad.rightTrigger.wasPressedThisFrame;
-                frame.UseHeld = pad.rightTrigger.isPressed;
+                // O botão de ombro vale igual ao gatilho: em alguns controles o gatilho é duro ou não existe.
+                frame.UsePressed = pad.rightTrigger.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame;
+                frame.UseHeld = pad.rightTrigger.isPressed || pad.rightShoulder.isPressed;
                 frame.ActionPressed = pad.buttonWest.wasPressedThisFrame;
                 frame.ActionHeld = pad.buttonWest.isPressed;
                 frame.InteractPressed = pad.buttonEast.wasPressedThisFrame;
                 frame.SwitchToolPressed = pad.buttonNorth.wasPressedThisFrame;
                 frame.PausePressed = pad.startButton.wasPressedThisFrame;
-                frame.Run = pad.leftTrigger.isPressed || pad.leftStickButton.isPressed;
+                frame.Run = pad.leftTrigger.isPressed || pad.leftShoulder.isPressed || pad.leftStickButton.isPressed;
             }
 
             var joy = Joystick.current;

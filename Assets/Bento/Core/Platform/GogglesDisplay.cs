@@ -52,10 +52,17 @@ namespace Bento.Core
         }
 
         /// <summary>Liga ou desliga o vídeo estéreo de todos os subsistemas de tela.</summary>
+        private const int GogglesAa = 4; // amostras de suavização de borda no óculos
+        private static int _screenAa = -1;
+
         public static void Set(bool on)
         {
 #if !UNITY_EDITOR
             _on = on;
+            // No óculos as lentes ampliam a imagem: sem suavização as bordas ficam serrilhadas e "fervem" a cada
+            // movimento de cabeça. Na tela vale o que a qualidade do aparelho pede.
+            if (_screenAa < 0) _screenAa = QualitySettings.antiAliasing;
+            QualitySettings.antiAliasing = on ? GogglesAa : _screenAa;
             var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
             var manager = settings != null ? settings.Manager : null;
             if (manager == null)

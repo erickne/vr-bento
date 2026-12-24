@@ -119,6 +119,11 @@ namespace Bento.App
             PlayMusicFor(null);
 
             InputRouter.CreateDefault(Game, transform);
+            Game.Events.Subscribe<ToolUsed>(e =>
+            {
+                if (Game.Camera != null && Game.Camera.Goggles)
+                    GogglesDisplay.Note("BentoXR tiro " + e.Tool + " de=" + e.Origin.ToString("0.00") + " para=" + e.Direction.ToString("0.00"));
+            });
             _touch = GetComponentInChildren<TouchInput>(true);
             var player = PlayerMotor.Create(Game, transform);
             _motor = player;
@@ -264,8 +269,24 @@ namespace Bento.App
             GogglesDisplay.EndAutoTest();
         }
 
+        // Diagnóstico no aparelho: no óculos, anota cada botão do joystick apertado e o que o jogo entendeu.
+        private void LogPad()
+        {
+            if (Game?.Camera == null || !Game.Camera.Goggles || Game.Input == null) return;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad == null) return;
+            foreach (var control in pad.allControls)
+            {
+                if (!(control is UnityEngine.InputSystem.Controls.ButtonControl button) || !button.wasPressedThisFrame) continue;
+                var f = Game.Input.Frame;
+                GogglesDisplay.Note("BentoXR botao " + control.name + " fonte=" + Game.Input.Device + " usar=" + f.UsePressed + " pulo=" + f.JumpPressed
+                    + " acao=" + f.ActionPressed + " congelado=" + (Game.Player != null && Game.Player.Frozen));
+            }
+        }
+
         private void Update()
         {
+            LogPad();
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
