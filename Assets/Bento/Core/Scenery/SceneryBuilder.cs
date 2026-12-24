@@ -30,6 +30,8 @@ namespace Bento.Core
         private const float RainbowBand = 1.8f;      // m, largura de cada cor
         private const int RainbowSegments = 14;      // pedaços retos por faixa
         private const float RainbowBehind = 18f;     // m além da borda norte do nível
+        private const float UnderShare = 0.33f;      // fração do UnderFill do tema que vira planta de baixo
+        private const int CliffSteps = 2;            // degraus a mais na vizinha para contar como barranco
         private const int ExtraSeed = 0x6969;        // sorteio das camadas do cartão 69 (pedras da parede, mato de baixo)
 
         /// <summary>Seed estável a partir do id (string.GetHashCode muda entre execuções).</summary>
@@ -77,6 +79,7 @@ namespace Bento.Core
             var total = def.Rows * def.Columns;
             var used = new HashSet<Vector2Int>();
             info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint, tints: set.TreeTints);
+            var trees = new HashSet<Vector2Int>(used); // pés de árvore: o mato de baixo encosta neles
             info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
             info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
             info.Small += Scatter(def, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
@@ -104,7 +107,10 @@ namespace Bento.Core
             if (set.Under.Length > 0)
             {
                 var under = new List<Vector2Int>();
-                foreach (var cell in edge) if (!used.Contains(cell) && extra.NextDouble() < set.UnderFill) under.Add(cell);
+                // Só encostado em parede, barranco, tronco ou fim do mapa: o chão aberto e os caminhos ficam limpos
+                // (a criança lê o caminho de relance). E só um terço do que o tema pede.
+                foreach (var cell in edge)
+                    if (!used.Contains(cell) && Hugs(def, cell, trees) && extra.NextDouble() < set.UnderFill * UnderShare) under.Add(cell);
                 under = ClearOfPieces(def, under);
                 info.Small += Scatter(def, go.transform, extra, under, used, set.Under, under.Count, set.UnderSize, false, set.UnderTint ?? set.SmallTint, calm: false);
             }
@@ -241,6 +247,22 @@ namespace Bento.Core
                 }
             }
             return placed;
+        }
+
+        // A célula encosta (8 vizinhas) em tronco de árvore, parede ou barranco mais alto, ou no fim do mapa?
+        private static bool Hugs(LevelDef def, Vector2Int cell, HashSet<Vector2Int> trees)
+        {
+            var own = def.HeightAt(cell.x, cell.y);
+            for (var dr = -1; dr <= 1; dr++)
+                for (var dc = -1; dc <= 1; dc++)
+                {
+                    if (dr == 0 && dc == 0) continue;
+                    int r = cell.x + dr, c = cell.y + dc;
+                    if (r < 0 || c < 0 || r >= def.Rows || c >= def.height[r].Length) return true;
+                    if (trees.Contains(new Vector2Int(r, c))) return true;
+                    if (def.HeightAt(r, c) >= own + CliffSteps) return true;
+                }
+            return false;
         }
 
         // Tamanho relativo de cada modelo, para a mata ter alturas diferentes (pinheiro alto, arvoreta, moita).

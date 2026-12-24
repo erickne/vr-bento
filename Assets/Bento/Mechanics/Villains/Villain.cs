@@ -38,19 +38,110 @@ namespace Bento.Mechanics
             return best < float.MaxValue;
         }
 
-        /// <summary>Anda até next, virando para dir. Falso (e fica parado) se não há chão firme dentro do degrau máximo.</summary>
-        public static bool TryStep(Transform t, Vector3 next, Vector3 dir, float dt, Transform ignore)
+        /// <summary>
+        /// Anda até next, virando para dir. O corpo (uma cápsula de radius e height) varre o caminho antes: parede na
+        /// frente escorrega ao longo dela; caminho fechado ou sem chão firme dentro do degrau máximo: falso, fica parado.
+        /// Vale para todo mundo que anda (vilões, ladrão, empurrão do golpe e das armas): é o único lugar que move rente ao chão.
+        /// </summary>
+        public static bool TryStep(Transform t, Vector3 next, Vector3 dir, float dt, Transform ignore,
+            float radius = BodyRadiusM, float height = BodyHeightM) =>
+            TryStep(t, next, dir, dt, ignore, out _, radius, height);
+
+        /// <summary>Como TryStep; wall diz se parou numa parede (e não numa beirada sem chão).</summary>
+        public static bool TryStep(Transform t, Vector3 next, Vector3 dir, float dt, Transform ignore, out bool wall,
+            float radius = BodyRadiusM, float height = BodyHeightM)
         {
+            wall = false;
             if (dir.sqrMagnitude > 0.0001f)
             {
                 var look = Quaternion.LookRotation(dir, Vector3.up);
                 t.rotation = Quaternion.Slerp(t.rotation, look, 1f - Mathf.Exp(-TurnRateLerp * dt));
             }
-            if (!TryGround(next, t.position.y, MaxStepM, MaxStepM, ignore, out var y)) return false;
+            var here = t.position;
+            var move = Planar(next - here);
+            if (!Sweep(here, ref move, radius, height, ignore, t)) { wall = true; return false; }
+            next = here + move;
+            if (!TryGround(next, here.y, MaxStepM, MaxStepM, ignore, out var y)) return false;
             next.y = y;
             t.position = next;
             return true;
         }
+
+        public const float BodyRadiusM = 0.4f;         // corpo padrão (largura de uma criança grande)
+        public const float MaxBodyRadiusM = 1f;        // os gigantes também passam numa porta larga
+        public const float BodyHeightM = 1.5f;
+        private const float MaxCheckHeightM = 2.2f;    // acima disto não procura teto (os grandes passam sob a verga)
+        private const float SkinM = 0.05f;             // folga da parede
+        private const float MinSlide = 0.15f;          // escorregar menos que isto do passo é estar travado
+        private static readonly RaycastHit[] SweepBuffer = new RaycastHit[16];
+        private static readonly Collider[] OverlapBuffer = new Collider[16];
+
+        /// <summary>
+        /// Cabe o corpo em here + move? Varre a cápsula (acima do degrau) e confere o destino. Bateu: tenta escorregar
+        /// ao longo da parede (move vira o resto). Falso se não dá para ir a lugar nenhum.
+        /// </summary>
+        public static bool Sweep(Vector3 here, ref Vector3 move, float radius, float height, Transform ignore, Transform self)
+        {
+            if (move.sqrMagnitude < 1e-12f) return true;   // quadros curtos (sem tela) dão passos de décimos de milímetro: conferir mesmo assim
+            radius = Mathf.Clamp(radius, 0.1f, MaxBodyRadiusM);
+            var lowY = MaxStepM + radius;
+            var highY = Mathf.Max(lowY + 0.05f, Mathf.Min(height, MaxCheckHeightM) - radius);
+            var a = here + Vector3.up * lowY;
+            var b = here + Vector3.up * highY;
+            if (Free(a, b, radius, move, ignore, self, out var normal)) return true;
+            var n = Planar(normal);
+            if (n.sqrMagnitude < 0.0001f) return false;
+            n.Normalize();
+            var slide = move - n * Vector3.Dot(move, n);
+            if (slide.magnitude < move.magnitude * MinSlide) return false;
+            if (!Free(a, b, radius, slide, ignore, self, out _)) return false;
+            move = slide;
+            return true;
+        }
+
+        // A cápsula vai de a/b até a+move/b+move sem bater, e cabe lá no fim? normal: de onde veio a batida.
+        private static bool Free(Vector3 a, Vector3 b, float r, Vector3 move, Transform ignore, Transform self, out Vector3 normal)
+        {
+            normal = Vector3.zero;
+            var dist = move.magnitude;
+            var dir = move / dist;
+            var count = Physics.CapsuleCastNonAlloc(a, b, r, dir, SweepBuffer, dist + SkinM,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                var h = SweepBuffer[i];
+                if (Skip(h.collider, ignore, self) || h.distance <= 0f) continue;   // distância 0: já encostado (o teste do fim decide)
+                normal = h.normal;
+                return false;
+            }
+            // Destino: um raio que nasce dentro de uma parede não a vê; a cápsula no fim vê.
+            var mid = (a + b) * 0.5f;
+            count = Physics.OverlapCapsuleNonAlloc(a + move, b + move, r, OverlapBuffer,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                var c = OverlapBuffer[i];
+                if (Skip(c, ignore, self)) continue;
+                var from = Closest(c, mid);
+                var to = Closest(c, mid + move);
+                // Já estava encostado ou preso dentro (empurrado por alguém): deixa se afastar, nunca entrar mais.
+                var dFrom = (mid - from).magnitude;
+                var dTo = (mid + move - to).magnitude;
+                if (dFrom <= r + SkinM && (dTo > dFrom + 0.001f || (dFrom > 0.01f && dTo >= dFrom - 0.001f))) continue;
+                var away = Planar(mid + move - to);
+                normal = away.sqrMagnitude > 0.0001f ? away : -dir;
+                return false;
+            }
+            return true;
+        }
+
+        // Ponto do colisor mais perto de p (malha côncava: a caixa dela, que é o que dá para medir).
+        private static Vector3 Closest(Collider c, Vector3 p) =>
+            c is MeshCollider m && !m.convex ? c.bounds.ClosestPoint(p) : c.ClosestPoint(p);
+
+        private static bool Skip(Collider c, Transform ignore, Transform self) =>
+            (ignore != null && c.transform.IsChildOf(ignore)) || (self != null && c.transform.IsChildOf(self))
+            || c.GetComponentInParent<Creature>() != null || c.GetComponentInParent<BubbleProjectile>() != null;
 
         public static Vector3 Planar(Vector3 v) { v.y = 0f; return v; }
 
@@ -72,7 +163,7 @@ namespace Bento.Mechanics
     /// Vilão de pega-pega ("chaser" e "patrol"): vê a criança, avisa com um "!", corre atrás e,
     /// se pega, ela volta ao ponto seguro e perde até 3 porcas. Ninguém se machuca. Bolha ou barrigada o atordoam.
     /// </summary>
-    public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece
+    public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece, IToyTarget
     {
         // Ajuste (padrões dos argumentos)
         private const float DefaultSpeedMps = 4.2f;
@@ -140,6 +231,7 @@ namespace Bento.Mechanics
         // Movimentos novos (cartão 61): só existem se a fase pedir jump, superjump, sprint ou shoot.
         private MoveKit _moves;
         private Fairness _fair;
+        private readonly DanceWatch _dance = new DanceWatch();
 
         public VillainState State { get; private set; } = VillainState.Idle;
         /// <summary>Índice do ponto da ronda para onde ele anda (0 se não há ronda).</summary>
@@ -159,6 +251,17 @@ namespace Bento.Mechanics
         public HealthView HealthView => _healthView;
 
         public override bool Answers(string goal) => State != VillainState.Captured && goal == "collect:" + VillainKind;
+
+        /// <summary>Verdadeiro enquanto está parado olhando a criança dançar.</summary>
+        public bool Distracted => _dance.Watching;
+
+        // ---------- Armas de brinquedo: o efeito mora no ToyStatus (ele desliga o vilão enquanto dura) ----------
+
+        public Vector3 ToyCenter => BubbleCenter;
+        public bool CanBeHit => State != VillainState.Captured;
+        public string ToyKind => VillainKind;
+        public float ToyPower(string tool, float tablePower) => tablePower;
+        public void OnToyHit(ToyHit hit) => ToyStatus.On(this).Apply(hit);
 
         protected override void OnInit(Params args)
         {
@@ -327,6 +430,7 @@ namespace Bento.Mechanics
             _healthView.Tick(dt, Player.Body);
             _voice.Tick(dt, State != VillainState.Stunned);
             if (Stomped()) return;
+            if (WatchDance(dt)) return;
             var busy = false;
             if (_moves != null && State != VillainState.Stunned)
             {
@@ -345,10 +449,24 @@ namespace Bento.Mechanics
                 }
             }
             if (_moves != null) _mark.gameObject.SetActive(_warning || (_moves.Warning && State != VillainState.Captured));
+            _body.LookAt(_warning || State == VillainState.Chase ? Player.Body : null);
             var hoverGoal = State == VillainState.Stunned ? StunHoverM : 0f;
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-StunHoverLerp * dt));
             _visual.localPosition = new Vector3(0f, _hover, 0f);
             if (_warning) _mark.localPosition = new Vector3(0f, _body.HeightM + 0.45f + Mathf.Abs(Mathf.Sin(Time.time * WarnBobHz)) * WarnBobM, 0f);
+        }
+
+        // Dancinha perto: para e olha (com teto de tempo); quem está tonto ou voltando para casa nem liga.
+        private bool WatchDance(float dt)
+        {
+            var cares = State == VillainState.Idle || State == VillainState.Chase;
+            var to = Player.Body.position - transform.position;
+            if (!_dance.Tick(DanceWatch.Dancing(Player), VillainMotion.Planar(to).magnitude, to.y, dt, cares)) return false;
+            _moves?.Cancel();
+            CancelWarning();
+            if (State == VillainState.Chase) State = VillainState.Idle;
+            Face(to, dt);
+            return true;
         }
 
         private void UpdateIdle(float dt)
@@ -440,6 +558,7 @@ namespace Bento.Mechanics
             _warning = true;
             _warn = WarnS;
             _mark.gameObject.SetActive(true);
+            _body.Warn();
             Game.Audio.Play(Cue.MissionStep, transform.position);   // não há som de perigo em Cue: usa o de aviso mais claro
             _voice.Warn();
         }

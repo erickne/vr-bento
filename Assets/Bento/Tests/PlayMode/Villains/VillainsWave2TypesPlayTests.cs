@@ -125,7 +125,9 @@ namespace Bento.Tests
             ((IBubbleTarget)p).OnBubbleHit();
             Assert.AreNotEqual(BaddieState.Captured, p.State, "a bolha estoura nos espinhos");
             yield return Until(() => _k.Player.LastLaunch.sqrMagnitude > 0f, 2f);
-            Assert.Greater(_k.Player.LastLaunch.z, 2f, "empurrou para longe");
+            // Ele nada em volta de casa (o rumo depende do relógio): vale o empurrão para longe dele, de qualquer lado.
+            var away = MoveMath.Planar(_k.Player.Body.position - p.transform.position).normalized;
+            Assert.Greater(Vector3.Dot(MoveMath.Planar(_k.Player.LastLaunch), away), 2f, "empurrou para longe");
             Assert.AreEqual(0, _k.Player.Respawns, "sem perder coração");
             yield return Until(() => p.Tired, 3f);
             ((IBubbleTarget)p).OnBubbleHit();

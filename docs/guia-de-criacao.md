@@ -298,6 +298,24 @@ o ícone do item girando num pedestal. Pegar põe no cinto e já na mão; quem j
 | `paint` | bola lenta em arco: vilão pintado fica sem ver e anda perdido (5 s); mancha o chão, que some | ladrão | |
 | `blower` | vento em cone: empurra vilões e coisas leves; quem cai da plataforma reaparece em casa, tonto | ladrão | vilão |
 
+A coluna "forte/fraco" acima é dos vilões antigos (`patrol`, `chaser`, `thief`). Desde o cartão 71 cada tipo de vilão
+tem a sua linha numa tabela só (`ToyTargets.Table`, em `Mechanics/Tools/ToyTargets.cs`); quem não está lá vale 1 com
+toda arma. Forte = 1,6 (efeito mais longo), fraco = 0,4:
+
+| Arma | Forte contra | Fraco contra |
+|---|---|---|
+| `icegun` | lava (`magma`, chefão de lava) | gelo e neve (`snowman`, `penguin`, iéti) |
+| `paint` | quem mira e atira (`cannon`, `monkey`, `tossers`, `spider`, `octopus`, `golem`, `tower`, `bomber`, `balloonist`, `snowman`), `ghost` | |
+| `blower` | voadores e leves (`bomber`, `balloonist`, `diver`, `flock`, `owl`, `bat`, `bee`, `dragonfly`, `vulture`, `flyfish`, `stormcloud`, `popper`, `puffer`, `ghost`, `gull`, `pickpocket`, `monkey`, `spider`) | grandes (`giant`, `boulder`, `centipede`, `cloudwhale`, `sumo`, `octopus`, `golem`, `tower`, `snowman`, `crab`, `knight`, iéti, robô) |
+| `magnet` | metal e escudo (`knight`, `crab`, `charger`, `roller`, `blower`, robô), quem carrega coisa (`gull`, `pickpocket`) | |
+| `boomerang` | | |
+
+O chefão usa a linha do seu visual (`Look`: `magma`, `yeti`, `robot`...) e nunca passa de 1. O que cada arma faz no
+vilão: bumerangue tira 1 vida (no último ponto só atordoa), gelo congela num degrau, tinta deixa perdido, sopro empurra,
+ímã arranca a guarda ou o que ele levava (senão atordoa). Num tipo novo de `Baddie`: `HasGuard` (o ímã desarma),
+`Strip()` (o ímã tira algo que ele carrega), `ToyStruck(hit)` (reação própria, como o `blower` parando o vento),
+`Airborne` (voa: sopro sem chão), `Trippable` (a rasteira derruba; padrão: pequeno) e `WatchesDance` (padrão: não chefão).
+
 Forte aparece com estrelinhas douradas e efeito mais longo; fraco com fumacinha cinza e efeito curto. Ninguém se
 machuca: o vilão só vai para a mochila pela bolha ou pelo pisão, como sempre. A mira usa a mesma ajuda da bolha.
 O anel em volta do ícone mostra a recarga de cada arma; com a mochila a jato ele é a barra de combustível.
@@ -313,7 +331,7 @@ do disco o pulo não alcança chão que do chão não se alcançaria (sem atalho
 
 **Disco voador de pilotar** (`ridesaucer`). A criança pula na cúpula e embarca; o direcional (ou o direcional
 da tela) move no plano, numa altura fixa, devagar, sem atravessar parede; o pulo desce. A câmera só acompanha,
-sem girar. Sombra escura no chão. Args: `area` (raio da área de voo, m, padrão 8), `height` (altura do voo acima
+sem girar. Sombra suave e translúcida no chão (a mesma do robô, `BlobShadow`). Args: `area` (raio da área de voo, m, padrão 8), `height` (altura do voo acima
 do ponto da peça, m, padrão 2,5), `speed` (m/s, padrão 3). O disco nunca sai do círculo de raio `area` em volta
 de onde nasceu: use isso para que ele não leve a um atalho.
 

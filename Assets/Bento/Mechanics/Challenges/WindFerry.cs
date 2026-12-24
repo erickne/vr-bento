@@ -6,11 +6,13 @@ namespace Bento.Mechanics
     /// <summary>
     /// Corrente de vento entre ilhas ("windferry"): duas ilhas com um vão de gap metros (4,5 por padrão, longe
     /// demais para um pulo sozinho) e o vento a favor do cartão 60 ("tailwind") soprando por cima do vão, que estica
-    /// o pulo até a outra ilha. Fitas e folhas mostram a corrente. Cair no vão custa um coração e volta à ilha.
+    /// o pulo até a outra ilha. A ilha de chegada é mais funda, para o pulo esticado não passar dela. Fitas e folhas mostram a corrente. Cair no vão custa um coração e volta à ilha.
     /// </summary>
     public sealed class WindFerry : Challenge
     {
-        private const float IslandSize = 3.5f;        // m das ilhas
+        private const float IslandSize = 3.5f;        // m da ilha de saída (e largura do vento)
+        private const float LandingSize = 5.5f;       // m da ilha de chegada: o mergulho com vento a favor pousa longe
+        private const float WindPastGap = 0.5f;       // m que o vento entra na ilha de chegada
 
         private float _gap = 4.5f;
 
@@ -24,13 +26,15 @@ namespace Bento.Mechanics
             var rise = Mathf.Clamp(args.GetFloat("rise", 0f), -1f, 1f);
             for (var e = 0; e < 2; e++)
             {
-                var top = new Vector3(0f, e * rise, e == 0 ? -IslandSize * 0.5f : _gap + IslandSize * 0.5f);
-                var pad = AddPad(transform, top, new Vector3(IslandSize, 1f, IslandSize), false, "Island" + e);
-                ChallengeArt.FloatingRock(pad.T, IslandSize * 0.55f, ChallengeArt.Grass);
+                var size = e == 0 ? IslandSize : LandingSize;
+                var top = new Vector3(0f, e * rise, e == 0 ? -size * 0.5f : _gap + size * 0.5f);
+                var pad = AddPad(transform, top, new Vector3(size, 1f, size), false, "Island" + e);
+                ChallengeArt.FloatingRock(pad.T, size * 0.55f, ChallengeArt.Grass);
             }
             ChallengeArt.Abyss(transform, new Vector3(0f, -0.5f, _gap * 0.5f), new Vector2(IslandSize + 2f, _gap));
-            // O vento cobre a beira das duas ilhas: quem pula já sai empurrado.
-            Wind = SpawnPiece("tailwind", new Vector3(0f, 0f, -1.5f), 0f, System.FormattableString.Invariant($"length={_gap + 3f};width={IslandSize};force={force}"));
+            // O vento cobre a beira da saída e o vão: quem pula já sai empurrado. Acaba logo depois da borda de
+            // chegada, para não empurrar a criança que pousou para fora da outra ponta da ilha.
+            Wind = SpawnPiece("tailwind", new Vector3(0f, 0f, -1.5f), 0f, System.FormattableString.Invariant($"length={_gap + 1.5f + WindPastGap};width={IslandSize};force={force}"));
         }
 
         protected override void Tick(float dt)

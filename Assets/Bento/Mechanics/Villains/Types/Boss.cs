@@ -35,6 +35,10 @@ namespace Bento.Mechanics
         protected override bool StompWorks => Weak;
         protected override bool BubbleWorks => Weak;
         protected override float StompTopM => Weak ? HeightM * WeakSlump : HeightM;
+        // Armas: só na janela, no máximo uma por janela; a tabela usa o visual (o chefe de lava é "magma").
+        protected override bool BossRules => true;
+        protected override bool BossWindow => Weak;
+        public override string ToyKind => Look;
         /// <summary>Tipo de visual (boss usa o próprio; os com nome usam o do bicho, maior e de coroa).</summary>
         protected virtual string Look => "boss";
         /// <summary>Cor padrão do visual.</summary>

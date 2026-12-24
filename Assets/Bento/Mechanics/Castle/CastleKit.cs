@@ -187,6 +187,34 @@ namespace Bento.Mechanics
             Colliders++;
         }
 
+        /// <summary>
+        /// Colisor convexo com a forma exata de uma peça visual (cone, cilindro), morando no Solid e não no grupo:
+        /// o esmaecer encolhe o desenho, nunca o colisor.
+        /// </summary>
+        public void Hull(GameObject visual)
+        {
+            var filter = visual != null ? visual.GetComponent<MeshFilter>() : null;
+            if (filter == null || filter.sharedMesh == null) return;
+            var go = new GameObject("Hull_" + visual.name);
+            go.transform.SetParent(_solids, false);
+            go.transform.SetPositionAndRotation(visual.transform.position, visual.transform.rotation);
+            var lossy = visual.transform.lossyScale;
+            var parent = _solids.lossyScale;
+            go.transform.localScale = new Vector3(lossy.x / parent.x, lossy.y / parent.y, lossy.z / parent.z);
+            var hull = go.AddComponent<MeshCollider>();
+            hull.sharedMesh = filter.sharedMesh;
+            hull.convex = true;
+            Colliders++;
+        }
+
+        /// <summary>Disco sólido (centro c, raio r, espessura t): duas caixas giradas, um octógono que cobre o círculo todo.</summary>
+        public void SolidDisc(Vector3 center, float r, float t)
+        {
+            var side = 2f * r;
+            Solid(center, new Vector3(side, t, side));
+            Solid(center, new Vector3(side, t, side), 45f);
+        }
+
         /// <summary>Caixa visual com colisor igual.</summary>
         public GameObject Block(Vector3 c, Vector3 size, Color color, float yaw = 0f, Transform parent = null)
         {

@@ -20,6 +20,7 @@ namespace Bento.Mechanics
         protected override float DefaultSpeedMps => 1.6f;
         protected override bool StompWorks => BackTurned;
         protected override bool BubbleWorks => BackTurned;
+        protected override bool HasGuard => true;   // o ímã puxa o escudo: de frente também vale por uns segundos
 
         protected override void Setup(Params args) => EnsureKit().Sprint ??= new SprintMove(Pace);
 

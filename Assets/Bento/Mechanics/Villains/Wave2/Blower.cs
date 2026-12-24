@@ -67,5 +67,14 @@ namespace Bento.Mechanics
         }
 
         protected override void Blocked() => Game.Audio.Play(Cue.Whoosh, transform.position, 0.5f);
+
+        // O soprador da criança desfaz o vento dele: o ventilador para e abre a janela da troca.
+        protected override void ToyStruck(ToyHit hit)
+        {
+            if (hit.Tool != BlowerTool.Name || _mode == Mode.Swap) return;
+            if (Wind != 0) _lastWind = Wind;
+            Wind = 0; _mode = Mode.Swap; _clock = SwapS * Pace.Weak;
+            Game.Audio.Play(Cue.Clank, transform.position, 0.6f);
+        }
     }
 }
