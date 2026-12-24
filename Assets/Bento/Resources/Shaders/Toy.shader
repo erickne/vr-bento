@@ -116,7 +116,10 @@ Shader "Bento/Toy"
                 float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
                 float3 dark = _VrShadowTint.rgb * (0.6 + 0.4 * hemi);
                 float3 lightCol = hasSun > 0.5 ? _LightColor0.rgb : float3(1, 1, 1);
-                float3 light = lerp(dark, lightCol * 0.92 + hemi * 0.1, sun);
+                // Cor do sol pela metade: o matiz do tema tinge, mas amarelo continua amarelo (coletável, objeto de mexer).
+                float lum = dot(lightCol, float3(0.3, 0.59, 0.11));
+                lightCol = lerp(float3(lum, lum, lum), lightCol, 0.5);
+                float3 light = lerp(dark, lightCol + hemi * 0.15, sun);
                 // Preenchimento: luz fria e fraca de trás do sol, para o lado escuro não virar chapado.
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
                 light += _VrFillTint.rgb * fill * (1.0 - sun);
