@@ -45,7 +45,7 @@ namespace Bento.Tests
             screen.Show();
             Assert.IsTrue(screen.Stage.gameObject.activeSelf);
             Assert.IsTrue(screen.Stage.Intro);
-            yield return new WaitForSeconds(TitleStage.IntroSeconds + 0.1f);
+            yield return new WaitForSeconds(TitleStage.IntroSeconds + 0.4f);   // + os quadros de aquecimento do IntroClock
             Assert.IsFalse(screen.Stage.Intro, "a entrada termina em menos de 2 s");
         }
 

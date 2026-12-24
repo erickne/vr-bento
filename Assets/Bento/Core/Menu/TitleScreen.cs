@@ -44,6 +44,10 @@ namespace Bento.Core
         private const float StoryDownPx = 110f;
         private const float StoryRingPx = 28f;
 
+        /// <summary>Quanto dura o clarear da tela na entrada (s), depois que o primeiro quadro já apareceu parado.</summary>
+        private const float FadeInSeconds = 0.35f;
+        /// <summary>A cor do fundo do logo do Unity: a tela sai dele sem piscar.</summary>
+        private static readonly Color FadeColor = new Color(0.12f, 0.12f, 0.125f);
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
         private static readonly Color[] ProfileColors =
         {
@@ -63,6 +67,9 @@ namespace Bento.Core
         private readonly Text[] _count = new Text[ProfileCount];
         private readonly GameObject[] _plus = new GameObject[ProfileCount];
         private float _playTime;
+        // Relógio da entrada (botão de jogar e clarear): só anda quando a tela aparece de verdade.
+        private readonly IntroClock _playClock = new IntroClock();
+        private Image _fade;
         private Image _gogglesBack;
         private Image _gogglesRing;
         private ViewButton _view;
@@ -142,6 +149,8 @@ namespace Bento.Core
             _stage.gameObject.SetActive(true);
             _stage.PlayIntro();
             _playTime = 0f;
+            _playClock.Restart();
+            Fade(0f);
             // Um botão que já estava apertado antes de abrir não vale como toque novo.
             var frame = ReadFrame();
             _jumpWasDown = frame.JumpPressed;
@@ -298,6 +307,7 @@ namespace Bento.Core
             BuildGoggles();
             BuildView();
             BuildGear();
+            BuildFade();
 
             // O painel dos pais é irmão (tem canvas próprio, por cima do título).
             _parents = ParentsPanel.Create(store, transform.parent);
@@ -306,6 +316,26 @@ namespace Bento.Core
             RefreshStars();
             Select(FirstSavedSlot(), false);
             _stage.PlayIntro();
+        }
+
+        // Véu por cima de tudo do título: o primeiro quadro fica parado embaixo dele e depois clareia.
+        private void BuildFade()
+        {
+            _fade = MenuKit.Stretch("Fade", transform).gameObject.AddComponent<Image>();
+            _fade.color = FadeColor;
+            _fade.raycastTarget = false;
+        }
+
+        private void Fade(float shown)
+        {
+            if (_fade == null) return;
+            var alpha = 1f - Mathf.Clamp01(shown / FadeInSeconds);
+            var on = alpha > 0f;
+            if (_fade.gameObject.activeSelf != on) _fade.gameObject.SetActive(on);
+            if (on) _fade.transform.SetAsLastSibling();   // o que foi montado depois (historinhas) também fica embaixo
+            var c = FadeColor;
+            c.a = alpha;
+            _fade.color = c;
         }
 
         private void BuildPlay()
@@ -482,7 +512,8 @@ namespace Bento.Core
             var area = (RectTransform)transform;
             for (var i = 0; i < ProfileCount; i++)
                 _hit[i].anchoredPosition = MenuKit.ViewportToLocal(area, _stage.PedestalViewport(i));
-            _playTime += Time.unscaledDeltaTime;
+            _playTime += _playClock.Tick(Time.unscaledDeltaTime, IntroClock.ScreenReady);
+            Fade(_playTime);
             var pop = MenuKit.BackOut((_playTime - PlayPopDelay) / PlayPopSeconds);
             var pulse = 1f + PlayPulse * Mathf.Sin(_playTime * PlayPulseHz * Mathf.PI * 2f);
             _playHalo.localScale = Vector3.one * (pop * pulse);

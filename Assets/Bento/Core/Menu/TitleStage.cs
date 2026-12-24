@@ -105,6 +105,9 @@ namespace Bento.Core
         private Transform _waveArm;
         private float _time;
         private float _introTime = IntroSeconds;
+        // A entrada só anda com a tela aparecendo de verdade (logo do Unity e primeiros quadros pesados passaram).
+        private readonly IntroClock _introClock = new IntroClock();
+        private bool _introLogged;
 
         /// <summary>A foto do palco, para a tela de título mostrar de fundo.</summary>
         public RenderTexture Texture => _texture;
@@ -180,6 +183,7 @@ namespace Bento.Core
         public void PlayIntro()
         {
             _introTime = 0f;
+            _introClock.Restart();
             foreach (var pop in _pops) if (pop.T != null) pop.T.localScale = Vector3.zero;
         }
 
@@ -452,7 +456,15 @@ namespace Bento.Core
         private void UpdateIntro(float dt)
         {
             if (!Intro) return;
-            _introTime += dt;
+            var step = _introClock.Tick(dt, IntroClock.ScreenReady);
+            if (_introClock.Started && !_introLogged)
+            {
+                // Diagnóstico no aparelho: em que quadro e segundo a entrada passou a contar.
+                _introLogged = true;
+                Debug.Log("BentoAbertura: entrada do título começou no quadro " + Time.frameCount
+                    + " aos " + Time.realtimeSinceStartup.ToString("0.00") + " s");
+            }
+            _introTime += step;
             foreach (var pop in _pops)
                 if (pop.T != null) pop.T.localScale = pop.Scale * MenuKit.BackOut((_introTime - pop.Delay) / PopSeconds);
         }

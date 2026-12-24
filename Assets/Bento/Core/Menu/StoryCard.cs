@@ -104,6 +104,7 @@ namespace Bento.Core
         private string[] _frames = Array.Empty<string>();
         private float[] _starts = Array.Empty<float>();
         private GameObject _ground;
+        private readonly IntroClock _clock = new IntroClock();
 
         private Image[] _worlds, _gears, _smoke, _sparkles, _confetti;
         private RectTransform _rocket, _flameRoot, _bipe, _arm;
@@ -163,7 +164,8 @@ namespace Bento.Core
             if (Elapsed >= _duration) Finish(true);
         }
 
-        private void Update() => Advance(Time.unscaledDeltaTime);
+        // O relógio segura a cena enquanto a tela acaba de aparecer e não deixa um quadro travado cortar o começo.
+        private void Update() => Advance(_clock.Tick(Time.unscaledDeltaTime, IntroClock.ScreenReady));
 
         private void OnDestroy()
         {
@@ -185,6 +187,7 @@ namespace Bento.Core
             }
             _done = done;
             Elapsed = 0f;
+            _clock.Restart();
             Playing = true;
             _canvas.gameObject.SetActive(true);
             Render();
