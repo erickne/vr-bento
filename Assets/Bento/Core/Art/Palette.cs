@@ -64,7 +64,22 @@ namespace Bento.Core
             },
         };
 
-        /// <summary>Paleta do bioma (tema do nível); tema sem paleta própria usa a da floresta.</summary>
+        /// <summary>
+        /// Bioma de um tema já montado (o LookSetup só recebe as cores): caverna sem céu, vulcão pela lava,
+        /// gelo pelo chão claro e frio; o resto é floresta.
+        /// </summary>
+        public static Biome For(LevelTheme theme)
+        {
+            if (theme == null) return Biomes["forest"];
+            if (!theme.HasSky || theme.Hour == SkyHour.Underground) return Biomes["cave"];
+            Color.RGBToHSV(theme.Water, out var wh, out var ws, out var wv);
+            if ((wh < 0.1f || wh > 0.95f) && ws > 0.6f && wv > 0.6f) return Biomes["volcano"];
+            Color.RGBToHSV(theme.Top, out var th, out var ts, out var tv);
+            if (tv > 0.75f && ts < 0.25f) return Biomes["ice"];
+            return Biomes["forest"];
+        }
+
+        /// <summary>Paleta do bioma pelo nome do tema; tema sem paleta própria usa a da floresta.</summary>
         public static Biome For(string theme)
         {
             var key = (theme ?? "").Trim().ToLowerInvariant();

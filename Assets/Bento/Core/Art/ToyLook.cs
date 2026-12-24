@@ -21,6 +21,12 @@ namespace Bento.Core
         private const float ContactLift = 0.03f;        // m acima do chão, contra z-fighting
         private static readonly Color ContactColor = new Color(0.10f, 0.10f, 0.22f);
 
+        /// <summary>
+        /// Verdadeiro desliga o estilo e volta ao visual antigo. Só para comparar antes e depois (foto da prévia);
+        /// vale para as peças montadas depois da troca.
+        /// </summary>
+        public static bool Off;
+
         private static readonly Dictionary<(Color, Finish, Kind, bool), Material> Materials = new Dictionary<(Color, Finish, Kind, bool), Material>();
         private static Shader _shader;
         private static Texture2D _noise, _soft;
@@ -48,24 +54,85 @@ namespace Bento.Core
         /// <summary>Quantos materiais do estilo existem (para a medição).</summary>
         public static int MaterialCount => Materials.Count;
 
-        /// <summary>
-        /// Liga a luz do bioma nos shaders: cor da sombra, preenchimento, ruído; e acerta o sol (cor quente e rumo
-        /// que se vê). O hemisfério de céu e chão continua vindo do LookSetup.
-        /// </summary>
-        public static void ApplyLight(string theme, Light sun, float dark)
+        // Globais não definidos valem preto: sem isto, o que for desenhado antes da primeira fase sai com sombra preta.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Defaults() => SetGlobals(Palette.For("forest"), 0f);
+
+        private static void SetGlobals(Palette.Biome biome, float night)
         {
-            var biome = Palette.For(theme);
-            var night = Mathf.Clamp01(dark);
             Shader.SetGlobalColor("_VrShadowTint", Color.Lerp(biome.Shadow, biome.Shadow * 0.7f, night));
             Shader.SetGlobalColor("_VrFillTint", biome.Fill);
             Shader.SetGlobalTexture("_VrToyNoise", Noise());
+        }
+
+        /// <summary>Quanto da cor do sol do bioma entra na cor do sol do tema (o resto segue a hora do dia).</summary>
+        private const float BiomeSunMix = 0.6f;
+
+        /// <summary>
+        /// Liga a luz do bioma nos shaders (cor da sombra, preenchimento, ruído) e esquenta o sol do tema.
+        /// O rumo do sol continua sendo o do tema (hora do dia); o hemisfério vem do LookSetup.
+        /// </summary>
+        public static void ApplyLight(Palette.Biome biome, Light sun, float dark)
+        {
+            var night = Mathf.Clamp01(dark);
+            SetGlobals(biome, night);
             if (sun == null) return;
-            sun.color = Color.Lerp(biome.Sun, biome.Sun * 0.5f, night);
-            sun.transform.rotation = Quaternion.Euler(biome.SunPitch, biome.SunYaw, 0f);
+            sun.color = Color.Lerp(sun.color, biome.Sun, BiomeSunMix * (1f - night));
             sun.shadows = LightShadows.Soft;
             // Malhas lisas pedem um pouco mais de folga na sombra, senão listras aparecem no lado do sol.
             sun.shadowBias = Mathf.Max(sun.shadowBias, 0.12f);
             sun.shadowNormalBias = Mathf.Max(sun.shadowNormalBias, 0.6f);
+        }
+
+        /// <summary>Textura de cenário pela cor: cinza vira pedra, marrom vira madeira, verde vira folha.</summary>
+        public static Kind KindOf(Color color)
+        {
+            Color.RGBToHSV(color, out var h, out var s, out var v);
+            if (s < 0.18f) return Kind.Stone;
+            if (h > 0.02f && h < 0.13f && v < 0.8f) return Kind.Wood;
+            if (h > 0.18f && h < 0.55f) return Kind.Leaf;
+            return Kind.Plastic;
+        }
+
+        private static readonly Dictionary<Mesh, Mesh> Smoothed = new Dictionary<Mesh, Mesh>();
+        private const int SmoothMaxVertices = 20000;
+
+        /// <summary>
+        /// Cópia lisa de um modelo facetado: vértices na mesma posição somam as normais, e o alfa da cor do vértice
+        /// guarda a altura (0 pé, 1 topo) para o degradê. A silhueta não muda. Malha que não dá para ler volta igual.
+        /// </summary>
+        public static Mesh Smooth(Mesh source)
+        {
+            if (source == null || !source.isReadable || source.vertexCount > SmoothMaxVertices) return source;
+            if (Smoothed.TryGetValue(source, out var done) && done != null) return done;
+            var verts = source.vertices;
+            var normals = source.normals;
+            if (normals.Length != verts.Length) { Smoothed[source] = source; return source; }
+            var mesh = Object.Instantiate(source);
+            mesh.name = "smooth_" + source.name;
+            var sum = new Dictionary<Vector3Int, Vector3>();
+            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 1000f), Mathf.RoundToInt(p.y * 1000f), Mathf.RoundToInt(p.z * 1000f));
+            for (var i = 0; i < verts.Length; i++)
+            {
+                var k = Key(verts[i]);
+                sum[k] = (sum.TryGetValue(k, out var acc) ? acc : Vector3.zero) + normals[i];
+            }
+            var bounds = source.bounds;
+            var old = source.colors32;
+            var colors = new Color32[verts.Length];
+            for (var i = 0; i < verts.Length; i++)
+            {
+                var n = sum[Key(verts[i])];
+                // Quina muito fechada (folha fina dos dois lados) fica com a normal original.
+                normals[i] = n.sqrMagnitude > 0.04f ? n.normalized : normals[i];
+                var c = old.Length == verts.Length ? old[i] : new Color32(255, 255, 255, 255);
+                c.a = (byte)Mathf.RoundToInt(255f * Mathf.InverseLerp(bounds.min.y, bounds.max.y, verts[i].y));
+                colors[i] = c;
+            }
+            mesh.normals = normals;
+            mesh.colors32 = colors;
+            Smoothed[source] = mesh;
+            return mesh;
         }
 
         /// <summary>

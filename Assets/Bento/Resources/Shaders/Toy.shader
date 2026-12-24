@@ -106,14 +106,16 @@ Shader "Bento/Toy"
                 float3 n = normalize(i.normal);
                 float3 v = normalize(_WorldSpaceCameraPos - i.world);
                 n = dot(n, v) < 0 ? -n : n;
-                float3 l = normalize(_WorldSpaceLightPos0.xyz);
+                // Sem sol na cena (menus, guarda-roupa): usa o sol fixo do jogo e luz branca.
+                float hasSun = step(0.0001, dot(_LightColor0.rgb, float3(1, 1, 1)));
+                float3 l = hasSun > 0.5 ? normalize(_WorldSpaceLightPos0.xyz) : BentoSunDir;
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float ndl = dot(n, l);
                 float sun = smoothstep(SunMid - SunSoft, SunMid + SunSoft, ndl) * shadow;
 
                 float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
                 float3 dark = _VrShadowTint.rgb * (0.6 + 0.4 * hemi);
-                float3 lightCol = _LightColor0.rgb;
+                float3 lightCol = hasSun > 0.5 ? _LightColor0.rgb : float3(1, 1, 1);
                 float3 light = lerp(dark, lightCol * 0.92 + hemi * 0.1, sun);
                 // Preenchimento: luz fria e fraca de trás do sol, para o lado escuro não virar chapado.
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
