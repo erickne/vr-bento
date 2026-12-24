@@ -49,6 +49,7 @@ namespace Bento.Mechanics
         private float _stun;
         private float _shrink;
         private Vector3 _shrinkFrom;
+        private Vector3 _lastPosition;
         private IDisposable _poundSub;
         private BaddieVoice _voice;
         private bool _wasWarning;
@@ -275,6 +276,10 @@ namespace Bento.Mechanics
             if (Moves != null) Moves.Heft = Scale;
             _poundSub = Game.Events.Subscribe<ActionMove>(OnActionMove);
             Setup(args);
+            // Visual: passo medido na escala do visual; olhos na criança; anima menos longe da câmera.
+            Body.Pace(Speed / Scale);
+            Body.Watch(Player.Body, Game.Camera != null && Game.Camera.Camera != null ? Game.Camera.Camera.transform : null);
+            _lastPosition = transform.position;
         }
 
         /// <summary>Monta o visual. Padrão: o tipo registrado.</summary>
@@ -363,6 +368,7 @@ namespace Bento.Mechanics
                 Stun(stunSeconds, bubble);
                 _healthView.Hurt(Player.Body.position);
                 _voice.Hit();
+                Body.Flinch();
                 Hurt();
                 return;
             }
@@ -380,6 +386,7 @@ namespace Bento.Mechanics
             _stun = seconds;
             Moves?.Cancel();
             Body.SetEyesClosed(true);
+            Body.SetBubble(bubble);
             _bubble.SetActive(bubble);
         }
 
@@ -393,6 +400,8 @@ namespace Bento.Mechanics
             _shrinkFrom = transform.position;
             _mark.gameObject.SetActive(false);
             Body.SetEyesClosed(true);
+            Body.SetBubble(true);
+            Body.Drive(0f);   // voando para a mochila: as pernas param
             _bubble.SetActive(true);
             Game.Audio.Play(Cue.PowerUp, transform.position);
         }
@@ -461,10 +470,19 @@ namespace Bento.Mechanics
             Visual.localPosition = new Vector3(0f, _hover, 0f);
             var alert = State == BaddieState.Active && (Alert || (Moves != null && Moves.Warning));
             if (_mark.gameObject.activeSelf != alert) _mark.gameObject.SetActive(alert);
-            if (alert && !_wasWarning) _voice.Warn();
+            if (alert && !_wasWarning) { _voice.Warn(); Body.Warn(); }
+            DriveLook(dt);
             _wasWarning = alert;
             _voice.Tick(dt, State == BaddieState.Active);
             if (alert) _mark.localPosition = new Vector3(0f, HeightM + MarkAboveM + Mathf.Abs(Mathf.Sin(Time.time * MarkBobHz)) * MarkBobM, 0f);
+        }
+
+        // O passo do visual vem do quanto o vilão andou neste quadro, na escala do visual (o pé não escorrega).
+        private void DriveLook(float dt)
+        {
+            var moved = MoveMath.Planar(transform.position - _lastPosition).magnitude;
+            _lastPosition = transform.position;
+            Body.Drive(dt > 0f ? moved / dt / Mathf.Max(0.01f, Scale) : 0f);
         }
 
         // Dancinha perto: para e olha a criança (com teto de tempo). Fica de olhos abertos, sem atacar.

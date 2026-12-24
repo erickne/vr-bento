@@ -13,7 +13,7 @@ namespace Bento.Mechanics
         public const float RangeM = 20f;
         public const float RegrowS = 0.8f;
 
-        private Transform _arm, _held, _legL, _legR;
+        private Transform _arm, _held;
         private float _regrow;
 
         protected override string Type => "tower";
@@ -27,8 +27,6 @@ namespace Bento.Mechanics
         {
             _arm = Body.Get("Arm");
             _held = Body.Get("Held");
-            _legL = Body.Get("LegL");
-            _legR = Body.Get("LegR");
             var kit = EnsureKit();
             kit.Shoot ??= new ShootMove(Pace, args.GetString("shoot", "coconut"), false, args.GetFloat("every", 3.4f));
             kit.ShotRange = args.GetFloat("range", RangeM);
@@ -45,17 +43,14 @@ namespace Bento.Mechanics
             if (_regrow <= 0f && !_held.gameObject.activeSelf) _held.gameObject.SetActive(true);
             var aim = Moves.Shoot.Clock.Phase == MovePhase.Warn ? Moves.Shoot.Clock.Progress : 0f;
             _arm.localRotation = Quaternion.Euler(-60f * aim, 0f, -15f);
-            var walking = false;
+            // As pernas de pau (LegL/LegR) são juntas do Rig: o passo sai da velocidade, sem conta aqui.
             if (!Moves.Busy && engaged && PlayerDistance < KeepAwayM)
             {
                 var here = transform.rotation;
-                walking = Walk(-ToPlayer, Speed, dt);
+                Walk(-ToPlayer, Speed, dt);
                 transform.rotation = here;   // recua olhando para a criança
             }
-            else if (!Moves.Busy && !engaged) walking = !GoHome(dt);
-            var swing = walking ? Mathf.Sin(Time.time * 4f) * 20f : 0f;
-            _legL.localRotation = Quaternion.Euler(swing, 0f, 0f);
-            _legR.localRotation = Quaternion.Euler(-swing, 0f, 0f);
+            else if (!Moves.Busy && !engaged) GoHome(dt);
         }
     }
 }

@@ -22,7 +22,8 @@ namespace Bento.Mechanics
         public const float StartRangeM = 9f;
 
         private MoveClock _clock;
-        private Transform _footL, _footR;
+        private Transform _footR;
+        private Vector3 _footRest;
         private Transform _ring;
         private float _ringR = -1f;
         private bool _ringHit;
@@ -41,8 +42,8 @@ namespace Bento.Mechanics
 
         protected override void Setup(Params args)
         {
-            _footL = Body.Get("FootL");
             _footR = Body.Get("FootR");
+            _footRest = _footR.localPosition;
             _clock = new MoveClock(LiftS * Pace.Warn, 0.15f, SitS * Pace.Weak, StompEveryS * Pace.Rest, 2f * Pace.Rest);
             EnsureKit();
         }
@@ -57,15 +58,13 @@ namespace Bento.Mechanics
             Alert = _clock.Phase == MovePhase.Warn;
             UpdateRing(dt);
             var lift = _clock.Phase == MovePhase.Warn ? Mathf.Sin(_clock.Progress * Mathf.PI * 0.5f) * 0.5f : 0f;
-            _footR.localPosition = new Vector3(_footR.localPosition.x, lift, 0f);
+            _footR.localPosition = _footRest + Vector3.up * lift;   // o pé ergue dentro da perna do Rig
             Model.localScale = new Vector3(Scale, Scale * (_clock.Phase == MovePhase.Weak ? SitTop + 0.15f : 1f), Scale);
             if (_clock.Busy || Moves.Busy) return;
             if (!engaged) { GoHome(dt); return; }
             if (Touching()) { Catch(); return; }
             if (PlayerDistance < StartRangeM && !Fair.PlayerSafe && _clock.Start()) { Alert = true; return; }
-            Walk(ToPlayer, Speed, dt);
-            var swing = Mathf.Sin(Time.time * 3f) * 0.12f;
-            _footL.localPosition = new Vector3(_footL.localPosition.x, Mathf.Max(0f, swing), 0f);
+            Walk(ToPlayer, Speed, dt);   // o passo das pernas é do Rig, pela velocidade
         }
 
         private void Slam()
