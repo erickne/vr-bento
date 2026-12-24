@@ -1,0 +1,20 @@
+# Cartão 67: muito mais desafios de travessia
+
+Pedido do dono: "mais elementos de desafios durante o jogo: de pontes, parkour, pular, lava, abismo, pássaros (temos poucos elementos voando), vento etc." Antes: "mais casos de parkour que morre ao cair".
+
+Leia antes: `CLAUDE.md`, `Mechanics/Elements/` (21 elementos do cartão 60: `boulder`, `droptiles`, `gapbridge`, `flameline`, ventos, `lever`, `gate` e outros) e `Mechanics/Biomes/`, `Mechanics/Basics/` (pontes, molas, plataformas móveis), `Mechanics/Adventure/` (tirolesa, ponte de corda, arvorismo), `Mechanics/Moves/`, os ganchos dos testes de alcance (`ReachabilityTests`: como uma peça se declara "ligação" ou "mola"), `docs/level-design.md`, `docs/guia-de-criacao.md`, e a folha `docs/img/elementos/sheet-elementos.jpg`.
+
+## O que construir: pelo menos 30 peças novas, registradas, em arquivos novos numa pasta nova `Mechanics/Challenges/` (com o próprio registro; a única linha fora da pasta é a chamada dele)
+- **Pontes** (6+): pênsil que balança com o peso, de tábuas que caem uma a uma, giratória, que só aparece ao pisar num botão, de gelo que derrete com o tempo, de pedras flutuantes que afundam, levadiça por manivela, de cipó que precisa balançar para alcançar, de arco-íris/nuvem que some e volta, tronco que rola.
+- **Parkour e pulo** (8+): pilares de alturas diferentes, plataformas que somem em ritmo, que giram, que sobem e descem, esteiras, paredes de escalar com agarras, barras para balançar, cordas e cipós, trampolins em sequência, plataformas-pêndulo, martelos e portas que abrem e fecham no tempo, corredor de serras de brinquedo, escada que desce sozinha, blocos que só existem enquanto um som toca.
+- **Lava** (4+): rio de lava com pedras que boiam e derivam, maré de lava que sobe e desce, cachoeira de lava com janela para passar, bolhas de lava que saltam em arco, piso que esquenta e avisa antes de queimar.
+- **Abismo** (4+): trechos sobre o vazio com queda de verdade (cair custa um coração e volta ao último ponto seguro; confira o caminho de queda que já existe e a dificuldade), plataformas estreitas, vento lateral sobre o vazio, ponte invisível revelada por poeira/lanterna, elevador de corrente, teleférico.
+- **Coisas voando** (6+): pássaros-plataforma que passam em fila e servem de degrau, bando que cruza e empurra, balões para agarrar e subir, pipas, folhas gigantes levadas pelo vento como plataformas, dirigível/barco voador que faz rota, bolhas de sabão que carregam a criança e estouram, pedras flutuantes. (Vilões voadores são de outro agente, em `Mechanics/Villains`: aqui são peças de travessia.)
+- **Vento** (3+): combinações com as peças acima usando os ventos do cartão 60 (não os reescreva): túnel de vento com obstáculos, corrente que carrega entre ilhas, redemoinho-elevador.
+Cada peça: argumentos por `Params`, números no topo, aviso visual e sonoro antes de qualquer coisa que tire coração, justa para 6 anos (janelas generosas, sombra/marca onde cai), jogável em terceira pessoa, primeira pessoa e óculos, barata para iPad, e declarada aos testes de alcance (ligação, mola ou perigo) para uma fase que a use poder ser provada passável.
+
+## Limites
+Só a pasta nova, sons novos (`Cue`/`CueLibrary`), testes, documentação e os ganchos de alcance. Outros agentes estão em `Mechanics/Elements`, `Biomes`, cenário, `Villains`, `Castle`, armas/HUD/itens e motor/entrada: não mexa. Não edite fases (só o `parquinho`, com uma amostra de cada família). Confira o registro inteiro antes de escolher nomes, para não repetir um que exista.
+
+## Como terminar
+Teste PlayMode por peça (funciona, avisa, tira coração quando deve, dá para atravessar); `tools/check.sh` e `tools/test.sh` verdes (hoje 299 e 472); folha `docs/img/desafios/sheet-desafios.jpg` (olhe e refaça as fracas); documentação. Commit final `feat(desafios): pontes, parkour, lava, abismo, peças voadoras e vento`. Sem push. Relatório curto com a lista e argumentos, o que viu nas imagens, últimas linhas dos testes e o que ficou de fora.
