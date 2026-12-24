@@ -294,7 +294,7 @@ namespace Bento.Mechanics
             _health = args.Has("hp") ? Health.From(args, Size, Game)
                 : new Health(Mathf.Min(MaxHits, Health.Default(Size, Health.Level(Game)) + Mathf.Max(0, Mathf.RoundToInt((Scale - 1f) * HpPerScale))));
             _voice = new BaddieVoice(Game, transform, Voice, Scale >= BigStepsScale, Scale);
-            _bubble = VillainLook.BuildBubble(Visual, Mathf.Max(1.3f, HeightM * 0.95f), HeightM * 0.45f);
+            _bubble = SoapBubble.Build(Visual, Mathf.Max(1.3f, HeightM * 0.95f), HeightM * 0.45f);
             _bubble.SetActive(false);
             BuildMark();
             _healthView = new HealthView(Game, transform, Pose, _health, HeightM);
