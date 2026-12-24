@@ -345,6 +345,7 @@ namespace Bento.Mechanics
                 }
             }
             if (_moves != null) _mark.gameObject.SetActive(_warning || (_moves.Warning && State != VillainState.Captured));
+            _body.LookAt(_warning || State == VillainState.Chase ? Player.Body : null);
             var hoverGoal = State == VillainState.Stunned ? StunHoverM : 0f;
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-StunHoverLerp * dt));
             _visual.localPosition = new Vector3(0f, _hover, 0f);
@@ -440,6 +441,7 @@ namespace Bento.Mechanics
             _warning = true;
             _warn = WarnS;
             _mark.gameObject.SetActive(true);
+            _body.Warn();
             Game.Audio.Play(Cue.MissionStep, transform.position);   // não há som de perigo em Cue: usa o de aviso mais claro
             _voice.Warn();
         }

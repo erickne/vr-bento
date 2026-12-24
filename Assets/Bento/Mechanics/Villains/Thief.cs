@@ -169,6 +169,7 @@ namespace Bento.Mechanics
         private void StartFleeing()
         {
             State = ThiefState.Flee;
+            _body.SetFleeing(true);
             _run = 0f;
             _rest = 0f;
         }
@@ -177,7 +178,7 @@ namespace Bento.Mechanics
         {
             if (_rest > 0f) { _rest -= dt; return; }
             var to = VillainMotion.Planar(_camp - transform.position);
-            if (to.magnitude < CampArriveM) { State = ThiefState.Camp; return; }
+            if (to.magnitude < CampArriveM) { State = ThiefState.Camp; _body.SetFleeing(false); return; }
             var dir = to.normalized;
             var before = transform.position;
             var next = before + dir * Mathf.Min(_speed * dt, to.magnitude);
