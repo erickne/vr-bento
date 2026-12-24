@@ -44,12 +44,15 @@ namespace Bento.Tests
             Assert.GreaterOrEqual(m.renderQueue, 3000, "fila transparente: desenha depois do bicho opaco");
             Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, bubble.shadowCastingMode);
             Assert.IsNull(bubble.GetComponent<Collider>(), "a bolha não empurra nada");
+            // Pelo lugar das peças (sem placa de vídeo, -nographics, as caixas de desenho vêm vazias).
+            var center = bubble.transform.position;
+            var radius = bubble.transform.lossyScale.x * 0.5f;
             var inside = 0;
             foreach (var r in b.GetComponentsInChildren<Renderer>())
             {
                 if (r == bubble || r is ParticleSystemRenderer) continue;
                 if (!r.enabled) continue;
-                if (bubble.bounds.Contains(r.bounds.center)) inside++;
+                if (Vector3.Distance(r.transform.position, center) <= radius) inside++;
             }
             Assert.Greater(inside, 3, "as partes do bicho seguem ligadas, dentro da bolha");
         }
