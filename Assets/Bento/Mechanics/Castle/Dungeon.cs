@@ -166,6 +166,8 @@ namespace Bento.Mechanics
                 var run = Mathf.RoundToInt(h / CastleKit.StepRiseM) * CastleParts.TreadM;
                 var bottom = new Vector3(hw - 0.2f - run, 0f, -hd - 0.75f);
                 var top = CastleParts.Stairs(Site, bottom, 90f, h, 1.5f, Style.Trim, Site.Art);
+                // Patamar maciço no alto: a escada corre por fora da praça e acabava no ar (cartão 76).
+                Site.Block(top + Vector3.right * 0.6f - Vector3.up * (h * 0.5f), new Vector3(1.2f, h, 1.5f), Style.Trim, 0f, Site.Art);
                 CastleParts.Parapet(Site, new Vector3(-px, h, -pz), new Vector3(top.x - 2.2f, h, -pz), h, g, true, Style.Wall);
                 Site.Link(top, new Vector3(top.x - 1f, h, -hd + 1.2f), true, "plaza");
                 Site.Walk(bottom + new Vector3(-1.5f, 0f, 0f));

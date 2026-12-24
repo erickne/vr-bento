@@ -85,7 +85,12 @@ namespace Bento.Mechanics
                 Child<MoodZone>("Mood", Vector3.zero, 0f,
                     $"theme={mood};dark={CastleKit.F(dark)};music={music};w={CastleKit.F(_w)};d={CastleKit.F(_d)};h={CastleKit.F(wallH)}");
             }
-            Site.Walk(new Vector3(0f, 0f, -_d * 0.5f - 1.5f));
+            // Caminho de exemplo: entra pelo primeiro lado aberto (o lago com open=n entra pelo norte, não pelo sul).
+            var entry = _open.Contains("s") ? new Vector3(0f, 0f, -_d * 0.5f - 1.5f)
+                : _open.Contains("n") ? new Vector3(0f, 0f, _d * 0.5f + 1.5f)
+                : _open.Contains("e") ? new Vector3(_w * 0.5f + 1.5f, 0f, 0f)
+                : _open.Contains("w") ? new Vector3(-_w * 0.5f - 1.5f, 0f, 0f) : Vector3.zero;
+            if (entry != Vector3.zero) Site.Walk(entry);
             Site.Walk(new Vector3(0f, 0f, 0f));
             // Pedra (malha de caixa facetada) ganha caixa firme um tico menor que o desenho; estalactite (cone) ganha casco.
             // Casco convexo de pedra inclinada deixava a cabeça de quem pula afundar nela; caixa não deixa.

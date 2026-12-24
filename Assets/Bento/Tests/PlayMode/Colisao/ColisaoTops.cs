@@ -22,6 +22,10 @@ namespace Bento.Tests
         public const float MinAreaM2 = 0.25f;
         /// <summary>m: colisor mais estreito que isto não é piso (parede invisível de corrimão).</summary>
         public const float NarrowM = 0.3f;
+        /// <summary>m que a criança alcança pulando: topo desenhado mais alto que isto acima de todo piso perto não conta.</summary>
+        public const float ReachUpM = 1.2f;
+        /// <summary>m de distância em planta de um piso de onde ainda se alcança o topo pulando.</summary>
+        public const float ReachAcrossM = 3f;
 
         /// <summary>Um ponto de piso bom: desenhado e sólido na mesma altura.</summary>
         public struct Spot { public Vector3 Point; public Collider Collider; }
@@ -30,6 +34,8 @@ namespace Bento.Tests
         public sealed class Result
         {
             public readonly Dictionary<string, int> FakeFloor = new Dictionary<string, int>();
+            public readonly Dictionary<string, List<Vector3>> FakeFloorAt = new Dictionary<string, List<Vector3>>();
+            public float BaseY;
             public readonly Dictionary<string, int> FakeGap = new Dictionary<string, int>();
             public readonly List<Spot> Good = new List<Spot>();
 
@@ -38,9 +44,26 @@ namespace Bento.Tests
             {
                 var list = new List<string>();
                 var min = Mathf.CeilToInt(MinAreaM2 / (GridM * GridM));
-                foreach (var kv in FakeFloor) if (kv.Value >= min) list.Add($"{when}: desenhado sem chão: {kv.Key} ({kv.Value * GridM * GridM:0.00} m²)");
+                foreach (var kv in FakeFloorAt)
+                {
+                    // Só conta o topo falso que a criança alcança: perto do chão ou a um pulo de um piso de verdade.
+                    var reach = kv.Value.FindAll(Reachable);
+                    if (reach.Count >= min)
+                        list.Add($"{when}: desenhado sem chão: {kv.Key} ({reach.Count * GridM * GridM:0.00} m², a {reach[0].y - BaseY:0.0} m)");
+                }
                 foreach (var kv in FakeGap) if (kv.Value >= min) list.Add($"{when}: chão invisível: {kv.Key} ({kv.Value * GridM * GridM:0.00} m²)");
                 return list;
+            }
+
+            private bool Reachable(Vector3 p)
+            {
+                if (p.y - BaseY <= ReachUpM) return true;
+                foreach (var g in Good)
+                {
+                    var flat = g.Point - p; flat.y = 0f;
+                    if (g.Point.y >= p.y - ReachUpM && flat.magnitude <= ReachAcrossM) return true;
+                }
+                return false;
             }
         }
 
@@ -95,6 +118,7 @@ namespace Bento.Tests
             Physics.queriesHitBackfaces = false;
             try
             {
+                result.BaseY = root.position.y;
                 var baseY = root.position.y + LowM;
                 var shadowMask = 1 << ColisaoProbe.ShadowLayer;
                 var real = ~shadowMask;
@@ -113,7 +137,13 @@ namespace Bento.Tests
                             foreach (var s in held)
                                 if (UpFace(s) && Mathf.Abs(s.point.y - v.point.y) <= SinkM) { holder = s.collider; break; }
                             if (holder != null) result.Good.Add(new Spot { Point = v.point, Collider = holder });
-                            else Count(result.FakeFloor, ColisaoProbe.PathOf(rend.transform, root));
+                            else
+                            {
+                                var key = ColisaoProbe.PathOf(rend.transform, root);
+                                Count(result.FakeFloor, key);
+                                if (!result.FakeFloorAt.TryGetValue(key, out var at)) result.FakeFloorAt[key] = at = new List<Vector3>();
+                                at.Add(v.point);
+                            }
                         }
                         foreach (var s in held)
                         {

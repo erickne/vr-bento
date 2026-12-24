@@ -50,6 +50,7 @@ namespace Bento.Mechanics
                 for (var k = 0; k < RaftsPerLane; k++)
                 {
                     var pad = AddPad(transform, new Vector3(0f, 0f, (i + 1) * LaneMeters), new Vector3(RaftRadius * 1.7f, 0.5f, RaftRadius * 1.7f), true, "Raft" + i + "_" + k);
+                    Round(pad, RaftRadius);   // a jangada redonda segura até a borda
                     Art.Part(PrimitiveType.Cylinder, pad.T, new Vector3(0f, -0.25f, 0f), new Vector3(RaftRadius * 2f, 0.25f, RaftRadius * 2f), ChallengeArt.StoneDark);
                     Art.Part(PrimitiveType.Cylinder, pad.T, new Vector3(0f, 0.005f, 0f), new Vector3(RaftRadius * 1.6f, 0.01f, RaftRadius * 1.6f), ChallengeArt.Stone);
                     // Brilho alaranjado na borda: a pedra está "quente por baixo", mas o topo é seguro.

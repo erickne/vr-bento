@@ -99,6 +99,8 @@ namespace Bento.Tests
                     busy = true;
                     var goal = leg.Phase == 0 ? leg.Link.To : leg.Link.From;
                     var near = leg.Rig.Steer(goal);
+                    // Perto mas ainda na quina de um degrau (sem chão): continua andando um pouco para assentar.
+                    if (near && !leg.Rig.Motor.Grounded) leg.Rig.Input.Held.Move = Vector2.up;
                     var p = leg.Rig.Motor.Body.position;
                     if (near && Mathf.Abs(p.y - goal.y) < ArriveYM && leg.Rig.Motor.Grounded)
                     {
@@ -143,6 +145,7 @@ namespace Bento.Tests
             public Vector3 Mark;           // onde estava na última conferência de "empacou"
             public float MarkAt;
             public float SideUntil;        // até quando desvia de lado (contornando um tronco, um poste)
+            public float Side = 1f;        // para que lado desvia; troca a cada vez que empaca
         }
 
         // Corta o caminho em pedaços curtos que se andam ao mesmo tempo, cada um na sua cópia da peça: o caminho inteiro
@@ -210,10 +213,10 @@ namespace Bento.Tests
                     var now = w.Rig.Motor.Body.position;
                     if (Time.time - w.MarkAt > StuckS)
                     {
-                        if (Vector3.Distance(now, w.Mark) < StuckM) w.SideUntil = Time.time + SideS;
+                        if (Vector3.Distance(now, w.Mark) < StuckM) { w.SideUntil = Time.time + SideS; w.Side = -w.Side; }
                         w.Mark = now; w.MarkAt = Time.time;
                     }
-                    if (w.Rig.Steer(w.Points[w.Next], true, Time.time < w.SideUntil ? 1f : 0f)) w.Next++;
+                    if (w.Rig.Steer(w.Points[w.Next], true, Time.time < w.SideUntil ? w.Side : 0f)) w.Next++;
                 }
                 yield return null;
                 foreach (var w in walkers) w.Rig.Check($"indo ao ponto {w.First + w.Next}");

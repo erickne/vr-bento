@@ -71,7 +71,8 @@ namespace Bento.Mechanics
             var box = new GameObject("MusicBox").transform;
             box.SetParent(transform, false);
             box.localPosition = new Vector3(-BlockSize * 0.5f - 0.8f, 0f, -0.4f);
-            Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.35f, 0f), new Vector3(0.7f, 0.7f, 0.5f), ChallengeArt.WoodLight);
+            // Caixa firme: desenhada no caminho da entrada, o corpo passava por dentro dela (cartão 76).
+            Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.35f, 0f), new Vector3(0.7f, 0.7f, 0.5f), ChallengeArt.WoodLight).AddComponent<BoxCollider>();
             Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.72f, 0f), new Vector3(0.76f, 0.06f, 0.56f), ChallengeArt.Danger);
             _box = new GameObject("Crank").transform;
             _box.SetParent(box, false);

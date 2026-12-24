@@ -31,7 +31,8 @@ namespace Bento.Mechanics
             _pad.Belt = new Vector3(0f, 0f, _speed);
             Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(0f, -0.25f, 0f), new Vector3(width, 0.5f, _length), Belt);
             for (var s = -1; s <= 1; s += 2)
-                Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(s * (width * 0.5f + 0.06f), -0.2f, 0f), new Vector3(0.14f, 0.5f, _length + 0.2f), Frame);
+                Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(s * (width * 0.5f + 0.06f), -0.2f, 0f), new Vector3(0.14f, 0.5f, _length + 0.2f), Frame)
+                    .AddComponent<BoxCollider>();   // a beirada desenhada segura (antes o pé afundava nela e caía)
             var n = Mathf.Max(1, Mathf.FloorToInt(_length / ArrowEvery));
             _arrows = new Transform[n];
             for (var i = 0; i < n; i++)
