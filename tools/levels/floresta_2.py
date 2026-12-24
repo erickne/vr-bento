@@ -97,7 +97,7 @@ L.fill(0, 38, 0, 40, 0); L.mark(1, 38, 1, 40, ".")           # beiral ao norte, 
 L.put(0, 39, "heart")
 L.entity(5, 45, "ladder", "h=8;yaw=90;look=rope", y=0)
 L.entity(5, 47, "deck", "w=4;d=4;rail=true;posts=true", y=8)
-L.entity(5, 47, "zipline", zip_to(5, 47, 35, 44) + ";dy=-8;speed=8", y=8)   # volta para a nave
+L.entity(5, 47, "zipline", zip_to(5, 47, 35, 44) + ";dy=-8;speed=8;rise=7.5;endrise=6", y=8)   # volta para a nave
 
 # --- missões ---
 L.mission("andar", ("collect:nut", 5, "nut"))

@@ -96,7 +96,7 @@ L.put(8, 26, "plate", "signal=ponte;radius=1.1")
 L.put(6, 24, "nut"); L.put(10, 24, "nut")
 L.entity(8, 29, "bridge", "signal=ponte;length=9;width=2.4;yaw=90", y=8)
 L.put(6, 38, "gear"); L.put(8, 40, "nut")
-L.entity(8, 46.4, "zipline", "dx=14;dy=-8;dz=-16;speed=7", y=8, yaw=90)
+L.entity(8, 46.4, "zipline", "dx=17.2;dy=-8;dz=-16;speed=7;rise=2", y=8, yaw=90)
 
 # ---------- 6. clareira da nave ----------
 L.put(16, 54, "checkpoint")

@@ -96,7 +96,7 @@ L.entity(24, 30, "vinewall", "height=8;yaw=90", y=0)
 L.entity(24, 31.5, "deck", "w=4;d=4;rail=true;posts=true", y=8)
 L.entity(24, 31.5, "secret", "id=floresta_molas", y=8)
 L.entity(25, 31.5, "gear", "", y=8.2)
-L.entity(24, 31.5, "zipline", zip_to(24, 31.5, 38, 20) + ";dy=-8;speed=9", y=8)   # volta à nave
+L.entity(24, 31.5, "zipline", zip_to(24, 31.5, 40, 20) + ";dy=-8;speed=9;rise=6.5;endrise=6", y=8)   # volta à nave
 
 # --- missões ---
 L.mission("lenha", ("collect:wood", 6, "nut"))

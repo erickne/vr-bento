@@ -239,7 +239,7 @@
    "y": 11.0,
    "z": -17.0,
    "yaw": 90,
-   "args": "dx=22;dy=-8;dz=-2;speed=8"
+   "args": "dx=22;dy=-8;dz=-2;speed=8;rise=2"
   },
   {
    "type": "bridge",

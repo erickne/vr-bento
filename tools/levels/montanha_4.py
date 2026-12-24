@@ -76,8 +76,8 @@ L.put(16, 18, "chest", "kind=nut;amount=8")
 L.put(18, 19, "zone", "id=mirante;w=6;h=4;d=6")
 L.put(19, 20, "gear")
 x0, z0 = L.xz(19, 18)
-x1, z1 = L.xz(32, 10)
-L.entity(19, 18, "zipline", f"dx={x1 - x0:g};dy=-7;dz={z1 - z0:g};speed=9", y=7, yaw=-170)
+x1, z1 = L.xz(36, 9)
+L.entity(19, 18, "zipline", f"dx={x1 - x0:g};dy=-7;dz={z1 - z0:g};speed=9;rise=7", y=7, yaw=-170)
 
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))

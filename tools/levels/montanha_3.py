@@ -80,8 +80,8 @@ L.entity(14, 30, "ladder", "h=6;yaw=90;look=rope", y=8)
 L.entity(14, 33, "deck", "w=6;d=6;rail=true;posts=true", y=14)
 L.entity(14, 33, "gear", "", y=14)
 x0, z0 = L.xz(14, 33)
-x1, z1 = L.xz(4, 8)
-L.entity(14, 33, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=9", y=14, yaw=-110)
+x1, z1 = L.xz(2, 8)
+L.entity(14, 33, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=9;rise=6.5;endrise=1.5", y=14, yaw=-110)
 
 # ---------- missões ----------
 L.mission("campo", ("collect:nut", 4, "nut"))

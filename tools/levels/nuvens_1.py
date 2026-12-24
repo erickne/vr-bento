@@ -104,7 +104,7 @@ L.put(10, 8, "gear")
 # a tirolesa desce do planalto até a campina da nave
 x0, z0 = L.xz(10, 6)
 x1, z1 = L.xz(21, 11)
-L.entity(10, 6, "zipline", f"dx={x1 - x0:g};dy=-13;dz={z1 - z0:g};speed=8")
+L.entity(10, 6, "zipline", f"dx={x1 - x0:g};dy=-13;dz={z1 - z0:g};speed=8;rise=1.5")
 
 # ---------- missões ----------
 L.mission("trilha", ("collect:nut", 4, "nut"))

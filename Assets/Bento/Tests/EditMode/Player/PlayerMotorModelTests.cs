@@ -135,5 +135,77 @@ namespace Bento.Tests
                 _model.Step(new MotorCommand { JumpHeld = true }, false, Dt);
             Assert.AreEqual(-_settings.GlideFallSpeed, _model.Velocity.y, 0.001f);
         }
+    
+        // ---- corrida: interruptor e fôlego ----
+
+        private float Run(int steps, bool toggleFirst = false, bool moving = true)
+        {
+            var velocity = Vector3.zero;
+            for (var i = 0; i < steps; i++)
+                velocity = _model.Step(new MotorCommand { MoveWorld = moving ? Vector3.forward : Vector3.zero, RunToggle = toggleFirst && i == 0 }, true, Dt);
+            return new Vector3(velocity.x, 0f, velocity.z).magnitude;
+        }
+
+        [Test]
+        public void FullStickWalksUntilTheRunToggleIsPressed()
+        {
+            Assert.AreEqual(_settings.WalkSpeed, Run(120), 0.01f);
+            Assert.IsFalse(_model.RunOn);
+            Assert.AreEqual(_settings.RunSpeed, Run(120, toggleFirst: true), 0.01f);
+            Assert.IsTrue(_model.RunOn);
+            Assert.AreEqual(_settings.WalkSpeed, Run(120, toggleFirst: true), 0.01f); // segundo toque desliga
+            Assert.IsFalse(_model.RunOn);
+        }
+
+        [Test]
+        public void StaminaLastsAboutSixSecondsThenRunningTurnsOff()
+        {
+            Run(1, toggleFirst: true);
+            Run(Mathf.RoundToInt(5.5f / Dt));
+            Assert.IsTrue(_model.RunOn, "ainda tem fôlego aos 5,5 s");
+            Run(Mathf.RoundToInt(0.6f / Dt));
+            Assert.IsFalse(_model.RunOn, "o fôlego acabou perto dos 6 s");
+            Assert.IsTrue(_model.Exhausted);
+            Assert.AreEqual(0f, _model.Stamina, 0.001f);
+            Assert.AreEqual(_settings.WalkSpeed, Run(30), 0.01f, "sem fôlego só anda, sem castigo");
+        }
+
+        [Test]
+        public void ExhaustedRunWaitsForAQuarterBeforeTurningOnAgain()
+        {
+            Run(1, toggleFirst: true);
+            Run(Mathf.RoundToInt(6.2f / Dt));
+            Assert.IsTrue(_model.Exhausted);
+            // Pausa de 0,5 s e então 3 s para encher: 25% chega perto de 0,5 + 0,75 = 1,25 s.
+            Run(Mathf.RoundToInt(1.0f / Dt), toggleFirst: true, moving: false);
+            Assert.IsFalse(_model.RunOn, "com menos de 25% o toque não liga");
+            Assert.Less(_model.Stamina, _settings.RunRestartFraction);
+            Run(Mathf.RoundToInt(0.4f / Dt), moving: false);
+            Assert.IsFalse(_model.Exhausted);
+            Run(1, toggleFirst: true);
+            Assert.IsTrue(_model.RunOn);
+        }
+
+        [Test]
+        public void StaminaRefillsInThreeSecondsAfterHalfASecondRest()
+        {
+            Run(1, toggleFirst: true);
+            Run(Mathf.RoundToInt(3f / Dt));
+            Run(1, toggleFirst: true); // desliga
+            var low = _model.Stamina;
+            Run(Mathf.RoundToInt(0.4f / Dt));
+            Assert.AreEqual(low, _model.Stamina, 0.001f, "nada volta antes de 0,5 s");
+            Run(Mathf.RoundToInt(0.2f / Dt + 1.5f / Dt));
+            Assert.AreEqual(1f, _model.Stamina, 0.02f, "metade vazia enche em 1,5 s");
+        }
+
+        [Test]
+        public void StandingStillWithRunOnSpendsNoStamina()
+        {
+            Run(1, toggleFirst: true, moving: false);
+            Run(Mathf.RoundToInt(2f / Dt), moving: false);
+            Assert.IsTrue(_model.RunOn);
+            Assert.AreEqual(1f, _model.Stamina, 0.001f);
+        }
     }
 }

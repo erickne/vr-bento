@@ -24,6 +24,11 @@ namespace Bento.Core
         private const float SmallTaskPx = 64f;         // feitas e próximas
         private const float TaskGapPx = 14f;
         private const float BarPx = 12f;
+        private const float RechargePx = 76f;          // bolha com anel de recarga, canto de baixo à direita
+        private const float StaminaWidthPx = 300f;     // barra de fôlego, no meio à direita
+        private const float StaminaHeightPx = 20f;
+        private static readonly Color StaminaColor = new Color(0.35f, 0.9f, 0.4f, 1f);
+        private static readonly Color StaminaTiredColor = new Color(0.95f, 0.35f, 0.3f, 1f);
         private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.72f);
         private static readonly Color EmptyHeart = new Color(0.2f, 0.16f, 0.26f, 0.6f);
         // Desenha por cima da seta dos pés do guia (fila 4000, sem profundidade) e de parede perto; a vinheta vem depois.
@@ -38,6 +43,8 @@ namespace Bento.Core
         private readonly List<GameObject> _drawnHearts = new List<GameObject>();
         private readonly List<GameObject> _drawnTasks = new List<GameObject>();
         private string _heartsKey, _tasksKey;
+        private Image _rechargeIcon, _rechargeRing, _staminaFill;
+        private GameObject _staminaRoot;
 
         /// <summary>Porcas mostradas.</summary>
         public int ShownNuts { get; private set; }
@@ -49,6 +56,10 @@ namespace Bento.Core
         public int ChecklistCount { get; private set; }
         /// <summary>Barras de progresso mostradas (uma por missão).</summary>
         public int ChecklistBars { get; private set; }
+        /// <summary>Quanto o anel de recarga está cheio, 0 a 1 (1 = pode disparar).</summary>
+        public float ShownRecharge { get; private set; } = 1f;
+        /// <summary>A barra de fôlego aparece.</summary>
+        public bool StaminaShown => _staminaRoot != null && _staminaRoot.activeSelf;
         /// <summary>Verdadeiro enquanto o painel aparece.</summary>
         public bool Visible => _canvas != null && _canvas.enabled;
 
@@ -85,6 +96,22 @@ namespace Bento.Core
             _hearts = UiKit.Anchored("Hearts", back.transform, topRight, topRight, new Vector2(-PadPx, -PadPx - (NutIconPx - HeartPx) * 0.5f), new Vector2(400f, HeartPx));
             var bottomLeft = new Vector2(0f, 0f);
             _tasks = UiKit.Anchored("Tasks", back.transform, bottomLeft, bottomLeft, new Vector2(PadPx, PadPx), new Vector2(PanelPx - PadPx * 2f, TaskPx + BarPx + 6f));
+
+            var bottomRight = new Vector2(1f, 0f);
+            var middle = new Vector2(0.5f, 0.5f);
+            var recharge = UiKit.Anchored("Recharge", back.transform, bottomRight, bottomRight, new Vector2(-PadPx, PadPx), Vector2.one * RechargePx);
+            _rechargeIcon = UiKit.Picture("Bubble", recharge, Icons.Get("bubble"), middle, middle, Vector2.zero, Vector2.one * RechargePx * 0.7f);
+            _rechargeRing = UiKit.Picture("Ring", recharge, TouchSprites.Rim, middle, middle, Vector2.zero, Vector2.one * RechargePx);
+            _rechargeRing.color = new Color(1f, 0.85f, 0.2f, 1f);
+            _rechargeRing.type = Image.Type.Filled;
+            _rechargeRing.fillMethod = Image.FillMethod.Radial360;
+            _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
+
+            var right = new Vector2(1f, 0.5f);
+            _staminaRoot = UiKit.Panel("Stamina", back.transform, new Color(0f, 0f, 0f, 0.45f), right, right, new Vector2(-PadPx, 0f),
+                new Vector2(StaminaWidthPx + 8f, StaminaHeightPx + 8f)).gameObject;
+            _staminaFill = UiKit.Panel("Fill", _staminaRoot.transform, StaminaColor, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(4f, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx));
         }
 
         private void LateUpdate() => Refresh();
@@ -114,6 +141,17 @@ namespace Bento.Core
                 ShownNuts = _source.ShownNuts;
                 _nutText.text = ShownNuts.ToString();
             }
+
+            // Recarga e fôlego: o mesmo do HUD de tela, mexendo só em tamanho e cor (sem refazer nada).
+            ShownRecharge = _source.ShownRecharge;
+            _rechargeRing.fillAmount = ShownRecharge;
+            _rechargeRing.enabled = ShownRecharge < 1f;
+            var icon = _rechargeIcon.color;
+            icon.a = ShownRecharge < 1f ? 0.35f : 1f;
+            _rechargeIcon.color = icon;
+            if (_staminaRoot.activeSelf != _source.StaminaShown) _staminaRoot.SetActive(_source.StaminaShown);
+            _staminaFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(StaminaHeightPx, StaminaWidthPx * _source.ShownStamina), StaminaHeightPx);
+            _staminaFill.color = _source.ShownExhausted ? StaminaTiredColor : StaminaColor;
 
             var heartsKey = _source.ShownHearts + "/" + _source.ShownHeartSlots;
             if (heartsKey != _heartsKey)

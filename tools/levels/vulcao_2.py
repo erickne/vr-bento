@@ -77,7 +77,7 @@ L.put(22, 31, "checkpoint")
 L.line(23, 28, 23, 34, "nut", every=2)
 x0, z0 = L.xz(23, 36)
 x1, z1 = L.xz(24, 47)
-L.entity(23, 36, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=8", y=11, yaw=90)
+L.entity(23, 36, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=8;rise=2", y=11, yaw=90)
 
 # ---------- trecho 5: faixa leste (vilão, gêiser, mola), botão pesado e ponte ----------
 L.put(23, 49, "checkpoint")

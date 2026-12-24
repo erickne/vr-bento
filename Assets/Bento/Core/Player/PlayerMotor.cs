@@ -35,6 +35,12 @@ namespace Bento.Core
         public Vector3 Center => transform.position + Vector3.up * CenterHeight;
         public Vector3 Velocity => _model.Velocity;
         public bool Grounded => _grounded;
+        /// <summary>A corrida está ligada.</summary>
+        public bool RunOn => _model.RunOn;
+        /// <summary>Fôlego da corrida, 0 a 1.</summary>
+        public float Stamina => _model.Stamina;
+        /// <summary>O fôlego acabou e ainda não voltou o bastante para correr.</summary>
+        public bool Exhausted => _model.Exhausted;
         public PlayerAbilities Abilities { get; private set; }
         public bool Frozen { get; set; }
         public bool Held { get; set; }
@@ -125,7 +131,7 @@ namespace Bento.Core
             {
                 var frame = _game.Input.Frame;
                 command.MoveWorld = frame.Move.y * forward + frame.Move.x * right;
-                command.Run = frame.Run;
+                command.RunToggle = frame.Run; // Run no InputFrame é o pedido de ligar/desligar
                 command.JumpPressed = frame.JumpPressed;
                 command.JumpHeld = frame.JumpHeld;
                 command.ActionPressed = frame.ActionPressed;

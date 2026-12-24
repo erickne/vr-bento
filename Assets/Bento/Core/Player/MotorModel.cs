@@ -7,7 +7,8 @@ namespace Bento.Core
     {
         /// <summary>Direção desejada no plano do mundo, tamanho 0..1.</summary>
         public Vector3 MoveWorld;
-        public bool Run;
+        /// <summary>Pedido de ligar ou desligar a corrida neste passo (o botão funciona como interruptor).</summary>
+        public bool RunToggle;
         public bool JumpPressed;
         public bool JumpHeld;
         /// <summary>Botão de ação apertado neste passo: barrigada no ar, arrancada andando, rolar parado.</summary>
@@ -46,6 +47,8 @@ namespace Bento.Core
         private bool _longJump;
         private Vector3 _longJumpVelocity;
         private bool _rollJustEnded;   // o rolar acabou: a velocidade dele não escorrega para o passo seguinte
+        private float _staminaRest;    // s que faltam para o fôlego começar a voltar
+        private const float RunMinInput = 0.1f; // tamanho do comando abaixo do qual a corrida não gasta fôlego
 
         public MotorModel(MotorSettings settings, PlayerAbilities abilities)
         {
@@ -66,6 +69,12 @@ namespace Bento.Core
         public float GravityScale { get; set; } = 1f;
         /// <summary>Jato neste passo: aceleração para cima em m/s² enquanto o pulo está segurado no ar (0 = sem jato).</summary>
         public float Thrust { get; set; }
+        /// <summary>A corrida está ligada (o interruptor foi apertado e ainda há fôlego).</summary>
+        public bool RunOn { get; private set; }
+        /// <summary>Fôlego da corrida, de 0 (vazio) a 1 (cheio).</summary>
+        public float Stamina { get; private set; } = 1f;
+        /// <summary>O fôlego acabou: a corrida só volta a ligar depois de encher um pouco.</summary>
+        public bool Exhausted { get; private set; }
         /// <summary>Verdadeiro só no passo em que um pulo começou.</summary>
         public bool JumpedThisStep { get; private set; }
         public bool DoubleJumpedThisStep { get; private set; }
@@ -83,6 +92,39 @@ namespace Bento.Core
         public bool DashStartedThisStep { get; private set; }
         /// <summary>Verdadeiro só no passo em que um rolar começou.</summary>
         public bool RollStartedThisStep { get; private set; }
+
+        /// <summary>Desliga a corrida e enche o fôlego (ex.: começo de fase).</summary>
+        public void ResetRun()
+        {
+            RunOn = false;
+            Exhausted = false;
+            Stamina = 1f;
+            _staminaRest = 0f;
+        }
+
+        // Interruptor da corrida e fôlego. Sem fôlego a criança só anda: nada de castigo.
+        private void UpdateRun(bool toggle, bool moving, float deltaTime)
+        {
+            if (toggle)
+            {
+                if (RunOn) RunOn = false;
+                else if (!Exhausted) RunOn = true;
+            }
+            if (RunOn && moving)
+            {
+                Stamina = Mathf.Max(0f, Stamina - deltaTime / Mathf.Max(0.01f, _s.RunStaminaSeconds));
+                _staminaRest = _s.RunRefillDelay;
+                if (Stamina <= 0f)
+                {
+                    RunOn = false;
+                    Exhausted = true;
+                }
+                return;
+            }
+            if (_staminaRest > 0f) { _staminaRest -= deltaTime; return; }
+            Stamina = Mathf.Min(1f, Stamina + deltaTime / Mathf.Max(0.01f, _s.RunRefillSeconds));
+            if (Exhausted && Stamina >= _s.RunRestartFraction) Exhausted = false;
+        }
 
         /// <summary>Avança um passo. grounded é o que a física disse no fim do passo anterior.</summary>
         public Vector3 Step(MotorCommand command, bool grounded, float deltaTime)
@@ -125,7 +167,8 @@ namespace Bento.Core
 
             // Horizontal: vai até a velocidade alvo; no ar com menos controle.
             // Os movimentos da ação mandam na velocidade horizontal enquanto duram.
-            var speed = command.Run ? _s.RunSpeed : _s.WalkSpeed;
+            UpdateRun(command.RunToggle, move.magnitude > RunMinInput, deltaTime);
+            var speed = RunOn ? _s.RunSpeed : _s.WalkSpeed;
             var target = move * (speed * _abilities.Multiplier(Stat.Speed) * SpeedScale);
             var horizontal = new Vector3(velocity.x, 0f, velocity.z);
             var accel = _s.Acceleration * (grounded ? Grip : _s.AirControl);

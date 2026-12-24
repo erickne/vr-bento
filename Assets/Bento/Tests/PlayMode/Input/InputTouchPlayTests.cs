@@ -37,5 +37,31 @@ namespace Bento.Tests
             Object.Destroy(game.LevelRoot.gameObject);
             Object.Destroy(player.Body.gameObject);
         }
+
+        [UnityTest]
+        public IEnumerator UseButtonRingFillsAndIconDimsWhileRecharging()
+        {
+            var game = TestKit.Game(out var player, out _);
+            var touch = TouchInput.Create(game, game.LevelRoot);
+            yield return null;
+            touch.Read();
+            Assert.AreEqual(1f, touch.RechargeFill, 0.001f);
+            var ready = touch.UseIconAlpha;
+
+            game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 0.6f });
+            touch.Read();
+            Assert.AreEqual(0.4f, touch.RechargeFill, 0.001f);
+            Assert.Less(touch.UseIconAlpha, ready, "apagado até poder disparar");
+
+            game.Events.Publish(new ToolRecharge { Tool = "bubbler", Left = 0f });
+            touch.Read();
+            Assert.AreEqual(1f, touch.RechargeFill, 0.001f);
+            Assert.AreEqual(ready, touch.UseIconAlpha, 0.001f);
+            Assert.Greater(touch.RunCenter.x, 0f);
+            Assert.Less(touch.RunCenter.x, Screen.width * 0.5f, "o botão de correr fica do lado do direcional");
+
+            Object.Destroy(game.LevelRoot.gameObject);
+            Object.Destroy(player.Body.gameObject);
+        }
     }
 }

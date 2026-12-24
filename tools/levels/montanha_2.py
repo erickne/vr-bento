@@ -66,8 +66,8 @@ L.put(24, 33, "pen", "radius=3")
 # ---------- 3: teleférico e mola ----------
 L.put(26, 31, "checkpoint")
 x0, z0 = L.xz(24, 30)
-x1, z1 = L.xz(24, 21)
-L.entity(24, 30, "zipline", f"dx={x1 - x0:g};dy=-2;dz={z1 - z0:g};speed=8", y=4, yaw=-90)
+x1, z1 = L.xz(24, 20)
+L.entity(24, 30, "zipline", f"dx={x1 - x0:g};dy=-2;dz={z1 - z0:g};speed=8;rise=6;endrise=6", y=4, yaw=-90)
 L.put(22, 14, "gear")
 L.line(26, 8, 26, 18, "nut", every=5)
 L.put(27, 3, "heart")                          # canto sudoeste da estação
@@ -93,8 +93,8 @@ L.put(4, 22, "heart")
 L.put(5, 14, "checkpoint")
 L.put(3, 8, "gear")
 x0, z0 = L.xz(4, 4)
-x1, z1 = L.xz(34, 8)
-L.entity(4, 4, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=9", y=8, yaw=170)
+x1, z1 = L.xz(37, 8)
+L.entity(4, 4, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=9;rise=10;endrise=6", y=8, yaw=170)
 
 # ---------- missões ----------
 L.mission("caminho", ("collect:nut", 4, "nut"))
