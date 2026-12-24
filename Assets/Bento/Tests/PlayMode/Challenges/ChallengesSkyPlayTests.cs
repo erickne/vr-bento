@@ -152,7 +152,7 @@ namespace Bento.Tests
             yield return ChallengesKit.Seconds(0.6f);
             Assert.AreEqual(0, ferry.Hurts, "não caiu no vão");
             Assert.Greater(motor.Body.position.z, 4.5f, "chegou na outra ilha");
-            Assert.Greater(motor.Body.position.y, -0.5f);
+            Assert.Greater(motor.Body.position.y, -0.5f, "pousou na ilha sem passar da outra ponta");
         }
 
         [UnityTest]

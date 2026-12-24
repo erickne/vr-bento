@@ -21,6 +21,7 @@ namespace Bento.Core
         private const float LegM = 0.34f;               // do quadril à sola
         private const float MaxStepRate = 18f;          // rad/s: acima disso o passo desliza um pouco em vez de virar borrão
         private const float KneeBendDegrees = 60f;      // dobra do joelho da perna que vai para a frente
+        private static readonly Vector3 SoleLocal = new Vector3(0f, -0.09f, 0.045f); // m: meio da sola da bota, no pé
         private const float RunBounceM = 0.05f;         // correndo, o corpo sobe no meio da passada
         private const float IdleLookDegrees = 18f;      // parado, a cabeça olha em volta
         private const float AntennaLagDegrees = 6f;     // graus por m/s de mudança de velocidade
@@ -538,11 +539,11 @@ namespace Bento.Core
                 armR = new Vector2(swing, 0f);
             }
             var poseEuler = Vector3.zero;
-            // Andando, o quadril desce o quanto a perna aberta encurta (o pé de apoio fica no chão) e sobe correndo.
+            // Correndo, o corpo sobe no meio da passada. A descida do quadril sai da pose montada (PlantedDrop).
             var walking = !airborne && SwingDegrees > 0.5f;
-            var poseDrop = walking
-                ? -LegM * (1f - Mathf.Cos(swing * Mathf.Deg2Rad)) + RunBounceM * Mathf.Clamp01((_speed - WalkSpeed) / (RunSpeed - WalkSpeed)) * Mathf.Abs(Mathf.Cos(_phase))
-                : 0f;
+            var bounce = walking ? RunBounceM * Mathf.Clamp01((_speed - WalkSpeed) / (RunSpeed - WalkSpeed)) * Mathf.Abs(Mathf.Cos(_phase)) : 0f;
+            var planted = walking && DanceIndex == 0 && _move.Length == 0 && _spinLeft <= 0f && _twistLeft <= 0f;
+            var poseDrop = bounce;
             // Parado, olha em volta devagar; a antena balança com atraso quando a velocidade muda.
             var still = Mathf.Clamp01(1f - _speed / WalkSpeed);
             var head = new Vector3(4f * Ease.Wobble(_breathTime * 0.3f, 3f), IdleLookDegrees * Ease.Wobble(_breathTime * 0.22f, 7f), 0f) * still;
@@ -588,6 +589,7 @@ namespace Bento.Core
                 ApplyLimb(1, new Vector2(0f, 85f), 1f);
             }
             _pose.localRotation = poseRotation;
+            if (planted) poseDrop = PlantedDrop() + bounce;
             _pose.localPosition = new Vector3(0f, PoseCenterY + poseDrop, 0f);
             _headPivot.localRotation = Quaternion.Slerp(_headPivot.localRotation, Quaternion.Euler(head), rate);
             _antenna.localRotation = Quaternion.Euler(_antennaSwing, 0f, antenna + 5f * Mathf.Sin(_breathTime * 2.1f) * still);
@@ -683,6 +685,17 @@ namespace Bento.Core
         }
 
         // Joelho dobra na perna que vai para a frente (no ar); o pé gira ao contrário para a bota ficar rente ao chão.
+        // Quanto o corpo desce para a sola mais baixa encostar no chão (y 0 da raiz), medido na pose já montada:
+        // pernas atrasadas pela suavização, joelhos e inclinação entram de verdade, e o pé de apoio não afunda.
+        private float PlantedDrop()
+        {
+            _pose.localPosition = new Vector3(0f, PoseCenterY, 0f);
+            var lowest = float.MaxValue;
+            for (var side = 0; side < 2; side++)
+                if (_feet[side] != null) lowest = Mathf.Min(lowest, transform.InverseTransformPoint(_feet[side].TransformPoint(SoleLocal)).y);
+            return lowest == float.MaxValue ? 0f : -lowest;
+        }
+
         private void Knees(bool walking, bool airborne)
         {
             for (var side = 0; side < 2; side++)
