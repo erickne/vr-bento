@@ -110,7 +110,7 @@ namespace Bento.Mechanics
             var front = facing * (depth * 0.5f + DressOut);
             var yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             Art.Model("Town/lantern", transform, front + across * (DoorWidth * 0.5f + 0.35f), LanternSize, yaw);
-            Art.Model("Pirate/barrel", transform, front + across * -(width * 0.5f - 0.5f), BarrelSize, yaw);
+            Art.Model("Pirate/barrel", transform, front + across * -(width * 0.5f - 0.5f), BarrelSize, yaw, solid: true);   // barril se esbarra, não se atravessa
         }
 
         private void BuildWalls(string door, bool ruin, Color color)

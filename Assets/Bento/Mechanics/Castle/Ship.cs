@@ -65,10 +65,13 @@ namespace Bento.Mechanics
             {
                 Site.Cube(new Vector3(sx * (hb + 0.03f), D - 0.6f, (stern + bowStart) * 0.5f), new Vector3(HullTM, 0.35f, bowStart - stern), stripe, 0f, hull);
                 for (var i = 0; i < 4; i++)   // vigias redondas
-                    Site.Shape(PrimitiveType.Cylinder, new Vector3(sx * (hb + 0.05f), 1.6f, stern + 6f + i * 3f), new Vector3(0.6f, 0.05f, 0.6f), Style.Window, 0f, hull)
-                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                {
+                    var port = Site.Shape(PrimitiveType.Cylinder, new Vector3(sx * (hb + 0.05f), 1.6f, stern + 6f + i * 3f), new Vector3(0.6f, 0.05f, 0.6f), Style.Window, 0f, hull);
+                    port.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    Site.Hull(port);
+                }
             }
-            Site.Cube(new Vector3(0f, D + 0.6f, L * 0.5f + 1.2f), new Vector3(0.3f, 0.3f, 3f), Style.Trim, 0f, hull);   // gurupés
+            Site.Block(new Vector3(0f, D + 0.6f, L * 0.5f + 1.2f), new Vector3(0.3f, 0.3f, 3f), Style.Trim, 0f, hull);   // gurupés
 
             // Porão: chão, barris, caixotes e lanterna; alçapão para o convés.
             Site.Cube(new Vector3(0f, 0.01f, (stern + bowStart) * 0.5f), new Vector3(BeamM - 2f * HullTM, 0.03f, bowStart - stern), Style.Vary(Style.Floor, 0.5f), 0f, hull);
@@ -205,6 +208,7 @@ namespace Bento.Mechanics
             {
                 var broken = Site.Shape(PrimitiveType.Cylinder, new Vector3(1.5f, D + 1.6f, foreZ), new Vector3(0.5f, 2f, 0.5f), Style.Wood);
                 broken.transform.localRotation = Quaternion.Euler(0f, 0f, 55f);
+                Site.Hull(broken);   // mastro quebrado firme
             }
         }
 
@@ -212,7 +216,7 @@ namespace Bento.Mechanics
         {
             var D = DeckM;
             Site.Shape(PrimitiveType.Cylinder, new Vector3(0f, D + height * 0.5f, z), new Vector3(0.5f, height * 0.5f, 0.5f), Style.Wood);
-            Site.Solid(new Vector3(0f, D + NestUpM * 0.5f, z), new Vector3(0.4f, NestUpM, 0.4f));
+            Site.Solid(new Vector3(0f, D + height * 0.5f, z), new Vector3(0.45f, height, 0.45f));   // o mastro inteiro, também acima do cesto
             var sails = new GameObject("Sails").transform;
             sails.SetParent(Site.Live, false);
             sails.localPosition = new Vector3(0f, D + 2.6f, z + 0.35f);
@@ -269,7 +273,7 @@ namespace Bento.Mechanics
                 var sway = weed.gameObject.AddComponent<CastleMotion>();
                 sway.Mode = CastleMotion.Kind.Swing; sway.Axis = Vector3.forward; sway.Speed = 0.4f + i * 0.05f; sway.Amount = 10f;
             }
-            Site.Shape(PrimitiveType.Sphere, new Vector3(hb + 1.5f, 0f, stern + 4f), new Vector3(4f, 1.6f, 6f), Style.Vary(new Color(0.9f, 0.8f, 0.55f), 0.3f));
+            Site.Hull(Site.Shape(PrimitiveType.Sphere, new Vector3(hb + 1.5f, 0f, stern + 4f), new Vector3(4f, 1.6f, 6f), Style.Vary(new Color(0.9f, 0.8f, 0.55f), 0.3f)));   // monte de areia firme
             for (var i = 0; i < 4; i++)
                 Site.Cube(new Vector3(-hb - 2f - i * 0.8f, 0.06f, stern + 8f + i * 2.5f), new Vector3(2f, 0.1f, 0.4f), Style.Wood, 25f * i);
         }

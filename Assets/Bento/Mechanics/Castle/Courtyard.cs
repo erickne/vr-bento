@@ -29,7 +29,9 @@ namespace Bento.Mechanics
             Site.Shape(PrimitiveType.Cylinder, well + Vector3.up * 0.91f, new Vector3(1.3f, 0.02f, 1.3f), Style.Water, 0f, g);
             Site.Solid(well + Vector3.up * 0.45f, new Vector3(1.6f, 0.9f, 1.6f));
             foreach (var x in new[] { -0.8f, 0.8f }) Site.Cube(well + new Vector3(x, 1.5f, 0f), new Vector3(0.12f, 1.4f, 0.12f), Style.Wood, 0f, g);
-            Art.Cone(g, well + Vector3.up * 2.2f, new Vector3(2.4f, 0.9f, 1.6f), Style.Roof).transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            var wellRoof = Art.Cone(g, well + Vector3.up * 2.2f, new Vector3(2.4f, 0.9f, 1.6f), Style.Roof);
+            wellRoof.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            Site.Hull(wellRoof);   // telhadinho firme: dá para pular em cima
             var bucket = new GameObject("Bucket").transform;
             bucket.SetParent(Site.Live, false);
             bucket.localPosition = well + Vector3.up * 2.1f;
@@ -52,8 +54,11 @@ namespace Bento.Mechanics
             Site.Block(stall + new Vector3(0f, 0.5f, 0f), new Vector3(2.4f, 1f, 1f), Style.Wood);
             foreach (var x in new[] { -1.1f, 1.1f }) Site.Cube(stall + new Vector3(x, 1.25f, -0.45f), new Vector3(0.1f, 2.5f, 0.1f), Style.Wood, 0f, g);
             for (var i = 0; i < 4; i++)
-                Site.Cube(stall + new Vector3(-0.9f + i * 0.6f, 2.5f, -0.2f), new Vector3(0.6f, 0.06f, 1.6f), i % 2 == 0 ? Style.Flag : Color.white, 0f, g)
-                    .transform.localRotation = Quaternion.Euler(-15f, 0f, 0f);
+            {
+                var awning = Site.Cube(stall + new Vector3(-0.9f + i * 0.6f, 2.5f, -0.2f), new Vector3(0.6f, 0.06f, 1.6f), i % 2 == 0 ? Style.Flag : Color.white, 0f, g);
+                awning.transform.localRotation = Quaternion.Euler(-15f, 0f, 0f);
+                Site.Hull(awning);   // toldo firme
+            }
             foreach (var k in new[] { 0, 1, 2 })
                 Site.Shape(PrimitiveType.Sphere, stall + new Vector3(-0.7f + k * 0.7f, 1.12f, 0f), Vector3.one * 0.3f,
                     k == 1 ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.9f, 0.3f, 0.25f), 0f, g);

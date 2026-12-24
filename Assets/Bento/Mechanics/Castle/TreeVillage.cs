@@ -120,19 +120,20 @@ namespace Bento.Mechanics
             Site.See().Add(g, true);
             // Tronco com raízes; copa de folhas por cima.
             Site.Shape(PrimitiveType.Cylinder, c + Vector3.up * ((h + HutHM + 2f) * 0.5f), new Vector3(TrunkRM * 2f, (h + HutHM + 2f) * 0.5f, TrunkRM * 2f), Style.Wood);
-            Site.Solid(c + Vector3.up * ((h + HutHM) * 0.5f), new Vector3(TrunkRM * 1.6f, h + HutHM, TrunkRM * 1.6f));
+            Site.SolidDisc(c + Vector3.up * ((h + HutHM + 2f) * 0.5f), TrunkRM, h + HutHM + 2f);   // tronco firme do tamanho do desenho
             for (var k = 0; k < 4; k++)
-                Site.Cube(c + CastleKit.Dir(k * 90f + 45f) * (TrunkRM + 0.3f) + Vector3.up * 0.2f, new Vector3(0.4f, 0.4f, 1.2f), Style.Wood, k * 90f + 45f);
+                Site.Block(c + CastleKit.Dir(k * 90f + 45f) * (TrunkRM + 0.3f) + Vector3.up * 0.2f, new Vector3(0.4f, 0.4f, 1.2f), Style.Wood, k * 90f + 45f);   // raiz firme
             for (var k = 0; k < 5; k++)
             {
                 var off = k == 0 ? Vector3.zero : CastleKit.Dir(k * 90f) * 2.2f;
-                Site.Shape(PrimitiveType.Sphere, c + off + Vector3.up * (h + HutHM + 3f + (k == 0 ? 1f : 0f)), new Vector3(4.2f, 3f, 4.2f),
-                    Style.Vary(Style.Roof, k * 0.2f), 0f, g);
+                // Copa firme: quem pula da casinha para as folhas pousa nelas.
+                Site.Hull(Site.Shape(PrimitiveType.Sphere, c + off + Vector3.up * (h + HutHM + 3f + (k == 0 ? 1f : 0f)), new Vector3(4.2f, 3f, 4.2f),
+                    Style.Vary(Style.Roof, k * 0.2f), 0f, g));
             }
             // Plataforma, vigas por baixo e corrimão com vãos.
             CastleParts.Floor(Site, c + Vector3.up * h, PlatformM, PlatformM, Style.Floor, g, "platform");
             foreach (var s in new[] { -1f, 1f })
-                Site.Cube(c + new Vector3(s * (half - 0.4f), h - 0.55f, 0f), new Vector3(0.3f, 0.4f, PlatformM), Style.Wood, 0f, g);
+                Site.Block(c + new Vector3(s * (half - 0.4f), h - 0.55f, 0f), new Vector3(0.3f, 0.4f, PlatformM), Style.Wood, 0f, g);
             var ladderAt = -half + 1.6f;
             _gaps.Add((i, 0, -ladderAt));   // no lado sul a tangente aponta para -x
             for (var side = 0; side < 4; side++) Railing(i, side, g);
@@ -147,7 +148,7 @@ namespace Bento.Mechanics
             CastleParts.Wall(Site, hut + new Vector3(hw, 0f, hw), hut + new Vector3(-hw, 0f, hw), HutHM, 0.2f, Style.Wall, g, true);
             CastleParts.Wall(Site, hut + new Vector3(-hw, 0f, hw), hut + new Vector3(-hw, 0f, -hw), HutHM, 0.2f, Style.Wall, g, true,
                 new CastleHole(hw, 0.7f, 1.1f, 1.8f));
-            Art.Cone(g, hut - c - Vector3.up * h + Vector3.up * HutHM, new Vector3(HutM * 1.5f, 1.6f, HutM * 1.5f), Style.Roof);
+            Site.Hull(Art.Cone(g, hut - c - Vector3.up * h + Vector3.up * HutHM, new Vector3(HutM * 1.5f, 1.6f, HutM * 1.5f), Style.Roof));   // telhado da casinha firme
             Site.Pad(hut + Vector3.up * 0.02f, HutM - 0.4f, HutM - 0.4f, "hut");
             Site.Link(hut + new Vector3(0f, 0f, -hw - 0.7f), hut + new Vector3(0f, 0f, -hw + 0.6f), true, "door");
             var lamp = new GameObject("Lantern").transform;

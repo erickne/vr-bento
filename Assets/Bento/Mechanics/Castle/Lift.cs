@@ -41,7 +41,7 @@ namespace Bento.Mechanics
                 Site.Block(new Vector3(x, _ropeTop * 0.5f, 0f), new Vector3(0.25f, _ropeTop, 0.25f), Style.Wood);
                 Site.Cube(new Vector3(x, _ropeTop * 0.5f, _d * 0.5f - 0.1f), new Vector3(0.08f, _ropeTop, 0.08f), Style.Trim);
             }
-            Site.Cube(new Vector3(0f, _ropeTop, 0f), new Vector3(_w + 0.6f, 0.3f, 0.3f), Style.Wood);
+            Site.Block(new Vector3(0f, _ropeTop, 0f), new Vector3(_w + 0.6f, 0.3f, 0.3f), Style.Wood);
             _wheel = new GameObject("Wheel").transform;
             _wheel.SetParent(Site.Live, false);
             _wheel.localPosition = new Vector3(0f, _ropeTop + 0.35f, 0f);
@@ -53,7 +53,7 @@ namespace Bento.Mechanics
             Art.Part(PrimitiveType.Cube, _deck, Vector3.up * (-DeckThickM * 0.5f), new Vector3(_w, DeckThickM, _d), Style.Wood);
             Art.Part(PrimitiveType.Cube, _deck, new Vector3(0f, 0.02f, 0f), new Vector3(_w * 0.7f, 0.04f, _d * 0.7f), Style.Trim);
             foreach (var x in new[] { -_w * 0.5f + 0.1f, _w * 0.5f - 0.1f })
-                Art.Part(PrimitiveType.Cube, _deck, new Vector3(x, 0.5f, 0f), new Vector3(0.1f, 1f, _d), Style.Metal);
+                Art.Part(PrimitiveType.Cube, _deck, new Vector3(x, 0.5f, 0f), new Vector3(0.1f, 1f, _d), Style.Metal).AddComponent<BoxCollider>();   // grade lateral segura
             Art.Part(PrimitiveType.Cube, _deck, new Vector3(0f, 1f, 0f), new Vector3(_w, 0.08f, 0.08f), Style.Metal);
             var box = _deck.gameObject.AddComponent<BoxCollider>();
             box.center = Vector3.up * (-DeckThickM * 0.5f);

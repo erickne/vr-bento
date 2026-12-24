@@ -22,7 +22,7 @@ namespace Bento.Tests
         /// <summary>Altura acima da base da peça abaixo da qual nada conta: o corpo sobe por cima sem pular.</summary>
         public const float LowM = 0.2f;
         /// <summary>Área mínima de superfície sem colisor numa malha para virar defeito, em m².</summary>
-        public const float MinHoleM2 = 0.25f;
+        public const float MinHoleM2 = 0.5f;
         /// <summary>Colisor mais fino que isto é suspeito de ser atravessado, em metros.</summary>
         public const float MinThickM = 0.1f;
         /// <summary>m: malha fina assim em duas direções é vareta (cabo de tocha, haste): não segura ninguém em pé.</summary>

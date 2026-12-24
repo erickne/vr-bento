@@ -28,6 +28,7 @@ namespace Bento.Mechanics
         private string _kind;
         private float _w, _d, _h;
         private readonly HashSet<string> _open = new HashSet<string>();
+        private readonly List<GameObject> _rocks = new List<GameObject>();   // pedras e estalactites que ganham casco firme no fim da montagem
         private Rect _lake;
         private bool _hasLake;
         private int _seed;
@@ -85,15 +86,20 @@ namespace Bento.Mechanics
             }
             Site.Walk(new Vector3(0f, 0f, -_d * 0.5f - 1.5f));
             Site.Walk(new Vector3(0f, 0f, 0f));
+            foreach (var rock in _rocks) Site.Hull(rock);
+            _rocks.Clear();
         }
 
         private float Rnd(int i) => CastleKit.Hash(_seed, i);
 
-        // Pedra facetada visual (sem colisor), no lugar das bolas e caixas de antes.
+        // Pedra facetada, no lugar das bolas e caixas de antes.
         private GameObject Rock(Vector3 at, Vector3 size, Color color, int k, Transform g)
         {
             var rock = Site.Shape(PrimitiveType.Cube, at, size, color, 0f, g);
             rock.GetComponent<MeshFilter>().sharedMesh = Art.RockMesh(Mathf.FloorToInt(Rnd(k * 19) * Art.RockShapes));
+            // Pedra firme (cópia convexa no grupo Solid): a parede de pedra segura onde se vê pedra, não 0,5 m depois.
+            // O casco é feito depois da rotação de quem chama, por isso fica para o fim da montagem.
+            _rocks.Add(rock);
             return rock;
         }
 
@@ -148,12 +154,12 @@ namespace Bento.Mechanics
                 {
                     k++;
                     var r = Rnd(500 + k);
-                    Rock(new Vector3(x, _h + 0.7f + r * 0.6f, z), new Vector3(3.4f, 1.2f + r, 3.4f), Style.Vary(Style.Trim, r), 500 + k, g)
-                        .transform.localRotation = Quaternion.Euler(0f, r * 360f, 0f);
+                    var rock = Rock(new Vector3(x, _h + 0.7f + r * 0.6f, z), new Vector3(3.4f, 1.2f + r, 3.4f), Style.Vary(Style.Trim, r), 500 + k, g);
+                    rock.transform.localRotation = Quaternion.Euler(0f, r * 360f, 0f);
                     // Estalactites: uma grande e uma fina em quase todo pedaço de teto.
                     if (r > 0.2f)
-                        Art.Cone(g, new Vector3(x + r, 0f, z - r), new Vector3(0.4f + r * 0.3f, -(0.8f + r * 1.2f), 0.4f + r * 0.3f), Style.Vary(Style.Trim, 1f - r));
-                    Art.Cone(g, new Vector3(x - 0.9f + r, 0f, z + 0.8f), new Vector3(0.22f, -(0.4f + Rnd(520 + k) * 0.7f), 0.22f), Style.Trim);
+                        _rocks.Add(Art.Cone(g, new Vector3(x + r, 0f, z - r), new Vector3(0.4f + r * 0.3f, -(0.8f + r * 1.2f), 0.4f + r * 0.3f), Style.Vary(Style.Trim, 1f - r)));
+                    _rocks.Add(Art.Cone(g, new Vector3(x - 0.9f + r, 0f, z + 0.8f), new Vector3(0.22f, -(0.4f + Rnd(520 + k) * 0.7f), 0.22f), Style.Trim));
                 }
         }
 
@@ -170,7 +176,7 @@ namespace Bento.Mechanics
                 Site.Solid(at, new Vector3(1.8f, 1.6f, 1.8f));
             }
             for (var i = 0; i < 4; i++)
-                Art.Cone(g, new Vector3(-1.8f + i * 1.2f, 4.2f + 0.2f, -_d * 0.5f), new Vector3(0.45f, -(0.6f + Rnd(i) * 0.6f), 0.45f), Style.Trim);
+                _rocks.Add(Art.Cone(g, new Vector3(-1.8f + i * 1.2f, 4.2f + 0.2f, -_d * 0.5f), new Vector3(0.45f, -(0.6f + Rnd(i) * 0.6f), 0.45f), Style.Trim));
             // Lanterna pendurada na entrada, que balança.
             var lamp = new GameObject("Lantern").transform;
             lamp.SetParent(Site.Live, false);
@@ -190,7 +196,7 @@ namespace Bento.Mechanics
                 var r = Rnd(200 + i);
                 var at = new Vector3((Rnd(210 + i) - 0.5f) * (_w - 4f), 0f, (Rnd(220 + i) - 0.5f) * (_d - 4f));
                 if (Mathf.Abs(at.x) < 2f || Mathf.Abs(at.z) < 2f) continue;  // caminhos em cruz ficam livres
-                Art.Cone(g, at, new Vector3(0.8f + r * 0.6f, 1.2f + r * 2f, 0.8f + r * 0.6f), Style.Vary(Style.Trim, r));
+                _rocks.Add(Art.Cone(g, at, new Vector3(0.8f + r * 0.6f, 1.2f + r * 2f, 0.8f + r * 0.6f), Style.Vary(Style.Trim, r)));
                 Site.Solid(at + Vector3.up * 0.6f, new Vector3(0.5f, 1.2f, 0.5f));
             }
             Mushrooms(5, new Color(0.5f, 1f, 0.8f));

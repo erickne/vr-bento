@@ -328,7 +328,7 @@ namespace Bento.Mechanics
                     var a = At(yaw - 11.4f, OuterRM - 0.2f, y);
                     var c = At(yaw + 11.4f, OuterRM - 0.2f, y);
                     CastleParts.Parapet(Site, a, c, y, g, i % 2 == 0, Style.Wall);
-                    Site.Cube(At(yaw, OuterRM + 0.1f, y - 0.2f), new Vector3(1.75f, 0.4f, 0.5f), Style.Trim, yaw, g);
+                    Site.Block(At(yaw, OuterRM + 0.1f, y - 0.2f), new Vector3(1.75f, 0.4f, 0.5f), Style.Trim, yaw, g);   // beiral firme
                 }
             }
             else
@@ -340,7 +340,7 @@ namespace Bento.Mechanics
                     var t = CastleKit.Dir(yaw + 90f);
                     var r = OuterRM - 0.2f;
                     CastleParts.Parapet(Site, n * r - t * OuterRM + Vector3.up * y, n * r + t * OuterRM + Vector3.up * y, y, g, true, Style.Wall);
-                    Site.Cube(n * (OuterRM + 0.1f) + Vector3.up * (y - 0.2f), new Vector3(OuterRM * 2f + 0.6f, 0.4f, 0.5f), Style.Trim, yaw, g);
+                    Site.Block(n * (OuterRM + 0.1f) + Vector3.up * (y - 0.2f), new Vector3(OuterRM * 2f + 0.6f, 0.4f, 0.5f), Style.Trim, yaw, g);
                 }
             }
             if (!flag) return;

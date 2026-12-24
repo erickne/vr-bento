@@ -33,9 +33,9 @@ namespace Bento.Mechanics
             {
                 var post = Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), (Height + 0.4f) * 0.5f, 0f), new Vector3(0.5f, Height + 0.4f, 0.5f), ElementArt.Stone);
                 post.AddComponent<BoxCollider>();
-                Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), Height + 0.45f, 0f), new Vector3(0.65f, 0.15f, 0.65f), ElementArt.StoneDark);
+                Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), Height + 0.45f, 0f), new Vector3(0.65f, 0.15f, 0.65f), ElementArt.StoneDark).AddComponent<BoxCollider>();
             }
-            Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, Height + 0.3f, 0f), new Vector3(_width + 1f, 0.2f, 0.4f), ElementArt.StoneDark);
+            Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, Height + 0.3f, 0f), new Vector3(_width + 1f, 0.2f, 0.4f), ElementArt.StoneDark).AddComponent<BoxCollider>();   // verga firme
             _bars = new GameObject("Bars").transform;
             _bars.SetParent(transform, false);
             var n = Mathf.Max(2, Mathf.RoundToInt(_width / BarEvery));

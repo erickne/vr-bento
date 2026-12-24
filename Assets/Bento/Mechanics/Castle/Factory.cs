@@ -55,7 +55,7 @@ namespace Bento.Mechanics
             for (var x = -hw + 2f; x < hw - 1f; x += 3f)
                 foreach (var sz in new[] { -1f, 1f })
                     if (Mathf.Abs(x) > 2.6f || sz > 0f)
-                        Site.Cube(new Vector3(x, 6.2f, sz * (hd + 0.02f)), new Vector3(1.6f, 1.2f, WallM + 0.06f), Style.Window, 0f, walls);
+                        Site.Block(new Vector3(x, 6.2f, sz * (hd + 0.02f)), new Vector3(1.6f, 1.2f, WallM + 0.06f), Style.Window, 0f, walls);
             foreach (var sx in new[] { -1f, 1f })   // listras amarelas e pretas no portão
                 for (var k = 0; k < 6; k++)
                     Site.Cube(new Vector3(sx * 2.25f, 0.35f + k * 0.65f, -hd - 0.05f), new Vector3(0.5f, 0.32f, 0.12f), k % 2 == 0 ? new Color(1f, 0.8f, 0.15f) : new Color(0.15f, 0.15f, 0.18f), 0f, walls);
@@ -118,7 +118,7 @@ namespace Bento.Mechanics
             Site.Block(mid + Vector3.up * (BeltTopM * 0.5f), new Vector3(BeltWM, BeltTopM, length), new Color(0.2f, 0.2f, 0.24f), yaw);
             var side = new Vector3(u.z, 0f, -u.x);
             foreach (var s in new[] { -1f, 1f })
-                Site.Cube(mid + side * (s * (BeltWM * 0.5f + 0.05f)) + Vector3.up * 0.25f, new Vector3(0.1f, 0.5f, length), new Color(1f, 0.8f, 0.15f), yaw);
+                Site.Block(mid + side * (s * (BeltWM * 0.5f + 0.05f)) + Vector3.up * 0.25f, new Vector3(0.1f, 0.5f, length), new Color(1f, 0.8f, 0.15f), yaw);
             for (var k = 0; k < Mathf.FloorToInt(length / 1.2f); k++)   // setas no chão da esteira
                 Site.Cube(from + u * (0.6f + k * 1.2f) + Vector3.up * (BeltTopM + 0.01f), new Vector3(0.5f, 0.02f, 0.2f), new Color(0.9f, 0.9f, 0.95f), yaw);
             var boxes = new List<Transform>();
@@ -145,7 +145,7 @@ namespace Bento.Mechanics
             foreach (var sx in new[] { -1f, 1f })
             {
                 Site.Block(at + new Vector3(sx * 1.1f, 0.5f, -1.4f), new Vector3(0.9f, 1f, 1.2f), Style.Trim);
-                Site.Cube(at + new Vector3(sx * 1.9f, 2.2f, -0.4f), new Vector3(0.6f, 2.2f, 0.6f), body, 0f);
+                Site.Block(at + new Vector3(sx * 1.9f, 2.2f, -0.4f), new Vector3(0.6f, 2.2f, 0.6f), body, 0f);
             }
             Site.Cube(at + new Vector3(0f, 2f, -1.02f), new Vector3(1.2f, 0.8f, 0.05f), new Color(0.25f, 0.85f, 0.95f));
             var head = new GameObject("RobotHead").transform;
@@ -206,12 +206,14 @@ namespace Bento.Mechanics
                 var z = -d * 0.5f + step * (i + 0.5f);
                 var slope = Site.Cube(new Vector3(0f, HeightM + 0.8f, z), new Vector3(w, 0.2f, step * 1.08f), Style.Roof, 0f, g);
                 slope.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
-                Site.Cube(new Vector3(0f, HeightM + 0.8f, z + step * 0.5f - 0.05f), new Vector3(w - 0.4f, 1.5f, 0.1f), Style.Window, 0f, g);
+                Site.Hull(slope);   // telhado firme
+                Site.Block(new Vector3(0f, HeightM + 0.8f, z + step * 0.5f - 0.05f), new Vector3(w - 0.4f, 1.5f, 0.1f), Style.Window, 0f, g);
             }
-            Site.Cube(new Vector3(0f, HeightM - 0.1f, 0f), new Vector3(w, 0.2f, d), Style.Vary(Style.Roof, 0.5f), 0f, g);
+            Site.Block(new Vector3(0f, HeightM - 0.1f, 0f), new Vector3(w, 0.2f, d), Style.Vary(Style.Roof, 0.5f), 0f, g);
             foreach (var x in new[] { -w * 0.3f, w * 0.15f })
             {
                 Site.Shape(PrimitiveType.Cylinder, new Vector3(x, HeightM + 2.5f, d * 0.3f), new Vector3(1.2f, 2.5f, 1.2f), new Color(0.6f, 0.35f, 0.3f), 0f, g);
+                Site.SolidDisc(new Vector3(x, HeightM + 2.5f, d * 0.3f), 0.6f, 5f);   // chaminé firme
                 var smoke = new GameObject("Smoke").transform;
                 smoke.SetParent(Site.Live, false);
                 smoke.localPosition = new Vector3(x, HeightM + 5f, d * 0.3f);

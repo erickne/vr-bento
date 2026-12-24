@@ -110,6 +110,10 @@ namespace Bento.Mechanics
                 var top = (k + 1) * r;
                 b.Cube(bottom + u * ((k + 0.5f) * TreadM) + Vector3.up * (top * 0.5f), new Vector3(w, top, TreadM + 0.02f),
                     b.Style.Vary(color, (k % 2) * 0.4f), yaw, g);
+                // O degrau desenhado vai até o chão: o miolo embaixo da rampa também é sólido, senão quem anda de lado
+                // contra a escada entra nela por baixo da rampa.
+                if (k > 0)
+                    b.Solid(bottom + u * ((k + 0.5f) * TreadM) + Vector3.up * (k * r * 0.5f), new Vector3(w, k * r, TreadM + 0.02f), yaw);
             }
             var half = Vector3.up * (r * 0.5f);
             var end = bottom + u * run + Vector3.up * rise;
