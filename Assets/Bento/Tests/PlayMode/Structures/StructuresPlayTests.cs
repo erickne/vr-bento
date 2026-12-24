@@ -215,6 +215,7 @@ namespace Bento.Tests
             Assert.IsTrue(_player.Held);
             Assert.Greater(_player.Body.position.y, 0.5f);
 
+            _input.Held.Move = new Vector2(0f, -1f); // cartão 84: o pulo vai para onde o direcional manda; para trás solta
             _input.Held.JumpPressed = true;
             yield return null;
             _input.Held.JumpPressed = false;
