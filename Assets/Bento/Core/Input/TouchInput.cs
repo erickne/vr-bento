@@ -82,10 +82,13 @@ namespace Bento.Core
         }
 
         /// <summary>
-        /// Verdadeiro no óculos (câmera de primeira pessoa): sem dedos na tela, nenhum botão aparece
-        /// e qualquer toque é o gatilho do visor, que pula.
+        /// Verdadeiro no óculos: sem dedos na tela, nenhum botão aparece e qualquer toque é o gatilho do visor, que pula.
+        /// A primeira pessoa na tela não conta: lá os dedos estão na tela, como na terceira pessoa.
         /// </summary>
-        public bool GogglesMode => _game?.Camera != null && _game.Camera.FirstPerson;
+        public bool GogglesMode => _game?.Camera != null && _game.Camera.Goggles;
+
+        /// <summary>Centro do botão de pular, em pixels da tela (útil para testes).</summary>
+        public Vector2 JumpCenter { get { EnsureLayout(); return _jump.Center; } }
 
         /// <summary>
         /// Falso enquanto um menu está na frente (abertura, mapa, guarda-roupa): os controles somem e os toques
@@ -316,6 +319,7 @@ namespace Bento.Core
                 Root.sizeDelta = Vector2.one * diameter;
             }
 
+            public Vector2 Center => _center;
             public bool Hit(Vector2 p) => (p - _center).magnitude <= _diameter * 0.5f * 1.1f; // folga de 10%
             public void SetPressed(bool pressed) => Back.color = pressed ? PressedColor : IdleColor;
         }

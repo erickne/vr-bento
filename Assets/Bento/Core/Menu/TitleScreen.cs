@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Primeira tela, sem texto: jogar, três perfis, botão do óculos e a engrenagem dos pais.</summary>
+    /// <summary>Primeira tela, sem texto: jogar, três perfis, botão de vista, botão do óculos e a engrenagem dos pais.</summary>
     public sealed class TitleScreen : MonoBehaviour
     {
         private const int ProfileCount = ParentsPanel.ProfileCount;
@@ -27,6 +27,10 @@ namespace Bento.Core
         private const float ExtraSlotUpPx = 72f;
         private const float GogglesWidthPx = 210f;
         private const float GogglesHeightPx = 130f;
+        // Botão de vista: no canto de baixo à direita; com o óculos visível, fica à esquerda dele.
+        private static readonly Vector2 ViewPx = new Vector2(170f, 130f);
+        private static readonly Vector2 CornerAtPx = new Vector2(-150f, 105f);
+        private const float ViewGapPx = 40f;
         private const float GearPx = 110f;
         private const float GearRingPx = 150f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
@@ -61,6 +65,7 @@ namespace Bento.Core
         private float _playTime;
         private Image _gogglesBack;
         private Image _gogglesRing;
+        private ViewButton _view;
         private Image _gearFill;
         private bool _showGoggles = true;
         private bool _gearHeld;
@@ -81,6 +86,10 @@ namespace Bento.Core
         public int Slot { get; private set; }
         /// <summary>Verdadeiro se a criança ligou o óculos.</summary>
         public bool Goggles { get; private set; }
+        /// <summary>Vista de tela escolhida pelo perfil (Screen ou FirstPerson); o óculos ligado vale no lugar dela.</summary>
+        public ViewMode View { get; private set; } = ViewMode.Screen;
+        /// <summary>Botão de vista (para testes).</summary>
+        public ViewButton ViewButton => _view;
         /// <summary>Verdadeiro com a tela visível.</summary>
         public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
         /// <summary>Slot e modo de visão escolhidos quando a criança aperta jogar.</summary>
@@ -109,6 +118,7 @@ namespace Bento.Core
                 _showGoggles = value;
                 GogglesButton.gameObject.SetActive(value);
                 if (!value) SetGoggles(false);
+                PlaceView();
             }
         }
 
@@ -125,6 +135,9 @@ namespace Bento.Core
         public void Show()
         {
             RefreshStars();
+            // A vista pode ter mudado na pausa: volta a mostrar a guardada no perfil.
+            View = ViewChoice.Load(_store, Slot);
+            _view.Show(View);
             _canvas.gameObject.SetActive(true);
             _stage.gameObject.SetActive(true);
             _stage.PlayIntro();
@@ -241,6 +254,8 @@ namespace Bento.Core
             if (animate && _stage != null && slot != Slot) _game.Audio?.Play(Cue.Jump);
             Slot = slot;
             _stage.Select(slot, animate);
+            View = ViewChoice.Load(_store, slot);
+            _view.Show(View);
             FollowProfileStory();
             for (var i = 0; i < ProfileCount; i++)
             {
@@ -248,6 +263,14 @@ namespace Bento.Core
                 _badge[i].color = on ? Yellow : new Color(1f, 1f, 1f, 0.8f);
                 _badge[i].transform.localScale = Vector3.one * (on ? 1.1f : 0.9f);
             }
+        }
+
+        /// <summary>Troca a vista de tela do perfil atual e guarda no save dele.</summary>
+        public void SetView(ViewMode mode)
+        {
+            View = ViewChoice.Clean(mode);
+            ViewChoice.Save(_store, Slot, View);
+            _view.Show(View);
         }
 
         /// <summary>Liga ou desliga o óculos (só vale se o botão está visível).</summary>
@@ -273,6 +296,7 @@ namespace Bento.Core
             BuildExtraSlot();
             BuildPlay();
             BuildGoggles();
+            BuildView();
             BuildGear();
 
             // O painel dos pais é irmão (tem canvas próprio, por cima do título).
@@ -349,7 +373,7 @@ namespace Bento.Core
         {
             var anchor = new Vector2(1f, 0f);
             var pivot = new Vector2(0.5f, 0.5f);
-            var pos = new Vector2(-150f, 105f);
+            var pos = CornerAtPx;
             _gogglesRing = UiKit.Card("GogglesOn", transform, Yellow, anchor, pivot, pos,
                 new Vector2(GogglesWidthPx + 36f, GogglesHeightPx + 36f));
             _gogglesRing.enabled = false;
@@ -369,6 +393,24 @@ namespace Bento.Core
                 _game.Audio?.Play(Cue.UiTap);
                 SetGoggles(!Goggles);
             });
+        }
+
+        private void BuildView()
+        {
+            _view = ViewButton.Create("ViewButton", transform, new Vector2(1f, 0f), CornerAtPx, ViewPx);
+            _view.Button.onClick.AddListener(() =>
+            {
+                _game.Audio?.Play(Cue.UiTap);
+                SetView(ViewChoice.Other(View));
+            });
+            PlaceView();
+        }
+
+        private void PlaceView()
+        {
+            if (_view == null) return;
+            var left = _showGoggles ? GogglesWidthPx * 0.5f + ViewGapPx + ViewPx.x * 0.5f : 0f;
+            _view.Rect.anchoredPosition = CornerAtPx - new Vector2(left, 0f);
         }
 
         private void BuildGear()
@@ -430,7 +472,7 @@ namespace Bento.Core
         private void RequestPlay()
         {
             _game.Audio?.Play(Cue.UiTap);
-            PlayRequested?.Invoke(Slot, Goggles && _showGoggles ? ViewMode.Goggles : ViewMode.Screen);
+            PlayRequested?.Invoke(Slot, Goggles && _showGoggles ? ViewMode.Goggles : View);
         }
 
         // Os botões dos pedestais seguem o palco (a câmera dele vai e vem); o de jogar chega quicando e pulsa.

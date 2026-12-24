@@ -127,6 +127,7 @@ namespace Bento.App
             _hud = Hud.Create(Game, transform);
             _pause = PauseMenu.Create(Game, transform);
             _pause.HomeRequested += ShowTitle;
+            _pause.ViewRequested += ChangeView;
             BubblerTool.Attach(Game, transform);
             Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
@@ -250,11 +251,21 @@ namespace Bento.App
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
             if (_saved != null) _save.Apply(_saved);
+            // A vista também mora no inventário (como a dificuldade): o próximo save não a apaga.
+            Game.Inventory.Set(ViewChoice.SaveKind, (int)ViewChoice.Load(_store, _slot));
             _motor.Avatar?.SetCharacter(CharacterRoster.InGame(_story, _slot));
 
             _done.Clear();
             if (_saved?.completedLevels != null) _done.AddRange(_saved.completedLevels);
             ShowMap(_saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null);
+        }
+
+        // Troca de vista pela pausa: vale na hora e fica no perfil.
+        private void ChangeView(ViewMode mode)
+        {
+            _cameras.Switch(mode);
+            ViewChoice.Save(_store, _slot, mode);
+            Game.Inventory.Set(ViewChoice.SaveKind, (int)ViewChoice.Clean(mode));
         }
 
         // Troca a historinha da partida: as fases passam a ser as dela.

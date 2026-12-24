@@ -128,7 +128,7 @@ namespace Bento.Core
         public bool Shown { get; private set; } = true;
         /// <summary>Verdadeiro enquanto o HUD de tela (overlay) aparece. No óculos fica sempre escondido.</summary>
         public bool ScreenVisible => _canvas != null && _canvas.enabled;
-        /// <summary>O painel do óculos, só enquanto a câmera é de primeira pessoa (null na tela).</summary>
+        /// <summary>O painel do óculos, só enquanto a câmera é a do óculos (null na tela, inclusive em primeira pessoa).</summary>
         public GogglesHud Goggles => _goggles != null ? _goggles : null;
         /// <summary>Os ícones da lista de tarefas, na ordem (o painel do óculos lê daqui).</summary>
         public IReadOnlyList<string> ChecklistIcons => _checkIcons;
@@ -139,8 +139,9 @@ namespace Bento.Core
         // Imagem dividida não mostra overlay direito: no óculos o overlay some e um painel no mundo, preso ao corpo, toma o lugar.
         private void SyncGoggles()
         {
+            // Só o óculos troca de HUD: a primeira pessoa na tela usa o HUD de tela, como a terceira.
             var fp = _game?.Camera as FirstPersonCamera;
-            var pivot = fp != null ? fp.transform : null;
+            var pivot = fp != null && fp.Goggles ? fp.transform : null;
             if (pivot != _gogglesPivot || (pivot != null && _goggles == null))
             {
                 if (_goggles != null) Destroy(_goggles.gameObject);

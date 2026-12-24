@@ -58,6 +58,7 @@ namespace Bento.Core
 
         public Camera Camera => _camera;
         public bool FirstPerson => false;
+        public bool Goggles => false;
 
         public Vector3 PlanarForward
         {
