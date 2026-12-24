@@ -56,24 +56,34 @@ namespace Bento.Core
         {
 #if !UNITY_EDITOR
             _on = on;
-            // O projeto não carrega o XR sozinho na abertura (o jeito padrão é a tela): sem isto
-            // não existe subsistema de tela nenhum e a imagem nunca divide.
-            var manager = UnityEngine.XR.Management.XRGeneralSettings.Instance != null
-                ? UnityEngine.XR.Management.XRGeneralSettings.Instance.Manager : null;
-            if (on && manager != null)
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var manager = settings != null ? settings.Manager : null;
+            if (manager == null)
+            {
+                Debug.LogWarning("Bento: sem configuração de XR neste aparelho; o modo óculos fica sem imagem dividida.");
+                _on = false;
+                return;
+            }
+            // Mesmo caminho do exemplo oficial do Cardboard: o carregador inteiro sobe ao entrar no óculos e
+            // desce ao sair. Parar só o subsistema de tela e religar depois não devolvia a imagem dividida.
+            if (on)
             {
                 if (manager.activeLoader == null) manager.InitializeLoaderSync();
-                if (manager.activeLoader != null) manager.StartSubsystems();
-                else Debug.LogWarning("Bento: o Cardboard não iniciou; o modo óculos fica sem imagem dividida.");
+                if (manager.activeLoader == null)
+                {
+                    Debug.LogWarning("Bento: o Cardboard não iniciou; o modo óculos fica sem imagem dividida.");
+                    _on = false;
+                    return;
+                }
+                manager.StartSubsystems();
+                // Recentraliza sozinho ao entrar: o gatilho fica livre para pular (toque) e sair (segurar).
+                Api.Recenter();
             }
-            var displays = new List<XRDisplaySubsystem>();
-            SubsystemManager.GetSubsystems(displays);
-            foreach (var d in displays)
+            else if (manager.activeLoader != null)
             {
-                if (on) d.Start(); else d.Stop();
+                manager.StopSubsystems();
+                manager.DeinitializeLoader();
             }
-            // Recentraliza sozinho ao entrar: o gatilho fica livre para pular (toque) e sair (segurar).
-            if (on && displays.Count > 0) Api.Recenter();
             Report(on ? "ligar" : "desligar");
 #endif
         }

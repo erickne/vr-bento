@@ -81,6 +81,10 @@ namespace Bento.Core
             ApplyVisible();
         }
 
+        // Tempo em que um toque no pulo conta como botão segurado.
+        private const float JumpTapHoldS = 0.45f;
+        private float _jumpHoldUntil;
+
         /// <summary>
         /// Verdadeiro no óculos: sem dedos na tela, nenhum botão aparece e qualquer toque é o gatilho do visor, que pula.
         /// A primeira pessoa na tela não conta: lá os dedos estão na tela, como na terceira pessoa.
@@ -135,7 +139,7 @@ namespace Bento.Core
                     _fingers[id] = f;
                     switch (f.Role)
                     {
-                        case Role.Jump: frame.JumpPressed = true; break;
+                        case Role.Jump: frame.JumpPressed = true; _jumpHoldUntil = Time.unscaledTime + JumpTapHoldS; break;
                         case Role.Use: frame.UsePressed = true; break;
                         case Role.Interact: frame.InteractPressed = true; break;
                         case Role.Action: frame.ActionPressed = true; break;
@@ -170,6 +174,8 @@ namespace Bento.Core
                     gone.Add(t.finger.index);
             foreach (var id in gone) _fingers.Remove(id);
 
+            // Toque rápido de criança ainda dá o pulo inteiro: o motor corta o pulo de quem solta cedo.
+            if (Time.unscaledTime < _jumpHoldUntil) frame.JumpHeld = true;
             if (frame.Move.magnitude > RunStick) frame.Run = true;
             UpdateVisuals(frame);
             return frame;

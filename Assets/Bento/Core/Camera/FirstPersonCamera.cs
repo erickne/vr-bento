@@ -53,7 +53,6 @@ namespace Bento.Core
             rig._camera.farClipPlane = FarClip;
             head.AddComponent<AudioListener>();
             // A vinheta é regra de conforto do óculos; na tela ela só taparia a visão.
-            if (goggles) rig.Vignette = ComfortVignette.Create(game, rig._camera, go.transform);
 
 #if !UNITY_EDITOR
             // No óculos a cabeça gira com o sensor; a posição fica por conta do pivô. Na tela o sensor não vale.
@@ -70,8 +69,6 @@ namespace Bento.Core
         }
 
         public Camera Camera => _camera;
-        /// <summary>A vinheta de conforto presa à cabeça (só no óculos; null na tela).</summary>
-        public ComfortVignette Vignette { get; private set; }
         public bool FirstPerson => true;
         public bool Goggles { get; private set; }
         /// <summary>Quanto a cabeça está inclinada, em graus (positivo = olhando para baixo).</summary>

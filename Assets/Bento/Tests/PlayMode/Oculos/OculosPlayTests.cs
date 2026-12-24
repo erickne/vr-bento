@@ -90,32 +90,6 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator OculosVignetteOpensStillAndClosesWalking()
-        {
-            var director = CameraDirector.Create(_game, _root.transform, ViewMode.Goggles);
-            var vignette = ((FirstPersonCamera)_game.Camera).Vignette;
-            Assert.IsNotNull(vignette);
-            _player.Velocity = Vector3.zero;
-            yield return new WaitForSeconds(0.4f);
-            Assert.Less(vignette.Closure, 0.05f);
-            Assert.IsFalse(vignette.Drawn);
-
-            _player.Velocity = new Vector3(4f, 0f, 0f);
-            yield return new WaitForSeconds(0.7f);
-            Assert.Greater(vignette.Closure, 0.9f);
-            Assert.IsTrue(vignette.Drawn);
-
-            _player.Velocity = Vector3.zero;
-            yield return new WaitForSeconds(0.8f);
-            Assert.Less(vignette.Closure, 0.1f);
-
-            // Na tela não há vinheta.
-            director.Switch(ViewMode.Screen);
-            yield return null;
-            Assert.AreEqual(0, director.GetComponentsInChildren<ComfortVignette>().Length);
-        }
-
-        [UnityTest]
         public IEnumerator OculosTouchButtonsHiddenInGoggles()
         {
             var camera = (FakeCamera)_game.Camera;

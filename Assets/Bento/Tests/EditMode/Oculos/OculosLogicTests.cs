@@ -35,14 +35,5 @@ namespace Bento.Tests
             for (var i = 0; i < 12; i++) y = FirstPersonCamera.SmoothEye(y, 0f, 1f / 60f);
             Assert.Less(y, 0.05f);
         }
-
-        [Test]
-        public void OculosVignetteTargetFollowsSpeedAndTurn()
-        {
-            Assert.AreEqual(0f, ComfortVignette.TargetClosure(0f, 0f));
-            Assert.AreEqual(0.5f, ComfortVignette.TargetClosure(2f, 0f), 1e-4f);
-            Assert.AreEqual(1f, ComfortVignette.TargetClosure(8f, 0f));
-            Assert.AreEqual(1f, ComfortVignette.TargetClosure(0f, -1800f));
-        }
     }
 }

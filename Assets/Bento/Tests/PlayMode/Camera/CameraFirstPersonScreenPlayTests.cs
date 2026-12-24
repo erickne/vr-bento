@@ -48,20 +48,17 @@ namespace Bento.Tests
             Assert.IsInstanceOf<FirstPersonCamera>(_game.Camera);
             Assert.IsTrue(_game.Camera.FirstPerson);
             Assert.IsFalse(_game.Camera.Goggles);
-            Assert.IsNull(((FirstPersonCamera)_game.Camera).Vignette);
             Assert.AreEqual(1, director.GetComponentsInChildren<Camera>().Length);
 
             director.Switch(ViewMode.Goggles);
             yield return null;
             Assert.IsTrue(_game.Camera.FirstPerson);
             Assert.IsTrue(_game.Camera.Goggles);
-            Assert.IsNotNull(((FirstPersonCamera)_game.Camera).Vignette);
             Assert.AreEqual(1, director.GetComponentsInChildren<Camera>().Length);
 
             director.Switch(ViewMode.FirstPerson);
             yield return null;
             Assert.IsFalse(_game.Camera.Goggles);
-            Assert.AreEqual(0, director.GetComponentsInChildren<ComfortVignette>().Length);
 
             director.Switch(ViewMode.Screen);
             yield return null;
@@ -88,7 +85,6 @@ namespace Bento.Tests
             Assert.IsFalse(touch.GogglesMode);
             Assert.IsTrue(touch.Canvas.gameObject.activeInHierarchy, "botões de toque");
             Assert.IsTrue(coach.CanvasShown, "tutorial na tela");
-            Assert.AreEqual(0, director.GetComponentsInChildren<ComfortVignette>().Length, "sem vinheta");
 
             // No óculos tudo isso troca, como antes.
             director.Switch(ViewMode.Goggles);
