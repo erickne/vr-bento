@@ -20,6 +20,7 @@ namespace Bento.Mechanics
         private const int CellsPerSide = 3;
         private const float BarsRaiseSeconds = 1.5f;
         private const float BarsHeightM = 2.6f;
+        private const float StairWM = 1.6f;   // m; a escada fica no lado sul do corredor e deixa um corredor livre ao norte
 
         private readonly List<Transform> _doors = new List<Transform>();
         private float _open;
@@ -60,7 +61,12 @@ namespace Bento.Mechanics
             foreach (var s in new[] { -1f, 1f })
                 Site.Block(new Vector3((-iw + CellsFromX) * 0.5f, H * 0.5f, s * (CorridorHalfM + id) * 0.5f), new Vector3(blockW, H, id - CorridorHalfM), Style.Trim, 0f, g0);
 
-            CastleParts.Stairs(Site, new Vector3(-iw + 0.3f, 0f, 0f), 90f, H, 2.6f, Style.Trim, g0);
+            // A escada desce da praça até o fundo oeste. Ela ocupa só o lado sul: com a largura toda, o miolo maciço
+            // dela fechava o corredor e as celas ficavam sem caminho (cartão 76). Quem desce volta pelo lado norte.
+            var stairZ = -CorridorHalfM + StairWM * 0.5f;
+            CastleParts.Stairs(Site, new Vector3(-iw + 0.3f, 0f, stairZ), 90f, H, StairWM, Style.Trim, g0);
+            // Grade na beira de cima do vão do lado livre, para não cair da praça (ou do salão) no corredor.
+            CastleParts.Rail(Site, new Vector3(CellsFromX, H, -CorridorHalfM + StairWM), new Vector3(CellsFromX, H, CorridorHalfM), H, g1, Style.Metal);
 
             // Celas: paredes entre elas, grades fixas e a porta de grade que sobe.
             var cellW = (iw - CellsFromX) / CellsPerSide;
@@ -120,8 +126,10 @@ namespace Bento.Mechanics
                 Child<MoodZone>("Mood", Vector3.up * 0.05f, 0f, $"theme={mood};w={CastleKit.F(w - 0.6f)};d={CastleKit.F(d - 0.6f)};h={CastleKit.F(H - 0.1f)}");
 
             Site.Walk(new Vector3(1.2f, H, 0f));
-            Site.Walk(new Vector3(-1.1f, H, 0f));
-            Site.Walk(new Vector3(-iw + 0.4f, 0f, 0f));
+            Site.Walk(new Vector3(-1.1f, H, -CorridorHalfM + StairWM * 0.5f));
+            Site.Walk(new Vector3(-iw + 0.6f, 0f, -CorridorHalfM + StairWM * 0.5f));
+            Site.Walk(new Vector3(-iw + 0.6f, 0f, StairWM * 0.5f));
+            Site.Walk(new Vector3(CellsFromX + 0.5f, 0f, StairWM * 0.5f));
             Site.Walk(new Vector3(iw - 1.6f, 0f, 0.3f));
             _sub = Game.Events.Subscribe<Signal>(e => { if (string.Equals(e.Name, _signal, StringComparison.OrdinalIgnoreCase)) _opening = true; });
         }
@@ -158,6 +166,8 @@ namespace Bento.Mechanics
                 var run = Mathf.RoundToInt(h / CastleKit.StepRiseM) * CastleParts.TreadM;
                 var bottom = new Vector3(hw - 0.2f - run, 0f, -hd - 0.75f);
                 var top = CastleParts.Stairs(Site, bottom, 90f, h, 1.5f, Style.Trim, Site.Art);
+                // Patamar maciço no alto: a escada corre por fora da praça e acabava no ar (cartão 76).
+                Site.Block(top + Vector3.right * 0.6f - Vector3.up * (h * 0.5f), new Vector3(1.2f, h, 1.5f), Style.Trim, 0f, Site.Art);
                 CastleParts.Parapet(Site, new Vector3(-px, h, -pz), new Vector3(top.x - 2.2f, h, -pz), h, g, true, Style.Wall);
                 Site.Link(top, new Vector3(top.x - 1f, h, -hd + 1.2f), true, "plaza");
                 Site.Walk(bottom + new Vector3(-1.5f, 0f, 0f));

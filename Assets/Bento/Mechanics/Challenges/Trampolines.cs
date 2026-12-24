@@ -37,6 +37,7 @@ namespace Bento.Mechanics
             {
                 var top = new Vector3(0f, 0.45f, (i + 0.5f) * _gap);
                 var pad = AddPad(transform, top, new Vector3(Radius * 1.6f, 0.45f, Radius * 1.6f), false, "Bed" + i);
+                Round(pad, Radius * 1.15f);   // a lona e o aro de ferro em volta seguram (e pulam) até a borda desenhada
                 Art.Part(PrimitiveType.Cylinder, transform, top + Vector3.down * 0.05f, new Vector3(Radius * 2.3f, 0.06f, Radius * 2.3f), ChallengeArt.Iron);
                 for (var k = 0; k < 4; k++)
                 {

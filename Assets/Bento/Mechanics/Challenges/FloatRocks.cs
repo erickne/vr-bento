@@ -37,6 +37,7 @@ namespace Bento.Mechanics
                 _homeY[i] = rise * (i + 1);
                 var pad = AddPad(transform, new Vector3((i % 2 == 0 ? 0.25f : -0.25f), _homeY[i], (i + 0.5f) * gap), new Vector3(_sizes[i], 0.5f, _sizes[i]), true, "Rock" + i);
                 ChallengeArt.FloatingRock(pad.T, _sizes[i] * 0.55f, Tops[i % Tops.Length]);
+                Round(pad, _sizes[i] * 0.55f);   // pedra redonda: sem quinas de chão no ar
                 // Florzinha e tufo no topo: lê como "ilha", não como pedra solta.
                 Art.Part(PrimitiveType.Sphere, pad.T, new Vector3(_sizes[i] * 0.25f, 0.08f, _sizes[i] * 0.2f), new Vector3(0.25f, 0.18f, 0.25f), Color.Lerp(Tops[0], Color.black, 0.2f));
                 Art.Part(PrimitiveType.Sphere, pad.T, new Vector3(-_sizes[i] * 0.25f, 0.1f, -_sizes[i] * 0.15f), Vector3.one * 0.14f, new Color(1f, 0.6f, 0.75f));

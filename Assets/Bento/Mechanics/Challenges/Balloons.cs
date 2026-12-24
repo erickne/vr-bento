@@ -49,6 +49,7 @@ namespace Bento.Mechanics
             var top = new Vector3(0f, _height, _dz);
             var landing = AddPad(transform, top, new Vector3(LandingSize, 0.5f, LandingSize), false, "Landing");
             ChallengeArt.FloatingRock(landing.T, LandingSize * 0.55f, ChallengeArt.Grass);
+            Round(landing, LandingSize * 0.55f);   // ilha redonda: segura até a borda desenhada, sem quinas no ar
             _hint = ElementArt.Sparkle(transform, 3f);
             _hint.localPosition = new Vector3(0f, 3f, 0f);
             Shadow(_bunch, 0.5f);

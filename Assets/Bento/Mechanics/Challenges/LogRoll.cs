@@ -48,6 +48,14 @@ namespace Bento.Mechanics
                 ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
             _top = AddPad(transform, new Vector3(0f, 0.3f, length * 0.5f), new Vector3(TopWidth, 0.3f, length), false, "Top");
+            // O tronco segura pela forma dele (cápsula deitada que não gira): o topo plano de 1,1 m deixava a criança no ar
+            // nas bordas, onde o tronco já curva para baixo (cartão 76).
+            var round = _top.T.gameObject.AddComponent<CapsuleCollider>();
+            round.direction = 2;
+            round.radius = _radius;
+            round.height = length + 0.6f;
+            round.center = new Vector3(0f, -_radius, 0f);
+            UseShape(_top, round, _radius);
             // Setas no chão das margens mostram para que lado o tronco empurra.
             _arrows = new GameObject("Arrows").transform;
             _arrows.SetParent(transform, false);

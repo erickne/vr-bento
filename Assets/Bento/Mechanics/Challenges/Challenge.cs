@@ -29,8 +29,49 @@ namespace Bento.Mechanics
             /// <summary>Quanto o piso empurra a criança por segundo, no espaço local dele (esteira, tronco).</summary>
             public Vector3 Belt;
             internal Matrix4x4 Before;
+            /// <summary>Colisor com a forma do desenho (disco, tronco), quando a caixa não serve; a caixa vira só gatilho.</summary>
+            public Collider Shape;
+            /// <summary>Raio do piso redondo (0 = caixa), para saber se a criança está em cima.</summary>
+            public float Radius;
             /// <summary>O piso está segurando (colisor ligado)?</summary>
-            public bool Solid { get => Box.enabled; set => Box.enabled = value; }
+            public bool Solid
+            {
+                get => Box.enabled;
+                set { Box.enabled = value; if (Shape != null) Shape.enabled = value; }
+            }
+        }
+
+        private static Mesh _cylinder;
+
+        /// <summary>
+        /// Piso redondo: o colisor vira um cilindro de raio radius, igual ao desenho. A caixa de lado 1,6 r deixava a borda
+        /// desenhada sem chão e as quinas de chão invisível (cartão 76).
+        /// </summary>
+        protected void Round(Pad pad, float radius)
+        {
+            if (_cylinder == null)
+            {
+                var probe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                _cylinder = probe.GetComponent<MeshFilter>().sharedMesh;
+                Destroy(probe);
+            }
+            var shape = new GameObject("Round");
+            shape.transform.SetParent(pad.T, false);
+            shape.transform.localPosition = new Vector3(0f, -pad.Size.y * 0.5f, 0f);
+            shape.transform.localScale = new Vector3(radius * 2f, pad.Size.y * 0.5f, radius * 2f);
+            var mc = shape.AddComponent<MeshCollider>();
+            mc.sharedMesh = _cylinder;
+            mc.convex = true;
+            UseShape(pad, mc, radius);
+        }
+
+        /// <summary>Troca a caixa do piso por outro colisor (a caixa fica só para o "está em cima").</summary>
+        protected static void UseShape(Pad pad, Collider shape, float radius)
+        {
+            pad.Box.isTrigger = true;
+            pad.Shape = shape;
+            pad.Radius = radius;
+            shape.enabled = pad.Box.enabled;
         }
 
         private sealed class Shade { public Transform Follow, Disc; public float Radius; }
@@ -95,8 +136,10 @@ namespace Bento.Mechanics
         {
             if (Player == null || pad == null || !pad.Box.enabled || !pad.T.gameObject.activeInHierarchy) return false;
             var local = pad.T.InverseTransformPoint(Player.Body.position);
-            return Mathf.Abs(local.x) <= pad.Size.x * 0.5f + OnMargin && Mathf.Abs(local.z) <= pad.Size.z * 0.5f + OnMargin
-                && local.y <= OnAbove && local.y >= -OnBelow;
+            var across = pad.Radius > 0f && pad.Shape is MeshCollider
+                ? new Vector2(local.x, local.z).magnitude <= pad.Radius + OnMargin
+                : Mathf.Abs(local.x) <= Mathf.Max(pad.Size.x * 0.5f, pad.Radius) + OnMargin && Mathf.Abs(local.z) <= pad.Size.z * 0.5f + OnMargin;
+            return across && local.y <= OnAbove && local.y >= -OnBelow;
         }
 
         private Pad FindRiding()

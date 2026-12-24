@@ -85,7 +85,12 @@ namespace Bento.Mechanics
                 Child<MoodZone>("Mood", Vector3.zero, 0f,
                     $"theme={mood};dark={CastleKit.F(dark)};music={music};w={CastleKit.F(_w)};d={CastleKit.F(_d)};h={CastleKit.F(wallH)}");
             }
-            Site.Walk(new Vector3(0f, 0f, -_d * 0.5f - 1.5f));
+            // Caminho de exemplo: entra pelo primeiro lado aberto (o lago com open=n entra pelo norte, não pelo sul).
+            var entry = _open.Contains("s") ? new Vector3(0f, 0f, -_d * 0.5f - 1.5f)
+                : _open.Contains("n") ? new Vector3(0f, 0f, _d * 0.5f + 1.5f)
+                : _open.Contains("e") ? new Vector3(_w * 0.5f + 1.5f, 0f, 0f)
+                : _open.Contains("w") ? new Vector3(-_w * 0.5f - 1.5f, 0f, 0f) : Vector3.zero;
+            if (entry != Vector3.zero) Site.Walk(entry);
             Site.Walk(new Vector3(0f, 0f, 0f));
             // Pedra (malha de caixa facetada) ganha caixa firme um tico menor que o desenho; estalactite (cone) ganha casco.
             // Casco convexo de pedra inclinada deixava a cabeça de quem pula afundar nela; caixa não deixa.
@@ -143,9 +148,14 @@ namespace Bento.Mechanics
                     // Pedra de cima com a barriga na altura da cabeça: coluna firme até o chão embaixo dela. Sem isso o
                     // corpo encostado embaixo da saliência pula e a cabeça entra na pedra (o controlador ignora o que já
                     // encosta no começo do passo).
+                    // Em cima do vão a pedra que pende ganha só a barriga sólida (até o alto do vão): uma coluna até o
+                    // chão fecharia a passagem (cartão 76).
                     var belly = y - size.y * 0.5f;
-                    if (belly > 0.1f)
-                        Site.Solid(new Vector3(at.x, belly * 0.5f, at.z), new Vector3(size.x * RockFill, belly, size.z * RockFill), Rnd(k * 11) * 90f);
+                    var over = y >= hole.Top + 0.3f && Mathf.Abs(s - hole.At) < hole.Width * 0.5f + size.x * 0.5f;
+                    var y0 = over ? belly : 0f;
+                    var y1 = over ? hole.Top : belly;
+                    if (y1 - y0 > 0.1f && y1 > 0.1f)
+                        Site.Solid(new Vector3(at.x, (y0 + y1) * 0.5f, at.z), new Vector3(size.x * RockFill, y1 - y0, size.z * RockFill), Rnd(k * 11) * 90f);
                 }
             }
             if (open) // pedras do arco em cima do vão

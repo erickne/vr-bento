@@ -30,7 +30,11 @@ namespace Bento.Mechanics
             var radius = Mathf.Clamp(args.GetFloat("r", 2.4f), 1.6f, 5f);
             _speed = Mathf.Clamp(args.GetFloat("speed", 30f), 5f, 90f);
             _angle = args.GetFloat("offset", 0f);
-            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, -1.5f, 0f), new Vector3(HubRadius * 2f, 2.4f, HubRadius * 2f), ChallengeArt.Iron);
+            var hub = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, -1.5f, 0f), new Vector3(HubRadius * 2f, 2.4f, HubRadius * 2f), ChallengeArt.Iron);
+            // Eixo firme: o topo dele aparece entre os discos e segura quem pula nele.
+            var axle = hub.AddComponent<MeshCollider>();
+            axle.sharedMesh = hub.GetComponent<MeshFilter>().sharedMesh;
+            axle.convex = true;
             _spin = new GameObject("Spin").transform;
             _spin.SetParent(transform, false);
             Art.Cone(_spin, new Vector3(0f, 0.9f, 0f), new Vector3(0.9f, 0.6f, 0.9f), ChallengeArt.Danger);
@@ -39,6 +43,7 @@ namespace Bento.Mechanics
                 var a = i * Mathf.PI * 2f / n;
                 var at = new Vector3(Mathf.Sin(a) * radius, Lift, Mathf.Cos(a) * radius);
                 var pad = AddPad(_spin, at, new Vector3(PadRadius * 1.6f, 0.25f, PadRadius * 1.6f), true, "Spin" + i);
+                Round(pad, PadRadius);   // o disco inteiro segura, até a borda
                 var color = Colors[i % Colors.Length];
                 Art.Part(PrimitiveType.Cylinder, pad.T, new Vector3(0f, -0.125f, 0f), new Vector3(PadRadius * 2f, 0.125f, PadRadius * 2f), color);
                 Art.Part(PrimitiveType.Cylinder, pad.T, new Vector3(0f, 0.005f, 0f), new Vector3(PadRadius, 0.01f, PadRadius), Color.Lerp(color, Color.white, 0.5f));
