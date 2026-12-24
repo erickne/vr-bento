@@ -17,7 +17,7 @@ namespace Bento.Core
         public enum Kind { Plastic, Wood, Stone, Fur, Leaf }
 
         private const int NoiseSize = 128;              // px da textura de ruído (repete sem emenda)
-        private const float ContactAlpha = 0.42f;       // escuridão no meio da sombra de contato
+        private const float ContactAlpha = 0.5f;       // escuridão no meio da sombra de contato
         private const float ContactLift = 0.03f;        // m acima do chão, contra z-fighting
         private static readonly Color ContactColor = new Color(0.10f, 0.10f, 0.22f);
 
@@ -34,7 +34,7 @@ namespace Bento.Core
             if (Materials.TryGetValue(key, out var material) && material != null) return material;
             if (_shader == null) _shader = Resources.Load<Shader>("Shaders/Toy");
             material = new Material(_shader) { color = color, enableInstancing = true, name = "Toy" };
-            material.SetFloat("_Gloss", finish == Finish.Glossy ? 0.85f : finish == Finish.Metal ? 0.6f : kind == Kind.Plastic ? 0.3f : 0.08f);
+            material.SetFloat("_Gloss", finish == Finish.Glossy ? 0.85f : finish == Finish.Metal ? 0.6f : kind == Kind.Plastic ? 0.3f : kind == Kind.Wood ? 0.1f : 0f);
             material.SetFloat("_Metal", finish == Finish.Metal ? 1f : 0f);
             material.SetFloat("_Emit", finish == Finish.Emissive ? 1f : 0f);
             material.SetFloat("_Kind", (float)kind);
@@ -63,6 +63,9 @@ namespace Bento.Core
             sun.color = Color.Lerp(biome.Sun, biome.Sun * 0.5f, night);
             sun.transform.rotation = Quaternion.Euler(biome.SunPitch, biome.SunYaw, 0f);
             sun.shadows = LightShadows.Soft;
+            // Malhas lisas pedem um pouco mais de folga na sombra, senão listras aparecem no lado do sol.
+            sun.shadowBias = Mathf.Max(sun.shadowBias, 0.12f);
+            sun.shadowNormalBias = Mathf.Max(sun.shadowNormalBias, 0.6f);
         }
 
         /// <summary>

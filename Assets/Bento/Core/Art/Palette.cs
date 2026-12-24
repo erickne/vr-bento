@@ -30,7 +30,7 @@ namespace Bento.Core
             /// <summary>Luz de preenchimento (fria, de trás do sol).</summary>
             public Color Fill;
             /// <summary>Altura do sol, em graus acima do horizonte, e rumo (graus, 0 = norte).</summary>
-            public float SunPitch = 42f, SunYaw = 215f;
+            public float SunPitch = 40f, SunYaw = 35f;
             /// <summary>Cinco cores da paleta, na ordem acima.</summary>
             public Color[] Colors => new[] { Ground, GroundDark, Leaf, Wood, Stone };
         }
@@ -39,28 +39,28 @@ namespace Bento.Core
         {
             ["forest"] = new Biome
             {
-                Ground = new Color(0.55f, 0.78f, 0.33f), GroundDark = new Color(0.30f, 0.55f, 0.24f), Leaf = new Color(0.36f, 0.70f, 0.30f),
+                Ground = new Color(0.55f, 0.78f, 0.33f), GroundDark = new Color(0.30f, 0.55f, 0.24f), Leaf = new Color(0.34f, 0.62f, 0.30f),
                 Wood = new Color(0.66f, 0.42f, 0.24f), Stone = new Color(0.62f, 0.64f, 0.70f), Accent = new Color(0.98f, 0.45f, 0.62f),
-                Sun = new Color(1.05f, 0.95f, 0.80f), Shadow = new Color(0.50f, 0.56f, 0.86f), Fill = new Color(0.10f, 0.14f, 0.26f),
+                Sun = new Color(1.18f, 1.02f, 0.82f), Shadow = new Color(0.62f, 0.66f, 0.95f), Fill = new Color(0.10f, 0.14f, 0.28f),
             },
             ["volcano"] = new Biome
             {
                 Ground = new Color(0.46f, 0.36f, 0.36f), GroundDark = new Color(0.26f, 0.20f, 0.24f), Leaf = new Color(0.55f, 0.50f, 0.32f),
                 Wood = new Color(0.48f, 0.30f, 0.20f), Stone = new Color(0.40f, 0.36f, 0.40f), Accent = new Color(1.00f, 0.55f, 0.15f),
-                Sun = new Color(1.10f, 0.80f, 0.62f), Shadow = new Color(0.52f, 0.40f, 0.62f), Fill = new Color(0.30f, 0.12f, 0.06f),
+                Sun = new Color(1.20f, 0.86f, 0.64f), Shadow = new Color(0.66f, 0.50f, 0.74f), Fill = new Color(0.30f, 0.12f, 0.06f),
                 SunPitch = 35f,
             },
             ["ice"] = new Biome
             {
                 Ground = new Color(0.90f, 0.95f, 1.00f), GroundDark = new Color(0.62f, 0.76f, 0.90f), Leaf = new Color(0.36f, 0.62f, 0.56f),
                 Wood = new Color(0.58f, 0.40f, 0.30f), Stone = new Color(0.60f, 0.70f, 0.82f), Accent = new Color(0.45f, 0.82f, 1.00f),
-                Sun = new Color(1.02f, 0.98f, 0.92f), Shadow = new Color(0.52f, 0.62f, 0.92f), Fill = new Color(0.14f, 0.18f, 0.30f),
+                Sun = new Color(1.02f, 0.98f, 0.92f), Shadow = new Color(0.66f, 0.74f, 0.98f), Fill = new Color(0.14f, 0.18f, 0.30f),
             },
             ["cave"] = new Biome
             {
                 Ground = new Color(0.46f, 0.42f, 0.56f), GroundDark = new Color(0.28f, 0.26f, 0.40f), Leaf = new Color(0.40f, 0.62f, 0.52f),
                 Wood = new Color(0.55f, 0.38f, 0.28f), Stone = new Color(0.50f, 0.48f, 0.62f), Accent = new Color(0.55f, 0.90f, 1.00f),
-                Sun = new Color(0.90f, 0.88f, 1.00f), Shadow = new Color(0.42f, 0.42f, 0.72f), Fill = new Color(0.12f, 0.12f, 0.24f),
+                Sun = new Color(0.90f, 0.88f, 1.00f), Shadow = new Color(0.56f, 0.56f, 0.86f), Fill = new Color(0.12f, 0.12f, 0.24f),
             },
         };
 
@@ -72,14 +72,37 @@ namespace Bento.Core
         }
 
         /// <summary>
+        /// Puxa uma cor de cenário para a paleta do bioma: acha a cor mais parecida (matiz e saturação) e mistura
+        /// amount dela, mantendo o claro e escuro da original (folhas diferentes continuam diferentes).
+        /// </summary>
+        public static Color Snap(Color color, Biome biome, float amount)
+        {
+            var best = color;
+            var bestD = float.MaxValue;
+            Color.RGBToHSV(color, out var h, out var s, out var v);
+            foreach (var c in biome.Colors)
+            {
+                Color.RGBToHSV(c, out var ch, out var cs, out _);
+                var dh = Mathf.Abs(Mathf.DeltaAngle(h * 360f, ch * 360f)) / 180f;
+                var d = dh * Mathf.Min(s, cs) * 2f + Mathf.Abs(s - cs);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            Color.RGBToHSV(best, out var bh, out var bs, out var bv);
+            var target = Color.HSVToRGB(bh, bs, Mathf.Lerp(v, bv, 0.6f));
+            var mixed = Color.Lerp(color, target, amount);
+            mixed.a = color.a;
+            return mixed;
+        }
+
+        /// <summary>
         /// Puxa uma cor qualquer para o jeito do estilo: um pouco mais saturada e sem pretos nem brancos chapados.
         /// Mantém o matiz: quem já escolheu a cor de uma peça continua reconhecendo a peça.
         /// </summary>
         public static Color Toyify(Color color)
         {
             Color.RGBToHSV(color, out var h, out var s, out var v);
-            s = Mathf.Clamp01(s * 1.12f + (s > 0.08f ? 0.03f : 0f));
-            v = Mathf.Lerp(0.14f, 0.96f, v);
+            s = Mathf.Clamp01(s * 1.04f);
+            v = Mathf.Lerp(0.12f, 0.95f, v);
             var c = Color.HSVToRGB(h, s, v);
             c.a = color.a;
             return c;

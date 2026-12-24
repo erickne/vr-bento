@@ -27,10 +27,11 @@ Shader "Bento/Toy"
     SubShader
     {
         Tags { "RenderType"="Opaque" }
-        Cull Back
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
+            // Sem descarte de face: morros de fundo e folhas são vistos por dentro; a normal vira para a câmera.
+            Cull Off
             ZTest [_ZTest]
             ZWrite [_ZWrite]
             CGPROGRAM
@@ -79,7 +80,7 @@ Shader "Bento/Toy"
             static const float SunSoft = 0.16;    // largura da passagem sombra -> luz
             static const float SunMid = 0.08;     // n·l onde fica a meia luz
             static const float RimPower = 3.0;
-            static const float RimAmount = 0.30;
+            static const float RimAmount = 0.18;
             static const float TexScale = 0.55;   // repetições do ruído por metro
 
             // Ruído do tipo de material, de -1 a 1 (0 = sem mudança). Uma amostra, projetada pelo eixo dominante da normal.
@@ -104,15 +105,16 @@ Shader "Bento/Toy"
             {
                 float3 n = normalize(i.normal);
                 float3 v = normalize(_WorldSpaceCameraPos - i.world);
+                n = dot(n, v) < 0 ? -n : n;
                 float3 l = normalize(_WorldSpaceLightPos0.xyz);
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float ndl = dot(n, l);
                 float sun = smoothstep(SunMid - SunSoft, SunMid + SunSoft, ndl) * shadow;
 
                 float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
-                float3 dark = _VrShadowTint.rgb * hemi;
+                float3 dark = _VrShadowTint.rgb * (0.6 + 0.4 * hemi);
                 float3 lightCol = _LightColor0.rgb;
-                float3 light = lerp(dark, lightCol * 1.08 + hemi * 0.18, sun);
+                float3 light = lerp(dark, lightCol * 0.92 + hemi * 0.1, sun);
                 // Preenchimento: luz fria e fraca de trás do sol, para o lado escuro não virar chapado.
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
                 light += _VrFillTint.rgb * fill * (1.0 - sun);
