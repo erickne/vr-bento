@@ -59,6 +59,11 @@ namespace Bento.App
         /// <summary>Fases por mundo no mapa da historinha da partida.</summary>
         public int LevelsPerPage => StoryCatalog.Find(_story)?.LevelsPerPage ?? LevelsPerWorld;
         private BipeVoice _voice;
+        // Narração da história (começo e fim de cada fase, missões); o texto vem depois, em Resources/Stories/<historinha>/narration.
+        private NarrationPlayer _narration;
+        private Bipe _bipe;
+        private string _narrationIcon = "";
+        private const float OutroSafetySeconds = 10f;   // fim da fase: espera a fala do fim, nunca mais que isto além dela
         private AlbumScreen _album;
         private StoryCard _storyCard;
         private Wardrobe _wardrobe;
@@ -139,9 +144,18 @@ namespace Bento.App
             _pause.ViewRequested += ChangeView;
             BubblerTool.Attach(Game, transform);
             ToyBelt.Attach(Game, transform); // mochila a jato e armas de brinquedo do cinto de itens
-            Bipe.Attach(Game, transform);
+            _bipe = Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
             _voice.Volume = ParentsPanel.SavedSfx;
+            _narration = NarrationPlayer.Create(Game, transform);
+            _narration.Volume = ParentsPanel.SavedSfx;
+            // "Já ouvida" mora no save do perfil: jogar a fase de novo não repete a fala.
+            _narration.IsHeard = key => _save != null && _save.HasHeard(key);
+            _narration.MarkHeard = key => _save?.MarkHeard(key);
+            // Uma voz por vez: a narração espera a fala curta do Bipe acabar, e o Bipe espera a narração.
+            _narration.OtherVoiceBusy = () => _voice.Busy;
+            _voice.Hush = () => _narration.Busy || _narration.HasQueued;
+            _narration.UseStory(_story);
             _fx = FxDirector.Create(Game, transform);
             GoalGuide.Create(Game, transform);
 
@@ -157,7 +171,7 @@ namespace Bento.App
             _clock = new SessionClock();
             _title.Parents.Bind(_clock);
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
-            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; };
+            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; };
 
             _map = WorldMap.Create(Game, transform);
             _map.LevelChosen += Enter;
@@ -298,7 +312,14 @@ namespace Bento.App
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
-            _audio.Duck = _voice.Busy;
+            _audio.Duck = _voice.Busy || _narration.Busy;
+            _bipe.Talking = _narration.Busy;
+            var icon = _narration.CurrentIcon;
+            if (icon != _narrationIcon)
+            {
+                _narrationIcon = icon;
+                _bipe.ShowIcon(icon);
+            }
             if (_clock == null) return;
             _clock.Playing = !_title.Visible && !_map.Visible;
             _clock.Tick(Time.unscaledDeltaTime);
@@ -310,6 +331,7 @@ namespace Bento.App
         private void ShowTitle()
         {
             PlayMusicFor(null);
+            _narration.StopAll();
             _pause.Close();
             _map.Hide();
             _friends.End();
@@ -370,6 +392,7 @@ namespace Bento.App
             if (string.IsNullOrEmpty(story) || story == _story) return;
             _story = story;
             _levels = LevelLoader.Levels(story);
+            _narration.UseStory(story);
             WarnMissingMechanics(story);
         }
 
@@ -396,6 +419,7 @@ namespace Bento.App
         // Um mundo por tela. O próximo mundo só abre com este inteiro terminado.
         private void ShowPage(int page, string current)
         {
+            _narration.StopAll();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _friends.Bridge?.UnbindLevel();
@@ -488,7 +512,8 @@ namespace Bento.App
             _lives = new Lives(Game, Difficulty.Load(_store, _slot));
             _lives.Announce();
 
-            _voice.Say("start", true);
+            // A fala do começo da fase (só na primeira vez) toma o lugar do "vamos lá" do Bipe.
+            if (!_narration.LevelStarted(def.id)) _voice.Say("start", true);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
@@ -556,7 +581,14 @@ namespace Bento.App
             // Sair da nave não é terminar fase: só volta ao mapa.
             if (finished == HubLevel) { ShowMap(null); yield break; }
             if (!_done.Contains(finished)) _done.Add(finished);
-            yield return new WaitForSeconds(SecondsAfterLevelDone);
+            // A fala do fim toca antes do mapa: espera a comemoração e a fala (pulável), nunca muito mais que ela.
+            var outro = _narration.LevelFinished(finished);
+            var limit = SecondsAfterLevelDone + (outro > 0f ? outro + OutroSafetySeconds : 0f);
+            for (var t = 0f; t < limit; t += Time.deltaTime)
+            {
+                if (t >= SecondsAfterLevelDone && !_narration.Busy && !_narration.HasQueued) break;
+                yield return null;
+            }
             var index = System.Array.IndexOf(_levels, finished);
             if (index + 1 < _levels.Length) { ShowMap(_levels[index + 1]); yield break; }
             // Última fase: a nave consertada vai embora, e só depois volta o mapa.

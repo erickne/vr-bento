@@ -27,6 +27,9 @@ namespace Bento.Mechanics
         public string LastLine { get; private set; } = "";
         /// <summary>Quantas falas já começaram a tocar.</summary>
         public int SpokenCount { get; private set; }
+        /// <summary>Verdadeiro quando outra voz tem a vez (a narração da história): fala importante espera, enfeite cai.</summary>
+        public Func<bool> Hush { get; set; }
+        private bool Hushed => Hush != null && Hush();
 
         public static BipeVoice Attach(GameContext game, Transform parent)
         {
@@ -72,7 +75,7 @@ namespace Bento.Mechanics
         {
             if (string.IsNullOrEmpty(line)) return;
             if (_lastSaid.TryGetValue(line, out var when) && Time.time - when < RepeatAfterSeconds) return;
-            if (Busy) { if (important) _waiting = line; return; }
+            if (Busy || Hushed) { if (important) _waiting = line; return; }
             Play(line);
         }
 
@@ -94,7 +97,7 @@ namespace Bento.Mechanics
 
         private void Update()
         {
-            if (_waiting == null || Busy) return;
+            if (_waiting == null || Busy || Hushed) return;
             var line = _waiting;
             _waiting = null;
             Play(line);
