@@ -294,8 +294,9 @@ namespace Bento.Core
             _use.Place(jumpCenter + new Vector2(-d * 1.2f, d * 0.45f), d);   // à esquerda e um pouco acima
             _interact.Place(jumpCenter + new Vector2(0f, d * 1.2f), d);      // acima do Pular
             _action.Place(jumpCenter + new Vector2(-d * 1.2f, d * 1.5f), d); // acima e à esquerda do Pular
-            // Correr fica do lado do direcional, no alto, para o polegar que anda alcançar sem cobrir o caminho.
-            _run.Place(new Vector2(margin + d * 0.5f + w * EdgeRejectOfWidth, margin + d * 2.1f), d);
+            // Correr é interruptor, então fica junto dos outros botões, embaixo e mais para dentro:
+            // do lado esquerdo ele caía em cima da lista de missões e do lugar onde o polegar anda.
+            _run.Place(jumpCenter + new Vector2(-d * 2.4f, 0f), d);
             float pd = d * PauseScale;
             _pause.Place(new Vector2(w - margin - pd * 0.5f, h - margin - pd * 0.5f), pd);
 

@@ -57,8 +57,8 @@ namespace Bento.Tests
             touch.Read();
             Assert.AreEqual(1f, touch.RechargeFill, 0.001f);
             Assert.AreEqual(ready, touch.UseIconAlpha, 0.001f);
-            Assert.Greater(touch.RunCenter.x, 0f);
-            Assert.Less(touch.RunCenter.x, Screen.width * 0.5f, "o botão de correr fica do lado do direcional");
+            Assert.Greater(touch.RunCenter.x, Screen.width * 0.5f, "o botão de correr fica junto dos outros botões, longe da lista de missões");
+            Assert.Less(touch.RunCenter.x, touch.UseCenter.x, "e à esquerda do botão de usar");
 
             Object.Destroy(game.LevelRoot.gameObject);
             Object.Destroy(player.Body.gameObject);
