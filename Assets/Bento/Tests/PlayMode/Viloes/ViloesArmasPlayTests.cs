@@ -149,9 +149,11 @@ namespace Bento.Tests
         {
             yield return null;
             var items = _k.Game.Items;
+            foreach (var tool in All) items.Register(tool, tool);   // o cinto só mostra item registrado (quem registra é a arma, que aqui não existe)
             items.AllowForLevel(All);
             items.Give(IceRayTool.Name);
             Assert.IsTrue(items.Select(IceRayTool.Name));
+            _k.Player.RespawnPoint = new Vector3(0f, 0f, 20f);   // longe: em cima do ponto de volta é zona segura
             var thief = _k.Spawn<Pickpocket>("pickpocket", new Vector3(0f, 0f, 63f), "hp=2");
             _k.PlayerAt(0f, 60f);
             yield return Until(() => thief.Stolen != null, 7f);
@@ -170,9 +172,11 @@ namespace Bento.Tests
         {
             yield return null;
             var items = _k.Game.Items;
+            foreach (var tool in All) items.Register(tool, tool);   // o cinto só mostra item registrado (quem registra é a arma, que aqui não existe)
             items.AllowForLevel(All);
             items.Give(PaintTool.Name);
             Assert.IsTrue(items.Select(PaintTool.Name));
+            _k.Player.RespawnPoint = new Vector3(0f, 0f, 20f);   // longe: em cima do ponto de volta é zona segura
             var thief = _k.Spawn<Pickpocket>("pickpocket", new Vector3(0f, 0f, 63f), "hp=2;hold=1");
             _k.PlayerAt(0f, 60f);
             yield return Until(() => thief.Stolen != null, 6f);
