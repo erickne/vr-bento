@@ -39,16 +39,16 @@ namespace Bento.Core
         {
             switch (theme)
             {
-                case "forest": return S(new[] { "@flowers", "@mushring", "@butterfly", "@flowers" }, new[] { "@fence", "@signpost", "@hut", "@pennant" }, new[] { "@giantlog", "@bigruin", "@signpic", "@tower", "@totem" });
+                case "forest": return S(new[] { "@flowers", "@mushring", "@butterfly", "@flowers" }, new[] { "@fence", "@signpost", "tent_detailedOpen", "@pennant", "log_stack", "campfire_stones", "fence_planks", "@hut", "Town/cart", "crop_pumpkin" }, new[] { "@giantlog", "@bigruin", "@signpic", "@tower", "@totem" });
                 case "lake": return S(new[] { "@flowers", "@butterfly", "@cattail" }, new[] { "@pinwheel", "@fence", "@stall", "@hut" }, new[] { "@giantlog", "@signpic", "@bigshell", "@tower" });
-                case "mountain": return S(new[] { "@snowdrift", "@flowers" }, new[] { "@pennant", "@fence", "@signpost", "@hut", "@ruin" }, new[] { "@tower", "@bigruin", "@bigstatue", "@arch" });
+                case "mountain": return S(new[] { "@snowdrift", "@flowers" }, new[] { "@pennant", "fence_simple", "@signpost", "tent_smallClosed", "@ruin", "log_stackLarge", "Town/banner-red", "campfire_logs" }, new[] { "@tower", "@bigruin", "@bigstatue", "@arch" });
                 case "dusk": return S(new[] { "@flowers", "@butterfly" }, new[] { "@lamp", "@pennant", "@fence", "@statue" }, new[] { "@bigstatue", "@arch", "@tower", "@signpic" });
                 case "night": return S(new[] { "@mushring", "@glowshroom" }, new[] { "@lamp", "@fence", "@hut" }, new[] { "@bigruin", "@tower", "@totem" });
-                case "cave": return S(new[] { "@glowshroom", "@glowshroom" }, new[] { "@stalagmite", "@lamp", "@ruin" }, new[] { "@dinobones", "@bigruin", "@arch", "@bigstatue" });
+                case "cave": return S(new[] { "@glowshroom", "@glowshroom" }, new[] { "@stalagmite", "@lamp", "@ruin", "Pirate/chest", "Pirate/crate", "statue_columnDamaged" }, new[] { "@dinobones", "@bigruin", "@arch", "@bigstatue" });
                 case "desert": return S(new[] { "@dunegrass", "@pot" }, new[] { "@pennant", "@stall", "@dinobones", "@pot" }, new[] { "@mesa", "@arch", "@bigstatue", "@totem", "@signpic" });
                 case "volcano": return S(new[] { "@obsidian", "@charstump" }, new[] { "@smoker", "@ruin", "@dinobones" }, new[] { "@bigruin", "@arch", "@bigstatue" });
                 case "ice": return S(new[] { "@icespike", "@snowdrift" }, new[] { "@snowman", "@sled", "@pennant" }, new[] { "@tower", "@arch", "@bigstatue", "@signpic" });
-                case "swamp": return S(new[] { "@cattail", "@lilyflower", "@mushring" }, new[] { "@mossstump", "@lamp", "@hut" }, new[] { "@giantlog", "@bigruin", "@totem" });
+                case "swamp": return S(new[] { "@cattail", "@lilyflower", "@mushring" }, new[] { "@mossstump", "@lamp", "canoe", "Pirate/barrel", "log_stack", "Pirate/boat-row-small", "@hut" }, new[] { "@giantlog", "@bigruin", "@totem" });
                 case "clouds": return S(new[] { "@cloudtuft", "@moonstone" }, new[] { "@kite", "@pinwheel", "@pennant" }, new[] { "@arch", "@bigstatue", "@tower" });
                 case "playground": return S(new[] { "@flowers", "@butterfly" }, new[] { "@pinwheel", "@kite", "@fence", "@statue" }, new[] { "@signpic", "@arch" });
                 case "candy": return S(new[] { "@gumdrops", "@gumdrops" }, new[] { "@lollipop", "@candycane", "@donut" }, new[] { "@cupcake", "@donut", "@lollipop" });

@@ -30,6 +30,7 @@ namespace Bento.Core
         private const float RainbowBand = 1.8f;      // m, largura de cada cor
         private const int RainbowSegments = 14;      // pedaços retos por faixa
         private const float RainbowBehind = 18f;     // m além da borda norte do nível
+        private const int ExtraSeed = 0x6969;        // sorteio das camadas do cartão 69 (pedras da parede, mato de baixo)
 
         /// <summary>Seed estável a partir do id (string.GetHashCode muda entre execuções).</summary>
         public static int StableSeed(string id)
@@ -75,7 +76,7 @@ namespace Bento.Core
 
             var total = def.Rows * def.Columns;
             var used = new HashSet<Vector2Int>();
-            info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint);
+            info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint, tints: set.TreeTints);
             info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
             info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
             info.Small += Scatter(def, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
@@ -97,6 +98,16 @@ namespace Bento.Core
             }
             info.Small += Scatter(def, go.transform, rng, decor, used, sets.Mid, WantedCount(DecorProps.MidPer100Cells, total), DecorProps.MidSize, false, null, calm: false);
             info.Small += Scatter(def, go.transform, rng, decor, used, sets.Small, WantedCount(DecorProps.SmallPer100Cells, total), DecorProps.SmallSize, false, null);
+            // Cartão 69: camadas novas com sorteio próprio, depois de tudo: não mexem onde nada do que já existia fica.
+            var extra = new System.Random(seed ^ ExtraSeed);
+            if (set.WallRock.HasValue && hasWalls) info.WallRocks = WallRocks.Build(def, go.transform, set.WallRock.Value, extra);
+            if (set.Under.Length > 0)
+            {
+                var under = new List<Vector2Int>();
+                foreach (var cell in edge) if (!used.Contains(cell) && extra.NextDouble() < set.UnderFill) under.Add(cell);
+                under = ClearOfPieces(def, under);
+                info.Small += Scatter(def, go.transform, extra, under, used, set.Under, under.Count, set.UnderSize, false, set.UnderTint ?? set.SmallTint, calm: false);
+            }
             return go.transform;
         }
 
@@ -196,7 +207,8 @@ namespace Bento.Core
 
         // Sorteia células de candidates ainda não usadas e põe um modelo em cada uma.
         private static int Scatter(LevelDef def, Transform parent, System.Random rng, List<Vector2Int> candidates,
-            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false, bool calm = true)
+            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false, bool calm = true,
+            Color[] tints = null)
         {
             if (names.Length == 0 || wanted <= 0) return 0;
             var pool = new List<Vector2Int>();
@@ -216,9 +228,12 @@ namespace Bento.Core
                 at.y = onWater ? TerrainMesher.WaterSurfaceY + LilyLift : TerrainMesher.TopY(def, cell.x, cell.y);
                 at += new Vector3(dx, 0f, dz);
                 used.Add(cell);
+                // Tom e tamanho variam pela célula (sem sorteio a mais): as posições ficam as mesmas de antes.
+                var varied = tints != null && tints.Length > 0;
+                var look = varied ? tints[Mathf.Abs(cell.x * 7 + cell.y * 13) % tints.Length] : tint;
                 var made = name.StartsWith("@")
                     ? Prop(name, parent, at, size * scale, yaw, rng, solid)
-                    : Art.Model(name, parent, at, size * scale, yaw, tint, solid);
+                    : Art.Model(name, parent, at, size * scale * (varied ? SizeOf(name) : 1f), yaw, look, solid);
                 if (made != null)
                 {
                     placed++;
@@ -226,6 +241,16 @@ namespace Bento.Core
                 }
             }
             return placed;
+        }
+
+        // Tamanho relativo de cada modelo, para a mata ter alturas diferentes (pinheiro alto, arvoreta, moita).
+        private static float SizeOf(string name)
+        {
+            if (name.Contains("Small") || name.Contains("small")) return 0.7f;
+            if (name.Contains("pineTall") || name.Contains("_tall")) return 1.25f;
+            if (name.Contains("plateau") || name.Contains("detailed")) return 1.1f;
+            if (name.Contains("thin")) return 0.95f;
+            return 1f;
         }
 
         private static void Shuffle(List<Vector2Int> list, System.Random rng)

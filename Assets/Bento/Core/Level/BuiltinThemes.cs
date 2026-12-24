@@ -24,15 +24,22 @@ namespace Bento.Core
         private static ThemeDef Forest() => new ThemeDef
         {
             Id = "forest",
-            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.36f, 0.68f, 0.30f), Side = C(0.26f, 0.56f, 0.32f), Water = C(0.30f, 0.60f, 0.70f), Sky = C(0.62f, 0.82f, 0.78f), Fog = C(0.62f, 0.82f, 0.78f) }, SkyHour.Day),
+            // Cartão 69: lateral de terra (o barranco parece chão), mata de muitas árvores e tons, paredão de pedra com musgo.
+            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.38f, 0.66f, 0.28f), Side = C(0.46f, 0.36f, 0.24f), Water = C(0.30f, 0.60f, 0.70f), Sky = C(0.62f, 0.82f, 0.78f), Fog = C(0.62f, 0.82f, 0.78f) }, SkyHour.Day),
             Scenery = new ScenerySet
             {
-                Trees = new[] { "tree_fat", "tree_oak", "tree_pineRoundA", "tree_default" },
-                Rocks = new[] { "rock_smallA", "rock_smallB", "stump_old" },
-                Small = new[] { "mushroom_red", "mushroom_tan", "flower_redA", "grass_large", "plant_bush" },
+                Trees = new[] { "tree_detailed", "tree_oak", "tree_fat", "tree_pineRoundA", "tree_tall", "tree_plateau", "tree_thin", "tree_oak_dark", "tree_detailed_dark", "tree_pineDefaultA", "tree_default", "tree_small" },
+                Rocks = new[] { "rock_smallA", "rock_smallC", "stump_old", "stump_round", "rock_smallFlatA" },
+                Small = new[] { "mushroom_red", "mushroom_tanGroup", "flower_redA", "flower_yellowB", "flower_purpleB", "grass_leafs", "plant_bush", "plant_bushSmall" },
+                // Os modelos vêm verde-água; puxados para verdes diferentes (e um outono de vez em quando).
+                TreeTints = new[] { new Color(0.32f, 0.62f, 0.20f, 0.45f), new Color(0.50f, 0.72f, 0.18f, 0.45f), new Color(0.14f, 0.42f, 0.18f, 0.45f), new Color(0.26f, 0.56f, 0.24f, 0.35f), new Color(0.88f, 0.58f, 0.18f, 0.45f), new Color(0.40f, 0.66f, 0.26f, 0.50f) },
+                UnderTint = new Color(0.36f, 0.50f, 0.22f, 0.35f),
+                Under = new[] { "plant_bushLargeTriangle", "plant_bushTriangle", "grass_leafsLarge", "plant_flatTall", "rock_tallG", "stump_oldTall", "log_stack", "tree_pineGroundA", "plant_bushSmall" },
+                UnderFill = 0.75f, UnderSize = 1.8f,
+                WallRock = C(0.56f, 0.52f, 0.44f),
                 TreeSize = 3.8f, TreesPer100Cells = 12, RocksPer100Cells = 4, SmallPer100Cells = 14
             },
-            Ground = new GroundStyle { Patches = 1f },
+            Ground = new GroundStyle { Patches = 1f, Detail = 0.5f, Dark = new Color(0.72f, 0.84f, 0.62f), Light = new Color(1.16f, 1.10f, 0.78f) },
             Border = ForestBorder(),
             // folhas caindo devagar e pólen boiando
             Particles = new[] { "leaves", "pollen", "birds", "cloudshadows" },
@@ -46,15 +53,21 @@ namespace Bento.Core
         private static ThemeDef Cave() => new ThemeDef
         {
             Id = "cave",
-            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.50f, 0.42f, 0.68f), Side = C(0.36f, 0.30f, 0.56f), Water = C(0.20f, 0.35f, 0.70f), Sky = C(0.08f, 0.07f, 0.16f), Fog = C(0.08f, 0.07f, 0.16f), FogStart = 26f, FogEnd = 80f, Dark = 0.45f }, SkyHour.Underground),
+            // Cartão 69: pedra cinza-castanha no lugar do roxo, que parecia nuvem.
+            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.50f, 0.46f, 0.50f), Side = C(0.40f, 0.35f, 0.36f), Water = C(0.20f, 0.35f, 0.70f), Sky = C(0.08f, 0.07f, 0.16f), Fog = C(0.08f, 0.07f, 0.16f), FogStart = 26f, FogEnd = 80f, Dark = 0.45f }, SkyHour.Underground),
             Scenery = new ScenerySet
             {
-                Rocks = new[] { "rock_largeA", "rock_largeC", "rock_tallA", "rocks" },
+                Rocks = new[] { "rock_largeA", "rock_largeC", "rock_tallA", "rocks", "stone_tallB", "rock_tallJ" },
                 Small = new[] { "mushroom_redGroup", "mushroom_tanTall", "mushroom_red", "mushroom_tan" },
+                RockTint = new Color(0.46f, 0.42f, 0.44f, 0.55f),
+                UnderTint = new Color(0.46f, 0.42f, 0.44f, 0.55f),
+                Under = new[] { "rock_tallG", "rock_tallH", "stone_tallC", "mushroom_tanGroup", "rock_smallFlatB" },
+                UnderFill = 0.6f, UnderSize = 2.2f,
+                WallRock = C(0.50f, 0.46f, 0.46f),
                 RocksPer100Cells = 8, SmallPer100Cells = 14, Clouds = false
             },
             Ground = new GroundStyle { Detail = 0.45f, Hue = 0f, Soft = 1.5f },
-            Border = new BorderStyle { Low = C(0.34f, 0.27f, 0.50f), High = C(0.22f, 0.17f, 0.36f), RockFrom = 0.3f, Extra = 22f, FadeToFog = true },
+            Border = new BorderStyle { Low = C(0.34f, 0.30f, 0.34f), High = C(0.22f, 0.20f, 0.26f), RockFrom = 0.3f, Extra = 22f, FadeToFog = true },
             // poeira brilhante subindo
             Particles = new[] { "motes", "cave-fireflies" },
             Ambience = "cave",
@@ -67,7 +80,17 @@ namespace Bento.Core
         {
             Id = "night",
             Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.30f, 0.58f, 0.30f), Side = C(0.24f, 0.44f, 0.30f), Water = C(0.16f, 0.30f, 0.55f), Sky = C(0.05f, 0.07f, 0.18f), Fog = C(0.05f, 0.07f, 0.18f), FogStart = 18f, FogEnd = 60f, Dark = 0.85f }, SkyHour.Night),
-            Scenery = PlaygroundScenery(),
+            // Cartão 69: mata escura e variada, mato baixo e paredão de pedra (era o cenário do parquinho).
+            Scenery = new ScenerySet
+            {
+                Trees = new[] { "tree_oak", "tree_default", "tree_simple", "tree_fat", "tree_detailed_dark", "tree_oak_dark", "tree_tall_dark", "tree_plateau_dark", "tree_pineRoundE" },
+                Rocks = new[] { "rock_smallA", "rock_smallB" },
+                Small = new[] { "flower_purpleA", "flower_redA", "flower_yellowA", "grass_large" },
+                TreeTints = new[] { new Color(0.20f, 0.46f, 0.26f, 0.40f), new Color(0.12f, 0.34f, 0.22f, 0.45f), new Color(0.30f, 0.52f, 0.30f, 0.35f) },
+                Under = new[] { "plant_bushLargeTriangle", "grass_leafsLarge", "plant_flatTall", "stump_roundDetailed", "mushroom_tanGroup" },
+                UnderFill = 0.7f, UnderSize = 1.8f, UnderTint = new Color(0.22f, 0.42f, 0.26f, 0.40f),
+                WallRock = C(0.40f, 0.42f, 0.46f),
+            },
             Ground = new GroundStyle { Patches = 0.6f },
             Border = new BorderStyle { Low = C(0.13f, 0.27f, 0.17f), High = C(0.24f, 0.25f, 0.30f) },
             // vaga-lumes
@@ -97,15 +120,23 @@ namespace Bento.Core
         private static ThemeDef Mountain() => new ThemeDef
         {
             Id = "mountain",
-            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.95f, 0.97f, 1.00f), Side = C(0.55f, 0.65f, 0.80f), Water = C(0.55f, 0.75f, 0.95f), Sky = C(0.72f, 0.84f, 0.98f), Fog = C(0.80f, 0.88f, 0.98f) }, SkyHour.Cold),
+            // Cartão 69: lateral de rocha, pinheiros de vários tamanhos, paredão de pedra cinza.
+            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.95f, 0.97f, 1.00f), Side = C(0.52f, 0.54f, 0.60f), Water = C(0.55f, 0.75f, 0.95f), Sky = C(0.72f, 0.84f, 0.98f), Fog = C(0.80f, 0.88f, 0.98f) }, SkyHour.Cold),
             Scenery = new ScenerySet
             {
-                Trees = new[] { "tree_pineTallA", "tree_pineTallB", "tree_cone" },
-                Rocks = new[] { "rock_largeB", "rock_largeD", "rock_tallB", "rocksTall" },
-                Small = new[] { "rock_smallA", "grass_large" },
+                Trees = new[] { "tree_pineTallA_detailed", "tree_pineTallB", "tree_pineTallC_detailed", "tree_pineTallD_detailed", "tree_pineDefaultB", "tree_pineRoundC", "tree_cone_dark", "tree_pineSmallA" },
+                Rocks = new[] { "rock_largeB", "rock_largeD", "rock_tallB", "rocksTall", "stone_tallA", "rock_tallH" },
+                Small = new[] { "rock_smallA", "grass_large", "rock_smallFlatA", "stone_smallA" },
+TreeTints = new[] { new Color(0.16f, 0.40f, 0.30f, 0.35f), new Color(0.92f, 0.96f, 1f, 0.30f), new Color(0.10f, 0.30f, 0.26f, 0.40f), new Color(0.30f, 0.48f, 0.30f, 0.35f) },
+                // Pedras do kit vêm laranja com topo verde: puxadas para o cinza-azulado de rocha de montanha.
+                RockTint = new Color(0.58f, 0.60f, 0.66f, 0.65f), SmallTint = new Color(0.62f, 0.64f, 0.70f, 0.6f),
+                UnderTint = new Color(0.60f, 0.62f, 0.68f, 0.6f),
+                Under = new[] { "rock_smallFlatB", "rock_tallI", "stone_smallB", "tree_pineSmallC", "plant_bushSmall", "stone_largeA" },
+                UnderFill = 0.7f, UnderSize = 1.8f,
+                WallRock = C(0.60f, 0.62f, 0.68f),
                 TreeSize = 4f, TreesPer100Cells = 8, RocksPer100Cells = 8, SmallPer100Cells = 6
             },
-            Ground = new GroundStyle { Detail = 0.32f, Hue = 0f, Soft = 2f, Snow = 1f },
+            Ground = new GroundStyle { Detail = 0.32f, Hue = 0f, Soft = 2f, Snow = 1f, Patches = 0.7f, Dark = new Color(0.80f, 0.84f, 0.92f), Light = new Color(1.04f, 1.04f, 1.02f) },
             Border = SnowBorder(),
             Particles = new[] { "snow", "birds", "cloudshadows" },
             Ambience = "mountain",
@@ -244,8 +275,11 @@ namespace Bento.Core
                 Scenery = new ScenerySet
                 {
                     Trees = new[] { "@twisted", "@twisted", "@bigshroom" },
-                    Rocks = new[] { "@bigshroom", "stump_old", "log" },
-                    Small = new[] { "@reeds", "@reeds", "mushroom_tanTall", "mushroom_redGroup" },
+                    Rocks = new[] { "@bigshroom", "stump_oldTall", "log_large" },
+                    Small = new[] { "@reeds", "@reeds", "mushroom_tanGroup", "mushroom_redGroup" },
+                    Under = new[] { "plant_flatTall", "grass_leafsLarge", "stump_roundDetailed", "plant_bushLargeTriangle", "log", "@reeds", "mushroom_tanTall" },
+                    UnderFill = 0.8f, UnderSize = 2f, UnderTint = new Color(0.30f, 0.38f, 0.20f, 0.45f),
+                    WallRock = C(0.40f, 0.42f, 0.30f),
                     OnWater = new[] { "@lilypad" },
                     RockTint = new Color(0.36f, 0.42f, 0.24f, 0.4f),
                     TreeSize = 4.2f, RockSize = 1.8f, SmallSize = 0.8f, TreesPer100Cells = 11, RocksPer100Cells = 5, SmallPer100Cells = 12, WaterPer100Cells = 20,

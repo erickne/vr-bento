@@ -9,5 +9,7 @@ namespace Bento.Core
         public int Rocks;
         public int Small;
         public int Clouds;
+        /// <summary>Pedras facetadas na face das paredes de cenário (cartão 69).</summary>
+        public int WallRocks;
     }
 }
