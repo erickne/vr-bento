@@ -10,6 +10,9 @@ namespace Bento.Mechanics
         private const float CorridorHeight = 3f;     // m de altura acima do chão
         private const int GrainCount = 16;           // grãos de areia voando
         private const float GrainSpeed = 7f;         // m/s dos grãos
+        private const float WarnSeconds = 1f;        // s de aviso (bandeira sobe, poeira) antes da rajada
+        private const float SoundRadius = 12f;       // m: perto disso a criança ouve o vento
+        private const float DustRate = 18f;          // poeira por segundo soprando
 
         private Vector3 _dir = Vector3.right;
         private float _length = 8f;
@@ -18,6 +21,12 @@ namespace Bento.Mechanics
         private float _off = 2f;                     // s parado
         private float _clock;
         private Transform[] _grains;
+        private WindFlag _flag;
+        private ParticleSystem _dust;
+        private bool _wasWarning, _wasBlowing;
+
+        /// <summary>Verdadeiro no segundo antes da rajada: bandeira levanta e a poeira começa.</summary>
+        public bool Warning { get; private set; }
 
         /// <summary>Verdadeiro enquanto a rajada sopra.</summary>
         public bool Blowing { get; private set; }
@@ -41,12 +50,25 @@ namespace Bento.Mechanics
             // Setas no chão do começo do corredor: mostram o lado do sopro mesmo parado.
             var arrow = Art.Cone(transform, _dir * 0.3f + Vector3.up * 0.05f, new Vector3(0.7f, 0.5f, 0.7f), new Color(1f, 0.6f, 0.15f));
             arrow.transform.rotation = Quaternion.LookRotation(_dir) * Quaternion.Euler(90f, 0f, 0f);
+
+            // Bandeira na beira do corredor: caída parada, levanta no aviso, voa na rajada.
+            var side = Vector3.Cross(Vector3.up, _dir);
+            _flag = WindFlag.Create(transform, side * (CorridorWidth * 0.5f + 0.4f), 2.2f, new Color(0.9f, 0.45f, 0.3f));
+            _flag.transform.rotation = Quaternion.LookRotation(_dir);
+            // Poeira andando com o vento (partículas leves, poucas).
+            var flow = new GameObject("Dust").transform;
+            flow.SetParent(transform, false);
+            flow.rotation = Quaternion.LookRotation(_dir);
+            _dust = ElementArt.Streaks(flow, new Vector3(0f, 1f, _length * 0.5f), new Vector3(CorridorWidth, 1.8f, _length), GrainSpeed, 0f, sand);
         }
 
         private void Update()
         {
             _clock += Time.deltaTime;
-            Blowing = Mathf.Repeat(_clock, _on + _off) < _on;
+            var phase = Mathf.Repeat(_clock, _on + _off);
+            Blowing = phase < _on;
+            Warning = !Blowing && _off > 0f && phase > _on + _off - Mathf.Min(WarnSeconds, _off);
+            Feedback();
             Animate();
             if (!Blowing || Player == null || Player.Held) return;
 
@@ -57,6 +79,19 @@ namespace Bento.Mechanics
 
             Player.Body.position += _dir * (_force * Time.deltaTime);
             Physics.SyncTransforms(); // o CharacterController lê a posição do transform
+        }
+
+        // Aviso e rajada: bandeira, poeira e som nas viradas.
+        private void Feedback()
+        {
+            var near = Player != null && PlayerWithin(_length + SoundRadius);
+            if (Warning && !_wasWarning && near) Game.Audio.Play(Cue.Hiss, transform.position, 0.4f);
+            if (Blowing && !_wasBlowing && near) Game.Audio.Play(Cue.Whoosh, transform.position, 0.6f);
+            _wasWarning = Warning;
+            _wasBlowing = Blowing;
+            var target = Blowing ? 1f : Warning ? 0.45f : 0.05f;
+            _flag.Strength = Mathf.MoveTowards(_flag.Strength, target, Time.deltaTime * 2.5f);
+            BiomeArt.Rate(_dust, Blowing ? DustRate : Warning ? DustRate * 0.25f : 0f);
         }
 
         private void Animate()

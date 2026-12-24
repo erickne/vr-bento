@@ -75,6 +75,35 @@ Registradas por `BiomeMechanics.Register(Game.Mechanics)`. Temas novos: `desert`
 | `updraft` | nuvens | coluna de vento: sobe devagar (2,5 m/s) e, planando (precisa da habilidade), rápido (6,5 m/s) | `height=8` m; `radius=1.5` m |
 | `drift` | nuvens | nuvem-plataforma que anda devagar e leva a criança (é uma `platform`) | `path=6,0,0` (dx,dy,dz em m); `seconds=6`; `wait=1.5`; `w=3`; `d=3` |
 
+### Elementos do cartão 60
+
+Também registrados por `BiomeMechanics.Register` (via `ElementMechanics`), servem em qualquer tema. A peça corre ao longo do seu +z (gire com `yaw`); todo perigo avisa pelo menos 0,8 s antes com brilho, som e partícula.
+
+| Peça | O que faz | Argumentos (padrão) |
+|---|---|---|
+| `boulder` | bola gigante rola pelo trilho; ronco e sombra 1,4 s antes; esconda-se atrás das pilastras (`hide`); encostar dá respawn | `length=16` m; `r=1.2`; `speed=6`; `period=7`; `offset=0`; `hide=` (lista de z em m) |
+| `droptiles` | fileira de lajotas: pisada treme `delay` s, cai e volta `respawn` s depois | `n=6`; `w=2` m; `delay=0.6`; `respawn=3` |
+| `gapbridge` | ponte com corrimão de corda visível e um buraco no meio para pular | `length=10` m; `gap=2` m; `w=2` |
+| `flameline` | fileira de chamas que se acendem em onda; avisam 0,9 s antes; encostar acesa dá respawn | `n=5`; `spacing=1.2` m; `on=1.5`; `off=2` s; `wave=0` s; `offset=0` |
+| `torch` / `brazier` | tocha de parede / braseiro de pé, com fogo e luz; com `signal` começa apagado e acende no sinal | `signal=` |
+| `gust` | rajada de lado (+x): bandeira sobe e assobia 1 s antes | `length=8`; `width=4` m; `force=3.5` m/s; `on=2`; `off=2.5`; `offset=0` |
+| `sidewind` | vento de lado constante (é um `gust` com `off=0`) | os mesmos de `gust` |
+| `whirlwind` | redemoinho que levanta a criança girando | `r=1.6`; `height=6` m; `rise=5` m/s; `spin=3` |
+| `headwind` | túnel de vento contra: anda mais devagar e é empurrado para trás | `length=10`; `width=3`; `force=1.2`; `slow=0.6` |
+| `tailwind` | túnel de vento a favor: empurra para a frente, pulos mais longos | `length=10`; `width=3`; `force=4` |
+| `lever` | alavanca: botão usar puxa e publica o sinal | `signal=` |
+| `gate` | grade que desce no chão quando chega o sinal; `hold=1` fecha em `<sinal>:off` | `w=3`; `signal=porta`; `hold=0` |
+| `crank` | manivela: segurar usar enche 5 luzes e publica o sinal | `signal=`; `seconds=2` |
+| `button` | botão grande de chão: apertado pela criança ou por uma caixa; publica `<sinal>` e `<sinal>:off` | `signal=` |
+| `pushcrate` | caixa que anda 2 m para longe a cada usar, se houver chão livre | — |
+| `gong` | gongo: usar toca e publica o sinal | `signal=gong` |
+| `cannon` | canhão: usar carrega, usar de novo dispara; o acerto publica o sinal | `aim=0,0,10` (dx,dy,dz em m); `signal=` |
+| `waterwheel` / `windmill` | roda d'água / moinho com plataformas que sobem e levam a criança; com `signal` espera o sinal | `r=4` m; `rpm=3`; `n=4`; `signal=` |
+| `lantern` | lampião: usar acende e faz aparecer degraus de pedra, um a um | `n=4`; `step=2.5` m; `rise=0.5` m; `signal=` |
+
+Todos os objetos de mexer valem como "signal:<nome>" numa missão. O teste de alcance vê `gapbridge`, `droptiles` e `lantern` como pontes,
+`waterwheel` e `windmill` como subida até `2r`, e `whirlwind` como `spring` de `height`.
+
 Como o teste de alcance enxerga cada uma: `lava` é chão que não se pisa; `lilypad` e `crumble` valem como `deck`;
 `cloudbounce`, `geyser` e `updraft` valem como `spring` (leva até `height` menos meio metro); `vinewall` como `ladder`; `drift` como `platform`.
 Ponha sempre uma volta sem a peça perigosa à vista, ou um checkpoint antes dela: ninguém "morre", mas voltar cansa.

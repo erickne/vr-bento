@@ -3,33 +3,51 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Gêiser: a cada período liga um jato que lança a criança para cima; antes avisa com tremor e som.</summary>
+    /// <summary>Gêiser: a cada período liga um jato que lança a criança para cima; antes avisa com tremor, bolhas e ronco.</summary>
     public sealed class Geyser : MechanicBehaviour
     {
         private const float Gravity = 25f;           // m/s², a mesma do personagem
-        private const float WarningSeconds = 1f;     // s de tremor antes do jato
+        private const float WarningSeconds = 1f;     // s de aviso antes do jato
         private const float VentRadius = 0.9f;       // m em que o jato pega a criança
         private const float VentBelow = 0.4f;        // m abaixo da boca que ainda pega
         private const float VentAbove = 1.2f;        // m acima da boca que ainda pega
         private const float CooldownSeconds = 0.5f;  // s entre dois lançamentos
-        private const int ColumnParts = 7;           // bolas que formam o jato visual
+        private const float RiseSeconds = 0.22f;     // s para a coluna chegar lá em cima
+        private const float FallSeconds = 0.45f;     // s para a coluna baixar depois do jato
+        private const float ColumnRadius = 0.95f;    // m, largura da coluna d'água
+        private const float CraterSize = 2.3f;       // m, diâmetro da boca de pedra
+        private const float PoolRise = 0.12f;        // m que a água sobe no aviso
+        private const float ShakeMeters = 0.05f;     // m de tremor da boca
+
+        private static readonly Color Rock = new Color(0.36f, 0.3f, 0.3f);
+        private static readonly Color RockDark = new Color(0.22f, 0.18f, 0.19f);
+        private static readonly Color Water = new Color(0.78f, 0.93f, 1f);
+        private static readonly Color JetColor = new Color(0.86f, 0.96f, 1f, 0.7f);
+        private static readonly Color Foam = new Color(0.97f, 0.99f, 1f);
+        private static readonly Color Hot = new Color(1f, 0.62f, 0.2f);
 
         private float _height = 7f;                  // m de altura do lançamento
         private float _period = 5f;                  // s de um ciclo
         private float _on = 1.6f;                    // s de jato por ciclo
         private float _clock;
         private float _cooldown;
-        private Transform _vent;
-        private Transform _jet;
-        private Transform[] _column;
-        private GameObject _glow;
-        private Transform[] _steam;
+        private float _show;                         // 0 = coluna baixa, 1 = coluna inteira (animação)
+        private Transform _crater;
+        private Transform _pool;
+        private Transform _ring;
+        private Transform _column;
+        private Transform _cap;
+        private Transform[] _capPuffs;
+        private Transform[] _risers;                 // bolhas de espuma que sobem pela coluna
+        private ParticleSystem _steam;
+        private ParticleSystem _spray;
+        private ParticleSystem _bubbles;
         private bool _wasWarning;
         private bool _wasErupting;
 
         /// <summary>Verdadeiro durante o jato.</summary>
         public bool Erupting { get; private set; }
-        /// <summary>Verdadeiro no segundo de tremor antes do jato.</summary>
+        /// <summary>Verdadeiro no segundo de aviso antes do jato.</summary>
         public bool Warning { get; private set; }
 
         protected override void OnInit(Params args)
@@ -39,21 +57,42 @@ namespace Bento.Mechanics
             _on = Mathf.Clamp(args.GetFloat("on", 1.6f), 0.2f, _period - WarningSeconds);
             _clock = args.GetFloat("offset", 0f);
 
-            var rock = new Color(0.3f, 0.24f, 0.24f);
-            _vent = new GameObject("Vent").transform;
-            _vent.SetParent(transform, false);
-            Art.Part(PrimitiveType.Cylinder, _vent, new Vector3(0f, 0.12f, 0f), new Vector3(1.9f, 0.12f, 1.9f), rock);
-            Art.Part(PrimitiveType.Cylinder, _vent, new Vector3(0f, 0.25f, 0f), new Vector3(1.1f, 0.02f, 1.1f), new Color(0.08f, 0.05f, 0.05f));
-            _glow = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.27f, 0f), new Vector3(1.5f, 0.01f, 1.5f), new Color(1f, 0.5f, 0.1f));
-            // Jato: pilha de bolas brancas e azuis claras, mais finas para cima, que balançam.
-            _jet = new GameObject("Jet").transform;
-            _jet.SetParent(transform, false);
-            _column = new Transform[ColumnParts];
-            for (var i = 0; i < ColumnParts; i++)
-                _column[i] = Art.Part(PrimitiveType.Sphere, _jet, Vector3.zero, Vector3.one, i % 2 == 0 ? Color.white : new Color(0.75f, 0.92f, 1f)).transform;
-            _steam = new Transform[3];
-            for (var i = 0; i < _steam.Length; i++)
-                _steam[i] = BiomeArt.Puff(transform, Vector3.zero, 0.5f, new Color(0.95f, 0.95f, 0.97f)).transform;
+            // Boca de pedra: cratera baixa com pedrinhas em volta e água no fundo.
+            _crater = new GameObject("Crater").transform;
+            _crater.SetParent(transform, false);
+            BiomeArt.Lathe("GeyserRim", BiomeArt.RimProfile, _crater, Vector3.zero, new Vector3(CraterSize, 1.1f, CraterSize), Rock);
+            for (var i = 0; i < 7; i++)
+            {
+                var a = i * Mathf.PI * 2f / 7f + 0.4f;
+                var s = 0.28f + 0.12f * Mathf.Repeat(i * 0.37f, 1f);
+                Art.Part(PrimitiveType.Sphere, _crater, new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a)) * (CraterSize * 0.56f),
+                    new Vector3(s * 1.3f, s * 0.7f, s), i % 2 == 0 ? Rock : RockDark);
+            }
+            _pool = Art.Part(PrimitiveType.Cylinder, _crater, new Vector3(0f, 0.12f, 0f), new Vector3(CraterSize * 0.62f, 0.02f, CraterSize * 0.62f), Water).transform;
+            // Anel quente: acende no aviso e no jato (lê bem de cima e de lado).
+            _ring = BiomeArt.Glowing(Art.Part(PrimitiveType.Cylinder, _crater, new Vector3(0f, 0.13f, 0f),
+                new Vector3(CraterSize * 0.7f, 0.01f, CraterSize * 0.7f), Hot)).transform;
+
+            // Coluna d'água: malha de revolução esticada até a altura do pulo, com espuma no topo.
+            _column = new GameObject("Column").transform;
+            _column.SetParent(transform, false);
+            var jet = BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, Vector3.one, Water));
+            // Água é clara e meio transparente: a coluna não pode parecer um poste cinza.
+            jet.GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(JetColor);
+            BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, new Vector3(0.6f, 1.04f, 0.6f), Foam));
+            _cap = new GameObject("Cap").transform;
+            _cap.SetParent(transform, false);
+            _capPuffs = new Transform[5];
+            for (var i = 0; i < _capPuffs.Length; i++)
+                _capPuffs[i] = BiomeArt.NoShadow(BiomeArt.Puff(_cap, Vector3.zero, 0.8f, i % 2 == 0 ? Foam : Water)).transform;
+
+            _risers = new Transform[8];
+            for (var i = 0; i < _risers.Length; i++)
+                _risers[i] = BiomeArt.NoShadow(BiomeArt.Puff(_cap.parent, Vector3.zero, 0.5f, Foam)).transform;
+            _steam = BiomeArt.Particles(transform, new Vector3(0f, 0.25f, 0f), new Color(1f, 1f, 1f, 0.7f), 0.7f, 1.6f, 3f, new Vector3(0.25f, 1.4f, 0.25f), 0.5f);
+            _spray = BiomeArt.Particles(transform, Vector3.zero, Foam, 0.28f, 1f, 0f, new Vector3(2.2f, 1.5f, 2.2f), 0.4f, Gravity * 0.5f);
+            _bubbles = BiomeArt.Particles(transform, new Vector3(0f, 0.2f, 0f), Foam, 0.22f, 0.4f, 0f, new Vector3(0.4f, 1.6f, 0.4f), 0.5f, 6f);
+            Apply();
         }
 
         private void Update()
@@ -64,11 +103,16 @@ namespace Bento.Mechanics
             Erupting = phase >= _period - _on;
             Warning = !Erupting && phase >= _period - _on - WarningSeconds;
 
-            if (Warning && !_wasWarning) Game.Audio.Play(Cue.Land, transform.position, 0.5f);
-            if (Erupting && !_wasErupting) Game.Audio.Play(Cue.Spring, transform.position);
+            if (Warning && !_wasWarning) Game.Audio.Play(Cue.Rumble, transform.position, 0.6f);
+            if (Erupting && !_wasErupting)
+            {
+                Game.Audio.Play(Cue.Whoosh, transform.position);
+                Game.Audio.Play(Cue.Splash, transform.position, 0.6f);
+                BiomeArt.Puff(_spray, 18);
+            }
             _wasWarning = Warning;
             _wasErupting = Erupting;
-            Animate();
+            Animate(phase);
 
             if (!Erupting || _cooldown > 0f || Player == null) return;
             var rel = Player.Body.position - transform.position;
@@ -78,30 +122,58 @@ namespace Bento.Mechanics
             _cooldown = CooldownSeconds;
         }
 
-        private void Animate()
+        private void Animate(float phase)
         {
-            // Tremor da boca antes do jato.
-            _vent.localPosition = Warning ? new Vector3(Mathf.Sin(Time.time * 70f) * 0.04f, 0f, Mathf.Cos(Time.time * 63f) * 0.04f) : Vector3.zero;
-            _glow.SetActive(Warning || Erupting);
-            _jet.gameObject.SetActive(Erupting);
-            if (Erupting)
+            var dt = Time.deltaTime;
+            // A coluna sobe rápido (passa um pouco do ponto) e desce devagar.
+            _show = Erupting ? Mathf.MoveTowards(_show, 1f, dt / RiseSeconds) : Mathf.MoveTowards(_show, 0f, dt / FallSeconds);
+            // Aviso: quanto mais perto do jato, mais treme, mais a água sobe e mais bolhas saem.
+            var warn = Warning ? Mathf.InverseLerp(_period - _on - WarningSeconds, _period - _on, phase) : 0f;
+            var shake = ShakeMeters * (Warning ? 0.4f + warn : Erupting ? 0.6f : 0f);
+            _crater.localPosition = new Vector3(Mathf.Sin(Time.time * 70f) * shake, 0f, Mathf.Cos(Time.time * 63f) * shake);
+            var pool = Warning ? BiomeArt.Smooth(warn) : Erupting ? 1f : 0f;
+            _pool.localPosition = new Vector3(0f, 0.12f + PoolRise * pool + Mathf.Sin(Time.time * 9f) * 0.02f * pool, 0f);
+            var glow = Warning ? 0.5f + 0.5f * Mathf.Abs(Mathf.Sin(Time.time * (6f + 10f * warn))) : Erupting ? 1f : 0f;
+            _ring.gameObject.SetActive(glow > 0.01f);
+            _ring.localScale = new Vector3(CraterSize * (0.55f + 0.2f * glow), 0.01f, CraterSize * (0.55f + 0.2f * glow));
+            BiomeArt.Rate(_bubbles, Warning ? 8f + 20f * warn : 0f);
+            BiomeArt.Rate(_steam, Warning ? 6f + 6f * warn : Erupting ? 14f : 2.5f);
+            BiomeArt.Rate(_spray, Erupting ? 22f : 0f);
+            Apply();
+        }
+
+        private void Apply()
+        {
+            var e = BiomeArt.Overshoot(_show);
+            var visible = _show > 0.01f;
+            _column.gameObject.SetActive(visible);
+            _cap.gameObject.SetActive(visible);
+            foreach (var r in _risers) r.gameObject.SetActive(visible);
+            if (!visible) return;
+            var top = Mathf.Max(0.3f, _height * 0.9f * e);
+            var wobble = 1f + Mathf.Sin(Time.time * 17f) * 0.05f;
+            _column.localScale = new Vector3(ColumnRadius * 2f * wobble * Mathf.Lerp(0.6f, 1f, _show), top, ColumnRadius * 2f * (2f - wobble) * Mathf.Lerp(0.6f, 1f, _show));
+            _column.localPosition = new Vector3(Mathf.Sin(Time.time * 5f) * 0.05f, 0.1f, 0f);
+            _cap.localPosition = new Vector3(0f, top + 0.1f, 0f);
+            _spray.transform.localPosition = new Vector3(0f, top, 0f);
+            // Espuma que sobe colada na coluna: mostra a direção do jato num quadro parado.
+            for (var i = 0; i < _risers.Length; i++)
             {
-                for (var i = 0; i < ColumnParts; i++)
-                {
-                    var f = i / (float)(ColumnParts - 1);
-                    var size = Mathf.Lerp(1.1f, 0.6f, f);
-                    _column[i].localScale = new Vector3(size, size * 1.2f, size);
-                    _column[i].localPosition = new Vector3(Mathf.Sin(Time.time * 12f + i) * 0.08f * f, 0.3f + f * _height * 0.85f, 0f);
-                }
+                var f = Mathf.Repeat(Time.time * 1.6f + i / (float)_risers.Length, 1f);
+                var a = i * 2.4f;
+                var rad = ColumnRadius * Mathf.Lerp(0.95f, 0.8f, f);
+                var s = 0.55f * Mathf.Sin(f * Mathf.PI) * _show + 0.05f;
+                _risers[i].localPosition = new Vector3(Mathf.Cos(a) * rad, 0.2f + f * top, Mathf.Sin(a) * rad);
+                _risers[i].localScale = new Vector3(s, s * 1.3f, s);
             }
-            // Fumaça: três bolinhas brancas que sobem da boca e somem.
-            var speed = Warning || Erupting ? 1.2f : 0.45f;
-            for (var i = 0; i < _steam.Length; i++)
+            // Espuma do topo: bolhas que fervem em volta da ponta.
+            for (var i = 0; i < _capPuffs.Length; i++)
             {
-                var f = Mathf.Repeat(Time.time * speed + i / (float)_steam.Length, 1f);
-                _steam[i].localPosition = new Vector3(Mathf.Sin(i * 2.1f + f * 3f) * 0.25f, 0.3f + f * 1.8f, Mathf.Cos(i * 1.7f) * 0.2f);
-                var s = 0.5f * Mathf.Sin(f * Mathf.PI);
-                _steam[i].localScale = new Vector3(s, s * 0.75f, s);
+                var a = i * Mathf.PI * 2f / _capPuffs.Length + Time.time * 2.5f;
+                var r = 0.45f + 0.15f * Mathf.Sin(Time.time * 7f + i);
+                var s = (0.75f + 0.25f * Mathf.Sin(Time.time * 9f + i * 1.7f)) * _show;
+                _capPuffs[i].localPosition = new Vector3(Mathf.Cos(a) * r, 0.15f * Mathf.Sin(Time.time * 6f + i), Mathf.Sin(a) * r);
+                _capPuffs[i].localScale = new Vector3(s, s * 0.8f, s);
             }
         }
     }

@@ -8,6 +8,7 @@ namespace Bento.Mechanics
     public abstract class SurfacePatch : MechanicBehaviour
     {
         private const float SlabThickness = 0.1f;    // m, espessura da lâmina colorida sobre o chão
+        private const float LiquidLift = 0.035f;     // m do líquido acima da lâmina (a onda não pode afundar nela)
         private const float FeetBelow = 0.4f;        // m abaixo do chão que ainda conta como "em cima"
         private const float FeetAbove = 0.9f;        // m acima do chão que ainda conta (pular por cima livra)
 
@@ -27,12 +28,23 @@ namespace Bento.Mechanics
         protected abstract void Tick(bool on);
         /// <summary>Enfeites extras, depois da lâmina.</summary>
         protected virtual void Decorate(Params args) { }
+        /// <summary>Líquido com ondinhas por cima da lâmina (lava, lama, areia). Nulo deixa só a lâmina.</summary>
+        protected virtual Material LiquidMaterial => null;
+        /// <summary>Altura do topo da lâmina, em metros (onde ficam os enfeites).</summary>
+        protected const float SlabTop = SlabThickness + LiquidLift;
 
         protected override void OnInit(Params args)
         {
             Extent = BiomeArt.Size(args, DefaultCells);
             Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, SlabThickness * 0.5f, 0f),
                 new Vector3(Extent.x, SlabThickness, Extent.y), SlabColor);
+            var liquid = LiquidMaterial;
+            if (liquid != null)
+            {
+                // Um quadradinho por meio metro: a onda do sombreador precisa de vértices para mexer.
+                var cells = new Vector2Int(Mathf.Clamp(Mathf.RoundToInt(Extent.x * 2f), 1, 24), Mathf.Clamp(Mathf.RoundToInt(Extent.y * 2f), 1, 24));
+                BiomeArt.Sheet("Liquid", cells.x, cells.y, transform, new Vector3(0f, SlabThickness + LiquidLift, 0f), Extent, liquid);
+            }
             Decorate(args);
         }
 

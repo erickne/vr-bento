@@ -66,6 +66,16 @@ namespace Bento.Core
                 case Cue.MissionDone: return Fanfare(1f, false);
                 case Cue.LevelDone: return Fanfare(2f, true);
                 case Cue.UiTap: return Synth.Noise(0.03f, 0.3f, 0.35f);
+                case Cue.Rumble: return Synth.Mix(Synth.Noise(0.7f, 0.55f, 0.03f), Synth.Sweep(70, 55, 0.7f, 0.35f));
+                case Cue.Hiss: return Synth.Noise(0.5f, 0.3f, 0.7f);
+                case Cue.Splash: return Synth.Mix(Synth.Noise(0.3f, 0.45f, 0.4f), Synth.Sweep(500, 200, 0.12f, 0.25f));
+                case Cue.Crack: return Synth.Sequence(Synth.Noise(0.03f, 0.6f, 0.9f), Synth.Noise(0.05f, 0.45f, 0.5f), Synth.Noise(0.08f, 0.35f, 0.25f));
+                case Cue.Crackle: return Synth.Sequence(Synth.Noise(0.02f, 0.35f, 0.8f), Synth.Noise(0.06f, 0.08f, 0.2f), Synth.Noise(0.015f, 0.3f, 0.9f), Synth.Noise(0.09f, 0.06f, 0.2f), Synth.Noise(0.025f, 0.32f, 0.7f));
+                case Cue.Whoosh: return Synth.Mix(Synth.Noise(0.45f, 0.4f, 0.25f), Synth.Sweep(180, 420, 0.45f, 0.12f));
+                case Cue.Clank: return Synth.Mix(Synth.Noise(0.05f, 0.5f, 0.6f), Synth.Chord(new[] { 330f, 495f }, 0.25f, 0.3f));
+                case Cue.Gong: return Synth.Chord(new[] { 196f, 247f, 294f, 392f }, 1.4f, 0.55f);
+                case Cue.Boom: return Synth.Mix(Synth.Noise(0.6f, 0.7f, 0.06f), Synth.Sweep(120, 40, 0.5f, 0.5f));
+                case Cue.Bloop: return Synth.Sweep(240, 520, 0.09f, 0.4f);
             }
             return null;
         }
