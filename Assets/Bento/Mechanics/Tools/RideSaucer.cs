@@ -27,7 +27,6 @@ namespace Bento.Mechanics
         private const float BobHz = 0.5f;
         private static readonly Color Hull = new Color(0.95f, 0.6f, 0.25f);
         private static readonly Color Dome = new Color(0.55f, 0.9f, 1f, 0.55f);
-        private static readonly Color ShadowColor = new Color(0.08f, 0.08f, 0.12f);
 
         private float _area, _height, _speed;
         private Vector3 _home;
@@ -67,8 +66,8 @@ namespace Bento.Mechanics
             top.center = new Vector3(0f, TopY - 0.15f, 0f);
             top.size = new Vector3(TopSideM, 0.3f, TopSideM);
             _body.gameObject.AddComponent<Rigidbody>().isKinematic = true;
-            // Sombra forte no chão, para a criança ver onde está.
-            _shadow = Art.Part(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(ShadowRadiusM * 2f, 0.01f, ShadowRadiusM * 2f), ShadowColor).transform;
+            // Sombra no chão para a criança ver onde está: a mesma mancha suave e translúcida do robô (não um disco preto).
+            _shadow = BlobShadow.Attach(_body, ShadowRadiusM).transform;
             _shadow.name = "Shadow";
         }
 
@@ -110,7 +109,6 @@ namespace Bento.Mechanics
             pos = _home + flat;
             pos.y = _home.y + _height + Mathf.Sin(_bob * BobHz * Mathf.PI * 2f) * BobM;
             _body.position = pos;
-            PlaceShadow(pos);
         }
 
         private bool Blocked(Vector3 from, Vector3 step)
@@ -126,21 +124,6 @@ namespace Bento.Mechanics
                 return true;
             }
             return false;
-        }
-
-        private void PlaceShadow(Vector3 discCenter)
-        {
-            var from = discCenter + Vector3.down * 0.3f;
-            var ground = _home.y;
-            var count = Physics.RaycastNonAlloc(from, Vector3.down, _hits, 40f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            var best = float.MaxValue;
-            for (var i = 0; i < count; i++)
-            {
-                if (_hits[i].collider.transform.IsChildOf(transform)) continue;
-                if (Player != null && _hits[i].collider.transform.IsChildOf(Player.Body)) continue;
-                if (_hits[i].distance < best) { best = _hits[i].distance; ground = _hits[i].point.y; }
-            }
-            _shadow.position = new Vector3(discCenter.x, ground + 0.03f, discCenter.z);
         }
 
         private bool OnDome()

@@ -66,6 +66,8 @@ namespace Bento.Mechanics
             registry.Register("tossers", c => MechanicBehaviour.Create<Tossers>(c, "Tossers"));
             registry.Register("stack", c => MechanicBehaviour.Create<StackTower>(c, "StackTower"));
             registry.Register("blower", c => MechanicBehaviour.Create<Blower>(c, "Blower"));
+            // Cartão 71: o que rouba a arma por uns segundos.
+            registry.Register("pickpocket", c => MechanicBehaviour.Create<Pickpocket>(c, "Pickpocket"));
             // Leva 2: grandes.
             registry.Register("centipede", c => MechanicBehaviour.Create<Centipede>(c, "Centipede"));
             registry.Register("octopus", c => MechanicBehaviour.Create<Octopus>(c, "Octopus"));

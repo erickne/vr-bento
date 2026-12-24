@@ -72,7 +72,7 @@ namespace Bento.Mechanics
     /// Vilão de pega-pega ("chaser" e "patrol"): vê a criança, avisa com um "!", corre atrás e,
     /// se pega, ela volta ao ponto seguro e perde até 3 porcas. Ninguém se machuca. Bolha ou barrigada o atordoam.
     /// </summary>
-    public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece
+    public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece, IToyTarget
     {
         // Ajuste (padrões dos argumentos)
         private const float DefaultSpeedMps = 4.2f;
@@ -140,6 +140,7 @@ namespace Bento.Mechanics
         // Movimentos novos (cartão 61): só existem se a fase pedir jump, superjump, sprint ou shoot.
         private MoveKit _moves;
         private Fairness _fair;
+        private readonly DanceWatch _dance = new DanceWatch();
 
         public VillainState State { get; private set; } = VillainState.Idle;
         /// <summary>Índice do ponto da ronda para onde ele anda (0 se não há ronda).</summary>
@@ -159,6 +160,17 @@ namespace Bento.Mechanics
         public HealthView HealthView => _healthView;
 
         public override bool Answers(string goal) => State != VillainState.Captured && goal == "collect:" + VillainKind;
+
+        /// <summary>Verdadeiro enquanto está parado olhando a criança dançar.</summary>
+        public bool Distracted => _dance.Watching;
+
+        // ---------- Armas de brinquedo: o efeito mora no ToyStatus (ele desliga o vilão enquanto dura) ----------
+
+        public Vector3 ToyCenter => BubbleCenter;
+        public bool CanBeHit => State != VillainState.Captured;
+        public string ToyKind => VillainKind;
+        public float ToyPower(string tool, float tablePower) => tablePower;
+        public void OnToyHit(ToyHit hit) => ToyStatus.On(this).Apply(hit);
 
         protected override void OnInit(Params args)
         {
@@ -327,6 +339,7 @@ namespace Bento.Mechanics
             _healthView.Tick(dt, Player.Body);
             _voice.Tick(dt, State != VillainState.Stunned);
             if (Stomped()) return;
+            if (WatchDance(dt)) return;
             var busy = false;
             if (_moves != null && State != VillainState.Stunned)
             {
@@ -349,6 +362,19 @@ namespace Bento.Mechanics
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-StunHoverLerp * dt));
             _visual.localPosition = new Vector3(0f, _hover, 0f);
             if (_warning) _mark.localPosition = new Vector3(0f, _body.HeightM + 0.45f + Mathf.Abs(Mathf.Sin(Time.time * WarnBobHz)) * WarnBobM, 0f);
+        }
+
+        // Dancinha perto: para e olha (com teto de tempo); quem está tonto ou voltando para casa nem liga.
+        private bool WatchDance(float dt)
+        {
+            var cares = State == VillainState.Idle || State == VillainState.Chase;
+            var to = Player.Body.position - transform.position;
+            if (!_dance.Tick(DanceWatch.Dancing(Player), VillainMotion.Planar(to).magnitude, to.y, dt, cares)) return false;
+            _moves?.Cancel();
+            CancelWarning();
+            if (State == VillainState.Chase) State = VillainState.Idle;
+            Face(to, dt);
+            return true;
         }
 
         private void UpdateIdle(float dt)

@@ -11,7 +11,7 @@ namespace Bento.Mechanics
     /// bolha, golpes até a mochila, pega (respawn sem machucar) e as regras de justiça (zona segura, 2 s depois do respawn).
     /// Cada tipo só escreve o jeito de andar e de atacar em Think.
     /// </summary>
-    public abstract class Baddie : MechanicBehaviour, IBubbleTarget
+    public abstract class Baddie : MechanicBehaviour, IBubbleTarget, IToyTarget
     {
         protected const float BubbleStunS = 3.5f;
         protected const float PoundStunS = 2f;
@@ -32,6 +32,16 @@ namespace Bento.Mechanics
         private const float MarkBobHz = 6f;
         private const float TurnLerp = 8f;               // por segundo
         private const string VillainKind = "villain";
+        // Armas de brinquedo, rasteira e mergulho (cartão 71)
+        public const float ToyDazeS = 1.2f;              // tontura do bumerangue no último ponto e do ímã em quem não tem guarda
+        public const float DisarmS = 4f;                 // sem escudo/casco depois do ímã (forte = x1.6)
+        public const float SlideRadiusM = 1.6f;          // a rasteira derruba quem está a essa distância
+        public const float SlideHeightM = 1f;            // e quase na mesma altura (voando, não)
+        public const float SlideStunS = 1.6f;            // tempo caído
+        public const float SlideMaxScale = 1.5f;         // pequeno de tamanho grande ("size=") não cai
+        private const float PoundAfterStompS = 0.4f;     // pisão e barrigada juntos valem um golpe só
+        private static readonly Color DisarmColor = new Color(0.8f, 0.82f, 0.88f);
+        private static readonly Color SlideDust = new Color(0.85f, 0.75f, 0.6f);
 
         private Transform _mark;
         private GameObject _bubble;
@@ -42,6 +52,11 @@ namespace Bento.Mechanics
         private IDisposable _poundSub;
         private BaddieVoice _voice;
         private bool _wasWarning;
+        private ToyStatus _toy;
+        private float _disarm;
+        private bool _toyWindowUsed;
+        private float _sinceStomp = 99f;
+        private readonly DanceWatch _dance = new DanceWatch();
 
         /// <summary>Nome do tipo, como foi registrado (hopper, crab...). Vai para a mochila como "villain:tipo".</summary>
         protected abstract string Type { get; }
@@ -111,6 +126,101 @@ namespace Bento.Mechanics
         public bool CanBeBubbled => State != BaddieState.Captured && BubbleReach;
 
         public override bool Answers(string goal) => State != BaddieState.Captured && goal == "collect:" + VillainKind;
+
+        // ---------- Armas de brinquedo (cartão 71) ----------
+
+        public Vector3 ToyCenter => BubbleCenter;
+        /// <summary>Debaixo da terra ou já indo para a mochila, as armas passam direto.</summary>
+        public bool CanBeHit => State != BaddieState.Captured && BubbleReach;
+        /// <summary>Tipo para a tabela de forte e fraco (ToyTargets): o nome registrado.</summary>
+        public virtual string ToyKind => Type;
+        /// <summary>O ímã arrancou o escudo/casco: a bolha e o pisão contam por um tempo, de qualquer lado.</summary>
+        public bool Disarmed => _disarm > 0f;
+        /// <summary>Parado olhando a criança dançar.</summary>
+        public bool Distracted => _dance.Watching;
+        /// <summary>Gelo, tinta ou sopro de agora (nulo se nunca levou).</summary>
+        public ToyStatus Toy => _toy;
+        /// <summary>Dentro do gelo agora.</summary>
+        public bool Frozen => _toy != null && _toy.Frozen;
+        /// <summary>Gelo, tinta ou sopro: não pensa (não anda, não ataca) enquanto dura.</summary>
+        protected bool ToyBusy => _toy != null && _toy.Busy;
+        /// <summary>Tem escudo ou casco que o ímã arranca (caranguejo, cavaleiro, tatu).</summary>
+        protected virtual bool HasGuard => false;
+        /// <summary>Chefão: arma só na janela de fraqueza e no máximo um efeito (e 1 de vida) por janela.</summary>
+        protected virtual bool BossRules => false;
+        /// <summary>A janela de fraqueza do chefão está aberta.</summary>
+        protected virtual bool BossWindow => false;
+        /// <summary>Voa: o sopro e o andar perdido não procuram chão.</summary>
+        protected virtual bool Airborne => false;
+        /// <summary>Liga para a dancinha da criança (chefões não ligam).</summary>
+        protected virtual bool WatchesDance => !BossRules;
+        /// <summary>O ímã arrancou algo que ele levava (a peça roubada, o item da criança). Falso se não tinha nada.</summary>
+        protected virtual bool Strip() => false;
+        /// <summary>Uma arma acertou de verdade (o efeito já foi aplicado): o tipo reage do jeito dele.</summary>
+        protected virtual void ToyStruck(ToyHit hit) { }
+
+        // Fora da janela do chefão, ou bumerangue no escudo de frente: só o efeito fraco, sem nada mais.
+        private bool ToyBlocked(string tool)
+        {
+            if (BossRules) return !BossWindow || _toyWindowUsed;
+            return tool == BoomerangTool.Name && !BubbleWorks && !Disarmed;
+        }
+
+        public float ToyPower(string tool, float tablePower)
+        {
+            if (ToyBlocked(tool)) return ToyTargets.Weak;
+            return BossRules ? Mathf.Min(tablePower, ToyTargets.Normal) : tablePower;
+        }
+
+        public void OnToyHit(ToyHit hit)
+        {
+            if (!CanBeHit) return;
+            if (ToyBlocked(hit.Tool)) { Game.Audio.Play(Cue.ShellBlock, transform.position, 0.6f); Blocked(); return; }
+            if (BossRules) _toyWindowUsed = true;
+            Alert = false;
+            switch (hit.Tool)
+            {
+                case BoomerangTool.Name:
+                    // Tira 1 de vida; no último ponto só atordoa: a mochila é da bolha ou do pisão.
+                    if (HitsLeft <= 1) Stun(ToyDazeS * hit.Power, false);
+                    else Hit(HitStunS, false);
+                    break;
+                case IceRayTool.Name:
+                    Moves?.Cancel();
+                    Status().Freeze(ToyStatus.FreezeS * hit.Power);
+                    break;
+                case PaintTool.Name:
+                    Moves?.Cancel();
+                    Status().Blind(ToyStatus.BlindS * hit.Power);
+                    break;
+                case BlowerTool.Name:
+                    Moves?.Cancel();
+                    Status().Push(hit.Direction * ToyStatus.PushMps * hit.Power);
+                    break;
+                case MagnetTool.Name:
+                    if (Strip()) break;
+                    if (HasGuard)
+                    {
+                        _disarm = Mathf.Max(_disarm, DisarmS * hit.Power);
+                        Burst.Play(transform.parent, ToyCenter, DisarmColor, 10, 3f, 0.6f, 0.16f, 6f);
+                        Game.Audio.Play(Cue.Clank, transform.position);
+                        break;
+                    }
+                    Stun(ToyDazeS * hit.Power, false);
+                    break;
+                default: return;
+            }
+            ToyStruck(hit);
+        }
+
+        // Gelo, tinta e sopro moram no ToyStatus, que fica ligado junto (o Baddie só para de pensar).
+        private ToyStatus Status()
+        {
+            if (_toy != null) return _toy;
+            _toy = ToyStatus.On(this, Home, HeightM, Reach, Airborne);
+            _toy.OnDazed = seconds => Stun(seconds, false);   // caiu da plataforma e voltou para casa: tonto
+            return _toy;
+        }
 
         // ---------- O que cada tipo escreve ----------
 
@@ -204,7 +314,7 @@ namespace Bento.Mechanics
         public void OnBubbleHit()
         {
             if (State == BaddieState.Captured) return;
-            if (!BubbleWorks)
+            if (!BubbleWorks && !Disarmed)
             {
                 Game.Audio.Play(Cue.ShellBlock, transform.position);
                 Game.Audio.Play(Cue.BubblePop, transform.position, 0.5f);
@@ -218,10 +328,28 @@ namespace Bento.Mechanics
         /// <summary>A bolha ou o pisão bateram e não contaram (casco, bola, chefão sem janela).</summary>
         protected virtual void Blocked() { }
 
+        // Barrigada no chão perto: um golpe (se valer agora). Rasteira: derruba os pequenos, os grandes nem sentem.
+        // O mergulho e a barrigada que caem em cima da cabeça já contam como pisão (Stomped, pela queda).
         private void OnActionMove(ActionMove move)
         {
-            if (move.Kind != "pound" || State == BaddieState.Captured || !StompWorks) return;
+            if (State == BaddieState.Captured) return;
+            if (move.Kind == "slide") { Tripped(move.Position); return; }
+            if (move.Kind != "pound" || (!StompWorks && !Disarmed) || _sinceStomp < PoundAfterStompS) return;
             if (Vector3.Distance(move.Position, transform.position) <= PoundRadiusM) Hit(PoundStunS, false);
+        }
+
+        /// <summary>A rasteira derruba este vilão? Só os pequenos, no chão e perto.</summary>
+        protected virtual bool Trippable => Size == BaddieSize.Small && Scale <= SlideMaxScale && !BossRules;
+
+        private void Tripped(Vector3 at)
+        {
+            if (State != BaddieState.Active || !Trippable || !CanBeHit) return;
+            var to = transform.position - at;
+            if (MoveMath.Planar(to).magnitude > SlideRadiusM * Mathf.Max(1f, Reach) || Mathf.Abs(to.y) > SlideHeightM) return;
+            Alert = false;
+            Stun(SlideStunS, false);
+            Burst.Play(transform.parent, transform.position + Vector3.up * 0.2f, SlideDust, 10, 3f, 0.5f, 0.14f, 6f, true);
+            Game.Audio.Play(Cue.VillainDizzy, transform.position, 0.6f);
         }
 
         /// <summary>Um golpe: o último manda para a mochila (ou o que o tipo fizer em Beaten); os outros atordoam.</summary>
@@ -294,7 +422,8 @@ namespace Bento.Mechanics
             if (feet.y < top - StompAboveM || feet.y > top + StompAboveM) return false;
             var v = Player.Velocity;
             Player.Launch(new Vector3(v.x, StompBounceMps, v.z));
-            if (!StompWorks) { Game.Audio.Play(Cue.ShellBlock, transform.position); Blocked(); return true; }
+            _sinceStomp = 0f;
+            if (!StompWorks && !Disarmed) { Game.Audio.Play(Cue.ShellBlock, transform.position); Blocked(); return true; }
             Hit(HitStunS, false);
             return true;
         }
@@ -308,7 +437,11 @@ namespace Bento.Mechanics
             Fair.Tick(dt);
             if (State == BaddieState.Captured) { UpdateCaptured(dt); return; }
             _healthView.Tick(dt, Player.Body);
-            if (Stomped()) return;
+            _sinceStomp += dt;
+            _disarm = Mathf.Max(0f, _disarm - dt);
+            if (BossRules && !BossWindow) _toyWindowUsed = false;
+            // No gelo, o bloco é degrau: pisar em cima não conta (a bolha e a barrigada continuam valendo).
+            if (!Frozen && Stomped()) return;
             if (State == BaddieState.Stunned)
             {
                 _stun -= dt;
@@ -320,7 +453,8 @@ namespace Bento.Mechanics
                     Woke();
                 }
             }
-            else Think(dt);
+            else if (WatchDance(dt)) { }
+            else if (!ToyBusy) Think(dt);
 
             var hoverGoal = State == BaddieState.Stunned && _bubble.activeSelf ? StunHoverM : 0f;
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-HoverLerp * dt));
@@ -331,6 +465,18 @@ namespace Bento.Mechanics
             _wasWarning = alert;
             _voice.Tick(dt, State == BaddieState.Active);
             if (alert) _mark.localPosition = new Vector3(0f, HeightM + MarkAboveM + Mathf.Abs(Mathf.Sin(Time.time * MarkBobHz)) * MarkBobM, 0f);
+        }
+
+        // Dancinha perto: para e olha a criança (com teto de tempo). Fica de olhos abertos, sem atacar.
+        private bool WatchDance(float dt)
+        {
+            var to = Player.Body.position - transform.position;
+            var dancing = DanceWatch.Dancing(Player);
+            if (!_dance.Tick(dancing, MoveMath.Planar(to).magnitude, to.y, dt, WatchesDance && !ToyBusy)) return false;
+            Moves?.Cancel();
+            Alert = false;
+            Face(to, dt);
+            return true;
         }
 
         // ---------- Ajudas para os tipos ----------

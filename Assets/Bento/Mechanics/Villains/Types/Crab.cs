@@ -21,6 +21,7 @@ namespace Bento.Mechanics
         protected override float DefaultSpeedMps => 2f;
         protected override float DefaultSightM => 9f;
         protected override bool BubbleWorks => MoveMath.Behind(transform.position, transform.forward, Player.Body.position);
+        protected override bool HasGuard => true;   // o ímã arranca o casco por uns segundos
 
         protected override void Setup(Params args)
         {
