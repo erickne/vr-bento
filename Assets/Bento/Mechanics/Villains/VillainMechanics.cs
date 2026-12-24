@@ -2,7 +2,7 @@ using Bento.Core;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Registra os vilões: "chaser", "patrol", "thief" e os do cartão 61 (hopper, charger, cannon...).</summary>
+    /// <summary>Registra os vilões: "chaser", "patrol", "thief", os do cartão 61 (hopper, charger...) e os da leva 2 (cartão 66).</summary>
     [UnityEngine.Scripting.Preserve]
     public sealed class VillainMechanics : IMechanicPack
     {
@@ -37,6 +37,17 @@ namespace Bento.Mechanics
             registry.Register("boss_armadillo", c => MechanicBehaviour.Create<ArmadilloKing>(c, "ArmadilloKing"));
             registry.Register("boss_bird", c => MechanicBehaviour.Create<BirdQueen>(c, "BirdQueen"));
             registry.Register("arena", c => MechanicBehaviour.Create<Arena>(c, "Arena"));
+            // Leva 2 (cartão 66): voadores.
+            registry.Register("diver", c => MechanicBehaviour.Create<DiveHawk>(c, "DiveHawk"));
+            registry.Register("flock", c => MechanicBehaviour.Create<GooseFlock>(c, "GooseFlock"));
+            registry.Register("owl", c => MechanicBehaviour.Create<NightOwl>(c, "NightOwl"));
+            registry.Register("bat", c => MechanicBehaviour.Create<CaveBat>(c, "CaveBat"));
+            registry.Register("bee", c => MechanicBehaviour.Create<ZigzagBee>(c, "ZigzagBee"));
+            registry.Register("dragonfly", c => MechanicBehaviour.Create<Dragonfly>(c, "Dragonfly"));
+            registry.Register("gull", c => MechanicBehaviour.Create<ThiefGull>(c, "ThiefGull"));
+            registry.Register("vulture", c => MechanicBehaviour.Create<Vulture>(c, "Vulture"));
+            registry.Register("balloonist", c => MechanicBehaviour.Create<Balloonist>(c, "Balloonist"));
+            registry.Register("flyfish", c => MechanicBehaviour.Create<Flyfish>(c, "Flyfish"));
         }
     }
 }
