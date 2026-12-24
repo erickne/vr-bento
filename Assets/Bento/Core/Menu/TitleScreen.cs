@@ -23,8 +23,8 @@ namespace Bento.Core
         private const float PlayPopDelay = 1.1f;
         private const float PlayPopSeconds = 0.5f;
         /// <summary>Lugar livre embaixo dos pedestais (o seletor de dificuldade de outro cartão).</summary>
-        private static readonly Vector2 ExtraSlotPx = new Vector2(420f, 110f);
-        private const float ExtraSlotUpPx = 72f;
+        private static readonly Vector2 ExtraSlotPx = new Vector2(600f, 180f);
+        private const float ExtraSlotUpPx = 102f;
         private const float GogglesWidthPx = 210f;
         private const float GogglesHeightPx = 130f;
         // Botão de vista: no canto de baixo à direita; com o óculos visível, fica à esquerda dele.

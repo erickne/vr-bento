@@ -17,7 +17,7 @@ namespace Bento.App
         private const string AlbumPrefix = "album:";
         /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
         public const string HubLevel = "nave";
-        private const float DifficultyScale = 0.4f;      // 3 botões de 300 px num espaço de 420x110
+        private const float DifficultyScale = 0.55f;     // 3 botões de 300 px num espaço de 600x180
         private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
