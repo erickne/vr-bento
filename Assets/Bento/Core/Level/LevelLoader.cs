@@ -25,6 +25,22 @@ namespace Bento.Core
             return def?.levels ?? new string[0];
         }
 
+        /// <summary>O texto de todos os story.json de Resources/Stories (uma entrada por historinha que tem um).</summary>
+        public static string[] StoryFiles()
+        {
+            var texts = new System.Collections.Generic.List<string>();
+            foreach (var asset in Resources.LoadAll<TextAsset>("Stories"))
+                if (asset.name == "story") texts.Add(asset.text);
+            return texts.ToArray();
+        }
+
+        /// <summary>O texto de um arquivo da pasta da historinha (sem extensão), ou null se não existe.</summary>
+        public static string StoryFile(string story, string file)
+        {
+            var asset = Resources.Load<TextAsset>($"Stories/{story}/{file}");
+            return asset != null ? asset.text : null;
+        }
+
         [System.Serializable]
         private sealed class StoryDef
         {

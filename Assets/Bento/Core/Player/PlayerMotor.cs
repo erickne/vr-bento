@@ -26,6 +26,7 @@ namespace Bento.Core
         private float _stepDistance;
         private bool _crouched;
         private float _askSpeed = 1f, _askJump = 1f, _askGrip = 1f, _askRise;   // pedidos de chão e vento deste quadro
+        private float _askGravity = 1f, _askThrust;                             // pedidos de gravidade e de jato deste quadro
         private readonly Collider[] _overlaps = new Collider[8];
 
         public MotorSettings Settings { get; private set; }
@@ -96,6 +97,10 @@ namespace Bento.Core
 
         public void RequestRise(float upSpeed) => _askRise = Mathf.Max(_askRise, upSpeed);
 
+        public void RequestGravity(float scale) => _askGravity = Mathf.Min(_askGravity, Mathf.Max(0f, scale));
+
+        public void RequestThrust(float upAcceleration) => _askThrust = Mathf.Max(_askThrust, upAcceleration);
+
         public void Respawn()
         {
             Teleport(RespawnPoint, transform.eulerAngles.y);
@@ -136,7 +141,8 @@ namespace Bento.Core
                 return;
             }
             _model.SpeedScale = _askSpeed; _model.JumpScale = _askJump; _model.Grip = _askGrip; _model.Rise = _askRise;
-            _askSpeed = 1f; _askJump = 1f; _askGrip = 1f; _askRise = 0f;
+            _model.GravityScale = _askGravity; _model.Thrust = _askThrust;
+            _askSpeed = 1f; _askJump = 1f; _askGrip = 1f; _askRise = 0f; _askGravity = 1f; _askThrust = 0f;
             var velocity = _model.Step(command, _grounded, dt);
             var before = transform.position;
             var flags = _controller.Move(velocity * dt);

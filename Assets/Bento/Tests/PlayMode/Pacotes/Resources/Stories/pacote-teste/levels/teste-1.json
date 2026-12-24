@@ -1,0 +1,26 @@
+{
+  "id": "teste-1",
+  "title": "Teste",
+  "theme": "teste-lua",
+  "cell": 2,
+  "step": 1,
+  "height": [
+    "000000",
+    "000000",
+    "000000",
+    "000000"
+  ],
+  "things": [
+    "......",
+    ".S..n.",
+    "......",
+    "......"
+  ],
+  "legend": [
+    { "key": "n", "type": "nut", "args": "" }
+  ],
+  "entities": [],
+  "missions": [
+    { "id": "comeco", "steps": [ { "goal": "collect:nut", "count": 1, "icon": "nut" } ] }
+  ]
+}

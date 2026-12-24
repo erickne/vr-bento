@@ -62,6 +62,10 @@ namespace Bento.Core
         public float Grip { get; set; } = 1f;
         /// <summary>Vento para cima neste passo: velocidade de subida que a corrente busca, em m/s (0 = sem vento).</summary>
         public float Rise { get; set; }
+        /// <summary>Gravidade da zona neste passo: multiplica a gravidade que puxa no ar (1 = normal, 0.3 = Lua).</summary>
+        public float GravityScale { get; set; } = 1f;
+        /// <summary>Jato neste passo: aceleração para cima em m/s² enquanto o pulo está segurado no ar (0 = sem jato).</summary>
+        public float Thrust { get; set; }
         /// <summary>Verdadeiro só no passo em que um pulo começou.</summary>
         public bool JumpedThisStep { get; private set; }
         public bool DoubleJumpedThisStep { get; private set; }
@@ -187,7 +191,10 @@ namespace Bento.Core
             else
             {
                 var gravity = vertical < 0f ? _s.Gravity * _s.FallGravityMultiplier : _s.Gravity;
-                vertical -= gravity * deltaTime;
+                vertical -= gravity * GravityScale * deltaTime;
+                // Jato: botão de pulo segurado no ar empurra para cima, até um teto de subida.
+                if (Thrust > 0f && command.JumpHeld && vertical < _s.ThrustMaxRiseSpeed)
+                    vertical = Mathf.Min(vertical + Thrust * deltaTime, _s.ThrustMaxRiseSpeed);
                 if (vertical < 0f && command.JumpHeld && _abilities.Has(Ability.Glide))
                     vertical = Mathf.Max(vertical, -_s.GlideFallSpeed);
                 vertical = Mathf.Max(vertical, -_s.MaxFallSpeed);

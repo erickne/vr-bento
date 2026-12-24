@@ -39,54 +39,8 @@ namespace Bento.Core
         /// <summary>Variação de brilho de cada triângulo, em fração.</summary>
         public const float FacetJitter = 0.1f;
 
-        /// <summary>Visual de um tema: cores de baixo e de cima, neve, veios, mesas, nuvens, árvores.</summary>
-        private sealed class Style
-        {
-            public Color Low, High;
-            public Color? Cap;               // neve ou topo: triângulos altos e virados para cima
-            public float CapFrom = 0.72f;    // fração da altura onde a neve começa
-            public float RockFrom = 0.45f;   // fração da altura onde Low vira High
-            public Color? Vein;              // veios (lava)
-            public float VeinChance;         // fração dos triângulos com veio
-            public bool Mesa;                // topos chatos em grupos e faixas de cor
-            public Color Band;               // segunda cor das faixas da mesa
-            public bool Puffy;               // nuvens: bolas fofas por cima
-            public bool Trees;               // pântano: troncos grossos e copas
-            public Color Trunk, Leaves;
-            public float Extra;              // altura a mais (caverna: até sumir no teto)
-            public bool FadeToFog;           // o alto some na cor da neblina
-        }
-
-        private static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
-
-        private static Style StyleFor(string theme)
-        {
-            switch ((theme ?? "").ToLowerInvariant())
-            {
-                case "forest":
-                case "dusk":
-                    return new Style { Low = C(0.36f, 0.64f, 0.32f), High = C(0.62f, 0.60f, 0.56f) };
-                case "night":
-                    return new Style { Low = C(0.13f, 0.27f, 0.17f), High = C(0.24f, 0.25f, 0.30f) };
-                case "cave":
-                    return new Style { Low = C(0.34f, 0.27f, 0.50f), High = C(0.22f, 0.17f, 0.36f), RockFrom = 0.3f, Extra = 22f, FadeToFog = true };
-                case "lake":
-                    return new Style { Low = C(0.86f, 0.76f, 0.52f), High = C(0.58f, 0.52f, 0.46f), RockFrom = -0.1f };
-                case "mountain":
-                case "ice":
-                    return new Style { Low = C(0.48f, 0.55f, 0.66f), High = C(0.66f, 0.71f, 0.80f), Cap = C(0.96f, 0.98f, 1f), CapFrom = 0.55f };
-                case "desert":
-                    return new Style { Low = C(0.86f, 0.52f, 0.26f), High = C(0.78f, 0.42f, 0.22f), Band = C(0.93f, 0.66f, 0.38f), Mesa = true };
-                case "volcano":
-                    return new Style { Low = C(0.16f, 0.13f, 0.13f), High = C(0.24f, 0.21f, 0.21f), Vein = C(1f, 0.48f, 0.10f), VeinChance = 0.1f };
-                case "swamp":
-                    return new Style { Low = C(0.22f, 0.20f, 0.13f), High = C(0.18f, 0.24f, 0.14f), Trees = true, Trunk = C(0.30f, 0.22f, 0.14f), Leaves = C(0.20f, 0.34f, 0.16f) };
-                case "clouds":
-                    return new Style { Low = C(0.80f, 0.86f, 0.96f), High = C(0.98f, 0.98f, 1f), RockFrom = 0.25f, Puffy = true };
-                default:
-                    return new Style { Low = C(0.50f, 0.50f, 0.52f), High = C(0.64f, 0.64f, 0.66f) };
-            }
-        }
+        // O visual de cada tema mora no ThemeDef (BuiltinThemes ou themes.json).
+        private static BorderStyle StyleFor(string theme) => ThemeRegistry.Get(theme).Border;
 
         // Um ponto da borda: onde a face fica, para onde é "fora" e a direção ao longo da borda.
         private struct Sample { public Vector3 At, Out, Along; }
@@ -275,12 +229,12 @@ namespace Bento.Core
         {
             private readonly List<Vector3> _vertices = new List<Vector3>();
             private readonly List<Color32> _colors = new List<Color32>();
-            private readonly Style _style;
+            private readonly BorderStyle _style;
             private readonly float _base, _span;
             private readonly Color? _fog;
             private readonly System.Random _random;
 
-            public Builder(Style style, float top, Color? fog, System.Random random)
+            public Builder(BorderStyle style, float top, Color? fog, System.Random random)
             {
                 _style = style;
                 _base = top;

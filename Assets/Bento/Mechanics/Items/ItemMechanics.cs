@@ -3,8 +3,11 @@ using Bento.Core;
 namespace Bento.Mechanics
 {
     /// <summary>Registra as mecânicas de itens e oficina no catálogo.</summary>
-    public static class ItemMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class ItemMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         public static void Register(MechanicRegistry registry)
         {
             registry.Register("powerup", c => MechanicBehaviour.Create<PowerUp>(c, "PowerUp"));

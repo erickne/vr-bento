@@ -73,7 +73,7 @@ namespace Bento.Core
                 // O checkpoint pode publicar antes de atualizar o RespawnPoint: vale a posição do evento.
                 data.respawnX = e.Position.x; data.respawnY = e.Position.y; data.respawnZ = e.Position.z;
                 data.hasRespawn = true;
-                _store.Save(_slot, data);
+                Store(data);
             }));
             _subscriptions.Add(_game.Events.Subscribe<AbilityGranted>(_ => Write(level, missions)));
             _subscriptions.Add(_game.Events.Subscribe<MissionCompleted>(_ => Write(level, missions)));
@@ -91,7 +91,10 @@ namespace Bento.Core
             _subscriptions.Clear();
         }
 
-        private void Write(string level, MissionRunner missions) => _store.Save(_slot, Capture(level, missions));
+        private void Write(string level, MissionRunner missions) => Store(Capture(level, missions));
+
+        // Grava a historinha atual sem perder o progresso das outras do mesmo perfil.
+        private void Store(SaveData data) => _store.Save(_slot, StoryProgress.Merge(_store.Load(_slot), data));
 
         private void AddCompleted(string level)
         {

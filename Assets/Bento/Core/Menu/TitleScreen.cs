@@ -34,6 +34,11 @@ namespace Bento.Core
         /// <summary>O eixo precisa passar daqui para trocar de perfil e voltar abaixo de AxisRelease para trocar de novo.</summary>
         private const float AxisPush = 0.5f;
         private const float AxisRelease = 0.3f;
+        /// <summary>Seletor de historinhas (só com duas ou mais): botões redondos no alto, no meio.</summary>
+        private const float StoryPx = 130f;
+        private const float StoryGapPx = 40f;
+        private const float StoryDownPx = 110f;
+        private const float StoryRingPx = 28f;
 
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
         private static readonly Color[] ProfileColors =
@@ -62,7 +67,16 @@ namespace Bento.Core
         private float _gearTime;
         private bool _axisArmed = true;
         private bool _jumpWasDown, _toolWasDown;
+        private StoryInfo[] _stories = Array.Empty<StoryInfo>();
+        private RectTransform _storyRow;
+        private Image[] _storyRing = Array.Empty<Image>();
 
+        /// <summary>Historinha escolhida (id do story.json).</summary>
+        public string Story { get; private set; } = StoryCatalog.Default;
+        /// <summary>Botão de cada historinha, na ordem de SetStories; vazio com uma historinha só.</summary>
+        public Button[] StoryButtons { get; private set; } = Array.Empty<Button>();
+        /// <summary>A criança trocou de historinha (id novo).</summary>
+        public event Action<string> StoryChanged;
         /// <summary>Perfil escolhido (0 a 2).</summary>
         public int Slot { get; private set; }
         /// <summary>Verdadeiro se a criança ligou o óculos.</summary>
@@ -132,6 +146,92 @@ namespace Bento.Core
             _stage.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// As historinhas que a criança pode escolher. Com uma só nada muda na tela; com duas ou mais aparece
+        /// uma fileira de botões (ícone e cor, sem texto) e a escolha fica no perfil.
+        /// </summary>
+        public void SetStories(StoryInfo[] stories)
+        {
+            _stories = stories ?? Array.Empty<StoryInfo>();
+            if (_storyRow != null) Destroy(_storyRow.gameObject);
+            _storyRow = null;
+            StoryButtons = Array.Empty<Button>();
+            _storyRing = Array.Empty<Image>();
+            if (_stories.Length == 1) Story = _stories[0].Id;
+            if (_stories.Length >= 2) BuildStories();
+            FollowProfileStory();
+            RefreshStars();
+        }
+
+        /// <summary>Escolhe a historinha pelo id e guarda no perfil atual (se ele existe); id fora da lista é ignorado.</summary>
+        public void SelectStory(string id)
+        {
+            if (Array.FindIndex(_stories, s => s.Id == id) < 0 || id == Story) return;
+            Story = id;
+            StoryProgress.Switch(_store, Slot, id);
+            HighlightStory();
+            RefreshStars();
+            StoryChanged?.Invoke(id);
+        }
+
+        // A historinha do perfil é a que ele jogou por último (o topo do save).
+        private void FollowProfileStory()
+        {
+            if (_stories.Length < 2) return;
+            var saved = _store != null && _store.Exists(Slot) ? _store.Load(Slot) : null;
+            var id = saved != null && Array.FindIndex(_stories, s => s.Id == saved.story) >= 0 ? saved.story : _stories[0].Id;
+            HighlightStory();
+            if (id == Story) return;
+            Story = id;
+            HighlightStory();
+            RefreshStars();
+            StoryChanged?.Invoke(id);
+        }
+
+        private void BuildStories()
+        {
+            var top = new Vector2(0.5f, 1f);
+            var width = _stories.Length * StoryPx + (_stories.Length - 1) * StoryGapPx;
+            _storyRow = UiKit.Anchored("Stories", transform, top, new Vector2(0.5f, 0.5f), new Vector2(0f, -StoryDownPx),
+                new Vector2(width, StoryPx));
+            var c = new Vector2(0.5f, 0.5f);
+            StoryButtons = new Button[_stories.Length];
+            _storyRing = new Image[_stories.Length];
+            for (var i = 0; i < _stories.Length; i++)
+            {
+                var info = _stories[i];
+                var x = -width * 0.5f + StoryPx * 0.5f + i * (StoryPx + StoryGapPx);
+                var ring = UiKit.Picture("Story" + i, _storyRow, Icons.Get("circle"), c, c, new Vector2(x, 0f),
+                    new Vector2(StoryPx + StoryRingPx, StoryPx + StoryRingPx));
+                ring.color = Yellow;
+                _storyRing[i] = ring;
+                var back = UiKit.Picture("Button", ring.transform, Icons.Get("circle"), c, c, Vector2.zero, new Vector2(StoryPx, StoryPx));
+                back.color = info.Color;
+                back.raycastTarget = true;
+                UiKit.Picture("Icon", back.transform, Icons.Get(info.Icon), c, c, Vector2.zero, new Vector2(StoryPx * 0.6f, StoryPx * 0.6f));
+                var button = back.gameObject.AddComponent<Button>();
+                button.targetGraphic = back;
+                var id = info.Id;
+                button.onClick.AddListener(() =>
+                {
+                    _game.Audio?.Play(Cue.UiTap);
+                    SelectStory(id);
+                });
+                StoryButtons[i] = button;
+            }
+            HighlightStory();
+        }
+
+        private void HighlightStory()
+        {
+            for (var i = 0; i < _storyRing.Length; i++)
+            {
+                var on = _stories[i].Id == Story;
+                _storyRing[i].color = on ? Yellow : new Color(1f, 1f, 1f, 0f);
+                _storyRing[i].transform.localScale = Vector3.one * (on ? 1.1f : 0.9f);
+            }
+        }
+
         /// <summary>Escolhe o perfil (0 a 2); valor fora disso é ignorado.</summary>
         public void Select(int slot) => Select(slot, true);
 
@@ -141,6 +241,7 @@ namespace Bento.Core
             if (animate && _stage != null && slot != Slot) _game.Audio?.Play(Cue.Jump);
             Slot = slot;
             _stage.Select(slot, animate);
+            FollowProfileStory();
             for (var i = 0; i < ProfileCount; i++)
             {
                 var on = i == slot;
@@ -315,7 +416,9 @@ namespace Bento.Core
             for (var i = 0; i < ProfileCount; i++)
             {
                 var data = _store != null && _store.Exists(i) ? _store.Load(i) ?? new SaveData() : null;
-                _stage.SetProfile(i, data);
+                // Com várias historinhas, cada pedestal mostra o progresso da escolhida (vazio se nunca jogou).
+                if (data != null && _stories.Length >= 2) data = StoryProgress.ForStory(data, Story) ?? new SaveData { story = Story };
+                _stage.SetProfile(i, data, CharacterRoster.ForSlot(Story, i));
                 var saved = data != null;
                 _star[i].enabled = saved;
                 _count[i].enabled = saved;

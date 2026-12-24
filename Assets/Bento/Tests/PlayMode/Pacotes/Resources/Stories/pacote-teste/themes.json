@@ -1,0 +1,21 @@
+{
+  "themes": [
+    {
+      "id": "teste-lua",
+      "from": "mountain",
+      "hour": "Night",
+      "top": "#D9D9E6",
+      "side": "#8C8C99",
+      "sky": "#0D0D26",
+      "fog": "#0D0D26",
+      "trees": ["rock_tallA", "nao_existe"],
+      "rocks": ["craterLarge", "@puff"],
+      "small": ["rocksSmall"],
+      "ground": "ice",
+      "border": "cave",
+      "particles": ["sparkles", "nao_existe"],
+      "ambience": "night",
+      "music": ["night"]
+    }
+  ]
+}
