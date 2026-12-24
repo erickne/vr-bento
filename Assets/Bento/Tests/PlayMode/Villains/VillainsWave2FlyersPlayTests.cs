@@ -96,6 +96,7 @@ namespace Bento.Tests
             _k.PlayerAt(0f, 1f);
             yield return Until(() => bat.Chasing, 4f);
             Assert.IsTrue(bat.Chasing, "caiu e persegue");
+            yield return new WaitForSeconds(0.8f);
             Assert.Less(bat.Altitude, 3f);
             yield return Until(() => _k.Player.Respawns > 0, 4f);
             Assert.AreEqual(1, _k.Player.Respawns);

@@ -92,7 +92,6 @@ namespace Bento.Mechanics
             Carrying = false;
             if (_loot != null) _loot.gameObject.SetActive(false);
             Game.Inventory.Add(LootKind, 1);
-            Game.Events.Publish(new Collected { Kind = LootKind, Amount = 1, Position = transform.position });
             Game.Audio.Play(Cue.Collect, transform.position);
         }
 

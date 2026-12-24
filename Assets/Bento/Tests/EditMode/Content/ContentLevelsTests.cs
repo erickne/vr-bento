@@ -28,7 +28,11 @@ namespace Bento.Tests
             "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
             "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena",
             // Vilões da leva 2 (cartão 66).
-            "diver", "flock", "owl", "bat", "bee", "dragonfly", "gull", "vulture", "balloonist", "flyfish"
+            "diver", "flock", "owl", "bat", "bee", "dragonfly", "gull", "vulture", "balloonist", "flyfish",
+            "magma", "penguin", "sandshark", "stormcloud", "spider", "puffer",
+            "knight", "mimic", "whistler", "medic", "beaver", "sumo", "popper", "tossers", "stack", "blower",
+            "centipede", "octopus", "golem", "cloudwhale",
+            "boss_eagle", "boss_magma", "boss_yeti", "boss_worm", "boss_glow", "boss_storm", "boss_duo", "boss_robot", "boss_slime"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };

@@ -31,6 +31,16 @@ namespace Bento.Mechanics
         public const float PartyS = 3f;
         public const int PartyBits = 36;
         public const float SightFactor = 2.5f;     // o chefão enxerga o anel inteiro
+        // Chão e tempo da arena (cartão 66), só com floor=, wind= e dark=; sem eles, nada muda.
+        public const float IceGrip = 0.15f;        // floor=ice: aderência do gelo
+        public static readonly float[] LavaSafeByPhase = { 0.85f, 0.7f, 0.55f };   // floor=lava: chão firme por fase
+        public const float LavaSinkMps = 1.2f;     // quão rápido o chão afunda na troca de fase
+        public const float LavaAboveM = 0.4f;      // pés abaixo disto (acima do chão da arena) estão na lava
+        public const float WindEveryS = 5f;        // wind=1: uma rajada de lado de tempos em tempos
+        public const float WindS = 2f;
+        public const float WindMps = 2.8f;
+        public const float WindPushEveryS = 0.3f;
+        public const int DarkLamps = 8;            // dark=1: cogumelos que brilham na beira
 
         private float _radius;
         private string _bossName;
@@ -49,6 +59,12 @@ namespace Bento.Mechanics
         private float _partyClock;
         private bool _resetPending;
         private bool _needLeave;      // depois de recomeçar, só arma de novo quando a criança sair do anel
+        private string _floor = "";
+        private bool _wind, _dark;
+        private Transform _safeDisc;
+        private float _safeR, _lavaGoal;
+        private float _windClock, _gust, _windPush;
+        private Vector3 _windDir = Vector3.right;
 
         public ArenaState State { get; private set; } = ArenaState.Waiting;
         /// <summary>O chefão desta luta (null fora da luta).</summary>
@@ -62,6 +78,11 @@ namespace Bento.Mechanics
         /// <summary>A barra grande está à mostra?</summary>
         public bool BarShown => _bar.gameObject.activeSelf;
         public float Radius => _radius;
+        /// <summary>floor=lava: raio do chão firme agora (fora dele é lava).</summary>
+        public float SafeRadius => _safeR;
+        /// <summary>wind=1: uma rajada está soprando.</summary>
+        public bool Gusting => _gust > 0f;
+        public string Floor => _floor;
 
         public override bool Answers(string goal) => State != ArenaState.Won && GoalKey.Matches(goal, "signal:" + _signal);
 
@@ -73,6 +94,10 @@ namespace Bento.Mechanics
             var extra = "sight=" + (_radius * SightFactor).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (args.Has("theme")) extra += ";theme=" + args.GetString("theme");
             if (args.Has("hp")) extra += ";hp=" + args.GetInt("hp", 6);
+            _floor = args.GetString("floor", "").ToLowerInvariant();
+            _wind = args.GetBool("wind", false);
+            _dark = args.GetBool("dark", false);
+            if (_dark) extra += ";dark=1";
             _bossArgs = extra;
             var style = args.GetString("style", "stone").ToLowerInvariant();
             _wallColor = WallColor(style);
@@ -81,6 +106,9 @@ namespace Bento.Mechanics
             BuildPillars(args.GetInt("pillars", 3), style);
             BuildHelpers(args.GetInt("springs", 0), args.GetBool("heart", true));
             BuildBar();
+            BuildFloor();
+            if (_dark) BuildLamps();
+            _windClock = WindEveryS;
             _livesSub = Game.Events.Subscribe<OutOfLives>(_ => _resetPending = true);
         }
 
@@ -223,10 +251,78 @@ namespace Bento.Mechanics
                 case ArenaState.Fighting:
                     if (_resetPending || d > _radius + LeaveOutsideM) { ResetFight(); break; }
                     UpdateBar();
+                    UpdateFloor(dt, d);
+                    UpdateWind(dt, d);
                     if (_boss == null) Win();
                     break;
             }
             _resetPending = false;
+        }
+
+        // ---------- Chão e tempo (cartão 66) ----------
+
+        private void BuildFloor()
+        {
+            if (_floor == "ice")
+                Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(0.75f, 0.92f, 1f));
+            if (_floor != "lava") return;
+            Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(1f, 0.4f, 0.08f));
+            _safeDisc = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.04f, 0f), Vector3.one, new Color(0.35f, 0.3f, 0.3f)).transform;
+            SetSafe(_radius * LavaSafeByPhase[0]);
+            _lavaGoal = _safeR;
+        }
+
+        private void SetSafe(float r)
+        {
+            _safeR = r;
+            if (_safeDisc != null) _safeDisc.localScale = new Vector3(r * 2f, 0.01f, r * 2f);
+        }
+
+        private void BuildLamps()
+        {
+            for (var i = 0; i < DarkLamps; i++)
+            {
+                var a = (i + 0.5f) * Mathf.PI * 2f / DarkLamps;
+                var at = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (_radius - 1.2f);
+                Art.Part(PrimitiveType.Cylinder, transform, at + Vector3.up * 0.25f, new Vector3(0.12f, 0.25f, 0.12f), new Color(0.9f, 0.9f, 0.8f));
+                Art.Part(PrimitiveType.Sphere, transform, at + Vector3.up * 0.6f, new Vector3(0.5f, 0.3f, 0.5f), new Color(0.5f, 1f, 0.9f));
+            }
+        }
+
+        private void UpdateFloor(float dt, float d)
+        {
+            if (_floor == "ice" && d < _radius) Player.RequestTerrain(1f, 1f, IceGrip);
+            if (_floor != "lava") return;
+            var phase = _boss != null && _boss.GetComponent<Boss>() is Boss b ? b.Phase : 1;
+            var goal = _radius * LavaSafeByPhase[Mathf.Clamp(phase - 1, 0, LavaSafeByPhase.Length - 1)];
+            if (goal < _lavaGoal - 0.01f) Game.Audio.Play(Cue.Rumble, transform.position, 0.8f);   // o chão vai afundar
+            _lavaGoal = goal;
+            SetSafe(Mathf.MoveTowards(_safeR, goal, LavaSinkMps * dt));
+            Player.RespawnPoint = transform.position + transform.forward * Mathf.Min(_radius - SafeFromWallM, _safeR - 1.5f);
+            var feet = Player.Body.position;
+            if (Player.Frozen || d <= _safeR || d >= _radius || feet.y > transform.position.y + LavaAboveM) return;
+            Game.Events.Publish(new PlayerCaught { By = "lava", Position = feet });
+            Player.Respawn();
+            Game.Audio.Play(Cue.Respawn, transform.position);
+        }
+
+        private void UpdateWind(float dt, float d)
+        {
+            if (!_wind) return;
+            if (_gust > 0f)
+            {
+                _gust -= dt;
+                if ((_windPush -= dt) > 0f || d > _radius || Player.Frozen) return;
+                _windPush = WindPushEveryS;
+                var v = Player.Velocity;
+                Player.Launch(new Vector3(_windDir.x * WindMps, Mathf.Max(v.y, 0.4f), _windDir.z * WindMps));
+                return;
+            }
+            if ((_windClock -= dt) > 0f) return;
+            _windClock = WindEveryS;
+            _gust = WindS;
+            _windDir = Quaternion.Euler(0f, 137f, 0f) * _windDir;
+            Game.Audio.Play(Cue.VillainBlow, transform.position);
         }
 
         private void AnimateGate(float dt)
@@ -293,6 +389,9 @@ namespace Bento.Mechanics
             _boss = null;
             _bar.gameObject.SetActive(false);
             Player.RespawnPoint = _oldRespawn;
+            if (_floor == "lava") { SetSafe(_radius * LavaSafeByPhase[0]); _lavaGoal = _safeR; }
+            _gust = 0f;
+            _windClock = WindEveryS;
         }
 
         private void StartParty()

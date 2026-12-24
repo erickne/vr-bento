@@ -48,6 +48,39 @@ namespace Bento.Mechanics
             registry.Register("vulture", c => MechanicBehaviour.Create<Vulture>(c, "Vulture"));
             registry.Register("balloonist", c => MechanicBehaviour.Create<Balloonist>(c, "Balloonist"));
             registry.Register("flyfish", c => MechanicBehaviour.Create<Flyfish>(c, "Flyfish"));
+            // Leva 2: um ou dois por bioma, que usam o terreno.
+            registry.Register("magma", c => MechanicBehaviour.Create<MagmaBlob>(c, "MagmaBlob"));
+            registry.Register("penguin", c => MechanicBehaviour.Create<Penguin>(c, "Penguin"));
+            registry.Register("sandshark", c => MechanicBehaviour.Create<Sandshark>(c, "Sandshark"));
+            registry.Register("stormcloud", c => MechanicBehaviour.Create<Stormcloud>(c, "Stormcloud"));
+            registry.Register("spider", c => MechanicBehaviour.Create<CaveSpider>(c, "CaveSpider"));
+            registry.Register("puffer", c => MechanicBehaviour.Create<Puffer>(c, "Puffer"));
+            // Leva 2: jeitos novos de atrapalhar.
+            registry.Register("knight", c => MechanicBehaviour.Create<Knight>(c, "Knight"));
+            registry.Register("mimic", c => MechanicBehaviour.Create<Mimic>(c, "Mimic"));
+            registry.Register("whistler", c => MechanicBehaviour.Create<Whistler>(c, "Whistler"));
+            registry.Register("medic", c => MechanicBehaviour.Create<Medic>(c, "Medic"));
+            registry.Register("beaver", c => MechanicBehaviour.Create<Beaver>(c, "Beaver"));
+            registry.Register("sumo", c => MechanicBehaviour.Create<Sumo>(c, "Sumo"));
+            registry.Register("popper", c => MechanicBehaviour.Create<Popper>(c, "Popper"));
+            registry.Register("tossers", c => MechanicBehaviour.Create<Tossers>(c, "Tossers"));
+            registry.Register("stack", c => MechanicBehaviour.Create<StackTower>(c, "StackTower"));
+            registry.Register("blower", c => MechanicBehaviour.Create<Blower>(c, "Blower"));
+            // Leva 2: grandes.
+            registry.Register("centipede", c => MechanicBehaviour.Create<Centipede>(c, "Centipede"));
+            registry.Register("octopus", c => MechanicBehaviour.Create<Octopus>(c, "Octopus"));
+            registry.Register("golem", c => MechanicBehaviour.Create<Golem>(c, "Golem"));
+            registry.Register("cloudwhale", c => MechanicBehaviour.Create<Cloudwhale>(c, "Cloudwhale"));
+            // Leva 2: chefões novos, cada um de um bioma e de um jeito de lutar.
+            registry.Register("boss_eagle", c => MechanicBehaviour.Create<EagleKing>(c, "EagleKing"));
+            registry.Register("boss_magma", c => MechanicBehaviour.Create<MagmaKing>(c, "MagmaKing"));
+            registry.Register("boss_yeti", c => MechanicBehaviour.Create<YetiKing>(c, "YetiKing"));
+            registry.Register("boss_worm", c => MechanicBehaviour.Create<WormQueen>(c, "WormQueen"));
+            registry.Register("boss_glow", c => MechanicBehaviour.Create<GlowQueen>(c, "GlowQueen"));
+            registry.Register("boss_storm", c => MechanicBehaviour.Create<StormKing>(c, "StormKing"));
+            registry.Register("boss_duo", c => MechanicBehaviour.Create<DuoKings>(c, "DuoKings"));
+            registry.Register("boss_robot", c => MechanicBehaviour.Create<RobotKing>(c, "RobotKing"));
+            registry.Register("boss_slime", c => MechanicBehaviour.Create<SlimeKing>(c, "SlimeKing"));
         }
     }
 }
