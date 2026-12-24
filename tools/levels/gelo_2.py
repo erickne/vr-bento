@@ -1,8 +1,8 @@
-"""gelo-2 "Vila Congelada": pista com estalactites, igloo de dois andares, subida com mola, planalto com vilão e botão,
-escada de rede + ponte de corda no alto, tirolesa até a arena e a volta a pé (só de descida) até a nave.
+"""gelo-2 "Vila Congelada" (anel): pista com estalactites, igloo de dois andares, subida com mola até o planalto com vilão,
+escada de rede e ponte de corda no alto, tirolesa curta até o corredor e volta a pé até a nave (o percurso fecha um anel).
 Rocha (altura 9) em volta; fosso de 1 célula só em volta de chão de altura 8. Rode: python3 tools/levels/gelo_2.py
 """
-import sys, os
+import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
@@ -33,9 +33,7 @@ L.fill(25, 3, 36, 22, 0)                          # C: praça com o igloo
 for i, h in enumerate((1, 2, 3)):                 # D: degraus até a mola
     L.fill(29, 23 + i, 31, 23 + i, h)
 L.fill(24, 26, 36, 44, 8)                         # D: planalto
-L.fill(24, 36, 36, 38, 7)                         # a vala do botão (1 degrau de cada lado)
-L.fill(3, 15, 6, 44, 0)                           # G: corredor da volta
-L.fill(3, 45, 14, 57, 2)                          # F: arena (2 degraus acima do corredor: só se desce)
+L.fill(3, 15, 6, 31, 0)                           # F: corredor da volta, onde a tirolesa pousa
 moat(L)
 
 # ---------- A: campina ----------
@@ -82,8 +80,6 @@ L.put(26, 28, "creature", "species=goat;behavior=wander;roam=3")
 L.line(35, 27, 35, 34, "nut", every=2)
 L.put(30, 31, "crate", "drop=nut;amount=3")
 L.put(32, 28, "crate", "drop=nut;amount=3")
-L.put(33, 35, "plate", "signal=ponte;radius=1.2")
-L.entity(30, 36, "bridge", "signal=ponte;length=5;width=3;yaw=90", y=8)
 L.put(30, 40, "chest", "kind=nut;amount=8")
 L.put(36, 44, "heart")
 L.put(27, 42, "checkpoint")
@@ -99,32 +95,21 @@ L.entity(11.5, 41, "deck", "w=6;d=6;rail=true;posts=true", y=14)
 L.entity(11.5, 41, "checkpoint", y=14)
 L.entity(12, 42, "gear", y=14)
 x0, z0 = L.xz(11.5, 43)
-x1, z1 = L.xz(9, 50)
-L.entity(11.5, 43, "zipline", f"dx={x1 - x0:g};dy=-12;dz={z1 - z0:g};speed=8", y=14, yaw=70)
+x1, z1 = L.xz(5, 28)
+L.entity(11.5, 43, "zipline", f"dx={x1 - x0:g};dy=-14;dz={z1 - z0:g};speed=8", y=14,
+         yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
-# ---------- F: arena ----------
-L.put(9, 50, "checkpoint")
-L.put(6, 54, "chaser", "look=hooded;speed=3;sight=9;leash=12;hp=1")
-L.put(12, 55, "gear")
-L.put(5, 48, "crate", "drop=nut;amount=3")
-L.put(12, 48, "crate", "drop=nut;amount=3")
-L.line(8, 52, 8, 56, "nut", every=2)
-L.put(4, 46, "creature", "species=penguin;behavior=wander;roam=2")
+# ---------- F: volta pelo corredor ----------
+L.put(4, 24, "checkpoint")
+L.put(4, 19, "creature", "species=penguin;behavior=wander;roam=2")
+L.line(4, 17, 4, 29, "nut", every=4)
 
-# ---------- G: volta pelo corredor ----------
-L.put(4, 40, "checkpoint")
-L.line(4, 20, 4, 36, "nut", every=4)
-
-# ---------- missões ----------
+# ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
-L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
 L.mission("igloo", ("collect:gear", 1, "gear"))
 L.mission("planalto", ("zone:alto", 1, "star"))
 L.mission("vilao", ("collect:villain", 1, "star"))
-L.mission("botao", ("signal:ponte", 1, "jump"))
-L.mission("cabras", ("deliver:goat", 2, "paw"))
 L.mission("pontes", ("checkpoint:*", 2, "flag"))
-L.mission("motor", ("collect:gear", 2, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
 L.save()
