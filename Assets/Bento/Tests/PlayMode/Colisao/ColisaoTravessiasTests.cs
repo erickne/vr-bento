@@ -70,7 +70,8 @@ namespace Bento.Tests
             ["lavatide"] = new[] { "Cube" },                  // a lava
             ["birdline"] = new[] { "Bird" },                  // pássaro redondo que voa; as costas (caixa) são o piso
             ["vortexlift"] = new[] { "Whirlwind/" },          // o redemoinho é vento
-            ["logroll"] = new[] { "Log/" },                   // pontas redondas do tronco (a cápsula segura o resto)
+            ["spinpads"] = new[] { "Spin/Cylinder" },         // braço fino (8 cm) do carrossel até o disco
+            ["balloons"] = new[] { "Bunch/" },                // o cacho de balões é onde se agarra, não chão
             ["stumps"] = new[] { "Cylinder" },                // tampa do toco: não explicado; Colisao_Tocos_Lago4 prova o pé no toco
         };
 

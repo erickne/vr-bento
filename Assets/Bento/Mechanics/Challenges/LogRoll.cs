@@ -53,7 +53,7 @@ namespace Bento.Mechanics
             var round = _top.T.gameObject.AddComponent<CapsuleCollider>();
             round.direction = 2;
             round.radius = _radius;
-            round.height = length + 0.6f;
+            round.height = length + 0.6f + _radius;   // meia ponta redonda além do desenho: a parte reta cobre quase todo o tronco
             round.center = new Vector3(0f, -_radius, 0f);
             UseShape(_top, round, _radius);
             // Setas no chão das margens mostram para que lado o tronco empurra.
