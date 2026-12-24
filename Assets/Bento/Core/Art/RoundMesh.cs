@@ -76,43 +76,73 @@ namespace Bento.Core
 
         private static float Local(float bevel, float scale, float half) => Mathf.Min(bevel / Mathf.Max(scale, 1e-4f), half * 0.9f);
 
-        // Caixa: grade em cada face, levada para a superfície arredondada (o centro de cada quina é um elipsoide).
+        // Caixa chanfrada (cartão 77): 24 vértices, um por quina de cada face, com a normal da face. As faces ficam
+        // recuadas do chanfro, cada aresta é uma tira e cada quina um triângulo; a luz interpolada entre as normais
+        // faz a tira parecer redonda. 44 triângulos (a grade de antes tinha 108 e estourava o custo nas fases cheias).
+        // A face continua em ±0,5: a caixa ocupa exatamente o cubo do Unity. Raio zero só junta vértices, sem conta inválida.
         private static Mesh Box(Vector3 r)
         {
             var verts = new List<Vector3>();
             var norms = new List<Vector3>();
             var tris = new List<int>();
-            var axes = new[] { Vector3.right, Vector3.up, Vector3.forward };
+            // Índice do vértice da face (eixo a, lado sa) na quina com sinal s nos outros dois eixos.
+            var index = new Dictionary<(int, int, int, int, int), int>();
+            int Vert(int a, int sa, int sx, int sy, int sz)
+            {
+                var s = new Vector3Int(sx, sy, sz);
+                s[a] = sa;
+                var key = (a, sa, s.x, s.y, s.z);
+                if (index.TryGetValue(key, out var i)) return i;
+                var p = new Vector3(s.x * (0.5f - r.x), s.y * (0.5f - r.y), s.z * (0.5f - r.z));
+                p[a] = sa * 0.5f;
+                var n = Vector3.zero;
+                n[a] = sa;
+                index[key] = verts.Count;
+                verts.Add(p);
+                norms.Add(n);
+                return verts.Count - 1;
+            }
+            // Triângulo virado para fora (a caixa é convexa e centrada na origem).
+            void Tri(int i, int j, int k)
+            {
+                if (i == j || j == k || i == k) return;
+                var c = verts[i] + verts[j] + verts[k];
+                var f = Vector3.Cross(verts[j] - verts[i], verts[k] - verts[i]);
+                if (f.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(f, c) >= 0f) { tris.Add(i); tris.Add(j); tris.Add(k); }
+                else { tris.Add(i); tris.Add(k); tris.Add(j); }
+            }
+            void Quad(int a, int b, int c, int d) { Tri(a, b, c); Tri(a, c, d); }
+
             for (var a = 0; a < 3; a++)
-                for (var sign = -1; sign <= 1; sign += 2)
+                for (var sa = -1; sa <= 1; sa += 2)
                 {
-                    var n = axes[a] * sign;
-                    var u = axes[(a + 1) % 3];
-                    var v = axes[(a + 2) % 3];
-                    if (sign < 0) { var t = u; u = v; v = t; }
-                    var cu = Coords(Vector3.Dot(r, Abs(u)));
-                    var cv = Coords(Vector3.Dot(r, Abs(v)));
-                    var start = verts.Count;
-                    for (var j = 0; j < cv.Length; j++)
-                        for (var i = 0; i < cu.Length; i++)
+                    int u = (a + 1) % 3, v = (a + 2) % 3;
+                    int V(int su, int sv) { var s = new Vector3Int(); s[u] = su; s[v] = sv; return Vert(a, sa, s.x, s.y, s.z); }
+                    Quad(V(-1, -1), V(1, -1), V(1, 1), V(-1, 1));
+                }
+            // Arestas: entre a face (a, sa) e a face (b, sb), ao longo do terceiro eixo c.
+            for (var a = 0; a < 3; a++)
+                for (var b = a + 1; b < 3; b++)
+                {
+                    var c = 3 - a - b;
+                    for (var sa = -1; sa <= 1; sa += 2)
+                        for (var sb = -1; sb <= 1; sb += 2)
                         {
-                            var q = n * 0.5f + u * cu[i] + v * cv[j];
-                            var inner = new Vector3(Mathf.Clamp(q.x, -0.5f + r.x, 0.5f - r.x), Mathf.Clamp(q.y, -0.5f + r.y, 0.5f - r.y),
-                                Mathf.Clamp(q.z, -0.5f + r.z, 0.5f - r.z));
-                            var d = q - inner;
-                            var e = new Vector3(Over(d.x, r.x), Over(d.y, r.y), Over(d.z, r.z)).normalized;
-                            verts.Add(inner + Vector3.Scale(e, r));
-                            var normal = new Vector3(Over(e.x, r.x), Over(e.y, r.y), Over(e.z, r.z)).normalized;
-                            norms.Add(normal == Vector3.zero ? n : normal);
-                        }
-                    for (var j = 0; j < cv.Length - 1; j++)
-                        for (var i = 0; i < cu.Length - 1; i++)
-                        {
-                            int p = start + j * cu.Length + i, q1 = p + 1, p2 = p + cu.Length, q2 = p2 + 1;
-                            tris.Add(p); tris.Add(q1); tris.Add(p2);
-                            tris.Add(q1); tris.Add(q2); tris.Add(p2);
+                            int E(int face, int sf, int sc)
+                            {
+                                var s = new Vector3Int();
+                                s[a] = sa; s[b] = sb; s[c] = sc;
+                                return Vert(face, sf, s.x, s.y, s.z);
+                            }
+                            Quad(E(a, sa, -1), E(a, sa, 1), E(b, sb, 1), E(b, sb, -1));
                         }
                 }
+            // Quinas: um triângulo com o vértice de cada uma das três faces.
+            for (var sx = -1; sx <= 1; sx += 2)
+                for (var sy = -1; sy <= 1; sy += 2)
+                    for (var sz = -1; sz <= 1; sz += 2)
+                        Tri(Vert(0, sx, sx, sy, sz), Vert(1, sy, sx, sy, sz), Vert(2, sz, sx, sy, sz));
             return Build("roundBox", verts, norms, tris, -0.5f, 0.5f);
         }
 
@@ -121,17 +151,6 @@ namespace Bento.Core
         private static float Over(float a, float b) => b > 1e-6f ? a / b : 0f;
 
         private static Vector2 Safe(Vector2 v, Vector2 fallback) => v.sqrMagnitude > 1e-12f ? v.normalized : fallback;
-
-        private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-
-        // Coordenadas de -0,5 a 0,5 numa face: passos curtos na faixa da curva e um só no meio liso.
-        private static float[] Coords(float r)
-        {
-            var list = new List<float>();
-            for (var k = 0; k <= BevelSteps; k++) list.Add(-0.5f + r * k / BevelSteps);
-            for (var k = BevelSteps; k >= 0; k--) list.Add(0.5f - r * k / BevelSteps);
-            return list.ToArray();
-        }
 
         // Cilindro de raio 0,5 e altura 2 (como o do Unity), com a borda das tampas arredondada.
         private static Mesh Cylinder(float rr, float ry)

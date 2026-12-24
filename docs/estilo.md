@@ -16,6 +16,10 @@ Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/
 ## Forma
 - Nada de canto vivo: caixa, cilindro e cone saem de `RoundMesh.For(forma, escala no mundo)`. O chanfro é 22% do lado
   menor, no máximo 14 cm; peças com menos de 35 cm ficam com o primitivo (não se vê a diferença e custa menos).
+- A caixa é chanfrada com 44 triângulos (face, tira de aresta, triângulo de quina; cartão 77) e ocupa exatamente o cubo
+  do Unity. A grade antiga tinha 108 e passava de 1,3 vez os triângulos do visual antigo nas fases cheias (lago-4).
+- `Art.Part` de cubo ou cilindro cinza com mais de 2 m (parede, torre, plataforma) ganha textura de pedra
+  (`ToyLook.KindOf` = Stone). Madeira não: o veio esticado numa chapa grande vira zigue-zague. Cores vivas seguem plástico.
 - Proporção gordinha: cabeça grande, pé largo, poucas peças grandes em vez de muitas pequenas.
 
 ## Cor
@@ -42,6 +46,18 @@ Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/
 - Sombra do sol suave (a do Unity). `ToyLook.ContactShadow` existe para peça parada que precisar; o jogo ainda não a põe
   sozinho (custa uma peça a mais por objeto). Peças que andam usam `BlobShadow`.
 - Sem sol na cena (menus), o shader usa o sol fixo do jogo e luz branca.
+- Pedra (`Kind.Stone`) pega só 30% do matiz da sombra do bioma: parede grande de pedra não vira azul-marinho.
+
+## Caverna (cartão 77)
+- Global `_VrCave` (0 a 1), por `ToyLook.SetCave`: 1 nos temas de subsolo (`Palette.Biome.Underground`) e dentro das zonas
+  de clima de subsolo (`MoodZone` theme=cave: caverna dentro de fase, mina, masmorra, porão do navio), misturado pelo
+  `MoodDirector` ao entrar e sair.
+- Com ela, o `Bento/Toy` troca a sombra azul por cinza-quente, tira o azul da luz de cima e do preenchimento, apaga a
+  borda clara longe das luzes, escurece o cenário 0,15 além do escuro do tema e deixa as poças de luz (`GlowSource`,
+  lanterna da criança) mais quentes. Só o cenário: peças de jogo e personagens (`_Neutral`) ficam como no resto do
+  jogo, então robô, porcas e amarelo de mexer continuam fáceis de ver. Emissivo (fogo, cristal) não escurece.
+- O chão da caverna (`Art.Ground("cave")`) fica mais fundo e sem bege, mas mais claro que as paredes: o caminho se lê.
+- Nada de pós-processamento: tudo é conta no shader que já roda.
 
 ## Custo
 - Medir com `StyleMeter.Measure(raiz, câmera, quadros)`. Sem pós-processamento de tela cheia até medir no iPad.
