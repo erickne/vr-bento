@@ -34,6 +34,7 @@ namespace Bento.Mechanics
         protected override Color Tint => new Color(1f, 0.35f, 0.08f);
         protected override string Voice => "magmaking";
         protected override float DefaultScale => 2.4f;
+        protected override float SightHeight => 12f;   // enxerga de dentro da lava
 
         protected override void Configure(MoveKit kit, Params args)
         {

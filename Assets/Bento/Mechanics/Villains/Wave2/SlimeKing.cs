@@ -12,9 +12,6 @@ namespace Bento.Mechanics
         public const float StartScale = 1.4f;
         public const float Phase2Scale = 2.1f;
         public const float Phase3Scale = 2.8f;
-        public const float HopEveryS = 0.9f;
-
-        private float _hop;
 
         protected override string Look => "slime";
         protected override Color Tint => new Color(0.45f, 0.9f, 0.4f);
@@ -36,16 +33,8 @@ namespace Bento.Mechanics
 
         protected override void Think(float dt)
         {
-            var engaged = Sees();
-            Moves.Tick(dt, engaged);
-            Animate(dt);
-            Pose.localScale = new Vector3(1f + Mathf.Sin(Time.time * 4f) * 0.05f, 1f - Mathf.Sin(Time.time * 4f) * 0.05f, 1f);
-            if (Moves.Busy) return;
-            if (!engaged) { GoHome(dt); return; }
-            if (Touching()) { Catch(); return; }
-            if ((_hop -= dt) > 0f) return;
-            _hop = HopEveryS * Pace.Rest;
-            if (PlayerDistance > 2f) Moves.HopTo(transform.position + ToPlayer * Mathf.Min(1.8f, PlayerDistance - 1.5f));
+            base.Think(dt);
+            if (!Moves.Busy) Pose.localScale = new Vector3(1f + Mathf.Sin(Time.time * 4f) * 0.05f, 1f - Mathf.Sin(Time.time * 4f) * 0.05f, 1f);
         }
     }
 }

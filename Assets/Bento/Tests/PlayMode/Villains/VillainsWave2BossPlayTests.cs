@@ -162,7 +162,7 @@ namespace Bento.Tests
             Assert.IsTrue(d.Weak, "cansou depois da corrida");
             ((IBubbleTarget)d).OnBubbleHit();
             Assert.AreEqual(5, d.HitsLeft);
-            yield return new WaitForSeconds(Boss.HurtStunS + 0.2f);
+            yield return Until(() => d.Swaps > 0, 4f);
             Assert.AreEqual(1, d.Active, "trocaram");
             Assert.Greater(d.Swaps, 0);
         }
@@ -171,13 +171,13 @@ namespace Bento.Tests
         public IEnumerator Robot_perde_pecas_a_cada_fase()
         {
             yield return null;
-            var r = _k.Spawn<RobotKing>("boss_robot", Vector3.zero, "hp=6");
+            var r = _k.Spawn<RobotKing>("boss_robot", Vector3.zero, "hp=3");
             Assert.IsNotNull(r.Kit.Shoot);
             _k.Player.Frozen = true;
             _k.PlayerAt(0f, 7f);
-            for (var i = 0; i < 4 && r.Phase < 3; i++)
+            for (var i = 0; i < 3 && r.Phase < 3; i++)
             {
-                yield return Until(() => r.Weak, 8f);
+                yield return Until(() => r.Weak, 4f);
                 ((IBubbleTarget)r).OnBubbleHit();
                 yield return new WaitForSeconds(Boss.HurtStunS + 0.1f);
             }

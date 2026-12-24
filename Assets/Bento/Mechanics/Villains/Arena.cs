@@ -267,7 +267,7 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(0.75f, 0.92f, 1f));
             if (_floor != "lava") return;
             Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(1f, 0.4f, 0.08f));
-            _safeDisc = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.04f, 0f), Vector3.one, new Color(0.35f, 0.3f, 0.3f)).transform;
+            _safeDisc = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.04f, 0f), Vector3.one, new Color(0.6f, 0.57f, 0.52f)).transform;
             SetSafe(_radius * LavaSafeByPhase[0]);
             _lavaGoal = _safeR;
         }

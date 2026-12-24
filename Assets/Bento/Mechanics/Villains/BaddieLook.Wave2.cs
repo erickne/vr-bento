@@ -326,10 +326,11 @@ namespace Bento.Mechanics
             Kid(p, Steel, 1.4f);
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 1.4f, 0f), new Vector3(0.58f, 0.12f, 0.58f), Steel);
             P(PrimitiveType.Capsule, p, new Vector3(0f, 1.65f, -0.05f), new Vector3(0.12f, 0.25f, 0.4f), c);
-            var shield = Pivot("Shield", p, new Vector3(0f, 0.7f, 0.45f));
-            P(PrimitiveType.Cube, shield, Vector3.zero, new Vector3(0.9f, 1f, 0.1f), c);
-            P(PrimitiveType.Cube, shield, new Vector3(0f, 0f, 0.06f), new Vector3(0.15f, 0.8f, 0.04f), new Color(1f, 0.82f, 0.15f));
-            P(PrimitiveType.Cube, shield, new Vector3(0f, 0.15f, 0.06f), new Vector3(0.6f, 0.15f, 0.04f), new Color(1f, 0.82f, 0.15f));
+            // Escudo baixo o bastante para a cara brava aparecer por cima; bolota dourada no meio.
+            var shield = Pivot("Shield", p, new Vector3(0f, 0.5f, 0.45f));
+            P(PrimitiveType.Cube, shield, Vector3.zero, new Vector3(0.9f, 0.8f, 0.1f), c);
+            P(PrimitiveType.Cube, shield, new Vector3(0f, 0f, 0.03f), new Vector3(0.75f, 0.65f, 0.06f), Dark(c, 0.8f));
+            P(PrimitiveType.Sphere, shield, new Vector3(0f, 0f, 0.07f), new Vector3(0.3f, 0.3f, 0.12f), new Color(1f, 0.82f, 0.15f));
             P(PrimitiveType.Sphere, p, new Vector3(0f, 0.6f, -0.3f), new Vector3(0.35f, 0.35f, 0.15f), new Color(1f, 0.45f, 0.55f));
             HeightM = 1.75f;
         }

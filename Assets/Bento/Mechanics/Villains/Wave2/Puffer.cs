@@ -15,6 +15,7 @@ namespace Bento.Mechanics
         public const float PuffS = 2.2f;
         public const float PuffScale = 1.9f;
         public const float PushMps = 7f;
+        public const float PushReachM = 2.4f;   // alcance dos espinhos com ele inchado
         public const float TiredS = 2.6f;
         public const float RestS = 1.5f;
 
@@ -58,7 +59,7 @@ namespace Bento.Mechanics
                     break;
                 case Mode.Puff:
                     Pose.localScale = Vector3.one * Mathf.MoveTowards(Pose.localScale.x, PuffScale, dt * 6f);
-                    if (!_pushed && Touching(1.4f)) _pushed = Shove(Player.Body.position - transform.position, PushMps, 3f);
+                    if (!_pushed && PlayerDistance < PushReachM) _pushed = Shove(Player.Body.position - transform.position, PushMps, 3f);
                     if (_clock > 0f) break;
                     _spikes.gameObject.SetActive(false);
                     _mode = Mode.Tired; _clock = TiredS * Pace.Weak;

@@ -96,7 +96,57 @@ avisa antes de atacar (o som é parte do aviso), reclama do golpe e se despede.
 | `boss_flower` | rainha planta: lama em arco; fase 2 tiro reto; 3 salto | esconder atrás do pilar, bater quando cansa | arena `crystal` | — |
 | `boss_armadillo` | rei tatu: rola rebatendo; fase 2 nozes; 3 salto | esperar desenrolar | arena `log` | — |
 | `boss_bird` | rainha pássaro: voa soltando gosma, pousa cansada | pisão ou bolha quando pousa | arena `ice` com `springs` | — |
-| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1) |
+| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1), `floor=ice|lava`, `wind=1`, `dark=1` (cartão 66) |
+| **Leva 2 (cartão 66): voadores** | | | | |
+| `diver` | gavião que circula alto, grita, marca o chão e mergulha | sair do alvo; com o bico preso no chão, pisão ou bolha | descampado | — |
+| `flock` | fila de quatro gansos que atravessa buzinando | sair da faixa; bolha leva um ganso por vez | ponte, corredor | `lane` (m) |
+| `owl` | coruja que dorme de dia; no escuro acorda e dá rasante | de dia, pisão ou bolha; de noite, desviar e bater quando pousa | noite, caverna | `dark=1` |
+| `bat` | morcego pendurado no teto; cai quando a criança passa embaixo | desviar; cansado, perto do chão, pisão ou bolha | caverna | — |
+| `bee` | abelha que voa em zigue-zague e pica | pisão quando ela desce; bolha | jardim, flores | — |
+| `dragonfly` | libélula que paira e dá bote reto | pular de lado; cansada, bolha | lago | — |
+| `gull` | gaivota que rouba uma porca e foge | bolha nela: devolve a porca | praia, porto | — |
+| `vulture` | urubu que espera a criança ficar parada e solta ovo | não ficar parado; descansando no galho, bolha | deserto | — |
+| `balloonist` | sapinho de balão que solta pedras de cima | estourar o balão com bolhas (cada golpe desce um pouco) | vale, abismo | `shoot` (`rock`) |
+| `flyfish` | peixe que salta da água e cai debatendo | sair do alvo; debatendo no chão, pisão ou bolha | beira d'água | — |
+| **Leva 2: um ou dois por bioma** | | | | |
+| `magma` | bolha de lava que sobe, cospe fogo e esfria | esperar a casca cinza; quente, tudo quica | vulcão | — |
+| `penguin` | pinguim que escorrega de barriga e rebate | sair do caminho; tonto no fim, pisão | gelo | — |
+| `sandshark` | barbatana na areia; pula de um anel | sair do anel; fora da areia, bolha ou pisão | deserto | — |
+| `stormcloud` | nuvem que marca um raio e desce gasta | sair do alvo; gasta e baixinha, pisão ou bolha | nuvens | — |
+| `spider` | aranha que desce do fio e cospe teia (deixa lento) | desviar; no chão descansando, pisão ou bolha | caverna | — |
+| `puffer` | baiacu que incha e empurra (sem tirar coração) | esperar murchar, depois bolha | água, praia | — |
+| **Leva 2: jeitos novos de atrapalhar** | | | | |
+| `knight` | cavaleiro de escudo: a frente bloqueia | fazer correr e errar; de costas, bolha ou pisão | corredor | — |
+| `mimic` | parece uma porca no chão; acorda quando a criança chega | desconfiar de porca solta; acordado, fugir e bater com bolha ou pisão | perto de coletáveis | — |
+| `whistler` | apita e chama dois reforços | bolha no aviso cancela o apito | sala média | `call` (`bee`) |
+| `medic` | enfermeiro que cura o vilão machucado | vencer o enfermeiro primeiro | junto de outros vilões | — |
+| `beaver` | castor que ergue muros de madeira no caminho | dar a volta ou pular; o muro some com ele | trilha estreita | — |
+| `sumo` | lutador que bate o pé e empurra para longe | ficar longe da beira; cansado, bolha | plataforma alta | — |
+| `popper` | balão de confete que incha e estoura empurrando | correr na hora do tremor; murcho, pisão | festa, cidade | — |
+| `tossers` | dupla: um joga o amigo no alvo | sair do alvo; sozinho, bolha | campo aberto | — |
+| `stack` | torre de três bichos que tomba na linha | sair da linha; cada golpe tira uma peça | sala média | — |
+| `blower` | ventilador que sopra para trás e depois puxa | segurar firme, pular de lado; trocando, bolha | ponte, beira | — |
+| **Leva 2: grandes** | | | | |
+| `centipede` | centopeia de gomos que segue a cabeça | só o rabo leva golpe; cada golpe tira um gomo | campo aberto | — |
+| `octopus` | polvo que bate quatro braços em sequência | sair de cada alvo; cansado, bolha | praia, arena | — |
+| `golem` | golem que joga três pedras e senta | sair dos alvos; sentado, bolha ou pisão | campo aberto | — |
+| `cloudwhale` | baleia de nuvem que incha e sopra | segurar contra o vento; cansada, bolha | nuvens | — |
+| **Leva 2: chefões** | | | | |
+| `boss_eagle` | rei águia: voa alto, mergulha e prende o bico; fase 2 ovo; 3 mais rápido | derrubado no chão é a janela | arena `stone`, `wind=1` | — |
+| `boss_magma` | rei da lava: some e sobe perto, cospe 2/3/4 fogos, esfria | casca cinza é a janela | arena `floor=lava` (o chão afunda) | — |
+| `boss_yeti` | iéti: neve e corrida de barriga; fase 2 super salto; 3 mais neve | caído escorregando | arena `ice`, `floor=ice` | — |
+| `boss_worm` | rainha minhoca: anda sob a areia, sai do anel; fase 2 sai 2×; 3 cospe | fora da areia, cansada | arena `log` | — |
+| `boss_glow` | rainha vaga-lume: apaga, acende, rasante; fase 2 faíscas; 3 dois rasantes | tonta com a própria luz | arena `crystal`, `dark=1` | — |
+| `boss_storm` | rei nuvem: sopra e marca 1/2/3 raios | sem fôlego, baixinho | arena `ice`, `wind=1` | — |
+| `boss_duo` | irmãos de concha: um luta, o outro descansa na concha; trocam | quem correu fica cansado | arena `stone` | — |
+| `boss_robot` | robô que perde peças: braços na fase 2, esteiras na 3 | cansado depois de cada ataque | arena `stone` | — |
+| `boss_slime` | rei geleca: pula e cresce a cada fase; 3 cospe gosma | tonto depois do super salto | arena `crystal` | — |
+
+Argumentos de arena do cartão 66 (desligados por padrão): `floor=ice` deixa o chão escorregadio dentro do anel;
+`floor=lava` faz um anel de lava em volta do chão firme, que encolhe a cada fase do chefão (85%, 70%, 55% do raio) e
+manda de volta quem pisa nela; `wind=1` sopra rajadas de lado de tempos em tempos; `dark=1` passa `dark=1` ao chefão e
+põe cogumelos que brilham na beira (a luz do jogo não escurece de verdade: os materiais não leem a luz ambiente).
+Tetos: no máximo 24 vilões vivos por fase (os reforços do `whistler` respeitam isso), 2 chamadas por `whistler` e 3 muros por `beaver`.
 
 Fases dos chefões: a cada terço da vida perdida ele ruge e ganha um ataque novo. A arena fecha o portão quando a criança
 entra, chama o chefão do outro lado, põe o ponto de volta perto do portão (do lado de dentro) e mostra a vida dele em
