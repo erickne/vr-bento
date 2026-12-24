@@ -126,7 +126,7 @@ namespace Bento.Core
             {
                 Trees = new[] { "tree_pineTallA_detailed", "tree_pineTallB", "tree_pineTallC_detailed", "tree_pineTallD_detailed", "tree_pineDefaultB", "tree_pineRoundC", "tree_cone_dark", "tree_pineSmallA" },
                 Rocks = new[] { "rock_largeB", "rock_largeD", "rock_tallB", "rocksTall", "stone_tallA", "rock_tallH" },
-                Small = new[] { "rock_smallA", "grass_large", "stone_smallB", "stone_smallA" },
+                Small = new[] { "rock_smallA", "grass_large" },
 TreeTints = new[] { new Color(0.16f, 0.40f, 0.28f, 0.55f), new Color(0.86f, 0.92f, 0.96f, 0.45f), new Color(0.10f, 0.28f, 0.22f, 0.60f), new Color(0.28f, 0.46f, 0.28f, 0.55f) },
                 // Pedras do kit vêm laranja com topo verde: puxadas para o cinza-azulado de rocha de montanha.
                 RockTint = new Color(0.58f, 0.60f, 0.66f, 0.80f), SmallTint = new Color(0.62f, 0.64f, 0.70f, 0.8f),
