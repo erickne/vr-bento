@@ -1,9 +1,10 @@
-"""vulcao-2 "Rio de Fogo": subida por pedras que caem, forja em ruínas, plataforma sobre a lava, tirolesa, vilão e ponte de botão.
+"""vulcao-2 "Rio de Fogo": pedras que caem sobre a lava, forja em ruínas, plataforma sobre o rio de lava, tirolesa, vilão, gêiser e ponte de botão.
 
-Trechos, em ordem: base da nave (sudoeste) -> escada de pedras que sobem sobre a lava -> forja (casa em ruína com baú, bichos e cercado)
--> plataforma que anda sobre o rio de lava -> mirante e tirolesa para a planície leste -> planície com vilão, gêiseres, túnel,
-torre e mola -> botão pesado que levanta a ponte de volta à nave.
-Todo chão de jogo fica acima do 'vale' (altura 0) para ninguém contornar a lava por baixo.
+Forma do percurso: SERPENTE em três faixas verticais, cada uma indo para o lado oposto da anterior:
+faixa oeste (chão 3, de sul para norte: porcas e pedras que caem sobre a lava) -> escadaria de 8 degraus ->
+faixa do meio (chão 11, de norte para sul: forja em ruína com baú, bichos e cercado; plataforma sobre o rio de lava) ->
+tirolesa para a faixa leste (chão 3, de sul para norte: vilão, gêiser, mola e item escondido, botão pesado e ponte) -> nave no norte.
+6 missões, de tipos diferentes um depois do outro. Mapa de 60 colunas (mínimo do teste) por 30 fileiras.
 Rode: python3 tools/levels/vulcao_2.py
 """
 import sys, os
@@ -29,103 +30,79 @@ def skirt(L, base=0):
                 L.h[r][c] = D[best]; changed = True
 
 
-L = Level("vulcao-2", "Rio de Fogo", "volcano", 60, 40)
+L = Level("vulcao-2", "Rio de Fogo", "volcano", 60, 30)
 
 # ---------- chão ----------
-L.fill(31, 3, 37, 21, 3)                       # base da nave + vão da ponte (colunas 17-21)
-L.fill(20, 3, 30, 11, 3)                       # poço de lava sob as pedras
-L.fill(5, 3, 19, 19, 5)                        # forja (2 degraus acima do poço)
-L.stairs(5, 20, 13, 27, 5, 12, along="c")      # escadaria larga: 8 degraus
-L.fill(5, 28, 13, 40, 12)                      # crista: vão da plataforma e mirante
-L.fill(20, 22, 37, 49, 3)                      # planície leste
-L.stairs(23, 50, 25, 58, 3, 11, along="c")     # torre: 8 degraus
-L.fill(33, 45, 37, 49, 7)                      # saliência das molas
+L.fill(3, 3, 27, 15, 3)                        # faixa oeste (sul -> norte)
+L.stairs(3, 16, 6, 23, 4, 11, along="c")       # escadaria larga: 8 degraus (de 4 a 11)
+L.fill(3, 24, 24, 38, 11)                      # faixa do meio (norte -> sul), alta
+L.fill(3, 45, 27, 57, 3)                       # faixa leste (sul -> norte)
+L.fill(19, 54, 21, 56, 5)                      # prateleira da mola (2 degraus acima: só a mola leva)
 skirt(L)
-L.mark(0, 0, 0, 59, "."); L.mark(39, 0, 39, 59, "."); L.mark(0, 0, 39, 0, "."); L.mark(0, 59, 39, 59, ".")
+L.mark(0, 0, 0, 59, "."); L.mark(29, 0, 29, 59, "."); L.mark(0, 0, 29, 0, "."); L.mark(0, 59, 29, 59, ".")
 
-# ---------- trecho 1: base da nave ----------
-L.spawn(34, 5, yaw=0)
-L.line(35, 6, 35, 10, "nut", every=2)          # missão 1, à vista
-L.put(34, 12, "zone", "id=nave;w=6;h=4;d=6")
-L.put(32, 14, "rocket", "tilt=60")
-L.put(32, 7, "checkpoint")
-L.put(36, 15, "nut")
+# ---------- trecho 1: base e porcas (faixa oeste, sul) ----------
+L.spawn(26, 5, yaw=0)
+L.line(25, 7, 25, 11, "nut", every=2)          # missão 1, à vista
+L.put(22, 6, "nut")
+L.put(21, 12, "nut")
+L.put(19, 9, "checkpoint")
+L.put(22, 12, "creature", "species=mole;behavior=wander;roam=2")
 
-# ---------- trecho 2: pedras que caem sobre a lava ----------
-L.put(25, 7, "lava", "size=9x11")
-for i, row in enumerate((30, 28, 26, 24, 22, 20)):
-    L.entity(row, 7, "crumble", "w=3;d=3;delay=2.5;respawn=3", y=4 if i < 3 else 5)
-    if i % 2 == 1:
-        L.entity(row, 7, "nut", "", y=(4 if i < 3 else 5) + 1)
+# ---------- trecho 2: pedras que caem sobre o rio de lava ----------
+L.put(14, 9, "lava", "size=13x5")
+for row in (16, 14, 12):
+    L.entity(row, 9, "crumble", "w=3;d=3;delay=2.5;respawn=3", y=3)
+for row in (14, 12):
+    L.entity(row, 9, "nut", "", y=4)
+L.put(10, 9, "checkpoint")
+L.line(8, 6, 8, 12, "nut", every=3)
 
-# ---------- trecho 3: a forja (casa em ruína) ----------
-L.put(18, 7, "checkpoint")
-L.entity(10, 9, "house", "w=6;d=6;h=3;look=ruin;door=s")
-L.put(10, 8, "gear")
-L.put(9, 10, "chest", "kind=nut;amount=8")
-L.put(11, 10, "heart")
-L.put(8, 15, "pen", "radius=3")
-L.put(15, 12, "creature", "species=bat;behavior=wander;roam=2")
-L.put(7, 13, "creature", "species=bat;behavior=shy;roam=2")
-L.line(17, 10, 17, 16, "nut", every=2)
+# ---------- trecho 3: a forja (casa em ruína, bichos e cercado), faixa do meio ----------
+L.put(5, 26, "checkpoint")
+L.entity(9, 29, "house", "w=6;d=6;h=3;look=ruin;door=s")
+L.put(9, 28, "gear")
+L.put(8, 30, "chest", "kind=nut;amount=8")
+L.put(10, 30, "heart")
+L.put(13, 27, "pen", "radius=3")
+L.put(11, 34, "creature", "species=bat;behavior=wander;roam=2")
+L.put(7, 35, "creature", "species=bat;behavior=shy;roam=2")
+L.line(12, 31, 12, 36, "nut", every=2)
 
-# ---------- trecho 4: escadaria e rio de lava com plataforma ----------
-L.put(9, 19, "checkpoint")
-L.put(9, 31, "lava", "size=5x9")
-L.entity(9, 28, "platform", "dx=12;dy=0;dz=0;seconds=5;wait=2;w=3;d=3", y=12)
-L.put(12, 28, "checkpoint")
-L.line(7, 36, 7, 40, "nut", every=2)
+# ---------- trecho 4: rio de lava com plataforma que anda, mirante e tirolesa ----------
+L.put(14, 33, "checkpoint")
+L.put(18, 31, "lava", "size=15x5")
+L.entity(15, 31, "platform", "dx=0;dy=0;dz=-12;seconds=5;wait=2;w=3;d=3", y=11)
+L.put(22, 31, "checkpoint")
+L.line(23, 28, 23, 34, "nut", every=2)
+x0, z0 = L.xz(23, 36)
+x1, z1 = L.xz(24, 47)
+L.entity(23, 36, "zipline", f"dx={x1 - x0:g};dy=-8;dz={z1 - z0:g};speed=8", y=11, yaw=90)
 
-# ---------- trecho 5: mirante e tirolesa ----------
-L.put(9, 36, "checkpoint")
-L.put(12, 36, "creature", "species=frog;behavior=jumper;roam=2")
-x0, z0 = L.xz(8, 38)
-x1, z1 = L.xz(26, 40)
-L.entity(8, 38, "zipline", f"dx={x1 - x0:g};dy=-9;dz={z1 - z0:g};speed=8", y=12, yaw=180)
+# ---------- trecho 5: faixa leste (vilão, gêiser, mola), botão pesado e ponte ----------
+L.put(23, 49, "checkpoint")
+L.put(20, 52, "chaser", "look=hooded;speed=3.2;sight=9;leash=14;hp=1")
+L.put(17, 49, "geyser", "height=6;period=5;on=1.5")
+L.put(17, 53, "lava", "size=3x3")
+L.put(16, 51, "heart")
+L.put(21, 52, "spring", "height=6")
+L.put(24, 54, "creature", "species=frog;behavior=jumper;roam=2")
+L.put(20, 55, "secret", "id=vulcao_botas")
+L.line(21, 46, 14, 46, "nut", every=2)
+L.put(13, 52, "checkpoint")
+L.put(13, 48, "heavy", "signal=ponte")
+L.put(9, 51, "lava", "size=13x3")
+L.entity(11, 51, "bridge", "signal=ponte;length=8;width=3;yaw=0", y=3)
+L.put(5, 54, "rocket", "tilt=60")
+L.put(7, 55, "gear")
+L.put(5, 49, "zone", "id=nave;w=6;h=4;d=6")
+L.line(6, 47, 4, 47, "nut")
 
-# ---------- trecho 6: planície leste ----------
-L.put(26, 38, "checkpoint")
-L.put(27, 41, "chaser", "look=hooded;speed=3.2;sight=9;leash=14;hp=1")
-L.put(25, 30, "geyser", "height=6;period=5;on=1.5")
-L.put(25, 33, "lava", "size=3x3")
-L.put(24, 31, "heart")
-L.put(29, 28, "creature", "species=mole;behavior=wander;roam=3")
-L.put(33, 36, "creature", "species=mole;behavior=shy;roam=3")
-L.put(31, 33, "pen", "radius=3")
-L.line(23, 36, 23, 46, "nut", every=2)
-L.entity(29, 26, "tunnel", "w=6;d=10;h=3;yaw=90")
-L.put(29, 24, "chest", "kind=nut;amount=8")
-L.put(28, 28, "nut")
-L.put(30, 27, "gear")
-# mola + saliência
-L.put(35, 43, "spring", "height=6")
-L.put(31, 47, "spring", "height=6")
-L.put(35, 47, "secret", "id=vulcao_botas")
-L.put(34, 48, "heart")
-# torre
-L.put(24, 49, "checkpoint")
-L.put(24, 58, "gear")
-L.put(25, 56, "nut")
-
-# ---------- trecho 7: botão pesado e ponte de volta ----------
-L.put(34, 29, "checkpoint")
-L.put(36, 26, "heavy", "signal=ponte")
-L.put(35, 24, "checkpoint")
-L.put(34, 25, "nut")
-L.put(34, 20, "lava", "size=5x7")
-L.entity(34, 22, "bridge", "signal=ponte;length=12;width=3;yaw=270", y=3)
-
-# ---------- missões ----------
+# ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))
-L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
+L.mission("pedras", ("checkpoint:*", 3, "flag"))
 L.mission("forja", ("collect:gear", 1, "gear"))
 L.mission("morcegos", ("deliver:bat", 2, "paw"))
-L.mission("brasas", ("collect:nut", 14, "nut"))
-L.mission("caminho", ("checkpoint:*", 5, "flag"))
-L.mission("vilao", ("collect:villain", 1, "villain"))
-L.mission("tunel", ("collect:gear", 1, "gear"))
-L.mission("toupeiras", ("deliver:mole", 2, "paw"))
-L.mission("torre", ("collect:gear", 1, "gear"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "star"))
 

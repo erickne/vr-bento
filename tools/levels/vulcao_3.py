@@ -1,8 +1,10 @@
-"""vulcao-3 "Boca do Vulcão": a mais alta. Lago de lava com pedras que caem e gêiser, escadaria de 12 degraus, casa em ruína,
-botão pesado e ponte, corredor de lava com gêiseres e vilão, escada de mão até o deck do cume, onde a nave decola.
+"""vulcao-3 "Boca do Vulcão": a mais difícil. Lago de lava com pedras que caem e gêiser, subida em degraus, casa em ruína com patrulha,
+botão pesado e ponte, corredor de lava e gêiseres com perseguidor, escada de mão até o deck do cume, onde a nave decola.
 
-Trechos, em ordem: base e bichos (sudoeste) -> lago de lava (lava + crumble + geyser juntos) -> subida leste -> casa em ruína
-com patrulha -> botão e ponte sobre a lava -> corredor de lava e gêiseres com perseguidor -> escada de mão e deck do cume.
+Forma do percurso: TORRE, três andares empilhados (chão 3, depois 9, depois 15 e o deck do cume a 21), cada um ligado ao seguinte por 6 degraus
+ou pela escada de mão: base e lago de lava (sul) -> escadaria para o norte -> andar da casa em ruína e da ponte (meio) -> escadaria para
+o oeste -> andar do corredor de lava (alto) -> escada de mão -> deck do cume.
+6 missões, de tipos diferentes um depois do outro. Mapa de 60 colunas (mínimo do teste) por 30 fileiras.
 Rode: python3 tools/levels/vulcao_3.py
 """
 import sys, os
@@ -28,92 +30,80 @@ def skirt(L, base=0):
                 L.h[r][c] = D[best]; changed = True
 
 
-L = Level("vulcao-3", "Boca do Vulcão", "volcano", 60, 40)
+L = Level("vulcao-3", "Boca do Vulcão", "volcano", 60, 30)
 
 # ---------- chão ----------
-L.fill(31, 3, 37, 56, 3)                       # faixa sul: base, lago de lava, pé da subida
-L.fill(32, 38, 36, 41, 5)                      # prateleira do gêiser (2 degraus acima: só o jato leva)
-L.stairs(30, 50, 19, 55, 3, 14, along="r")     # subida: 12 degraus, um por fileira
-L.fill(12, 10, 18, 56, 14)                     # corredor alto (ponte no meio) e saliência leste
+L.fill(21, 3, 27, 45, 3)                       # base e lago de lava (andar 1)
+L.fill(22, 31, 24, 33, 5)                      # prateleira do gêiser (2 degraus acima: só o jato leva)
+L.stairs(20, 40, 15, 42, 4, 9, along="r")      # escadaria para o norte: 6 degraus
+L.fill(8, 30, 14, 52, 9)                       # andar 2: casa em ruína, botão e ponte
+L.stairs(10, 29, 12, 24, 10, 15, along="c")    # escadaria para o oeste: 6 degraus
+L.fill(3, 9, 14, 23, 15)                       # andar 3: corredor de lava e perseguidor
 skirt(L)
-L.mark(0, 0, 0, 59, "."); L.mark(39, 0, 39, 59, "."); L.mark(0, 0, 39, 0, "."); L.mark(0, 59, 39, 59, ".")
+L.mark(0, 0, 0, 59, "."); L.mark(29, 0, 29, 59, "."); L.mark(0, 0, 29, 0, "."); L.mark(0, 59, 29, 59, ".")
 
 # ---------- trecho 1: base e bichos ----------
-L.spawn(34, 5, yaw=90)
-L.line(34, 8, 34, 14, "nut", every=2)          # missão 1, à vista
-L.put(32, 5, "checkpoint")
-L.put(35, 11, "pen", "radius=3")
-L.put(33, 9, "creature", "species=mole;behavior=wander;roam=2")
-L.put(36, 15, "creature", "species=mole;behavior=shy;roam=2")
-L.put(32, 17, "creature", "species=bat;behavior=wander;roam=2")
-L.put(36, 19, "creature", "species=frog;behavior=jumper;roam=2")
-L.put(33, 20, "checkpoint")
-L.put(34, 21, "gear")
+L.spawn(24, 4, yaw=90)
+L.line(22, 6, 22, 12, "nut", every=2)          # missão 1, à vista
+L.put(26, 9, "pen", "radius=3")
+L.put(23, 8, "creature", "species=mole;behavior=wander;roam=2")
+L.put(26, 13, "creature", "species=mole;behavior=shy;roam=2")
+L.put(22, 15, "creature", "species=bat;behavior=wander;roam=2")
+L.put(24, 14, "checkpoint")
 
 # ---------- trecho 2: lago de lava (lava + pedras que caem + gêiser) ----------
-L.put(34, 29, "lava", "size=11x7")
-for c in (24, 26, 28, 30, 32, 34):
-    L.entity(34, c, "crumble", "w=2.5;d=2.5;delay=1.5;respawn=3", y=3)
-    if c % 4 == 0:
-        L.entity(34, c, "nut", "", y=4)
-L.put(33, 36, "geyser", "height=6;period=4;on=1.4")
-L.put(34, 39, "heart")                         # na prateleira
-L.put(35, 40, "secret", "id=vulcao_coroa")
-L.put(36, 36, "checkpoint")
-L.line(36, 42, 36, 48, "nut", every=2)
+L.put(24, 22, "lava", "size=9x7")
+for c in (26, 24, 22, 20, 18):
+    L.entity(24, c, "crumble", "w=2.5;d=2.5;delay=1.5;respawn=3", y=3)
+for c in (24, 20):
+    L.entity(24, c, "nut", "", y=4)
+L.put(23, 28, "checkpoint")
+L.put(25, 29, "geyser", "height=6;period=4;on=1.4")
+L.put(24, 32, "heart")                         # na prateleira
+L.put(22, 32, "secret", "id=vulcao_coroa")
+L.line(26, 32, 26, 38, "nut", every=2)
+L.put(22, 38, "checkpoint")
 
-# ---------- trecho 3: subida leste ----------
-L.put(32, 51, "checkpoint")
-L.line(29, 52, 21, 52, "nut", every=2)
-L.put(25, 54, "checkpoint")
-L.put(20, 54, "heart")                         # desvio no fim da escadaria
+# ---------- trecho 3: escadaria e casa em ruína com patrulha (andar 2) ----------
+L.line(19, 41, 16, 41, "nut", every=3)
+L.put(13, 41, "checkpoint")
+L.entity(11, 47, "house", "w=6;d=6;h=3;floors=2;look=ruin;door=s")
+L.put(11, 46, "gear")
+L.put(13, 49, "chest", "kind=nut;amount=8")
+L.put(9, 50, "nut")
+L.put(11, 40, "patrol", "look=alien;speed=2.6;sight=7;leash=10;path=0,8|0,-8")
 
-# ---------- trecho 4: casa em ruína com patrulha ----------
-L.put(18, 52, "checkpoint")
-L.entity(15, 52, "house", "w=6;d=6;h=3;floors=2;look=ruin;door=s")
-L.put(15, 51, "gear")
-L.put(14, 53, "chest", "kind=nut;amount=8")
-L.put(13, 55, "nut")
-L.put(17, 47, "patrol", "look=alien;speed=2.6;sight=7;leash=10;path=0,8|0,-8")
+# ---------- trecho 4: botão pesado e ponte sobre a lava ----------
+L.put(13, 37, "heavy", "signal=ponte")
+L.put(11, 33, "lava", "size=3x7")
+L.entity(11, 35, "bridge", "signal=ponte;length=8;width=3;yaw=270", y=9)
+L.put(9, 31, "checkpoint")
+L.line(11, 28, 11, 25, "nut", every=3)
 
-# ---------- trecho 5: botão pesado e ponte sobre a lava ----------
-L.put(17, 46, "checkpoint")
-L.put(16, 45, "heavy", "signal=ponte")
-L.put(15, 40, "lava", "size=5x7")
-L.entity(15, 43, "bridge", "signal=ponte;length=12;width=3;yaw=270", y=14)
-L.line(13, 44, 13, 47, "nut")
+# ---------- trecho 5: corredor de lava e gêiseres, com perseguidor (andar 3) ----------
+L.put(12, 22, "checkpoint")
+L.put(9, 17, "lava", "size=3x3")
+L.put(6, 20, "geyser", "height=6;period=4;on=1.4")
+L.put(12, 15, "geyser", "height=6;period=4;on=1.4;offset=2")
+L.put(5, 14, "chaser", "look=rival;speed=3.4;sight=9;leash=13;hp=1")
+L.put(4, 12, "heart")
+L.put(13, 11, "chest", "kind=nut;amount=8")
+L.line(12, 20, 12, 17, "nut", every=3)
 
-# ---------- trecho 6: corredor de lava e gêiseres, com perseguidor ----------
-L.put(15, 36, "checkpoint")
-L.put(15, 29, "lava", "size=5x3")
-L.put(13, 27, "geyser", "height=6;period=4;on=1.4")
-L.put(17, 31, "geyser", "height=6;period=4;on=1.4;offset=2")
-L.line(12, 31, 12, 36, "nut", every=2)
-L.put(16, 22, "chaser", "look=rival;speed=3.4;sight=9;leash=13;hp=1")
-L.put(13, 19, "heart")
-L.put(16, 17, "chest", "kind=nut;amount=8")
-L.put(15, 13, "checkpoint")
-L.line(18, 16, 18, 22, "nut", every=2)
+# ---------- trecho 6: escada de mão e deck do cume ----------
+L.entity(8, 13, "ladder", "h=6;yaw=270;look=ladder")
+L.entity(8, 10, "deck", "w=6;d=6;rail=true;posts=true", y=21)
+L.entity(8, 10, "gear", "", y=21)
+L.entity(8, 9, "zone", "id=nave;w=5;h=4;d=5", y=21)
+L.entity(7, 8.5, "rocket", "launch=true", y=21)
+L.entity(9, 11, "nut", "amount=2", y=21)
 
-# ---------- trecho 7: escada de mão e deck do cume ----------
-L.entity(15, 10, "ladder", "h=6;yaw=270;look=ladder")
-L.entity(15, 7, "deck", "w=6;d=6;rail=true;posts=true", y=20)
-L.entity(15, 7, "gear", "", y=20)
-L.entity(15, 6, "zone", "id=nave;w=5;h=4;d=5", y=20)
-L.entity(14, 5.5, "rocket", "launch=true", y=20)
-L.entity(16, 8, "nut", "amount=2", y=20)
-
-# ---------- missões ----------
+# ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))
-L.mission("toupeiras", ("deliver:mole", 2, "paw"))
-L.mission("bandeiras", ("checkpoint:*", 3, "flag"))
-L.mission("brasa", ("collect:gear", 1, "gear"))
-L.mission("pedras", ("collect:nut", 14, "nut"))
-L.mission("subida", ("checkpoint:*", 7, "flag"))
-L.mission("patrulha", ("collect:villain", 1, "villain"))
+L.mission("lago", ("checkpoint:*", 3, "flag"))
 L.mission("ruina", ("collect:gear", 1, "gear"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
-L.mission("cume", ("collect:gear", 1, "gear"))
+L.mission("perseguidor", ("collect:villain", 1, "villain"))
 L.mission("nave", ("zone:nave", 1, "star"))
 
 L.save()
