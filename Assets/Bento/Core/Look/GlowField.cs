@@ -17,7 +17,7 @@ namespace Bento.Core
         /// <summary>Alcance da lanterna que a criança sempre carrega no escuro, em metros.</summary>
         public const float LanternRadiusM = 5.5f;
         /// <summary>Força da lanterna da criança no breu (as tochas valem 1).</summary>
-        public const float LanternStrength = 0.45f;
+        public const float LanternStrength = 0.75f;
         /// <summary>m: a última luz da lista apaga aos poucos quando outra chega até esta folga dela.</summary>
         public const float FadeBandM = 4f;
         /// <summary>m: luz cuja poça fica além disto da criança está apagada (ninguém vê de tão longe).</summary>

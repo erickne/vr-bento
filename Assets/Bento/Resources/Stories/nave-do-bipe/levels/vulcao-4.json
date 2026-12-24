@@ -262,6 +262,14 @@
    "z": -41.0,
    "yaw": 270,
    "args": "launch=true"
+  },
+  {
+   "type": "standtorch",
+   "x": -89.0,
+   "y": 9.0,
+   "z": -8.45,
+   "yaw": 180,
+   "args": ""
   }
  ],
  "missions": [

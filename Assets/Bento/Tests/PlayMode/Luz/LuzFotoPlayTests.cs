@@ -46,6 +46,9 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(2f);
                 var game = app.Game;
                 var cam = game.Camera.Camera;
+                // BENTO_LUZ_REAL=1 liga a sombra de verdade na luz mais perto (só para medir o custo).
+                var field = game.LevelRoot.GetComponent<GlowField>();
+                if (field != null && System.Environment.GetEnvironmentVariable("BENTO_LUZ_REAL") == "1") field.RealShadow = true;
                 game.Player.Frozen = true;
                 yield return new WaitForSeconds(0.3f);
                 Shoot(cam, (cam.transform.position, cam.transform.position + cam.transform.forward), Path.Combine(dir, $"{level}-0-{tag}.ppm"));
@@ -69,6 +72,7 @@ namespace Bento.Tests
                     if (Physics.Linecast(head, eye, out var wall, ~0, QueryTriggerInteraction.Ignore)) eye = Vector3.Lerp(head, wall.point, 0.85f);
                     var at = Vector3.Lerp(p, light, 0.4f) + Vector3.down * 0.4f;
                     Shoot(cam, (eye, at), Path.Combine(dir, $"{level}-s{s}-{tag}.ppm"));
+                    Debug.Log($"LUZ {level} {tag} s{s}: {State()}");
                     if (s == 0)
                     {
                         cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
@@ -79,6 +83,16 @@ namespace Bento.Tests
                 Object.Destroy(app.gameObject);
                 yield return null;
             }
+        }
+
+        // O que o shader está vendo agora: escuro, caverna, quantas luzes e as duas primeiras.
+        private static string State()
+        {
+            var lights = Shader.GetGlobalVectorArray("_VrGlow");
+            var colors = Shader.GetGlobalVectorArray("_VrGlowColor");
+            var text = $"dark={Shader.GetGlobalFloat("_VrDark"):0.00} cave={Shader.GetGlobalFloat("_VrCave"):0.00} n={Shader.GetGlobalFloat("_VrGlowCount")}";
+            for (var i = 0; lights != null && colors != null && i < Mathf.Min(3, lights.Length); i++) text += $" [{lights[i]} {colors[i]}]";
+            return text;
         }
 
         private static Vector3 Flat(Vector3 v)

@@ -70,7 +70,8 @@ inline float3 BentoPoints(float3 world, float3 n, out float glow)
         if (k <= 0.0) continue;
         float att = k * k * (3.0 - 2.0 * k);
         float3 l = d / max(dist, 0.0001);
-        float ndl = saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap);
+        // A lanterna da criança (a = 0) nasce dentro dela: luz de volta toda, sem olhar a normal.
+        float ndl = _VrGlowColor[i].a > 0.5 ? saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap) : 1.0;
         float lit = (_VrGlowColor[i].a > 0.5 && i < BentoBlockLights + 1) ? BentoBlocked(world, l, dist) : 1.0;
         sum += _VrGlowColor[i].rgb * (att * ndl * lit);
         glow = max(glow, att * lit * dot(_VrGlowColor[i].rgb, float3(0.3, 0.59, 0.11)));

@@ -9,13 +9,13 @@ namespace Bento.Core
     public sealed class GlowSource : MonoBehaviour
     {
         /// <summary>Fogo de tocha, fogueira e braseiro: laranja quente.</summary>
-        public static readonly Color FireTint = new Color(1f, 0.62f, 0.3f);
+        public static readonly Color FireTint = new Color(1.3f, 0.8f, 0.38f);
         /// <summary>Lampião e lâmpada: amarelo mais calmo.</summary>
-        public static readonly Color LampTint = new Color(1f, 0.8f, 0.5f);
+        public static readonly Color LampTint = new Color(1.2f, 0.98f, 0.62f);
         /// <summary>Cristal e pedra mágica: azul claro.</summary>
         public static readonly Color CrystalTint = new Color(0.45f, 0.75f, 1f);
         /// <summary>Lava: vermelho-laranja.</summary>
-        public static readonly Color LavaTint = new Color(1f, 0.42f, 0.16f);
+        public static readonly Color LavaTint = new Color(1.3f, 0.55f, 0.2f);
         /// <summary>Luz do dia entrando por um buraco: branca morna.</summary>
         public static readonly Color DayTint = new Color(0.95f, 0.92f, 0.82f);
 

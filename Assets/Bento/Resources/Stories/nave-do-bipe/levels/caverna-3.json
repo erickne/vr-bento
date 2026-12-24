@@ -398,6 +398,38 @@
    "z": -22.0,
    "yaw": 0,
    "args": "kind=lake;w=18;d=16;open=n;mood=cave"
+  },
+  {
+   "type": "torch",
+   "x": 53.0,
+   "y": 0.0,
+   "z": 14.05,
+   "yaw": 0,
+   "args": ""
+  },
+  {
+   "type": "torch",
+   "x": 55.95,
+   "y": 0.0,
+   "z": 27.0,
+   "yaw": 270,
+   "args": ""
+  },
+  {
+   "type": "torch",
+   "x": -31.95,
+   "y": 0.0,
+   "z": 25.0,
+   "yaw": 90,
+   "args": ""
+  },
+  {
+   "type": "torch",
+   "x": -43.95,
+   "y": 0.0,
+   "z": 23.0,
+   "yaw": 90,
+   "args": ""
   }
  ],
  "missions": [

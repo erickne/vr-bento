@@ -13,8 +13,8 @@ namespace Bento.Mechanics
         /// <summary>O desenho do fogo.</summary>
         protected enum Shape { Wall, Bowl, Pole, Lamp, Camp }
 
-        private const float TorchGlowM = 4f;         // m de luz da tocha
-        private const float BrazierGlowM = 6f;       // m de luz do braseiro
+        private const float TorchGlowM = 5.5f;         // m de luz da tocha
+        private const float BrazierGlowM = 7.5f;       // m de luz do braseiro
         private const float PoleGlowM = 5.5f;        // m de luz da tocha de pé
         private const float LampGlowM = 6.5f;        // m de luz do poste de lampião
         private const float CampGlowM = 8.5f;        // m de luz da fogueira
