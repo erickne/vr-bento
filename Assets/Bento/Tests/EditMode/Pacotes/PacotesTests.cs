@@ -154,7 +154,7 @@ namespace Bento.Tests
             ChallengeMechanics.Register(manual); // cartão 67: desafios de travessia
 
             var found = new MechanicRegistry();
-            Assert.AreEqual(13, MechanicPacks.RegisterAll(found, typeof(BasicMechanics).Assembly));
+            Assert.AreEqual(14, MechanicPacks.RegisterAll(found, typeof(BasicMechanics).Assembly));
             CollectionAssert.AreEquivalent(manual.Names.ToArray(), found.Names.ToArray());
         }
 
