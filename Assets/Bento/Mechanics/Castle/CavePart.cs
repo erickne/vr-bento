@@ -91,7 +91,8 @@ namespace Bento.Mechanics
                 : _open.Contains("e") ? new Vector3(_w * 0.5f + 1.5f, 0f, 0f)
                 : _open.Contains("w") ? new Vector3(-_w * 0.5f - 1.5f, 0f, 0f) : Vector3.zero;
             if (entry != Vector3.zero) Site.Walk(entry);
-            Site.Walk(new Vector3(0f, 0f, 0f));
+            // No lago o meio é água: o caminho para na margem, logo depois da entrada.
+            Site.Walk(_kind == "lake" && entry != Vector3.zero ? entry - entry.normalized * 3f : Vector3.zero);
             // Pedra (malha de caixa facetada) ganha caixa firme um tico menor que o desenho; estalactite (cone) ganha casco.
             // Casco convexo de pedra inclinada deixava a cabeça de quem pula afundar nela; caixa não deixa.
             foreach (var rock in _rocks)
