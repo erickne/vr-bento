@@ -4,8 +4,11 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Registra as peças dos biomas (deserto, vulcão, geleira, pântano e nuvens) no catálogo de mecânicas.</summary>
-    public static class BiomeMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class BiomeMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         private static readonly Color VineGreen = new Color(0.2f, 0.6f, 0.25f);
         private static readonly Color LeafGreen = new Color(0.4f, 0.78f, 0.3f);
 

@@ -4,8 +4,11 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Registra as peças simples de plataforma no catálogo de mecânicas.</summary>
-    public static class BasicMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class BasicMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         /// <summary>Acrescenta collectible, nut, gear, spring, checkpoint, zone, hazard, block, prop, platform, plate e bridge.</summary>
         public static void Register(MechanicRegistry registry)
         {

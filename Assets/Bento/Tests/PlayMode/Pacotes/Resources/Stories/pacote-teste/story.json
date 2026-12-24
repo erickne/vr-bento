@@ -1,0 +1,14 @@
+{
+  "id": "pacote-teste",
+  "title": "Pacote de teste",
+  "listed": true,
+  "test": true,
+  "order": 900,
+  "icon": "star",
+  "color": "#E04DB0",
+  "levels": ["teste-1"],
+  "mechanics": ["nut"],
+  "characters": [
+    { "id": "lunar", "body": "#33CC88", "accent": "#FFEE55", "visor": "#552288", "head": "square", "scale": 1.2 }
+  ]
+}

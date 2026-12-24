@@ -31,11 +31,21 @@ namespace Bento.Core
             return clips.Length > 0 ? clips : Load(FallbackTheme);
         }
 
-        /// <summary>As músicas gravadas do tema, em ordem de nome; tema sem pasta (ou nulo) cai em forest.</summary>
+        /// <summary>
+        /// As músicas gravadas do tema, em ordem de nome. Tema registrado toca as pastas do ThemeDef em sequência;
+        /// outro nome toca a pasta de mesmo nome (como "menu"); sem música (ou nulo) cai em forest.
+        /// </summary>
         public static AudioClip[] PlaylistFor(string theme)
         {
             var key = string.IsNullOrWhiteSpace(theme) ? FallbackTheme : theme.Trim().ToLowerInvariant();
-            var clips = Load(key);
+            AudioClip[] clips;
+            if (ThemeRegistry.TryGet(key, out var def) && def.Music.Length > 0)
+            {
+                var all = new System.Collections.Generic.List<AudioClip>();
+                foreach (var folder in def.Music) all.AddRange(Load(folder));
+                clips = all.ToArray();
+            }
+            else clips = Load(key);
             return clips.Length > 0 ? clips : Load(FallbackTheme);
         }
 

@@ -39,6 +39,9 @@ namespace Bento.Core
         /// <summary>Todos os nomes de ícone que existem.</summary>
         public static IEnumerable<string> Names => Painters.Keys;
 
+        /// <summary>Verdadeiro se existe um desenho com esse nome.</summary>
+        public static bool Has(string name) => name != null && Painters.ContainsKey(name);
+
         /// <summary>O ícone pedido. Nome desconhecido (ou nulo) devolve "circle".</summary>
         public static Sprite Get(string name)
         {

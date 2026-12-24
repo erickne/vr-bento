@@ -135,7 +135,10 @@ namespace Bento.Core
         }
 
         /// <summary>Veste o robô do perfil com o que o save diz; null deixa o robô cinza dormindo.</summary>
-        public void SetProfile(int i, SaveData data)
+        public void SetProfile(int i, SaveData data) => SetProfile(i, data, null);
+
+        /// <summary>Como SetProfile, com o robô no jeito do personagem (null = o robô de sempre na cor do perfil).</summary>
+        public void SetProfile(int i, SaveData data, CharacterDef character)
         {
             if (i < 0 || i >= _pedestals.Length) return;
             var p = _pedestals[i];
@@ -147,12 +150,13 @@ namespace Bento.Core
             p.Empty = data == null;
             p.Avatar = PlayerAvatar.Create(p.Hop);
             p.Avatar.transform.localRotation = Quaternion.Euler(p.Empty ? SleepTiltDegrees : 0f, 180f, 0f);
+            if (character != null) p.Avatar.SetCharacter(character);
             if (p.Empty)
             {
                 p.Avatar.SetBodyColors(SleepGrey, SleepAccent);
                 CloseEyes(p.Avatar.HeadAnchor);
             }
-            else Dress(p.Avatar, data, p.Color);
+            else Dress(p.Avatar, data, character?.Main ?? p.Color, character?.Accent);
             p.Bubble.gameObject.SetActive(p.Empty);
         }
 
@@ -188,9 +192,9 @@ namespace Bento.Core
         }
 
         /// <summary>Peças vestidas do save (chaves "wear:slot:id" que o guarda-roupa grava no inventário).</summary>
-        private static void Dress(PlayerAvatar avatar, SaveData data, Color fallback)
+        private static void Dress(PlayerAvatar avatar, SaveData data, Color fallback, Color? accent = null)
         {
-            avatar.SetBodyColors(fallback, Color.Lerp(fallback, Color.white, 0.55f));
+            avatar.SetBodyColors(fallback, accent ?? Color.Lerp(fallback, Color.white, 0.55f));
             if (data.inventory == null) return;
             foreach (var slot in CosmeticSlot.All)
             foreach (var item in CosmeticCatalog.ForSlot(slot))

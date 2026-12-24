@@ -3,8 +3,11 @@ using Bento.Core;
 namespace Bento.Mechanics
 {
     /// <summary>Registra as peças que pedem os movimentos do botão de ação (barrigada, arrancada).</summary>
-    public static class MoveMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class MoveMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         /// <summary>Acrescenta crate, cracked e heavy.</summary>
         public static void Register(MechanicRegistry registry)
         {

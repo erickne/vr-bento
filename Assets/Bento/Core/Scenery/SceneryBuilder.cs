@@ -220,6 +220,17 @@ namespace Bento.Core
             new Color(0.46f, 0.86f, 0.46f), new Color(0.40f, 0.66f, 1f), new Color(0.66f, 0.48f, 0.96f)
         };
 
+        /// <summary>Enfeites montados por código (nome com "@") que um tema pode citar.</summary>
+        public static readonly string[] Props =
+        {
+            "@bones", "@drybush", "@burnt", "@crystal_hot", "@crystal_ice", "@iceblock", "@snowpine", "@igloo",
+            "@twisted", "@bigshroom", "@reeds", "@lilypad", "@puff", "@star", "@balloon",
+        };
+
+        /// <summary>Verdadeiro se o nome é um enfeite "@" daqui ou um modelo do Kenney que existe.</summary>
+        public static bool Exists(string name) =>
+            !string.IsNullOrEmpty(name) && (name.StartsWith("@") ? System.Array.IndexOf(Props, name) >= 0 : Art.HasModel(name));
+
         // Enfeite pelo nome com "@"; null (com aviso) se o nome não existe.
         private static GameObject Prop(string name, Transform parent, Vector3 at, float size, float yaw, System.Random rng, bool solid)
         {

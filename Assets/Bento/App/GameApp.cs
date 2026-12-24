@@ -26,7 +26,9 @@ namespace Bento.App
             "bunny", "fox", "squirrel", "hedgehog", "frog", "bat", "mole", "bird", "duck", "turtle", "goat", "penguin"
         };
 
-        private string _story = "nave-do-bipe";
+        private string _story = StoryCatalog.Default;
+        // Historinha dada no Create (testes): a abertura não troca.
+        private bool _storyForced;
         private string[] _levels;
         private int _slot;
         private ISaveStore _store;
@@ -89,7 +91,7 @@ namespace Bento.App
             go.SetActive(false);
             var app = go.AddComponent<GameApp>();
             app._store = store;
-            if (story != null) { app._story = story; app._levels = levels; }
+            if (story != null) { app._story = story; app._levels = levels; app._storyForced = true; }
             go.SetActive(true);
             DontDestroyOnLoad(go);
             return app;
@@ -102,17 +104,9 @@ namespace Bento.App
 
             _levels ??= LevelLoader.Levels(_story);
             Game = new GameContext();
-            BasicMechanics.Register(Game.Mechanics);
-            CaptureMechanics.Register(Game.Mechanics);
-            ItemMechanics.Register(Game.Mechanics);
-            NightMechanics.Register(Game.Mechanics);
-            StructureMechanics.Register(Game.Mechanics);
-            AdventureMechanics.Register(Game.Mechanics);
-            VillainMechanics.Register(Game.Mechanics);
-            MoveMechanics.Register(Game.Mechanics);
-            HubMechanics.Register(Game.Mechanics);
-            RivalMechanics.Register(Game.Mechanics);
-            BiomeMechanics.Register(Game.Mechanics);
+            // Todo pacote de mecânicas (IMechanicPack) do assembly das mecânicas se registra sozinho.
+            MechanicPacks.RegisterAll(Game.Mechanics, typeof(BasicMechanics).Assembly);
+            WarnMissingMechanics(_story);
 
             _audio = SynthAudio.Create(Game, transform);
             _audio.MusicVolume = ParentsPanel.SavedMusic;
@@ -138,6 +132,7 @@ namespace Bento.App
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += Play;
+            if (!_storyForced) _title.SetStories(StoryCatalog.Listed());
             _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
             // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
             _difficulty.transform.localScale = Vector3.one * DifficultyScale;
@@ -219,14 +214,36 @@ namespace Bento.App
             _title.Hide();
             _cameras.Switch(mode);
 
+            UseStory(_storyForced ? _story : _title.Story);
+
             _save?.Dispose();
             _save = new SaveService(Game, _store, _slot, _story);
-            _saved = _store.Load(_slot);
-            if (_saved != null && _saved.story == _story) _save.Apply(_saved); else _saved = null;
+            // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
+            _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
+            if (_saved != null) _save.Apply(_saved);
+            _motor.Avatar?.SetCharacter(CharacterRoster.InGame(_story, _slot));
 
             _done.Clear();
             if (_saved?.completedLevels != null) _done.AddRange(_saved.completedLevels);
             ShowMap(_saved != null && System.Array.IndexOf(_levels, _saved.level) >= 0 ? _saved.level : null);
+        }
+
+        // Troca a historinha da partida: as fases passam a ser as dela.
+        private void UseStory(string story)
+        {
+            if (string.IsNullOrEmpty(story) || story == _story) return;
+            _story = story;
+            _levels = LevelLoader.Levels(story);
+            WarnMissingMechanics(story);
+        }
+
+        // Aviso para quem escreve o pacote: a historinha pede uma mecânica que nenhum pacote registrou.
+        private void WarnMissingMechanics(string story)
+        {
+            var info = StoryCatalog.Find(story);
+            if (info == null) return;
+            foreach (var name in info.Mechanics)
+                if (!Game.Mechanics.Has(name)) Debug.LogWarning($"Bento: a historinha '{story}' pede a mecânica '{name}', que não está registrada.");
         }
 
         private void ShowMap(string current)

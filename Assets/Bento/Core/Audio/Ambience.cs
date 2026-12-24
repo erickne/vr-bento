@@ -14,15 +14,15 @@ namespace Bento.Core
 
         private static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
 
-        /// <summary>O nome de tema que de fato é usado (qualquer desconhecido vira "forest").</summary>
+        /// <summary>Os sons de fundo que existem; um tema escolhe um deles (ThemeDef.Ambience).</summary>
+        public static readonly string[] Sounds =
+            { "forest", "cave", "lake", "mountain", "night", "desert", "volcano", "ice", "swamp", "clouds" };
+
+        /// <summary>O som que de fato toca no tema (vem do ThemeRegistry; desconhecido vira "forest").</summary>
         public static string Normalize(string theme)
         {
-            switch (theme)
-            {
-                case "forest": case "cave": case "lake": case "mountain": case "night":
-                case "desert": case "volcano": case "ice": case "swamp": case "clouds": return theme;
-                default: return "forest";
-            }
+            var sound = ThemeRegistry.Get(theme).Ambience;
+            return System.Array.IndexOf(Sounds, sound) >= 0 ? sound : "forest";
         }
 
         /// <summary>O laço do tema, criado uma vez só por tema.</summary>

@@ -44,6 +44,16 @@ namespace Bento.Core.Testing
 
         public void RequestRise(float upSpeed) { RiseSpeed = upSpeed; RiseRequests++; }
 
+        /// <summary>Último pedido de gravidade e quantos já vieram.</summary>
+        public float GravityScale { get; private set; } = 1f;
+        public int GravityRequests { get; private set; }
+        /// <summary>Último pedido de jato e quantos já vieram.</summary>
+        public float Thrust { get; private set; }
+        public int ThrustRequests { get; private set; }
+
+        public void RequestGravity(float scale) { GravityScale = scale; GravityRequests++; }
+        public void RequestThrust(float upAcceleration) { Thrust = upAcceleration; ThrustRequests++; }
+
         public void Teleport(Vector3 position, float yaw) =>
             Body.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
 

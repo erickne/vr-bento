@@ -4,8 +4,11 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>Registra andares, casas, túneis e escadas no catálogo de mecânicas.</summary>
-    public static class StructureMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class StructureMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         private const float FadeSeconds = 0.3f;      // s para sumir ou voltar
 
         /// <summary>Acrescenta deck, house, tunnel e ladder.</summary>

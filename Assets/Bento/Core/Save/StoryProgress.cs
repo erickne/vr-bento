@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Progresso por historinha dentro de um perfil. O topo do SaveData é a historinha escolhida;
+    /// as outras ficam guardadas em SaveData.stories e voltam quando a criança troca de historinha.
+    /// </summary>
+    public static class StoryProgress
+    {
+        /// <summary>O progresso da historinha no perfil, ou null se ela nunca foi jogada nele.</summary>
+        public static SaveData ForStory(SaveData profile, string story)
+        {
+            if (profile == null || string.IsNullOrEmpty(story)) return null;
+            if (profile.story == story) return profile;
+            foreach (var slot in profile.stories ?? Array.Empty<SaveData.StorySlot>())
+                if (slot.story == story) return SaveData.FromJson(slot.data);
+            return null;
+        }
+
+        /// <summary>
+        /// Junta o progresso novo da historinha atual ao perfil gravado: a historinha que estava no topo,
+        /// se for outra, vai para a lista; a lista segue sem a atual.
+        /// </summary>
+        public static SaveData Merge(SaveData saved, SaveData current)
+        {
+            if (current == null) return saved;
+            var kept = new List<SaveData.StorySlot>();
+            foreach (var slot in saved?.stories ?? Array.Empty<SaveData.StorySlot>())
+                if (slot.story != current.story) kept.Add(slot);
+            if (saved != null && !string.IsNullOrEmpty(saved.story) && saved.story != current.story)
+            {
+                kept.RemoveAll(s => s.story == saved.story);
+                var stash = SaveData.FromJson(saved.ToJson());
+                stash.stories = Array.Empty<SaveData.StorySlot>();
+                kept.Add(new SaveData.StorySlot { story = saved.story, data = stash.ToJson() });
+                // A dificuldade é do perfil, não da historinha: vem junto na troca.
+                CarryDifficulty(saved, current);
+            }
+            current.stories = kept.ToArray();
+            return current;
+        }
+
+        /// <summary>
+        /// Troca a historinha escolhida do perfil (que já existe) sem apagar nenhuma: a outra vai para a lista
+        /// e a escolhida sobe para o topo (vazia, se nunca foi jogada).
+        /// </summary>
+        public static void Switch(ISaveStore store, int slot, string story)
+        {
+            if (store == null || string.IsNullOrEmpty(story) || !store.Exists(slot)) return;
+            var saved = store.Load(slot);
+            if (saved == null || saved.story == story) return;
+            var top = ForStory(saved, story) ?? new SaveData { story = story };
+            top.story = story;
+            store.Save(slot, Merge(saved, top));
+        }
+
+        private static void CarryDifficulty(SaveData from, SaveData to)
+        {
+            var inventory = new List<SaveData.Counter>(to.inventory ?? Array.Empty<SaveData.Counter>());
+            if (inventory.Exists(c => c.kind == Difficulty.SaveKind)) return;
+            foreach (var counter in from.inventory ?? Array.Empty<SaveData.Counter>())
+                if (counter.kind == Difficulty.SaveKind) { inventory.Add(counter); break; }
+            to.inventory = inventory.ToArray();
+        }
+    }
+}

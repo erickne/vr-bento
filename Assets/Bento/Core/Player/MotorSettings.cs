@@ -52,6 +52,8 @@ namespace Bento.Core
         public float LongJumpHeight = 1.3f;
         /// <summary>Vento para cima: quão rápido a subida chega à velocidade da coluna, em m/s².</summary>
         public float RiseAcceleration = 30f;
+        /// <summary>Jato: velocidade de subida máxima que o jato alcança, em m/s.</summary>
+        public float ThrustMaxRiseSpeed = 4f;
         /// <summary>Rolar: distância andada, em metros.</summary>
         public float RollDistance = 2.5f;
         /// <summary>Rolar: duração, em segundos.</summary>

@@ -17,10 +17,16 @@ namespace Bento.Core
         public string[] completedLevels = Array.Empty<string>();
         public float respawnX, respawnY, respawnZ;
         public bool hasRespawn;
+        /// <summary>O progresso das outras historinhas do perfil (a de cima é a que está sendo jogada).</summary>
+        public StorySlot[] stories = Array.Empty<StorySlot>();
 
         /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
         [Serializable]
         public struct Counter { public string kind; public int total; }
+
+        /// <summary>O progresso guardado de uma historinha que não é a atual, como JSON de SaveData.</summary>
+        [Serializable]
+        public struct StorySlot { public string story; public string data; }
 
         public string ToJson() => JsonUtility.ToJson(this);
 

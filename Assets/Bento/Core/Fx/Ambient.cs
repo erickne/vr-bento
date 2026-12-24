@@ -71,53 +71,32 @@ namespace Bento.Core
             _layers.Clear();
             _heights.Clear();
             Theme = theme;
-            switch (theme)
-            {
-                case "forest":
-                    // folhas caindo devagar e pólen boiando
-                    Layer(new Spec("Leaves", 40, 5f, 8f, 0.10f, 0.17f, -0.7f, 0.9f, 0.35f, BoxHeight.Tall, Tint(0.95f, new Color(0.55f, 0.8f, 0.25f), new Color(0.9f, 0.55f, 0.15f))) { Spin = true });
-                    Layer(new Spec("Pollen", 50, 8f, 6f, 0.06f, 0.10f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))));
-                    break;
-                case "cave":
-                    // poeira brilhante subindo
-                    Layer(new Spec("Motes", 70, 10f, 7f, 0.06f, 0.11f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))));
-                    break;
-                case "lake":
-                    // brilhos que piscam rente à água
-                    Layer(new Spec("Glints", 60, 10f, 6f, 0.14f, 0.24f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
-                    break;
-                case "mountain":
-                    Layer(new Spec("Snow", 100, 18f, 8f, 0.07f, 0.13f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))));
-                    break;
-                case "night":
-                    // vaga-lumes
-                    Layer(new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true });
-                    break;
-                case "desert":
-                    // areia soprada de lado, rente ao chão
-                    Layer(new Spec("Sand", 90, 16f, 4f, 0.05f, 0.10f, -0.1f, 0.3f, 0.4f, BoxHeight.Low, Tint(0.85f, new Color(1f, 0.82f, 0.55f), new Color(0.92f, 0.66f, 0.40f))) { Wind = 3.2f });
-                    break;
-                case "volcano":
-                    // fagulhas subindo, que piscam
-                    Layer(new Spec("Sparks", 70, 11f, 5f, 0.06f, 0.12f, 1.1f, 0.5f, 0.6f, BoxHeight.Low, Tint(1f, new Color(1f, 0.55f, 0.12f), new Color(1f, 0.86f, 0.30f))) { Blink = true });
-                    Layer(new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))));
-                    break;
-                case "ice":
-                    // flocos finos caindo de lado e brilhos de gelo que piscam
-                    Layer(new Spec("Flakes", 70, 12f, 7f, 0.06f, 0.11f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f))) { Wind = 0.8f });
-                    Layer(new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true });
-                    break;
-                case "swamp":
-                    // vaga-lumes no meio da névoa e bolhas subindo da água
-                    Layer(new Spec("Fireflies", 40, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true });
-                    Layer(new Spec("Bubbles", 40, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))));
-                    break;
-                case "clouds":
-                    // brilhinhos subindo devagar
-                    Layer(new Spec("Sparkles", 70, 10f, 6f, 0.07f, 0.14f, 0.5f, 0.4f, 0.4f, BoxHeight.Mid, Tint(1f, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.80f, 0.95f))) { Blink = true });
-                    break;
-            }
+            // As camadas do tema vêm do ThemeRegistry; nome de camada que não existe é ignorado.
+            foreach (var name in ThemeRegistry.Get(theme).Particles)
+                if (Specs.TryGetValue(name, out var spec)) Layer(spec);
         }
+
+        /// <summary>Nomes das camadas de partículas que um tema pode pedir (ThemeDef.Particles).</summary>
+        public static IEnumerable<string> Layers => Specs.Keys;
+
+        // As camadas que existem, pelo nome usado nos temas (tudo em metros e segundos).
+        private static readonly Dictionary<string, Spec> Specs = new Dictionary<string, Spec>
+        {
+            ["leaves"] = new Spec("Leaves", 40, 5f, 8f, 0.10f, 0.17f, -0.7f, 0.9f, 0.35f, BoxHeight.Tall, Tint(0.95f, new Color(0.55f, 0.8f, 0.25f), new Color(0.9f, 0.55f, 0.15f))) { Spin = true },
+            ["pollen"] = new Spec("Pollen", 50, 8f, 6f, 0.06f, 0.10f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))),
+            ["motes"] = new Spec("Motes", 70, 10f, 7f, 0.06f, 0.11f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))),
+            ["glints"] = new Spec("Glints", 60, 10f, 6f, 0.14f, 0.24f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
+            ["snow"] = new Spec("Snow", 100, 18f, 8f, 0.07f, 0.13f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))),
+            ["fireflies"] = new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true },
+            ["sand"] = new Spec("Sand", 90, 16f, 4f, 0.05f, 0.10f, -0.1f, 0.3f, 0.4f, BoxHeight.Low, Tint(0.85f, new Color(1f, 0.82f, 0.55f), new Color(0.92f, 0.66f, 0.40f))) { Wind = 3.2f },
+            ["sparks"] = new Spec("Sparks", 70, 11f, 5f, 0.06f, 0.12f, 1.1f, 0.5f, 0.6f, BoxHeight.Low, Tint(1f, new Color(1f, 0.55f, 0.12f), new Color(1f, 0.86f, 0.30f))) { Blink = true },
+            ["ash"] = new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))),
+            ["flakes"] = new Spec("Flakes", 70, 12f, 7f, 0.06f, 0.11f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f))) { Wind = 0.8f },
+            ["glitter"] = new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
+            ["swamp-fireflies"] = new Spec("Fireflies", 40, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true },
+            ["bubbles"] = new Spec("Bubbles", 40, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
+            ["sparkles"] = new Spec("Sparkles", 70, 10f, 6f, 0.07f, 0.14f, 0.5f, 0.4f, 0.4f, BoxHeight.Mid, Tint(1f, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.80f, 0.95f))) { Blink = true },
+        };
 
         // Ajuste de uma camada de partículas (tudo em metros e segundos).
         private sealed class Spec

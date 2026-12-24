@@ -42,6 +42,17 @@ namespace Bento.Core
         private static readonly Color Suit = new Color(0.25f, 0.5f, 0.95f);
         private static readonly Color AccentOrange = new Color(1f, 0.6f, 0.15f);
         private static readonly Color Light = new Color(0.85f, 0.85f, 0.9f);
+        /// <summary>Cor do visor do capacete de sempre.</summary>
+        public static readonly Color DefaultVisor = new Color(0.1f, 0.12f, 0.2f);
+        private static readonly Color HeadWhite = new Color(0.93f, 0.93f, 0.97f);
+        private static readonly Vector3 HeadAt = new Vector3(0f, 0.92f, 0f);
+        private static readonly Vector3 HeadSize = new Vector3(0.48f, 0.48f, 0.48f);
+
+        // Cores e forma do personagem atual (o macacão clássico até alguém pedir outro).
+        private Color _main = Suit, _accent = AccentOrange;
+        private GameObject _head;
+        private Renderer _visor;
+        private string _headShape = HeadShape.Round;
 
         private float _stretchLeft;
         private float _squashLeft;
@@ -83,8 +94,42 @@ namespace Bento.Core
             Paint(_accentParts, accent);
         }
 
-        /// <summary>Volta às cores originais do macacão.</summary>
-        public void ResetBodyColors() => SetBodyColors(Suit, AccentOrange);
+        /// <summary>Volta às cores do personagem (o macacão azul e laranja, se nenhum foi pedido).</summary>
+        public void ResetBodyColors() => SetBodyColors(_main, _accent);
+
+        /// <summary>Forma da cabeça agora (uma de HeadShape).</summary>
+        public string Head => _headShape;
+        /// <summary>Tamanho do personagem agora, em vezes o normal.</summary>
+        public float CharacterScale => _lean != null ? _lean.localScale.x : 1f;
+        /// <summary>Cor do macacão do personagem (a que ResetBodyColors devolve).</summary>
+        public Color CharacterMain => _main;
+        /// <summary>Cor do visor agora.</summary>
+        public Color VisorColor => _visor != null ? _visor.sharedMaterial.color : DefaultVisor;
+
+        /// <summary>Vira o personagem: cores, visor, cabeça e tamanho. Null volta ao astronauta clássico.</summary>
+        public void SetCharacter(CharacterDef character)
+        {
+            _main = character?.Main ?? Suit;
+            _accent = character?.Accent ?? AccentOrange;
+            ResetBodyColors();
+            if (_visor != null) _visor.sharedMaterial = Art.Paint(character?.Visor ?? DefaultVisor);
+            SetHead(character?.Head ?? HeadShape.Round);
+            // No Lean, não na raiz: a raiz estica e amassa a cada quadro (Update).
+            if (_lean != null) _lean.localScale = Vector3.one * (character != null && character.Scale > 0f ? character.Scale : 1f);
+        }
+
+        // Troca a peça da cabeça; o capacete redondo de sempre é a bola.
+        private void SetHead(string shape)
+        {
+            if (!HeadShape.Exists(shape)) shape = HeadShape.Round;
+            if (shape == _headShape) return;
+            _headShape = shape;
+            if (_head != null) { _head.SetActive(false); Destroy(_head); }
+            var type = shape == HeadShape.Square ? PrimitiveType.Cube : shape == HeadShape.Tall ? PrimitiveType.Capsule : PrimitiveType.Sphere;
+            var size = shape == HeadShape.Square ? HeadSize * 0.86f : shape == HeadShape.Tall ? new Vector3(0.44f, 0.3f, 0.44f) : HeadSize;
+            _head = Art.Part(type, _upper, HeadAt, size, HeadWhite);
+            _head.name = "Head";
+        }
 
         private static void Paint(System.Collections.Generic.List<Renderer> parts, Color color)
         {
@@ -117,12 +162,10 @@ namespace Bento.Core
             _upper = new GameObject("Upper").transform;
             _upper.SetParent(_lean, false);
 
-            var visor = new Color(0.1f, 0.12f, 0.2f);
-            var white = new Color(0.93f, 0.93f, 0.97f);
             _suitParts.Add(Art.Part(PrimitiveType.Capsule, _upper, new Vector3(0f, 0.55f, 0f), new Vector3(0.44f, 0.27f, 0.4f), Suit).GetComponent<Renderer>());
             _accentParts.Add(Art.Part(PrimitiveType.Cube, _upper, new Vector3(0f, 0.55f, -0.24f), new Vector3(0.3f, 0.4f, 0.16f), AccentOrange).GetComponent<Renderer>());
-            Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 0.92f, 0f), new Vector3(0.48f, 0.48f, 0.48f), white);
-            Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 0.94f, 0.17f), new Vector3(0.34f, 0.24f, 0.16f), visor);
+            _head = Art.Part(PrimitiveType.Sphere, _upper, HeadAt, HeadSize, HeadWhite);
+            _visor = Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 0.94f, 0.17f), new Vector3(0.34f, 0.24f, 0.16f), DefaultVisor).GetComponent<Renderer>();
             Art.Part(PrimitiveType.Cylinder, _upper, new Vector3(0f, 1.16f, 0f), new Vector3(0.02f, 0.03f, 0.02f), Light);
             Art.Part(PrimitiveType.Sphere, _upper, new Vector3(0f, 1.18f, 0f), new Vector3(0.05f, 0.05f, 0.05f), new Color(1f, 0.4f, 0.4f));
 

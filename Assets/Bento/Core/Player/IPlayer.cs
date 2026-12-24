@@ -29,6 +29,10 @@ namespace Bento.Core
         void RequestTerrain(float speed, float jump, float grip);
         /// <summary>Vento para cima por um passo: velocidade de subida em m/s. Repetir a cada quadro; vale o maior.</summary>
         void RequestRise(float upSpeed);
+        /// <summary>Gravidade da zona por um passo: multiplicador da gravidade (0.3 = Lua). Repetir a cada quadro; vale o menor.</summary>
+        void RequestGravity(float scale);
+        /// <summary>Jato (jetpack) por um passo: aceleração para cima em m/s², só no ar e com o botão de pulo segurado. Vale o maior.</summary>
+        void RequestThrust(float upAcceleration);
         /// <summary>Volta ao RespawnPoint e publica PlayerRespawned. Sem punição.</summary>
         void Respawn();
     }

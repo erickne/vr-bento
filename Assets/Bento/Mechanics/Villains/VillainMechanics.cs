@@ -3,8 +3,11 @@ using Bento.Core;
 namespace Bento.Mechanics
 {
     /// <summary>Registra os vilões do pega-pega: "chaser", "patrol" e "thief".</summary>
-    public static class VillainMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class VillainMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         /// <summary>Acrescenta chaser, patrol e thief ao registro.</summary>
         public static void Register(MechanicRegistry registry)
         {

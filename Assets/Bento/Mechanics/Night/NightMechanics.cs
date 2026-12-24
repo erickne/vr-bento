@@ -3,8 +3,11 @@ using Bento.Core;
 namespace Bento.Mechanics
 {
     /// <summary>Registra as peças da fase da Noite na Floresta.</summary>
-    public static class NightMechanics
+    [UnityEngine.Scripting.Preserve]
+    public sealed class NightMechanics : IMechanicPack
     {
+        void IMechanicPack.Register(MechanicRegistry registry) => Register(registry);
+
         /// <summary>Acrescenta campfire, hider, hooded e saucer.</summary>
         public static void Register(MechanicRegistry registry)
         {

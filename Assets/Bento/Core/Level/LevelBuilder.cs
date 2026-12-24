@@ -73,7 +73,7 @@ namespace Bento.Core
 
         private static Material WaterMaterial(string themeName, LevelTheme theme)
         {
-            var shallow = (themeName ?? "").ToLowerInvariant() == "cave" ? CaveWater : theme.Water;
+            var shallow = ThemeRegistry.Get(themeName).Water ?? theme.Water;
             var deep = new Color(shallow.r * (1f - WaterDeepDarken), shallow.g * (1f - WaterDeepDarken), shallow.b * (1f - WaterDeepDarken), 1f);
             return Art.Water(shallow, deep);
         }
