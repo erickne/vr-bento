@@ -102,13 +102,13 @@ namespace Bento.Tests
         public void OCatalogoListaANaveEEscondeParquinhoETeste()
         {
             var listed = StoryCatalog.Listed().Select(s => s.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { StoryCatalog.Default }, listed);
+            CollectionAssert.AreEqual(new[] { StoryCatalog.Default, "espaco" }, listed);
             var nave = StoryCatalog.Find("nave-do-bipe");
             Assert.AreEqual("ship", nave.Icon);
             Assert.AreEqual(35, nave.Levels.Length);
             Assert.IsNull(StoryCatalog.Find("playground"));
             var withTests = StoryCatalog.Listed(true).Select(s => s.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { "nave-do-bipe", "pacote-teste" }, withTests);
+            CollectionAssert.AreEqual(new[] { "nave-do-bipe", "espaco", "pacote-teste" }, withTests);
         }
 
         [Test]

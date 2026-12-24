@@ -1,7 +1,8 @@
 """Monta o JSON de uma fase a partir de retângulos e peças, para ninguém contar caracteres à mão.
 
 Uso: veja floresta_1.py. Rode `python3 tools/levels/<fase>.py` na raiz do repositório;
-ele grava em Assets/Bento/Resources/Stories/nave-do-bipe/levels/<id>.json e imprime o mapa.
+ele grava em Assets/Bento/Resources/Stories/<story>/levels/<id>.json e imprime o mapa.
+A historinha padrão é nave-do-bipe; outra vem em Level(..., story="espaco").
 Fileira 0 é o norte. Cada célula tem 2 m; cada degrau, 1 m.
 """
 import json
@@ -9,12 +10,15 @@ import os
 
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 KEYS = "nmgckpbfrvozxqwertyuiadhjlNMGCKPBFRVOZXQWERTYUIADHJL0123456789!@$%&*+=<>?"
-OUT = "Assets/Bento/Resources/Stories/nave-do-bipe/levels"
+STORIES = "Assets/Bento/Resources/Stories"
+DEFAULT_STORY = "nave-do-bipe"
+OUT = os.path.join(STORIES, DEFAULT_STORY, "levels")
 
 
 class Level:
-    def __init__(self, id, title, theme, cols, rows):
+    def __init__(self, id, title, theme, cols, rows, story=DEFAULT_STORY):
         self.id, self.title, self.theme, self.cols, self.rows = id, title, theme, cols, rows
+        self.story = story
         self.h = [["."] * cols for _ in range(rows)]
         self.t = [["."] * cols for _ in range(rows)]
         self.legend, self.entities, self.missions = {}, [], []
@@ -97,7 +101,9 @@ class Level:
             "entities": self.entities,
             "missions": self.missions,
         }
-        path = os.path.join(OUT, self.id + ".json")
+        out = OUT if self.story == DEFAULT_STORY else os.path.join(STORIES, self.story, "levels")
+        os.makedirs(out, exist_ok=True)
+        path = os.path.join(out, self.id + ".json")
         with open(path, "w") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
         print(f"{path}: {self.cols} x {self.rows}, {len(self.legend)} tipos na legenda, "

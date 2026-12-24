@@ -18,7 +18,8 @@ namespace Bento.Tests
             "deck", "house", "tunnel", "ladder", "zipline", "ropebridge", "stumps", "swing",
             "crate", "cracked", "heavy", "chaser", "patrol", "thief", "secret", "sanctuary", "mirror", "racer",
             "quicksand", "cactus", "sandwind", "lava", "geyser", "crumble", "ice", "icicle", "snowball",
-            "mud", "lilypad", "vinewall", "cloudbounce", "updraft", "drift"
+            "mud", "lilypad", "vinewall", "cloudbounce", "updraft", "drift",
+            "lowgravity", "jetpack", "fuelpad", "sticky", "bouncy", "crystal", "firestone", "candy"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };
@@ -188,12 +189,26 @@ namespace Bento.Tests
         [Test]
         public void AHistoriaTemTrintaECincoFasesEAsNormaisTemCincoMissoesOuMais()
         {
-            var ids = LevelLoader.Levels("nave-do-bipe").ToArray();
-            Assert.AreEqual(35, ids.Length);
+            CheckStory("nave-do-bipe", 35, 5, int.MaxValue);
+        }
+
+        [Test]
+        public void AViagemAoEspacoTemNoveFasesCurtasDeCincoASeteMissoes()
+        {
+            CheckStory("espaco", 9, 5, 7);
+        }
+
+        // Quantas fases a historinha tem, quantas missões cada uma e a largura mínima do mapa.
+        private static void CheckStory(string story, int levels, int minMissions, int maxMissions)
+        {
+            var ids = LevelLoader.Levels(story).ToArray();
+            Assert.AreEqual(levels, ids.Length, story);
             foreach (var id in ids)
             {
-                var def = AllLevels().First(l => l.id == id);
-                Assert.GreaterOrEqual(def.missions.Length, 5, id);
+                var def = LevelLoader.Load(story, id);
+                Assert.IsNotNull(def, id);
+                Assert.GreaterOrEqual(def.missions.Length, minMissions, id);
+                Assert.LessOrEqual(def.missions.Length, maxMissions, id);
                 Assert.GreaterOrEqual(def.Columns, 60, id);
             }
         }
@@ -204,18 +219,21 @@ namespace Bento.Tests
             Run((def, errors) =>
             {
                 if (def.theme == "playground") return;
+                var low = ContentStories.LowGravityCells(def);
+                var jet = ContentStories.HasJetpack(def);
                 for (var r = 0; r < def.Rows; r++)
                     for (var c = 0; c < def.height[r].Length; c++)
                     {
                         if (def.HeightAt(r, c) >= 0) continue;
-                        CheckRun(def, errors, r, c, 0, 1);
-                        CheckRun(def, errors, r, c, 1, 0);
+                        CheckRun(def, errors, r, c, 0, 1, low, jet);
+                        CheckRun(def, errors, r, c, 1, 0, low, jet);
                     }
             });
         }
 
-        // Trecho de buraco com chão nos dois lados e mais de 1 célula reprova.
-        private static void CheckRun(LevelDef def, List<string> errors, int r, int c, int dr, int dc)
+        // Trecho de buraco com chão nos dois lados e mais de 1 célula reprova. Na gravidade baixa (as duas bordas
+        // dentro da zona) o limite é o do pulo lunar; numa fase com jato, o do jato (o alcance confere a ordem).
+        private static void CheckRun(LevelDef def, List<string> errors, int r, int c, int dr, int dc, HashSet<(int, int)> low, bool jet)
         {
             // Só conta a partir do começo do trecho de buraco.
             if (InMap(def, r - dr, c - dc) && def.HeightAt(r - dr, c - dc) < 0) return;
@@ -225,7 +243,10 @@ namespace Bento.Tests
             // Parede de cenário (altura 9) não é chão de onde se pula.
             var groundBefore = InMap(def, r - dr, c - dc) && Walkable(def, r - dr, c - dc);
             var groundAfter = InMap(def, rr, cc) && Walkable(def, rr, cc);
-            if (len > 1 && groundBefore && groundAfter)
+            var limit = 1;
+            if (low.Contains((r - dr, c - dc)) && low.Contains((rr, cc))) limit = Mathf.Max(limit, ContentStories.LunarGap);
+            if (jet) limit = Mathf.Max(limit, ContentStories.JetGap);
+            if (len > limit && groundBefore && groundAfter)
                 errors.Add($"{def.id}: buraco de {len} células em linha {r}, coluna {c} ({(dr == 0 ? "leste-oeste" : "norte-sul")})");
         }
 
@@ -240,23 +261,29 @@ namespace Bento.Tests
             {
                 if (def.theme == "playground") return;
                 var springs = SpringCells(def);
+                var low = ContentStories.LowGravityCells(def);
+                var jet = ContentStories.HasJetpack(def);
                 for (var r = 0; r < def.Rows; r++)
                     for (var c = 0; c < def.height[r].Length; c++)
                     {
                         if (def.HeightAt(r, c) < 0) continue;
-                        CheckStep(def, errors, springs, r, c, r + 1, c);
-                        CheckStep(def, errors, springs, r, c, r, c + 1);
+                        CheckStep(def, errors, springs, r, c, r + 1, c, low, jet);
+                        CheckStep(def, errors, springs, r, c, r, c + 1, low, jet);
                     }
             });
         }
 
-        private static void CheckStep(LevelDef def, List<string> errors, List<(int r, int c)> springs, int r, int c, int r2, int c2)
+        private static void CheckStep(LevelDef def, List<string> errors, List<(int r, int c)> springs, int r, int c, int r2, int c2,
+            HashSet<(int, int)> low, bool jet)
         {
             if (!InMap(def, r2, c2) || def.HeightAt(r2, c2) < 0) return;
             // Altura 9 é parede de cenário: ninguém precisa subir nela.
             if (def.HeightAt(r, c) == 9 || def.HeightAt(r2, c2) == 9) return;
             var diff = Mathf.Abs(def.HeightAt(r, c) - def.HeightAt(r2, c2));
             if (diff <= SingleJumpSteps || diff == DoubleJumpSteps) return;
+            // Pulo lunar (os dois lados na zona) e pulo com jato sobem mais.
+            if (diff <= ContentStories.LunarClimb && low.Contains((r, c)) && low.Contains((r2, c2))) return;
+            if (jet && diff <= ContentStories.JetClimb) return;
             var near = springs.Any(s => Cheb(s, (r, c)) <= SpringReachCells || Cheb(s, (r2, c2)) <= SpringReachCells);
             if (!near) errors.Add($"{def.id}: degrau de {diff} entre ({r},{c}) e ({r2},{c2}) sem mola por perto");
         }
@@ -270,11 +297,11 @@ namespace Bento.Tests
                 for (var c = 0; c < def.things[r].Length; c++)
                 {
                     var l = Legend(def, def.things[r][c]);
-                    if (l != null && l.type == "spring") list.Add((r, c));
+                    if (l != null && (l.type == "spring" || l.type == "bouncy")) list.Add((r, c));
                 }
             foreach (var e in def.entities)
             {
-                if (e.type != "spring") continue;
+                if (e.type != "spring" && e.type != "bouncy") continue;
                 var c = Mathf.RoundToInt(e.x / def.cell + (def.Columns - 1) * 0.5f);
                 var r = Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell);
                 list.Add((r, c));

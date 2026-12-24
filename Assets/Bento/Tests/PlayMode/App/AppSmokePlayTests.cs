@@ -14,7 +14,11 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Jogo_liga_e_abre_o_parquinho()
         {
-            var app = GameApp.Create(new MemorySaveStore());
+            // BENTO_STORY (com BENTO_LEVEL) fotografa uma fase de outra historinha; sem ele vale a nave do Bipe.
+            var story = System.Environment.GetEnvironmentVariable("BENTO_STORY");
+            var app = string.IsNullOrEmpty(story)
+                ? GameApp.Create(new MemorySaveStore())
+                : GameApp.Create(new MemorySaveStore(), story, LevelLoader.Levels(story));
             yield return null;
             Assert.IsTrue(app.Title.Visible, "o jogo começa no título");
             var shotPath = System.Environment.GetEnvironmentVariable("BENTO_SHOT");
@@ -154,7 +158,7 @@ namespace Bento.Tests
             }
 
             // Entrega, na ordem, o que cada passo de cada missão pede: vale para qualquer fase.
-            var def = LevelLoader.Load("nave-do-bipe", level);
+            var def = LevelLoader.Load(string.IsNullOrEmpty(story) ? StoryCatalog.Default : story, level);
             foreach (var mission in def.missions)
             foreach (var step in mission.steps)
             {

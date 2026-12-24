@@ -1,0 +1,69 @@
+{
+  "id": "espaco",
+  "title": "Viagem ao espaço",
+  "listed": true,
+  "order": 2,
+  "icon": "star",
+  "color": "#7A4DE0",
+  "levels": [
+    "lua-1",
+    "marte-1",
+    "doces-1",
+    "lua-2",
+    "marte-2",
+    "doces-2",
+    "lua-3",
+    "marte-3",
+    "doces-3"
+  ],
+  "mechanics": [
+    "lowgravity",
+    "jetpack",
+    "fuelpad",
+    "sticky",
+    "bouncy",
+    "crystal",
+    "firestone",
+    "candy",
+    "heart",
+    "checkpoint",
+    "zone",
+    "rocket",
+    "creature",
+    "pen",
+    "chaser",
+    "patrol",
+    "plate",
+    "bridge",
+    "zipline",
+    "nut",
+    "sanctuary",
+    "mirror"
+  ],
+  "characters": [
+    {
+      "id": "astronauta",
+      "body": "#FF8A1F",
+      "accent": "#F4F4F6",
+      "visor": "#3FD9C8",
+      "head": "tall",
+      "scale": 1.05
+    },
+    {
+      "id": "estelar",
+      "body": "#ECECF2",
+      "accent": "#FF4FA0",
+      "visor": "#FFC93C",
+      "head": "round",
+      "scale": 1.0
+    },
+    {
+      "id": "cometa",
+      "body": "#2FB36B",
+      "accent": "#FFD23F",
+      "visor": "#B04DE0",
+      "head": "square",
+      "scale": 1.0
+    }
+  ]
+}

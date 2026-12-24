@@ -10,11 +10,11 @@ namespace Bento.Tests
     /// <summary>
     /// Anda pelo mapa como a criança andaria e confere que cada passo de cada missão dá para cumprir,
     /// na ordem. Vale só o pulo simples (sobe 1 degrau, cruza buraco de 1 célula no mesmo nível) e as
-    /// molas; o pulo duplo só conta depois que o próprio mundo o entrega.
+    /// molas; o pulo duplo só conta depois que o próprio mundo o entrega. Na Viagem ao espaço, dentro de zona
+    /// lowgravity e depois de pegar o jetpack o pulo sobe e cruza mais; em chão que gruda, nada sobe (ContentStories).
     /// </summary>
     public class ReachabilityTests
     {
-        private const string Story = "nave-do-bipe";
         private const int Wall = 9;
         private const int SpringReachCells = 2;
         private const float SpringMarginM = 0.5f;
@@ -23,12 +23,16 @@ namespace Bento.Tests
         private sealed class Pad { public Vector3 At; public float HalfW, HalfD; }
         private sealed class Reached { public HashSet<(int, int)> Cells = new HashSet<(int, int)>(); public HashSet<int> Pads = new HashSet<int>(); }
 
-        private static IEnumerable<string> Levels() => LevelLoader.Levels(Story);
+        // "historinha/fase" de cada fase das historinhas conferidas.
+        private static IEnumerable<string> Levels() =>
+            ContentStories.Stories.SelectMany(story => LevelLoader.Levels(story).Select(level => story + "/" + level));
 
         [Test]
-        public void EveryMissionStepIsReachableInOrder([ValueSource(nameof(Levels))] string levelId)
+        public void EveryMissionStepIsReachableInOrder([ValueSource(nameof(Levels))] string storyLevel)
         {
-            var def = LevelLoader.Load(Story, levelId);
+            var slash = storyLevel.IndexOf('/');
+            string story = storyLevel.Substring(0, slash), levelId = storyLevel.Substring(slash + 1);
+            var def = LevelLoader.Load(story, levelId);
             var pieces = new List<Piece>();
             (int r, int c) start = (-1, -1);
             for (var r = 0; r < def.Rows; r++)
@@ -48,6 +52,9 @@ namespace Bento.Tests
                 });
             Assert.GreaterOrEqual(start.r, 0, "sem ponto de partida");
             _lava = LavaCells(def, pieces);
+            _low = ContentStories.LowGravityCells(def);
+            _sticky = ContentStories.StickyCells(def);
+            _jet = false;
 
             var jump = 1;
             var spent = new Dictionary<string, int>();
@@ -57,6 +64,13 @@ namespace Bento.Tests
             {
                 var reach = Reach(def, pieces, start, jump);
                 var near = pieces.Where(p => Touches(def, reach, p)).ToList();
+                // A mochila a jato ao alcance fica com a criança até o fim da fase.
+                if (!_jet && near.Any(p => p.Type == "jetpack"))
+                {
+                    _jet = true;
+                    reach = Reach(def, pieces, start, jump);
+                    near = pieces.Where(p => Touches(def, reach, p)).ToList();
+                }
                 var parts = step.goal.Split(':');
                 string kind = parts[0], what = parts[1];
                 var count = Mathf.Max(1, step.count);
@@ -113,6 +127,18 @@ namespace Bento.Tests
         }
 
         [ThreadStatic] private static HashSet<(int, int)> _lava;
+        [ThreadStatic] private static HashSet<(int, int)> _low, _sticky;
+        [ThreadStatic] private static bool _jet;
+
+        // Quantos degraus o pulo sobe e quantas células de buraco cruza saindo desta célula.
+        private static (int climb, int gap) JumpFrom(int r, int c, int jump)
+        {
+            if (_sticky != null && _sticky.Contains((r, c))) return (0, 0);
+            int climb = jump, gap = 1;
+            if (_low != null && _low.Contains((r, c))) { climb = Mathf.Max(climb, ContentStories.LunarClimb); gap = Mathf.Max(gap, ContentStories.LunarGap); }
+            if (_jet) { climb = Mathf.Max(climb, ContentStories.JetClimb); gap = Mathf.Max(gap, ContentStories.JetGap); }
+            return (climb, gap);
+        }
 
         // Células cobertas por poças de lava ("size=LxC" em células, centrada na peça).
         private static HashSet<(int, int)> LavaCells(LevelDef def, List<Piece> pieces)
@@ -137,6 +163,8 @@ namespace Bento.Tests
 
         // Nas fases antigas o '9' é parede; nas novas (que usam '#' ou letras) é chão.
         private static bool IsOldWall(LevelDef def) => !def.height.Any(row => row.Any(ch => ch == '#' || (ch >= 'a' && ch <= 'z')));
+
+        private static bool InMap(LevelDef def, int r, int c) => r >= 0 && r < def.Rows && c >= 0 && c < def.height[r].Length;
 
         private static (int r, int c) CellOf(LevelDef def, Vector3 at) =>
             (Mathf.RoundToInt((def.Rows - 1) * 0.5f - at.z / def.cell), Mathf.RoundToInt(at.x / def.cell + (def.Columns - 1) * 0.5f));
@@ -217,8 +245,9 @@ namespace Bento.Tests
         private static Reached Reach(LevelDef def, List<Piece> pieces, (int r, int c) start, int jump)
         {
             // Mola, nuvem-trampolim, gêiser e coluna de vento lançam para cima do mesmo jeito.
-            var springs = pieces.Where(p => p.Type == "spring" || p.Type == "cloudbounce" || p.Type == "geyser" || p.Type == "updraft")
-                .ToDictionary(p => (p.R, p.C), p => p.Args.GetFloat("height", p.Type == "spring" ? 5f : p.Type == "cloudbounce" ? 4.5f : p.Type == "geyser" ? 7f : 8f));
+            var springs = pieces.Where(p => p.Type == "spring" || p.Type == "cloudbounce" || p.Type == "geyser" || p.Type == "updraft" || p.Type == "bouncy")
+                .ToDictionary(p => (p.R, p.C), p => p.Type == "bouncy" ? Mathf.Clamp(p.Args.GetFloat("height", ContentStories.BouncyHeight), 3f, 6f)
+                    : p.Args.GetFloat("height", p.Type == "spring" ? 5f : p.Type == "cloudbounce" ? 4.5f : p.Type == "geyser" ? 7f : 8f));
             var pads = _pads = Pads(pieces);
             var links = Links(def, pieces).ToList();
             var seen = new Reached();
@@ -252,11 +281,18 @@ namespace Bento.Tests
                     grew = true;
                     var (r, c) = cells.Dequeue();
                     var here = def.HeightAt(r, c);
+                    var (climb, gap) = JumpFrom(r, c, jump);
                     foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                     {
-                        int r1 = r + dr, c1 = c + dc, r2 = r1 + dr, c2 = c1 + dc;
-                        if (Walkable(def, r1, c1)) { if (def.HeightAt(r1, c1) - here <= jump) Visit(r1, c1); }
-                        else if (def.HeightAt(r1, c1) < 0 && Walkable(def, r2, c2) && def.HeightAt(r2, c2) - here <= jump - 1) Visit(r2, c2);
+                        int r1 = r + dr, c1 = c + dc;
+                        if (Walkable(def, r1, c1)) { if (def.HeightAt(r1, c1) - here <= climb) Visit(r1, c1); continue; }
+                        // Buraco de até "gap" células no caminho reto, e chão do outro lado um degrau abaixo do pulo.
+                        for (var k = 1; k <= gap; k++)
+                        {
+                            int rk = r + dr * k, ck = c + dc * k, rl = rk + dr, cl = ck + dc;
+                            if (!InMap(def, rk, ck) || def.HeightAt(rk, ck) >= 0) break;
+                            if (Walkable(def, rl, cl)) { if (def.HeightAt(rl, cl) - here <= climb - 1) Visit(rl, cl); break; }
+                        }
                     }
                     // Do chão para um deck vizinho que esteja à altura de um pulo.
                     var at = def.CellCenter(r, c);
