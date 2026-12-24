@@ -1,0 +1,301 @@
+# Guia de criação
+
+Para quem programa e é novo neste código. Cada parte tem um passo a passo e um exemplo mínimo completo.
+As tabelas de campos ficam em [`pacotes.md`](pacotes.md) (historinha, temas, mecânicas do espaço) e em
+[`level-design.md`](level-design.md) (formato da fase, peças e regras de desenho). As regras gerais estão em
+[`../CLAUDE.md`](../CLAUDE.md): leia antes de começar.
+
+Três comandos servem para tudo:
+
+```bash
+tools/check.sh                                  # compila em 2 s, sem Unity; precisa terminar em CHECK OK
+tools/test.sh [edit|play|all]                   # testes no Unity (1 a 5 min); precisa terminar em TEST OK
+tools/shot.sh <fase> <pasta> [historinha]       # fotografa a fase rodando o jogo de verdade (1 a 2 min)
+```
+
+Só um Unity roda por vez na máquina: `test.sh` e `shot.sh` esperam a vez sozinhos. Feche o editor do Unity
+antes de rodar. O `test.sh` também gera os `.meta` dos arquivos novos; faça commit deles.
+
+O `shot.sh` grava `<fase>-play.png` (com HUD), `-wide0..4.png` e `-walk0..2.png`. Na mesma pasta ficam os brutos
+`<fase>.ppm.title.ppm` (abertura), `.map.ppm` (mapa), `.wardrobe.ppm`, `.intro1.ppm`, `.intro2.ppm` e
+`.ending.ppm`; para ver um deles: `magick <pasta>/<fase>.ppm.map.ppm <pasta>/mapa.png`.
+
+---
+
+## (a) Uma historinha
+
+Uma historinha é só uma pasta de arquivos em `Assets/Bento/Resources/Stories/<id>/`. Não precisa mexer em
+`Core/` nem em `App/`. O exemplo pronto mais completo é `Stories/espaco/`.
+
+1. Crie a pasta `Assets/Bento/Resources/Stories/fundo-do-mar/` com `story.json`:
+
+   ```json
+   {
+     "id": "fundo-do-mar",
+     "title": "Fundo do mar",
+     "listed": true,
+     "order": 3,
+     "icon": "bubble",
+     "color": "#2E8FD6",
+     "levelsPerPage": 3,
+     "intro": ["liftoff", "cruise"],
+     "ending": ["cruise", "party"],
+     "levels": ["recife-1"],
+     "mechanics": ["nut", "checkpoint", "zone", "rocket"]
+   }
+   ```
+
+   - `id` igual ao nome da pasta. `title` é só para você; a criança não lê.
+   - `icon` é um nome de `Core/Hud/Icons.cs`; `color` é a cor do botão no seletor da abertura.
+   - `levelsPerPage`: quantas fases por tela do mapa (padrão 5, no máximo 7).
+   - `intro` e `ending`: quadros da abertura e do final, em ordem. Os quadros que existem estão em
+     `Core/Menu/StoryFrames.cs`: `crash` (a nave cai e as engrenagens voam), `repair` (as engrenagens voltam e a
+     nave vai embora), `liftoff` (a nave decola do chão), `cruise` (a nave voa entre planetas) e `party` (o Bipe
+     acena e chove confete). Sem `intro`/`ending` vale a nave do Bipe (`crash` e `repair`).
+   - `mechanics`: os nomes de peça que as fases usam. Se faltar um pacote, o jogo avisa no log ao abrir.
+   - A tabela completa dos campos está em [`pacotes.md`](pacotes.md#storyjson).
+
+2. Crie cada fase listada em `levels` (veja a parte (e)). Os níveis vão em `Stories/fundo-do-mar/levels/`.
+3. O botão da nave no mapa abre a fase `nave` da historinha: copie `Stories/espaco/levels/nave.json` para
+   `Stories/fundo-do-mar/levels/nave.json` (a nave não entra em `levels`; o app abre pelo id).
+4. Tema próprio (opcional): `Stories/fundo-do-mar/themes.json`. Cada tema parte de outro e troca só o que disser:
+
+   ```json
+   { "themes": [ {
+     "id": "recife", "from": "lake", "hour": "Morning",
+     "top": "#E8D9A8", "sky": "#7FC8F0", "fog": "#9AD3F2",
+     "rocks": ["rock_largeA", "@lilypad"], "rockTint": "#F08A7AA0",
+     "particles": ["bubbles"], "ambience": "lake", "music": ["lake"]
+   } ] }
+   ```
+
+   `rockTint`, `treeTint` e `smallTint` mudam o tom das pedras, das "árvores" e das plantinhas:
+   `#RRGGBBAA`, onde `AA` é quanto da cor entra (`FF` tudo, `80` metade). Nomes de peças, partículas e sons
+   estão em [`pacotes.md`](pacotes.md#nomes-que-existem).
+5. Para o teste de alcance andar pelas suas fases, ponha o id em `ContentStories.Stories`
+   (`Assets/Bento/Tests/EditMode/Content/ContentStories.cs`).
+
+**Testar e fotografar.** `tools/check.sh`, depois `tools/test.sh edit` (confere legenda, missões, alcance) e
+`tools/test.sh` inteiro. Foto: `tools/shot.sh recife-1 /tmp/fotos fundo-do-mar`. Olhe a abertura
+(`.title.ppm`: o botão novo aparece no alto quando há duas historinhas ou mais), o mapa (`.map.ppm`: três fases por
+tela) e as cenas (`.intro1.ppm`, `.intro2.ppm`, `.ending.ppm`).
+
+---
+
+## (b) Um personagem
+
+Personagens de historinha moram no `story.json`, em `characters`. Eles aparecem nos três pedestais da abertura
+(em roda pelos perfis) e vestem a criança dentro das fases daquela historinha. Quem lê o campo é
+`Core/Level/StoryCatalog.cs`; quem desenha é `Core/Player/PlayerAvatar.cs`.
+
+1. Acrescente ao `story.json`:
+
+   ```json
+   "characters": [
+     { "id": "mergulhadora", "body": "#18A0A8", "accent": "#FFD23F", "visor": "#FF6F91", "head": "round", "scale": 1.0 },
+     { "id": "polvo", "body": "#B04DE0", "accent": "#F4F4F6", "visor": "#3FD9C8", "head": "square", "scale": 1.1 },
+     { "id": "coral", "body": "#FF6B4A", "accent": "#2E8FD6", "visor": "#FFC93C", "head": "tall", "scale": 0.95 }
+   ]
+   ```
+
+   - `body` pinta o macacão inteiro (tronco, barriga, quadril, braços e pernas); `accent` é a mochila;
+     `visor` é o vidro do capacete. O capacete, as luvas e as botas ficam claros.
+   - `head`: `round`, `square` ou `tall`. `scale` muda só o desenho; o corpo que colide é o mesmo.
+   - Escolha três cores de `body` bem diferentes entre si e do azul da primeira historinha (`#4080F2`).
+     Evite `body` branco ou cinza: some contra o capacete.
+2. Sem `characters`, valem os três robôs de sempre (`CharacterRoster.Builtin`), que só colorem os pedestais;
+   dentro da fase a criança usa o macacão azul clássico.
+
+**Testar e fotografar.** `tools/test.sh` (os testes de `Tests/EditMode/Acabamento` conferem que os personagens de
+historinha vestem o macacão inteiro e que os robôs de sempre não mudam). Foto da primeira fase:
+`tools/shot.sh recife-1 /tmp/fotos fundo-do-mar`; o `-play.png` mostra a criança de costas. Os pedestais só
+aparecem vestidos com perfil salvo; perfil vazio mostra o robô cinza dormindo.
+
+---
+
+## (c) Um item de guarda-roupa
+
+Os itens são código, em `Core/Cosmetics/CosmeticCatalog.cs` (lista `Items`). Cada item tem um id, um encaixe
+(`CosmeticSlot`: `head`, `back`, `feet`, `body`, `trail`), o mundo onde fica escondido (`CosmeticWorld`) e uma
+função que monta as peças com `Art.Part` / `Art.Cone` (ou, no encaixe `body`, só duas cores). A criança acha o
+item encostando num baú `secret` na fase.
+
+1. Escreva a função de desenho junto das outras do mesmo encaixe. As medidas são do boneco (1,2 m de altura;
+   o encaixe da cabeça fica no centro da cabeça, raio 0,24 m):
+
+   ```csharp
+   // ---- cabeça ----
+   private static void Snorkel(Transform b)
+   {
+       P(b, PrimitiveType.Cube, 0, 0.02f, 0.25f, 0.36f, 0.14f, 0.04f, Cyan);          // máscara
+       P(b, PrimitiveType.Cylinder, 0.2f, 0.18f, 0.1f, 0.05f, 0.18f, 0.05f, Orange);   // tubo
+   }
+   ```
+
+2. Acrescente o item na lista `Items`, no bloco do mundo:
+
+   ```csharp
+   new Cosmetic("lago_snorkel", CosmeticSlot.Head, CosmeticWorld.Lake, Snorkel),
+   ```
+
+   Item só de cor (encaixe `body`): `new Cosmetic("lago_coral", CosmeticSlot.Body, CosmeticWorld.Lake, null,
+   new Color(1f, 0.45f, 0.3f), new Color(1f, 0.9f, 0.6f))`.
+3. Esconda o baú numa fase do mundo, no roteiro Python: `L.entity(10, 32, "secret", "id=lago_snorkel", y=6)`
+   (ou `L.put(10, 32, "secret", "id=lago_snorkel")` no chão). Rode o roteiro para gerar o JSON.
+4. Atualize os números que os testes conferem: `WardrobeTests` (`Tests/EditMode/Wardrobe/`) conta 39 itens e
+   o comentário no topo de `CosmeticCatalog` também diz quantos são.
+
+**Testar e fotografar.** `tools/test.sh`. O `shot.sh` destrava um a cada cinco itens e veste o primeiro antes de
+fotografar o guarda-roupa (`.wardrobe.ppm`); para ver o seu, ponha-o no começo da lista só durante a foto, ou
+olhe o baú na fase (`-walk*.png`).
+
+---
+
+## (d) Uma mecânica nova
+
+Mecânica é uma classe em `Assets/Bento/Mechanics/` (assembly `Bento.Mechanics`) que herda `MechanicBehaviour`
+(`Core/Level/MechanicBehaviour.cs`). Ela monta o próprio visual com `Art`, lê argumentos `"chave=valor;..."`
+(`Core/Util/Params.cs`), percebe a criança por distância (`PlayerWithin`) e avisa o resto do jogo publicando
+eventos de `Core/Events/GameEvents.cs`. Missões, HUD, som e save só escutam eventos.
+
+1. A classe (um `MonoBehaviour` por arquivo, com o nome do arquivo), por exemplo
+   `Assets/Bento/Mechanics/Sea/Shell.cs`:
+
+   ```csharp
+   using Bento.Core;
+   using UnityEngine;
+
+   namespace Bento.Mechanics
+   {
+       /// <summary>Concha que se abre quando a criança chega perto e solta uma pérola (conta como "collect:pearl").</summary>
+       public sealed class Shell : MechanicBehaviour
+       {
+           private const float OpenRadiusM = 1.5f;   // distância para abrir, em metros
+           private static readonly Color ShellPink = new Color(1f, 0.7f, 0.75f);
+
+           private int _amount;
+           /// <summary>Verdadeiro depois de aberta.</summary>
+           public bool Opened { get; private set; }
+
+           protected override void OnInit(Params args)
+           {
+               _amount = args.GetInt("amount", 1);
+               Art.Part(PrimitiveType.Sphere, transform, new Vector3(0f, 0.2f, 0f), new Vector3(0.8f, 0.35f, 0.7f), ShellPink);
+           }
+
+           private void Update()
+           {
+               if (Opened || !PlayerWithin(OpenRadiusM)) return;
+               Opened = true;
+               Game.Events.Publish(new Collected { Kind = "pearl", Amount = _amount });
+               Game.Audio.Play(Cue.PowerUp, transform.position);
+           }
+
+           public override bool Answers(string goal) => !Opened && GoalKey.Matches(goal, "collect:pearl");
+       }
+   }
+   ```
+
+   `Answers` faz a seta do guia apontar para a concha enquanto a missão pede pérolas.
+2. O pacote que registra o nome (achado sozinho, sem mexer no App), em `Sea/SeaMechanics.cs`:
+
+   ```csharp
+   using Bento.Core;
+
+   namespace Bento.Mechanics
+   {
+       /// <summary>Registra as peças do Fundo do mar.</summary>
+       [UnityEngine.Scripting.Preserve]   // o iOS não pode jogar a classe fora
+       public sealed class SeaMechanics : IMechanicPack
+       {
+           void IMechanicPack.Register(MechanicRegistry registry) =>
+               registry.Register("shell", c => MechanicBehaviour.Create<Shell>(c, "Shell"));
+       }
+   }
+   ```
+
+3. Use na fase: `L.put(8, 12, "shell", "amount=2")` e a missão `L.mission("conchas", ("collect:pearl", 2, "bubble"))`.
+   Ponha `"shell"` em `mechanics` no `story.json`.
+4. Se o teste de alcance precisar entender a peça (por exemplo, se ela faz pular), os números ficam em
+   `Tests/EditMode/Content/ContentStories.cs`.
+5. Precisa de um ícone novo para a missão? Acrescente um desenho em `Core/Hud/Icons.cs` (dicionário `Painters`)
+   no mesmo estilo (cores lisas; o contorno escuro e a luz são postos sozinhos) e use o nome no `icon` do passo.
+
+**Testar e fotografar.** Um teste de jogo em `Assets/Bento/Tests/PlayMode/Sea/SeaPlayTests.cs` (namespace
+`Bento.Tests`, classe começando pelo nome da área), montado com `TestKit` (`Core/Testing/Fakes.cs`):
+
+```csharp
+[UnityTest]
+public IEnumerator ConchaAbreEContaPerola()
+{
+    var game = TestKit.Game(out var player, out _);
+    game.Mechanics.Register("shell", c => MechanicBehaviour.Create<Shell>(c, "Shell"));
+    var collected = 0;
+    game.Events.Subscribe<Collected>(e => { if (e.Kind == "pearl") collected += e.Amount; });
+    game.Mechanics.Spawn("shell", TestKit.At(game, Vector3.zero, "amount=2"));
+    player.Body.position = new Vector3(0f, 0f, 0.5f);   // o centro fica 0,6 m acima dos pés
+    yield return null;
+    Assert.AreEqual(2, collected);
+    Object.Destroy(game.LevelRoot.gameObject);
+    Object.Destroy(player.Body.gameObject);
+}
+```
+
+As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; veja um teste parecido (por exemplo
+`Tests/PlayMode/Space/SpacePlayTests.cs`). Depois `tools/test.sh play` e uma foto de uma fase que use a peça.
+
+---
+
+## (e) Uma fase com o `levelkit`
+
+As fases são geradas por roteiros Python; não edite o JSON à mão. O formato, as peças e as regras de desenho
+(tamanho, ritmo, checkpoints, o que toda fase tem) estão em [`level-design.md`](level-design.md).
+
+1. Crie `tools/levels/recife_1.py` (nome da fase com `_`):
+
+   ```python
+   """recife-1: chão plano, três pérolas, uma ponte e a nave no fim.
+   Rode: python3 tools/levels/recife_1.py (na raiz do repositório)
+   """
+   import sys, os
+   sys.path.insert(0, os.path.dirname(__file__))
+   from levelkit import Level
+
+   L = Level("recife-1", "Primeiro mergulho", "recife", 30, 12, story="fundo-do-mar")
+
+   L.fill(1, 1, 10, 12, 0)                 # chegada (fileiras 1 a 10, colunas 1 a 12, altura 0)
+   L.fill(1, 15, 10, 28, 1)                # do outro lado do vão, um degrau acima
+   L.spawn(5, 2, yaw=90)                   # nasce olhando para o leste
+   L.put(4, 5, "checkpoint")
+   L.line(7, 4, 7, 8, "nut", "amount=1", every=2)
+   L.put(3, 10, "shell", "amount=1")
+   L.put(5, 18, "shell", "amount=1")
+   L.put(8, 24, "shell", "amount=1")
+   L.put(5, 11, "plate", "signal=ponte")
+   L.entity(5, 13.5, "bridge", "signal=ponte;length=6;width=3;yaw=90", y=1)
+   L.entity(5, 26, "rocket", yaw=270)
+   L.put(5, 24, "zone", "id=nave;w=6;h=4;d=6")
+
+   L.mission("conchas", ("collect:pearl", 3, "bubble"))
+   L.mission("ponte", ("signal:ponte", 1, "jump"))
+   L.mission("nave", ("zone:nave", 1, "ship"))
+   L.save()
+   ```
+
+   - `fill(r0, c0, r1, c1, altura)`: chão; o que não for preenchido é buraco. Fileira 0 é o norte; cada célula
+     tem 2 m e cada degrau 1 m.
+   - `put` põe uma peça no chão da célula (a letra da legenda é escolhida sozinha); `line` repete na fileira;
+     `entity` põe uma peça fora da grade, em metros (`y` é a altura).
+   - `mission(id, (meta, quantidade, ícone), ...)`: as missões em ordem. A primeira fica à vista de onde a criança
+     nasce; a última leva à `zone` da nave.
+   - Para a Viagem ao espaço há ajudantes prontos em `tools/levels/espaco_kit.py` (`ring`, `walls`,
+     `moon_gravity`, `ship`).
+2. Rode na raiz: `python3 tools/levels/recife_1.py`. Ele grava
+   `Assets/Bento/Resources/Stories/fundo-do-mar/levels/recife-1.json` e imprime o mapa em texto para você conferir.
+   (Rodado de dentro de `tools/levels`, ele grava no lugar errado.)
+3. Ponha `"recife-1"` em `levels` no `story.json`.
+
+**Testar e fotografar.** `tools/test.sh edit` roda `ContentLevelsTests` (legenda, buracos, peças conhecidas,
+missões) e `ReachabilityTests` (cada passo de missão alcançável em ordem, se a historinha estiver em
+`ContentStories.Stories`). Depois `tools/shot.sh recife-1 /tmp/fotos fundo-do-mar` e olhe `-wide*.png` (a fase
+de cima) e `-play.png` (com o HUD e os ícones das missões à esquerda).

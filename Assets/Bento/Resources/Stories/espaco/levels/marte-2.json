@@ -135,7 +135,7 @@
     {
      "goal": "collect:jetpack",
      "count": 1,
-     "icon": "backpack"
+     "icon": "jetpack"
     }
    ]
   },
@@ -145,7 +145,7 @@
     {
      "goal": "collect:firestone",
      "count": 3,
-     "icon": "star"
+     "icon": "firestone"
     }
    ]
   },
@@ -175,7 +175,7 @@
     {
      "goal": "collect:firestone",
      "count": 3,
-     "icon": "star"
+     "icon": "firestone"
     }
    ]
   },

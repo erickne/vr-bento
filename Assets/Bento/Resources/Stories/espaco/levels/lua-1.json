@@ -116,7 +116,7 @@
     {
      "goal": "collect:crystal",
      "count": 3,
-     "icon": "star"
+     "icon": "crystal"
     }
    ]
   },
@@ -146,7 +146,7 @@
     {
      "goal": "collect:crystal",
      "count": 3,
-     "icon": "star"
+     "icon": "crystal"
     }
    ]
   },

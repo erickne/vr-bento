@@ -65,10 +65,10 @@ L.put(5, 6, "checkpoint")
 ship(L, 11, 3, 12, 8, yaw=90)
 
 # ---------- missões ----------
-L.mission("mochila", ("collect:jetpack", 1, "backpack"))
-L.mission("sul", ("collect:firestone", 3, "star"))
+L.mission("mochila", ("collect:jetpack", 1, "jetpack"))
+L.mission("sul", ("collect:firestone", 3, "firestone"))
 L.mission("toupeiras", ("deliver:mole", 2, "paw"))
 L.mission("bandeiras", ("checkpoint:*", 3, "flag"))
-L.mission("norte", ("collect:firestone", 3, "star"))
+L.mission("norte", ("collect:firestone", 3, "firestone"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()

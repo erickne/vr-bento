@@ -83,11 +83,11 @@ L.put(3, 46, "chaser", "look=alien;speed=3;sight=8;leash=12")
 ship(L, 4, 56, 4, 52, yaw=270)
 
 # ---------- missões ----------
-L.mission("pedras", ("collect:crystal", 3, "star"))
+L.mission("pedras", ("collect:crystal", 3, "crystal"))
 L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
 L.mission("raposas", ("deliver:fox", 2, "paw"))
 L.mission("ponte", ("signal:ponte", 1, "jump"))
-L.mission("meteoros", ("collect:crystal", 4, "star"))
+L.mission("meteoros", ("collect:crystal", 4, "crystal"))
 L.mission("norte", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()

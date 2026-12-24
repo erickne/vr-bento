@@ -5,6 +5,15 @@
   "order": 2,
   "icon": "star",
   "color": "#7A4DE0",
+  "levelsPerPage": 3,
+  "intro": [
+    "liftoff",
+    "cruise"
+  ],
+  "ending": [
+    "cruise",
+    "party"
+  ],
   "levels": [
     "lua-1",
     "marte-1",
@@ -44,15 +53,15 @@
     {
       "id": "astronauta",
       "body": "#FF8A1F",
-      "accent": "#F4F4F6",
+      "accent": "#5E6475",
       "visor": "#3FD9C8",
       "head": "tall",
       "scale": 1.05
     },
     {
       "id": "estelar",
-      "body": "#ECECF2",
-      "accent": "#FF4FA0",
+      "body": "#FF4FA0",
+      "accent": "#5E6475",
       "visor": "#FFC93C",
       "head": "round",
       "scale": 1.0

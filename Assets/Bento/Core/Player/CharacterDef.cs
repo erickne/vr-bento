@@ -36,5 +36,10 @@ namespace Bento.Core
         /// nas fases a criança usa o macacão azul clássico, como antes.
         /// </summary>
         public bool InGame = true;
+        /// <summary>
+        /// Macacão inteiro na cor do corpo (barriga, quadril, mangas e calças grossas). Os personagens de story.json
+        /// usam; os robôs de sempre não, para continuarem com a cara de antes.
+        /// </summary>
+        public bool FullSuit;
     }
 }

@@ -30,6 +30,7 @@ namespace Bento.Core
             ["pause"] = Pause, ["play"] = Play, ["home"] = Home, ["check"] = Check,
             ["backpack"] = Backpack, ["hanger"] = Hanger, ["ship"] = Ship, ["clock"] = Clock,
             ["villain"] = Villain, ["hand"] = Hand, ["heart"] = Heart,
+            ["crystal"] = Crystal, ["firestone"] = Firestone, ["candy"] = Candy, ["jetpack"] = Jetpack,
             ["gear-mono"] = r => Mono(r, Gear), ["paw-mono"] = r => Mono(r, Paw), ["star-mono"] = r => Mono(r, StarIcon),
             ["home-mono"] = r => Mono(r, Home),
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
@@ -308,6 +309,69 @@ namespace Bento.Core
             r.Box(94, 66, 9, 10, 6, 0, Skin);
             r.Capsule(new Vector2(70, 60), new Vector2(98, 60), 1.5f, new Color(0.9f, 0.62f, 0.45f));
             r.Box(64, 17, 31, 9, 4, 0, new Color(0.3f, 0.6f, 0.95f));
+        }
+
+        /// <summary>Cristal da Lua: pedra lapidada azul-turquesa, com faces mais claras e um brilho.</summary>
+        private static void Crystal(Raster r)
+        {
+            var deep = new Color(0.18f, 0.62f, 0.86f);
+            var mid = new Color(0.35f, 0.85f, 0.95f);
+            var pale = new Color(0.75f, 0.97f, 1f);
+            // y cresce para cima: coroa larga em cima, ponta embaixo.
+            r.SmoothPoly(new[]
+            {
+                new Vector2(64, 12), new Vector2(112, 72), new Vector2(90, 104), new Vector2(38, 104), new Vector2(16, 72),
+            }, 3, deep);
+            r.Poly(new[] { new Vector2(64, 18), new Vector2(84, 72), new Vector2(44, 72) }, mid);
+            r.Poly(new[] { new Vector2(40, 98), new Vector2(88, 98), new Vector2(102, 76), new Vector2(26, 76) }, pale);
+            r.Poly(new[] { new Vector2(50, 98), new Vector2(78, 98), new Vector2(84, 78), new Vector2(44, 78) }, Color.white);
+            r.Capsule(new Vector2(30, 70), new Vector2(46, 50), 3.5f, pale);
+        }
+
+        /// <summary>Pedra de fogo de Marte: pedra vermelha arredondada com chama amarela saindo de cima.</summary>
+        private static void Firestone(Raster r)
+        {
+            var flame = new Color(1f, 0.55f, 0.1f);
+            r.SmoothPoly(new[] { new Vector2(64, 120), new Vector2(92, 74), new Vector2(36, 74) }, 6, flame);
+            r.SmoothPoly(new[] { new Vector2(66, 104), new Vector2(80, 76), new Vector2(50, 76) }, 4, new Color(1f, 0.9f, 0.3f));
+            var rock = new Color(0.85f, 0.25f, 0.15f);
+            r.Box(64, 46, 46, 34, 22, -6f, rock);
+            r.Capsule(new Vector2(40, 40), new Vector2(60, 52), 5f, new Color(1f, 0.6f, 0.2f));
+            r.Capsule(new Vector2(70, 34), new Vector2(88, 44), 4f, new Color(1f, 0.6f, 0.2f));
+            r.Circle(44, 62, 6f, new Color(1f, 0.55f, 0.45f));
+        }
+
+        /// <summary>Bala embrulhada do Planeta dos Doces: bolinha rosa listrada com as duas pontas do papel.</summary>
+        private static void Candy(Raster r)
+        {
+            var pink = new Color(1f, 0.35f, 0.65f);
+            var wrap = new Color(1f, 0.75f, 0.88f);
+            var left = new[] { new Vector2(40, 64), new Vector2(14, 90), new Vector2(14, 38) };
+            r.SmoothPoly(left, 3, wrap);
+            r.SmoothPoly(Mirror(left), 3, wrap);
+            r.Circle(64, 64, 34, pink);
+            r.Capsule(new Vector2(46, 42), new Vector2(72, 94), 5f, Color.white);
+            r.Capsule(new Vector2(62, 34), new Vector2(86, 82), 5f, Color.white);
+            r.Circle(52, 78, 5f, new Color(1f, 0.85f, 0.93f));
+        }
+
+        /// <summary>Jato nas costas: dois tanques prateados lado a lado, faixa vermelha e as chamas embaixo.</summary>
+        private static void Jetpack(Raster r)
+        {
+            var steel = new Color(0.82f, 0.85f, 0.94f);
+            var red = new Color(0.92f, 0.25f, 0.25f);
+            var flame = new Color(1f, 0.6f, 0.12f);
+            var core = new Color(1f, 0.92f, 0.35f);
+            foreach (var x in new[] { 42f, 86f })
+            {
+                r.SmoothPoly(new[] { new Vector2(x - 13, 30), new Vector2(x + 13, 30), new Vector2(x, 6) }, 3, flame);
+                r.SmoothPoly(new[] { new Vector2(x - 7, 30), new Vector2(x + 7, 30), new Vector2(x, 16) }, 2, core);
+                r.Box(x, 70, 19, 40, 18, 0, steel);
+                r.Box(x, 34, 12, 6, 3, 0, new Color(0.45f, 0.48f, 0.58f));
+            }
+            r.Box(64, 74, 34, 7, 3, 0, red);
+            r.Circle(42, 96, 5f, Color.white);
+            r.Circle(86, 96, 5f, Color.white);
         }
     }
 }

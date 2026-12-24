@@ -25,6 +25,17 @@ namespace Bento.Core
         public string[] Mechanics = Array.Empty<string>();
         /// <summary>Personagens próprios; vazio usa os robôs de sempre (CharacterRoster.Builtin).</summary>
         public CharacterDef[] Characters = Array.Empty<CharacterDef>();
+        /// <summary>Quadros da abertura (nomes de StoryFrames); o padrão é a nave do Bipe caindo.</summary>
+        public string[] Intro = StoryFrames.DefaultIntro;
+        /// <summary>Quadros do final (nomes de StoryFrames); o padrão é a nave do Bipe consertada indo embora.</summary>
+        public string[] Ending = StoryFrames.DefaultEnding;
+        /// <summary>Quantas fases cabem numa tela do mapa (um mundo).</summary>
+        public int LevelsPerPage = DefaultLevelsPerPage;
+
+        /// <summary>Fases por tela do mapa quando o story.json não diz.</summary>
+        public const int DefaultLevelsPerPage = 5;
+        /// <summary>O mapa não cabe mais que isto numa tela.</summary>
+        public const int MaxLevelsPerPage = 7;
     }
 
     /// <summary>
@@ -94,11 +105,17 @@ namespace Bento.Core
                 else Debug.LogWarning($"Bento: historinha '{raw.id}' cita o ícone '{raw.icon}', que não existe.");
             }
             if (TryColor(raw.color, out var color)) info.Color = color;
+            info.Intro = StoryFrames.Clean(raw.intro, StoryFrames.DefaultIntro, $"a historinha '{raw.id}'");
+            info.Ending = StoryFrames.Clean(raw.ending, StoryFrames.DefaultEnding, $"a historinha '{raw.id}'");
+            if (raw.levelsPerPage > 0) info.LevelsPerPage = Mathf.Min(raw.levelsPerPage, StoryInfo.MaxLevelsPerPage);
             var characters = new List<CharacterDef>();
             foreach (var c in raw.characters ?? Array.Empty<CharacterJson>())
             {
                 if (string.IsNullOrEmpty(c.id)) continue;
-                var def = new CharacterDef { Id = c.id, Main = CharacterRoster.ClassicMain, Accent = CharacterRoster.ClassicAccent };
+                var def = new CharacterDef
+                {
+                    Id = c.id, Main = CharacterRoster.ClassicMain, Accent = CharacterRoster.ClassicAccent, FullSuit = true,
+                };
                 if (TryColor(c.body, out var body)) def.Main = body;
                 if (TryColor(c.accent, out var accent)) def.Accent = accent;
                 if (TryColor(c.visor, out var visor)) def.Visor = visor;
@@ -136,6 +153,9 @@ namespace Bento.Core
             public string[] levels;
             public string[] mechanics;
             public CharacterJson[] characters;
+            public string[] intro;
+            public string[] ending;
+            public int levelsPerPage;
         }
 
         [Serializable]

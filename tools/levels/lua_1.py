@@ -56,10 +56,10 @@ L.entity(8, 51, "bridge", "signal=ponte;length=6;width=3;yaw=90", y=4)
 ship(L, 5, 57, 10, 56, tilt=0, yaw=270)
 
 # ---------- missões ----------
-L.mission("bloco", ("collect:crystal", 3, "star"))
+L.mission("bloco", ("collect:crystal", 3, "crystal"))
 L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
 L.mission("coelhos", ("deliver:bunny", 2, "paw"))
-L.mission("cratera", ("collect:crystal", 3, "star"))
+L.mission("cratera", ("collect:crystal", 3, "crystal"))
 L.mission("ponte", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()

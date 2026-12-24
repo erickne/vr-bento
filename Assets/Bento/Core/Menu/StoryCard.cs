@@ -4,13 +4,14 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Abertura e final da historinha, sem texto: duas cenas curtas de tela cheia feitas só com formas da interface.</summary>
+    /// <summary>
+    /// Abertura e final da historinha, sem texto: cenas curtas de tela cheia feitas só com formas da interface.
+    /// Cada cena é uma lista de quadros (StoryFrames) que a historinha escolhe; sem lista, a nave do Bipe.
+    /// </summary>
     public sealed class StoryCard : MonoBehaviour
     {
         /// <summary>Acima do mapa (140), do título (150) e dos pais (160); abaixo da pausa (200).</summary>
         private const int SortingOrder = 180;
-        private const float IntroSeconds = 9f;
-        private const float EndingSeconds = 8f;
         /// <summary>Antes disso um toque não pula a cena (a criança nem viu o que era).</summary>
         private const float SkipAfterSeconds = 1f;
 
@@ -54,6 +55,25 @@ namespace Bento.Core
         private const float RainAt = 5.8f;
         private const float BipeEndAt = 6f;
 
+        // Decolagem (segundos).
+        private const float LiftoffBipeAt = 0.3f;
+        private const float LiftoffBipeLeaves = 1.5f;
+        private const float LiftoffEngineAt = 1.6f;
+        private const float LiftoffLiftAt = 2.6f;
+        private const float LiftoffSmokeGap = 0.15f;
+
+        // Viagem entre planetas.
+        private const float CruiseFromX = -1150f;
+        private const float CruiseToX = 1150f;
+        private const float CruiseWavePx = 40f;
+        private const float CruisePlanetDriftPx = 260f;
+        private const float CruiseSmokeGap = 0.25f;
+        private static readonly Vector2[] CruisePlanets =
+        {
+            new Vector2(-520f, 300f), new Vector2(-80f, -330f), new Vector2(380f, 260f), new Vector2(760f, -250f),
+        };
+        private static readonly float[] CruisePlanetPx = { 230f, 150f, 190f, 120f };
+
         private static readonly Color Sky = new Color(0.05f, 0.08f, 0.25f);
         private static readonly Color Grass = new Color(0.25f, 0.7f, 0.35f);
         private static readonly Color Red = new Color(0.9f, 0.2f, 0.2f);
@@ -81,7 +101,9 @@ namespace Bento.Core
         private IAudio _audio;
         private Action _done;
         private float _duration;
-        private bool _soundPlayed;
+        private string[] _frames = Array.Empty<string>();
+        private float[] _starts = Array.Empty<float>();
+        private GameObject _ground;
 
         private Image[] _worlds, _gears, _smoke, _sparkles, _confetti;
         private RectTransform _rocket, _flameRoot, _bipe, _arm;
@@ -95,6 +117,10 @@ namespace Bento.Core
         public string Scene { get; private set; } = "";
         /// <summary>Segundos da cena atual.</summary>
         public float Elapsed { get; private set; }
+        /// <summary>Quadros da cena atual, na ordem (vazio sem cena).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> Frames => _frames;
+        /// <summary>O quadro que aparece agora (um de StoryFrames), ou "" sem cena.</summary>
+        public string Frame => Playing ? _frames[FrameIndex(Elapsed)] : "";
         /// <summary>Verdadeiro com a tela visível.</summary>
         public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
 
@@ -107,11 +133,17 @@ namespace Bento.Core
             return card;
         }
 
-        /// <summary>Toca a abertura (a nave cai). done é chamado uma vez, ao fim ou ao pular.</summary>
-        public void PlayIntro(Action done) => Begin("intro", IntroSeconds, done);
+        /// <summary>Toca a abertura de sempre (a nave cai). done é chamado uma vez, ao fim ou ao pular.</summary>
+        public void PlayIntro(Action done) => PlayIntro(null, done);
 
-        /// <summary>Toca o final (a nave decola). done é chamado uma vez, ao fim ou ao pular.</summary>
-        public void PlayEnding(Action done) => Begin("ending", EndingSeconds, done);
+        /// <summary>Toca a abertura com estes quadros (null ou vazio: a de sempre).</summary>
+        public void PlayIntro(string[] frames, Action done) => Begin("intro", StoryFrames.Clean(frames, StoryFrames.DefaultIntro), done);
+
+        /// <summary>Toca o final de sempre (a nave decola). done é chamado uma vez, ao fim ou ao pular.</summary>
+        public void PlayEnding(Action done) => PlayEnding(null, done);
+
+        /// <summary>Toca o final com estes quadros (null ou vazio: o de sempre).</summary>
+        public void PlayEnding(string[] frames, Action done) => Begin("ending", StoryFrames.Clean(frames, StoryFrames.DefaultEnding), done);
 
         /// <summary>Pula a cena (toque). Não faz nada no primeiro segundo nem sem cena.</summary>
         public void Skip()
@@ -138,15 +170,21 @@ namespace Bento.Core
             if (_eventSystem != null) Destroy(_eventSystem);
         }
 
-        private void Begin(string scene, float duration, Action done)
+        private void Begin(string scene, string[] frames, Action done)
         {
             // Uma cena nova termina a antiga: o done dela sai uma vez só.
             if (Playing) Finish(false);
             Scene = scene;
-            _duration = duration;
+            _frames = frames;
+            _starts = new float[frames.Length];
+            _duration = 0f;
+            for (var i = 0; i < frames.Length; i++)
+            {
+                _starts[i] = _duration;
+                _duration += StoryFrames.Seconds(frames[i]);
+            }
             _done = done;
             Elapsed = 0f;
-            _soundPlayed = false;
             Playing = true;
             _canvas.gameObject.SetActive(true);
             Render();
@@ -164,16 +202,33 @@ namespace Bento.Core
             done?.Invoke();
         }
 
-        /// <summary>Spring na batida da nave (abertura) e na decolagem (final).</summary>
+        /// <summary>Spring na batida da nave e em cada decolagem, uma vez por quadro.</summary>
         private void PlaySounds(float before, float now)
         {
-            if (_soundPlayed) return;
-            var mark = Scene == "intro" ? FlightEnd : Scene == "ending" ? LiftAt : float.MaxValue;
-            if (before < mark && now >= mark)
+            for (var i = 0; i < _frames.Length; i++)
             {
-                _soundPlayed = true;
-                _audio?.Play(Cue.Spring);
+                var mark = _starts[i] + SoundAt(_frames[i]);
+                if (before < mark && now >= mark) _audio?.Play(Cue.Spring);
             }
+        }
+
+        private static float SoundAt(string frame)
+        {
+            switch (frame)
+            {
+                case StoryFrames.Crash: return FlightEnd;
+                case StoryFrames.Repair: return LiftAt;
+                case StoryFrames.Liftoff: return LiftoffLiftAt;
+                default: return float.MaxValue;
+            }
+        }
+
+        // O quadro do instante t: o último cujo começo já passou.
+        private int FrameIndex(float t)
+        {
+            var i = 0;
+            while (i + 1 < _starts.Length && t >= _starts[i + 1]) i++;
+            return i;
         }
 
         // ---------------------------------------------------------------- montagem
@@ -248,6 +303,7 @@ namespace Bento.Core
         {
             var ground = UiKit.Panel("Ground", transform, Grass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero,
                 new Vector2(0f, GroundPx * 2f));
+            _ground = ground.gameObject;
             var rt = ground.rectTransform;
             // Estica na largura toda; a metade de baixo do painel arredondado fica fora da tela.
             rt.anchorMin = new Vector2(0f, 0f);
@@ -363,8 +419,19 @@ namespace Bento.Core
 
         private void Render()
         {
-            if (Scene == "intro") RenderIntro(Elapsed);
-            else if (Scene == "ending") RenderEnding(Elapsed);
+            if (!Playing || _frames.Length == 0) return;
+            var i = FrameIndex(Elapsed);
+            var t = Elapsed - _starts[i];
+            var frame = _frames[i];
+            _ground.SetActive(frame != StoryFrames.Cruise);
+            switch (frame)
+            {
+                case StoryFrames.Crash: RenderIntro(t); break;
+                case StoryFrames.Repair: RenderEnding(t); break;
+                case StoryFrames.Liftoff: RenderLiftoff(t); break;
+                case StoryFrames.Cruise: RenderCruise(t); break;
+                case StoryFrames.Party: RenderParty(t); break;
+            }
         }
 
         /// <summary>Posição e giro do foguete caindo; depois da batida fica parado e inclinado.</summary>
@@ -478,13 +545,117 @@ namespace Bento.Core
 
             RenderBipe(t >= BipeEndAt, t - BipeEndAt, new Vector2(0f, -40f), 300f, true);
 
+            RenderConfetti(t - RainAt);
+            Put(_arrow, false, Vector2.zero, 0f);
+        }
+
+        /// <summary>Confete caindo; since é quanto tempo faz que a chuva começou (negativo: ainda não).</summary>
+        private void RenderConfetti(float since)
+        {
             for (var i = 0; i < ConfettiCount; i++)
             {
-                var age = t - RainAt - _confettiDelay[i];
+                var age = since - _confettiDelay[i];
                 var y = 640f - Mathf.Max(age, 0f) * _confettiSpeed[i];
                 Put(_confetti[i], age >= 0f && y > -640f, new Vector2(_confettiX[i], y), _confettiSize[i], age * 180f);
             }
+        }
+
+        // Esconde o que um quadro novo não usa (cada quadro desenha só o seu).
+        private void HideAll(Image[] list)
+        {
+            for (var i = 0; i < list.Length; i++) if (list[i].gameObject.activeSelf) list[i].gameObject.SetActive(false);
+        }
+
+        /// <summary>A nave em pé liga o motor e sobe; o Bipe acena e some (entrou na nave) antes do motor.</summary>
+        private void RenderLiftoff(float t)
+        {
+            var rocketPos = new Vector2(0f, RocketRestY);
+            var angle = 0f;
+            if (t >= LiftoffEngineAt)
+            {
+                var strength = t < LiftoffLiftAt ? 6f : 3f;
+                rocketPos.x += strength * Mathf.Sin(t * 70f);
+                angle = 1.5f * Mathf.Sin(t * 55f);
+            }
+            if (t >= LiftoffLiftAt) rocketPos.y += LiftPx * Mathf.Pow(Mathf.Clamp01((t - LiftoffLiftAt) / LiftSeconds), 2f);
+            _rocket.anchoredPosition = rocketPos;
+            _rocket.localRotation = Quaternion.Euler(0f, 0f, angle);
+            var flameOn = t >= LiftoffEngineAt;
+            _flameRoot.gameObject.SetActive(flameOn);
+            if (flameOn) _flameRoot.localScale = new Vector3(1f, (t < LiftoffLiftAt ? 0.6f : 1.2f) * (1f + 0.15f * Mathf.Sin(t * 40f)), 1f);
+
+            // Fumaça no pé da nave: nasce no chão e se espalha para os lados.
+            for (var k = 0; k < SmokeCount; k++)
+            {
+                var born = LiftoffEngineAt + k * LiftoffSmokeGap;
+                var age = t - born;
+                var on = age >= 0f && age < SmokeLife;
+                var side = k % 2 == 0 ? -1f : 1f;
+                var at = new Vector2(side * (40f + age * 220f), RocketRestY - 140f + age * 30f);
+                Put(_smoke[k], on, at, 70f + age * 90f, 0f, 0.7f * (1f - age / SmokeLife));
+            }
+
+            HideAll(_worlds);
+            HideAll(_gears);
+            HideAll(_sparkles);
+            HideAll(_confetti);
+            Put(_flash, false, Vector2.zero, 0f);
             Put(_arrow, false, Vector2.zero, 0f);
+            var bipeOn = t >= LiftoffBipeAt && t < LiftoffBipeLeaves;
+            RenderBipe(bipeOn, t - LiftoffBipeAt, new Vector2(-300f, -150f), 180f, true);
+        }
+
+        /// <summary>A nave voa deitada da esquerda para a direita; os planetas passam devagar para trás.</summary>
+        private void RenderCruise(float t)
+        {
+            var seconds = StoryFrames.Seconds(StoryFrames.Cruise);
+            var u = Mathf.Clamp01(t / seconds);
+            var rocketPos = new Vector2(Mathf.Lerp(CruiseFromX, CruiseToX, u), CruiseWavePx * Mathf.Sin(t * 2.4f));
+            _rocket.anchoredPosition = rocketPos;
+            _rocket.localRotation = Quaternion.Euler(0f, 0f, -90f + 6f * Mathf.Cos(t * 2.4f));
+            _flameRoot.gameObject.SetActive(true);
+            _flameRoot.localScale = new Vector3(1f, 1f + 0.15f * Mathf.Sin(t * 40f), 1f);
+
+            for (var i = 0; i < _worlds.Length; i++)
+            {
+                var at = CruisePlanets[i % CruisePlanets.Length] - new Vector2(CruisePlanetDriftPx * u, 0f);
+                Put(_worlds[i], true, at, CruisePlanetPx[i % CruisePlanetPx.Length]);
+            }
+
+            // Rastro: bolinhas que ficam para trás onde a nave passou.
+            for (var k = 0; k < SmokeCount; k++)
+            {
+                var born = k * CruiseSmokeGap;
+                var age = Mathf.Repeat(t - born, SmokeCount * CruiseSmokeGap);
+                var bornAt = t - age;
+                var on = bornAt >= 0f && age < SmokeLife;
+                var at = new Vector2(Mathf.Lerp(CruiseFromX, CruiseToX, Mathf.Clamp01(bornAt / seconds)) - 170f,
+                    CruiseWavePx * Mathf.Sin(bornAt * 2.4f));
+                Put(_smoke[k], on, at, 40f + age * 50f, 0f, 0.5f * (1f - age / SmokeLife));
+            }
+
+            HideAll(_gears);
+            HideAll(_sparkles);
+            HideAll(_confetti);
+            Put(_flash, false, Vector2.zero, 0f);
+            Put(_arrow, false, Vector2.zero, 0f);
+            RenderBipe(false, 0f, Vector2.zero, 0f, false);
+        }
+
+        /// <summary>Festa no chão: a nave parada de lado, o Bipe grande acenando e confete caindo.</summary>
+        private void RenderParty(float t)
+        {
+            _rocket.anchoredPosition = new Vector2(520f, RocketRestY);
+            _rocket.localRotation = Quaternion.identity;
+            _flameRoot.gameObject.SetActive(false);
+            HideAll(_worlds);
+            HideAll(_gears);
+            HideAll(_sparkles);
+            HideAll(_smoke);
+            Put(_flash, false, Vector2.zero, 0f);
+            Put(_arrow, false, Vector2.zero, 0f);
+            RenderBipe(true, t, new Vector2(-80f, -40f), 300f, true);
+            RenderConfetti(t);
         }
 
         /// <summary>O Bipe aparece crescendo, pisca de vez em quando e, no final, acena.</summary>

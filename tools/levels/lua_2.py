@@ -65,9 +65,9 @@ zipline(L, 6, 23, 6, 9, 4, 0)
 ship(L, 4, 4, 6, 7, yaw=90)
 
 # ---------- missões ----------
-L.mission("terracos", ("collect:crystal", 4, "star"))
+L.mission("terracos", ("collect:crystal", 4, "crystal"))
 L.mission("sapos", ("deliver:frog", 2, "paw"))
 L.mission("bandeiras", ("checkpoint:*", 4, "flag"))
-L.mission("trilha", ("collect:crystal", 3, "star"))
+L.mission("trilha", ("collect:crystal", 3, "crystal"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()

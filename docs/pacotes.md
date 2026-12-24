@@ -23,10 +23,14 @@ Nada em `Core/` nem em `App/` muda. Exemplo pronto: `Assets/Bento/Tests/PlayMode
 | `levels` | ids das fases, na ordem do mapa |
 | `mechanics` | nomes de mecânicas que as fases usam; o App avisa no log se faltar algum |
 | `characters` | personagens próprios (abaixo); sem eles valem os três robôs de sempre |
+| `levelsPerPage` | fases por tela do mapa (padrão 5, no máximo 7) |
+| `intro`, `ending` | quadros da abertura e do final, em ordem: `crash`, `repair`, `liftoff`, `cruise`, `party` (`Core/Menu/StoryFrames.cs`); sem eles, `crash` e `repair` |
 
 Personagem: `id`, `body` (macacão), `accent` (mochila), `visor`, `head` (`round`, `square` ou `tall`) e `scale`
 (tamanho do desenho; o corpo que colide não muda). Os personagens se repetem em roda pelos três perfis.
 Personagem de historinha veste a criança também dentro das fases; os robôs de sempre só colorem os pedestais.
+Personagem de historinha veste o macacão inteiro (tronco, barriga, quadril, braços e pernas na cor de `body`);
+o capacete fica claro. Evite `body` branco ou cinza.
 
 ```json
 {
@@ -55,6 +59,7 @@ Cor vazia, número ausente e lista ausente ficam como no tema de partida. Os tem
 | `trees`, `rocks`, `small`, `onWater` | peças de cenário |
 | `treeSize`, `rockSize`, `smallSize` | tamanho em metros; `treesPer100`, `rocksPer100`, `smallPer100`, `waterPer100`: quantas por 100 células |
 | `skyClouds` | `0` sem nuvens no céu, `1` com; `cloudTint`: cor das nuvens |
+| `treeTint`, `rockTint`, `smallTint` | tom das árvores, pedras e plantinhas, `#RRGGBBAA` (`AA` = quanto da cor entra) |
 | `ground` | chão no jeito de outro tema (textura, brilho, neve, veios) |
 | `border`, `borderLow`, `borderHigh` | paredão no jeito de outro tema, e as duas cores dele |
 | `particles` | camadas de partículas; `["none"]` = nenhuma |

@@ -145,13 +145,15 @@ namespace Bento.Tests
                 yield return null; yield return null;
                 Capture(game.Camera.Camera, shot + ".wardrobe.ppm");
                 app.WardrobeScreen.Hide();
-                app.Story.PlayIntro(() => { });
+                // As cenas da historinha fotografada (a nave do Bipe sem BENTO_STORY).
+                var info = StoryCatalog.Find(string.IsNullOrEmpty(story) ? StoryCatalog.Default : story);
+                app.Story.PlayIntro(info?.Intro, () => { });
                 app.Story.Advance(3f); yield return null;
                 Capture(game.Camera.Camera, shot + ".intro1.ppm");
                 app.Story.Advance(4f); yield return null;
                 Capture(game.Camera.Camera, shot + ".intro2.ppm");
                 app.Story.Advance(99f); yield return null;
-                app.Story.PlayEnding(() => { });
+                app.Story.PlayEnding(info?.Ending, () => { });
                 app.Story.Advance(5f); yield return null;
                 Capture(game.Camera.Camera, shot + ".ending.ppm");
                 app.Story.Advance(99f); yield return null;

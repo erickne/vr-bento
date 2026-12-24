@@ -47,12 +47,20 @@ namespace Bento.Core
         private static readonly Color HeadWhite = new Color(0.93f, 0.93f, 0.97f);
         private static readonly Vector3 HeadAt = new Vector3(0f, 0.92f, 0f);
         private static readonly Vector3 HeadSize = new Vector3(0.48f, 0.48f, 0.48f);
+        // Macacão inteiro (personagens de historinha): barriga, quadril e quanto as mangas engrossam.
+        private static readonly Vector3 BellyAt = new Vector3(0f, 0.5f, 0.01f);
+        private static readonly Vector3 BellySize = new Vector3(0.52f, 0.25f, 0.46f);
+        private static readonly Vector3 HipsAt = new Vector3(0f, 0.36f, 0f);
+        private static readonly Vector3 HipsSize = new Vector3(0.42f, 0.22f, 0.36f);
+        private const float SleeveThicken = 1.35f;
 
         // Cores e forma do personagem atual (o macacão clássico até alguém pedir outro).
         private Color _main = Suit, _accent = AccentOrange;
         private GameObject _head;
         private Renderer _visor;
         private string _headShape = HeadShape.Round;
+        // Peças do macacão inteiro (barriga, quadril e mangas grossas): só os personagens de historinha usam.
+        private readonly System.Collections.Generic.List<Renderer> _overalls = new System.Collections.Generic.List<Renderer>();
 
         private float _stretchLeft;
         private float _squashLeft;
@@ -114,6 +122,7 @@ namespace Bento.Core
             ResetBodyColors();
             if (_visor != null) _visor.sharedMaterial = Art.Paint(character?.Visor ?? DefaultVisor);
             SetHead(character?.Head ?? HeadShape.Round);
+            SetOveralls(character != null && character.FullSuit);
             // No Lean, não na raiz: a raiz estica e amassa a cada quadro (Update).
             if (_lean != null) _lean.localScale = Vector3.one * (character != null && character.Scale > 0f ? character.Scale : 1f);
         }
@@ -129,6 +138,46 @@ namespace Bento.Core
             var size = shape == HeadShape.Square ? HeadSize * 0.86f : shape == HeadShape.Tall ? new Vector3(0.44f, 0.3f, 0.44f) : HeadSize;
             _head = Art.Part(type, _upper, HeadAt, size, HeadWhite);
             _head.name = "Head";
+        }
+
+        /// <summary>Verdadeiro com o macacão inteiro vestido (barriga, quadril e mangas na cor do corpo).</summary>
+        public bool FullSuit => _overalls.Count > 0;
+        /// <summary>Peças pintadas com a cor do macacão (os testes contam e conferem a cor).</summary>
+        public System.Collections.Generic.IReadOnlyList<Renderer> SuitParts => _suitParts;
+
+        // O boneco clássico mostra pouco tronco (o capacete cobre o alto); o macacão inteiro deixa a cor do
+        // personagem visível de longe: barriga mais larga, quadril e mangas e calças mais grossas.
+        private void SetOveralls(bool on)
+        {
+            if (on == FullSuit || _upper == null) return;
+            if (!on)
+            {
+                foreach (var r in _overalls)
+                {
+                    _suitParts.Remove(r);
+                    r.gameObject.SetActive(false);
+                    Destroy(r.gameObject);
+                }
+                _overalls.Clear();
+                return;
+            }
+            Overall(Art.Part(PrimitiveType.Capsule, _upper, BellyAt, BellySize, _main));
+            Overall(Art.Part(PrimitiveType.Sphere, _lean, HipsAt, HipsSize, _main));
+            for (var i = 0; i < _limbs.Length; i++)
+            {
+                var piece = _limbs[i].GetChild(0);
+                var size = piece.localScale;
+                Overall(Art.Part(PrimitiveType.Cylinder, _limbs[i], piece.localPosition,
+                    new Vector3(size.x * SleeveThicken, size.y, size.z * SleeveThicken), _main));
+            }
+        }
+
+        private void Overall(GameObject part)
+        {
+            part.name = "Overall";
+            var r = part.GetComponent<Renderer>();
+            _overalls.Add(r);
+            _suitParts.Add(r);
         }
 
         private static void Paint(System.Collections.Generic.List<Renderer> parts, Color color)

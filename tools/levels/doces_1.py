@@ -50,9 +50,9 @@ L.put(11, 52, "heart")
 ship(L, 5, 56, 10, 55, yaw=270)
 
 # ---------- missões ----------
-L.mission("gelatina", ("collect:candy", 3, "star"))
+L.mission("gelatina", ("collect:candy", 3, "candy"))
 L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
 L.mission("ouricos", ("deliver:hedgehog", 2, "paw"))
-L.mission("balas", ("collect:candy", 3, "star"))
+L.mission("balas", ("collect:candy", 3, "candy"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()

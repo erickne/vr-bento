@@ -129,6 +129,7 @@ namespace Bento.Core
             Count(raw.smallPer100, ref scenery.SmallPer100Cells); Count(raw.waterPer100, ref scenery.WaterPer100Cells);
             if (!float.IsNaN(raw.skyClouds)) scenery.Clouds = raw.skyClouds > 0f;
             Paint(raw.cloudTint, ref scenery.CloudTint);
+            Tint(raw.treeTint, ref scenery.TreeTint); Tint(raw.rockTint, ref scenery.RockTint); Tint(raw.smallTint, ref scenery.SmallTint);
 
             var def = new ThemeDef
             {
@@ -194,6 +195,12 @@ namespace Bento.Core
             if (StoryCatalog.TryColor(text, out var c)) color = c;
         }
 
+        // Tom que multiplica a cor das peças de cenário; vazio fica com o do tema de partida.
+        private static void Tint(string text, ref Color? tint)
+        {
+            if (StoryCatalog.TryColor(text, out var c)) tint = c;
+        }
+
         private static void Number(float value, ref float field)
         {
             if (!float.IsNaN(value)) field = value;
@@ -221,7 +228,7 @@ namespace Bento.Core
             public string[] trees, rocks, small, onWater;
             public float treeSize = float.NaN, rockSize = float.NaN, smallSize = float.NaN, skyClouds = float.NaN;
             public int treesPer100 = -1, rocksPer100 = -1, smallPer100 = -1, waterPer100 = -1;
-            public string cloudTint;
+            public string cloudTint, treeTint, rockTint, smallTint;
             public string ground, border, borderLow, borderHigh;
             public string[] particles;
             public string ambience;

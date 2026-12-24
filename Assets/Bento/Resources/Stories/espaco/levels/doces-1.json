@@ -115,7 +115,7 @@
     {
      "goal": "collect:candy",
      "count": 3,
-     "icon": "star"
+     "icon": "candy"
     }
    ]
   },
@@ -145,7 +145,7 @@
     {
      "goal": "collect:candy",
      "count": 3,
-     "icon": "star"
+     "icon": "candy"
     }
    ]
   },

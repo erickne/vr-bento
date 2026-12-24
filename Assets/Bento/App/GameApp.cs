@@ -50,8 +50,10 @@ namespace Bento.App
         private SaveData _saved;
         private bool _introSeen;
         private int _page;
-        /// <summary>Fases por mundo no mapa.</summary>
-        public const int LevelsPerWorld = 5;
+        /// <summary>Fases por mundo no mapa quando a historinha não diz (story.json "levelsPerPage").</summary>
+        public const int LevelsPerWorld = StoryInfo.DefaultLevelsPerPage;
+        /// <summary>Fases por mundo no mapa da historinha da partida.</summary>
+        public int LevelsPerPage => StoryCatalog.Find(_story)?.LevelsPerPage ?? LevelsPerWorld;
         private BipeVoice _voice;
         private AlbumScreen _album;
         private StoryCard _storyCard;
@@ -251,7 +253,7 @@ namespace Bento.App
             PlayMusicFor(null);
             var index = System.Array.IndexOf(_levels, current);
             if (index < 0) index = FirstOpen();
-            ShowPage(index / LevelsPerWorld, current);
+            ShowPage(index / LevelsPerPage, current);
         }
 
         // Um mundo por tela. O próximo mundo só abre com este inteiro terminado.
@@ -259,10 +261,11 @@ namespace Bento.App
         {
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
-            var pages = (_levels.Length + LevelsPerWorld - 1) / LevelsPerWorld;
+            var perPage = LevelsPerPage;
+            var pages = (_levels.Length + perPage - 1) / perPage;
             _page = Mathf.Clamp(page, 0, pages - 1);
-            var from = _page * LevelsPerWorld;
-            var count = Mathf.Min(LevelsPerWorld, _levels.Length - from);
+            var from = _page * perPage;
+            var count = Mathf.Min(perPage, _levels.Length - from);
             var world = new string[count];
             System.Array.Copy(_levels, from, world, 0, count);
             _map.SetPaging(_page, pages, System.Array.TrueForAll(world, _done.Contains), from);
@@ -298,7 +301,7 @@ namespace Bento.App
             if (levelId == _levels[0] && _done.Count == 0 && _saved == null && !_introSeen)
             {
                 _introSeen = true;
-                _storyCard.PlayIntro(() => Begin(levelId));
+                _storyCard.PlayIntro(StoryCatalog.Find(_story)?.Intro, () => Begin(levelId));
                 return;
             }
             Begin(levelId);
@@ -385,7 +388,7 @@ namespace Bento.App
             // Última fase: a nave consertada vai embora, e só depois volta o mapa.
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
-            _storyCard.PlayEnding(() => ShowMap(finished));
+            _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => ShowMap(finished));
         }
 
         private void OnDestroy()
