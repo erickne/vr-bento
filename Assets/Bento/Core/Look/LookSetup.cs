@@ -26,13 +26,7 @@ namespace Bento.Core
         /// <summary>Define os tons de hemisfério do tema e cria o domo do céu sob root.</summary>
         public static void Apply(GameContext game, LevelTheme theme, Transform root)
         {
-            var sky = Color.Lerp(theme.Sky, Color.white, 0.7f) * theme.LightTint;
-            // Chão: cor do topo escurecida e puxada um pouco para o azul (sombra fria).
-            var ground = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
-            ground.b = Mathf.Min(1f, ground.b * 1.1f + 0.04f);
-            ground *= theme.LightTint;
-            ground.a = 1f;
-            sky.a = 1f;
+            Tints(theme, out var sky, out var ground);
             Shader.SetGlobalColor(SkyTintId, sky);
             // Os shaders do jogo não leem a luz ambiente do Unity, mas o que vier de fora (partículas, UI 3D) lê.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -54,6 +48,18 @@ namespace Bento.Core
             }
             var cam = game.Camera?.Camera;
             if (cam != null) dome.Follow(cam.transform);
+        }
+
+        /// <summary>Tons de hemisfério (céu e chão) que o tema dá aos shaders. As zonas de clima usam para misturar dois temas.</summary>
+        public static void Tints(LevelTheme theme, out Color sky, out Color ground)
+        {
+            sky = Color.Lerp(theme.Sky, Color.white, 0.7f) * theme.LightTint;
+            // Chão: cor do topo escurecida e puxada um pouco para o azul (sombra fria).
+            ground = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
+            ground.b = Mathf.Min(1f, ground.b * 1.1f + 0.04f);
+            ground *= theme.LightTint;
+            ground.a = 1f;
+            sky.a = 1f;
         }
 
         /// <summary>Direção de onde vem o sol. A mesma que os shaders usam (BentoLight.cginc).</summary>

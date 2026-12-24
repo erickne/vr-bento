@@ -321,3 +321,69 @@ As fases são geradas por roteiros Python; não edite o JSON à mão. O formato,
 missões) e `ReachabilityTests` (cada passo de missão alcançável em ordem, se a historinha estiver em
 `ContentStories.Stories`). Depois `tools/shot.sh recife-1 /tmp/fotos fundo-do-mar` e olhe `-wide*.png` (a fase
 de cima) e `-play.png` (com o HUD e os ícones das missões à esquerda).
+
+---
+
+## (f) Uma construção grande, uma caverna ou uma zona de clima
+
+As peças de `Mechanics/Castle/` (lista, argumentos e medidas em [`level-design.md`](level-design.md), seção
+"Construções grandes") são montadas de pedaços que outras peças podem reaproveitar:
+
+- `CastlePiece` é a base: cria o canteiro `Site` (`CastleBuild`) com a paleta do argumento `look` (`CastleStyle`:
+  `light`, `dark`, `wood`, `ice`, `sand`, `red`, `metal`, `rock`, `jungle`) e chama `Make(args)`. `Child<T>(nome, ponto, yaw,
+  args)` cria outra peça dentro (o castelo é feito assim: torres, muralhas, portão, ponte, pátio, salão, masmorra).
+- `Site.Block` (desenho + colisor), `Site.Cube`/`Shape` (só desenho), `Site.Solid` (só colisor; caixas com a mesma guinada
+  moram num objeto só, para sair barato), `Site.Ramp` (colisor inclinado de escada), `Site.Torch` (tocha que tremula e
+  ilumina o escuro). `CastleParts` tem parede com vãos, ameias, corrimão de guarda (alto e invisível, para não cair),
+  escada reta, piso, escada de mão, coluna.
+- Para o alcance, cada peça anota `Site.Pad` (pisos andáveis) e `Site.Link` (passagens: porta, escada, ponte, elevador,
+  com `signal` quando só abrem por sinal). **Pisos não se ligam por encostar**: sem passagem anotada não há caminho.
+  `CastleReach.CanReach` responde se dá para ir de um ponto a outro; `CastleLayoutTests` confere cada construção.
+- O que deve sumir quando a criança entra vai num grupo: `var g = Site.Group("Andar1", Vector3.up * 3.5f);
+  Site.See().Add(g, true)` (o `true` é "some quando ela está embaixo", para tetos e andares de cima; `false` é "some
+  quando fica entre a câmera e ela", para paredes). `CastleSeeThrough` achata o grupo devagar (0,4 s) e só na terceira
+  pessoa; no óculos e na primeira pessoa nada some. Os colisores ficam onde estão.
+- Coisas que se mexem: `CastleMotion` (girar, balançar, boiar), `CastleFire`, `CastleFlag`, `CastleSmoke`.
+
+**Exemplo mínimo: um poço com escada de mão.**
+
+```csharp
+using Bento.Core;
+using UnityEngine;
+
+namespace Bento.Mechanics
+{
+    /// <summary>Torre d'água: caixa com escada de mão até a laje de cima. Args: h (m), look.</summary>
+    public sealed class WaterTower : CastlePiece
+    {
+        private const float SideM = 4f;
+
+        protected override void Make(Params args)
+        {
+            var h = Mathf.Max(3f, args.GetFloat("h", 6f));
+            Site.Block(new Vector3(0f, h * 0.5f, 0f), new Vector3(SideM, h, SideM), Style.Wall);
+            CastleParts.Floor(Site, Vector3.up * h, SideM, SideM, Style.Floor, Site.Art, "top");
+            CastleParts.Ladder(Site, new Vector3(0f, 0f, -SideM * 0.5f - 0.05f), 0f, h);
+            Site.Walk(new Vector3(0f, 0f, -SideM * 0.5f - 1.5f));
+        }
+    }
+}
+```
+
+e uma linha no `CastleMechanics.Register`: `registry.Register("watertower", c => MechanicBehaviour.Create<WaterTower>(c, "WaterTower"));`.
+
+**Zona de clima (`mood`).** Uma caixa (`w`, `h`, `d`, base em y=0 da peça) com o tema de dentro (`theme`). A primeira zona
+de um nível cria o `MoodDirector` na raiz do nível; ele acha a zona mais de dentro onde a criança está (a de menor volume) e
+mistura em 1 s o visual do nível com o do tema: névoa, tons de céu e chão, luz do sol, luz ambiente, cor de fundo e escuro
+(`dark`; com escuro, as luzinhas `GlowSource` acendem, como nos níveis de caverna). A música do nível abaixa enquanto a
+da zona (`music`, o nome de uma pasta de `Resources/Music`) sobe, e o ambiente (`ambience`) troca. Ao sair, tudo volta;
+ao renascer, o clima já começa certo, sem mistura. O mesmo vale na primeira pessoa e no óculos (o maestro olha onde a
+criança está, não a câmera). Toda `cavepart`, a `dungeon`, a `pyramid`, a `mine`, a `factory` e o porão do `ship` já trazem
+a zona deles; para um lugar seu, ponha uma `mood` em volta.
+
+Dois ganchos pequenos no motor sustentam isso: `SynthAudio.MusicFade` (fração da música do nível, 1 normalmente) e
+`LookSetup.Tints(theme, out sky, out ground)` (os tons de céu e chão que o `LookSetup.Apply` já calculava).
+
+**Testar e fotografar.** Construções novas ganham um caso em `CastleLayoutTests` (caminho do chão até o alto e de volta)
+e, se mexem a criança, um teste em `Tests/PlayMode/Castle/CastlePlayTests.cs` com o corpo de verdade
+(`PlayerMotor.Create`) e o piloto `CastlePilot.Walk`, que anda pelos pontos de `Site.Walk`.

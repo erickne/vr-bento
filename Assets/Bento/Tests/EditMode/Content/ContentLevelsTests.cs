@@ -24,6 +24,10 @@ namespace Bento.Tests
             "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "gust", "sidewind", "whirlwind",
             "headwind", "tailwind", "lever", "gate", "crank", "button", "pushcrate", "gong", "cannon", "waterwheel",
             "windmill", "lantern",
+            // Construções do cartão 63.
+            "castle", "castletower", "castlewall", "castlegate", "drawbridge", "castlelever", "lift", "secretdoor", "bookcase",
+            "balcony", "castleroof", "courtyard", "hall", "dungeon", "lighthouse", "mill", "pyramid", "ship", "treevillage",
+            "mine", "factory", "cave", "cavepart", "mood",
             // Vilões do cartão 61.
             "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
             "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena"
