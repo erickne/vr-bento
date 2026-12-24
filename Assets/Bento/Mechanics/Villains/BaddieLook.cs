@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>
-    /// Visual dos vilões novos (cartão 61) e dos avisos deles (alvo no chão, estrelas, fumaça, faixa da corrida).
-    /// Cada um tem silhueta e cor próprias que se leem de longe; todos com olhos amarelos e sobrancelha brava de desenho.
+    /// Visual dos vilões novos (cartões 61 e 66) no esqueleto Rig, e os avisos deles (alvo no chão, estrelas, fumaça, faixa da corrida).
+    /// Cada um tem silhueta e cor próprias que se leem de longe; todos com olhos amarelos que piscam e seguem a criança.
     /// </summary>
     public sealed partial class BaddieLook
     {
@@ -14,16 +14,32 @@ namespace Bento.Mechanics
         private static readonly Color Pupil = new Color(0.08f, 0.06f, 0.1f);
         private static readonly Color MarkOuter = new Color(1f, 0.3f, 0.15f);
         private static readonly Color MarkInner = new Color(1f, 0.92f, 0.55f);
-        private const float ClosedEyeFraction = 0.15f;
 
-        private readonly List<Transform> _eyes = new List<Transform>();
-        private readonly List<Vector3> _eyeOpen = new List<Vector3>();
+        /// <summary>Teto de peças de um vilão (o cartão 68 pede um limite para não pesar no tablet).</summary>
+        public const int PartLimit = 80;
+        private const float CornerFraction = 0.28f;    // canto arredondado da caixa: fração do lado menor
+        private const float LegFraction = 0.18f;       // sem pernas: o "passo" do Rig é esta fração da altura
+        private const float WalkFraction = 0.8f;       // passo inteiro a 80% da velocidade do tipo
+        private const float RunFactor = 2.2f;          // correndo: 2,2 vezes o andar
+        private const float MinWalkMps = 0.4f;
+        private const float BossSize = 1.35f;          // chefão: balanço maior (o Rig mede tudo pelo tamanho)
+        private const float BossCadence = 0.7f;        // chefão: passada mais lenta
+        private const float WeakEyeScale = 1.35f;      // janela de fraqueza: olhos arregalados
+        private const float MaxDrivenMps = 15f;        // acima disto foi teletransporte, não passo
+
         private readonly Dictionary<string, Transform> _named = new Dictionary<string, Transform>();
+        private Rig _rig;
+        private Transform _hips, _torso;
+        private float _leg;
+        private bool _closed, _bubble, _weak, _heavy, _asleep;
+        private RigMode _base = RigMode.Normal;
 
         /// <summary>Altura do topo da cabeça, em metros (antes da escala de quem usa).</summary>
         public float HeightM { get; private set; } = 1.5f;
         /// <summary>Quantas peças visuais foram criadas.</summary>
         public int PartCount { get; private set; }
+        /// <summary>O esqueleto que anima este vilão.</summary>
+        public Rig Rig => _rig;
 
         /// <summary>Peça com nome (Head, Arm, Shell, Wing...), para animar. Null se este tipo não tem.</summary>
         public Transform Get(string name) => _named.TryGetValue(name, out var t) ? t : null;
@@ -32,25 +48,51 @@ namespace Bento.Mechanics
         public static BaddieLook Build(Transform parent, string type, Color? color = null)
         {
             var v = new BaddieLook();
+            v._rig = Rig.Create(parent, GaitFor(type), 1f, 0.3f);
+            v._hips = v._rig.AddJoint(RigJoint.Hips, null, Vector3.zero);
+            // Tronco no pé, junto com o quadril: o corpo inteiro inclina no aviso, as pernas ficam no quadril.
+            v._torso = v._rig.AddJoint(RigJoint.Torso, v._hips, Vector3.zero);
+            var p = v._torso;
             switch (type)
             {
-                case "hopper": v.Hopper(parent, color ?? new Color(0.45f, 0.85f, 0.2f)); break;
-                case "charger": v.Charger(parent, color ?? new Color(0.5f, 0.62f, 0.8f)); break;
-                case "cannon": v.Cannon(parent, color ?? new Color(0.85f, 0.2f, 0.65f)); break;
-                case "monkey": v.Monkey(parent, color ?? new Color(0.65f, 0.38f, 0.15f)); break;
-                case "bomber": v.Bomber(parent, color ?? new Color(1f, 0.72f, 0.1f)); break;
-                case "crab": v.Crab(parent, color ?? new Color(0.95f, 0.32f, 0.2f)); break;
-                case "mole": v.Mole(parent, color ?? new Color(0.42f, 0.3f, 0.24f)); break;
-                case "ghost": v.Ghost(parent, color ?? new Color(0.92f, 0.9f, 1f)); break;
-                case "twins": v.Twins(parent, color ?? new Color(0.8f, 0.3f, 0.75f), false); break;
-                case "twin": v.Twins(parent, color ?? new Color(0.8f, 0.3f, 0.75f), true); break;
-                case "roller": v.Roller(parent, color ?? new Color(0.85f, 0.68f, 0.42f)); break;
-                case "snowman": v.Snowman(parent, color ?? new Color(0.96f, 0.97f, 1f)); break;
-                case "giant": v.Giant(parent, color ?? new Color(0.55f, 0.6f, 0.5f)); break;
-                case "tower": v.Tower(parent, color ?? new Color(0.25f, 0.75f, 0.75f)); break;
-                default: if (!v.Wave2(parent, type, color)) v.Boss(parent, color ?? ThemeColor("forest")); break;
+                case "hopper": v.Hopper(p, color ?? new Color(0.45f, 0.85f, 0.2f)); break;
+                case "charger": v.Charger(p, color ?? new Color(0.5f, 0.62f, 0.8f)); break;
+                case "cannon": v.Cannon(p, color ?? new Color(0.85f, 0.2f, 0.65f)); break;
+                case "monkey": v.Monkey(p, color ?? new Color(0.65f, 0.38f, 0.15f)); break;
+                case "bomber": v.Bomber(p, color ?? new Color(1f, 0.72f, 0.1f)); break;
+                case "crab": v.Crab(p, color ?? new Color(0.95f, 0.32f, 0.2f)); break;
+                case "mole": v.Mole(p, color ?? new Color(0.42f, 0.3f, 0.24f)); break;
+                case "ghost": v.Ghost(p, color ?? new Color(0.92f, 0.9f, 1f)); break;
+                case "twins": v.Twins(p, color ?? new Color(0.8f, 0.3f, 0.75f), false); break;
+                case "twin": v.Twins(p, color ?? new Color(0.8f, 0.3f, 0.75f), true); break;
+                case "roller": v.Roller(p, color ?? new Color(0.85f, 0.68f, 0.42f)); break;
+                case "snowman": v.Snowman(p, color ?? new Color(0.96f, 0.97f, 1f)); break;
+                case "giant": v.Giant(p, color ?? new Color(0.55f, 0.6f, 0.5f)); break;
+                case "tower": v.Tower(p, color ?? new Color(0.25f, 0.75f, 0.75f)); break;
+                default: if (!v.Wave2(p, type, color)) v.Boss(p, color ?? ThemeColor("forest")); break;
             }
+            v._rig.Size = v.HeightM;
+            v._rig.LegLength = v._leg > 0f ? v._leg : v.HeightM * LegFraction;
+            v._rig.DefaultFace = RigFace.Angry;
+            v.Pace(1.5f);
             return v;
+        }
+
+        // Jeito de andar de cada tipo: quem tem perna anda, quem pula pula, quem voa ou desliza flutua.
+        private static RigGait GaitFor(string type)
+        {
+            switch (type)
+            {
+                case "charger": case "roller": return RigGait.Quadruped;
+                case "hopper": case "slime": case "magma": case "snowman": case "mole": case "mimic": return RigGait.Hopper;
+                case "penguin": case "crab": return RigGait.Waddle;
+                case "ghost": case "bomber": case "diver": case "flock": case "owl": case "bat": case "bee": case "dragonfly":
+                case "gull": case "vulture": case "balloonist": case "flyfish": case "stormcloud": case "cloudwhale":
+                case "firefly": case "popper": case "puffer": case "octopus": case "sandshark": case "sandworm":
+                case "centipede": case "segment": case "spider":
+                    return RigGait.Float;
+                default: return RigGait.Biped;
+            }
         }
 
         /// <summary>Cor do chefão por bioma.</summary>
@@ -70,34 +112,121 @@ namespace Bento.Mechanics
             }
         }
 
-        /// <summary>Fecha ou abre os olhos (preso ou tonto).</summary>
+        // ---------- Estados (Baddie e os tipos chamam) ----------
+
+        /// <summary>Fecha ou abre os olhos: atordoado fica tonto; na bolha, nada no ar assustado.</summary>
         public void SetEyesClosed(bool closed)
         {
-            for (var i = 0; i < _eyes.Count; i++)
-            {
-                var open = _eyeOpen[i];
-                _eyes[i].localScale = closed ? new Vector3(open.x, open.y * ClosedEyeFraction, open.z) : open;
-            }
+            _closed = closed;
+            if (!closed) _bubble = false;
+            Refresh();
+        }
+
+        /// <summary>Atordoado dentro da bolha (true) ou no chão (false). Só vale com os olhos fechados.</summary>
+        public void SetBubble(bool inBubble)
+        {
+            _bubble = inBubble;
+            Refresh();
+        }
+
+        /// <summary>Dormindo (a coruja de dia): olhos fechados, sem ficar tonto.</summary>
+        public void SetAsleep(bool asleep)
+        {
+            if (_asleep == asleep) return;
+            _asleep = asleep;
+            Refresh();
+        }
+
+        /// <summary>O aviso antes do ataque: recua devagar (antecipação), avança de uma vez e volta.</summary>
+        public void Warn() => _rig.Play(RigShot.Attack);
+
+        /// <summary>Levou um golpe que não acabou com ele: encolhe e treme.</summary>
+        public void Flinch() => _rig.Play(RigShot.Hit);
+
+        /// <summary>Quem o vilão encara (a criança); os olhos seguem. viewer é a câmera, para animar menos de longe.</summary>
+        public void Watch(Transform target, Transform viewer)
+        {
+            _rig.LookTarget = target;
+            if (viewer != null) _rig.Viewer = viewer;
+        }
+
+        /// <summary>Velocidade do tipo em m/s no tamanho do visual: decide quando o passo é andar e quando é correr.</summary>
+        public void Pace(float walkMps)
+        {
+            var walk = Mathf.Max(MinWalkMps, walkMps * WalkFraction) * (_heavy ? BossCadence : 1f);
+            _rig.WalkSpeed = walk;
+            _rig.RunSpeed = walk * RunFactor;
+        }
+
+        /// <summary>Velocidade no chão já na escala do visual (m/s): o passo acompanha e o pé não escorrega.</summary>
+        public void Drive(float mps) => _rig.DriveSpeed(mps > MaxDrivenMps ? 0f : Mathf.Max(0f, mps));
+
+        /// <summary>Chefão: balanço maior e passada mais lenta.</summary>
+        public void Heavy()
+        {
+            if (_heavy) return;
+            _heavy = true;
+            _rig.Size = HeightM * BossSize;
+            _rig.WalkSpeed *= BossCadence;
+            _rig.RunSpeed *= BossCadence;
+        }
+
+        /// <summary>Janela de fraqueza do chefão: olhos arregalados, cara tonta e corpo bambo, bem visível.</summary>
+        public void SetWeak(bool weak)
+        {
+            if (_weak == weak) return;
+            _weak = weak;
+            _rig.EyeScale = weak ? WeakEyeScale : 1f;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            _rig.EyesClosed = _closed || _asleep;
+            _rig.FaceOverride = _weak && !_closed ? RigFace.Dizzy : (RigFace?)null;
+            _rig.SetMode(_closed ? (_bubble ? RigMode.Trapped : RigMode.Dizzy) : _weak ? RigMode.Dizzy : _base);
         }
 
         // ---------- Ajudantes ----------
 
+        // Peça arredondada no lugar da primitiva antiga, do mesmo tamanho: bola, caixa de canto mole, cápsula e cilindro moles.
         private Transform P(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color, float rx = 0f, float ry = 0f, float rz = 0f)
         {
-            var go = Art.Part(type, parent, at, scale, color);
-            if (rx != 0f || ry != 0f || rz != 0f) go.transform.localRotation = Quaternion.Euler(rx, ry, rz);
+            Transform t;
+            switch (type)
+            {
+                case PrimitiveType.Sphere:
+                    t = Shapes.Ball(parent, at, scale, color).transform;
+                    break;
+                case PrimitiveType.Cube:
+                    var side = Mathf.Min(scale.x, Mathf.Min(scale.y, scale.z));
+                    t = Shapes.Box(parent, at, scale, side * CornerFraction, color).transform;
+                    break;
+                default:
+                    // Cápsula e cilindro: membro de raio 0,5 e 2 de altura (como a primitiva), esticado por um suporte.
+                    t = new GameObject(type.ToString()).transform;
+                    t.SetParent(parent, false);
+                    t.localPosition = at;
+                    t.localScale = scale;
+                    Shapes.Limb(t, new Vector3(0f, 0.5f, 0f), 1f, 0.5f, 0.5f, color);
+                    break;
+            }
+            if (rx != 0f || ry != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, ry, rz);
             PartCount++;
-            return go.transform;
+            return t;
         }
 
+        // Cone de base em at, altura scale.y e diâmetro scale.x (como o Art.Cone), em ponta arredondada.
         private Transform Cone(Transform parent, Vector3 at, Vector3 scale, Color color, float rx = 0f, float rz = 0f)
         {
-            var t = Art.Cone(parent, at, scale, color).transform;
+            var t = Shapes.Spike(parent, at, 1f, 0.5f, color).transform;
+            t.localScale = scale;
             if (rx != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, 0f, rz);
             PartCount++;
             return t;
         }
 
+        // Pivô com nome para o tipo animar à mão. Nunca é junta do Rig (o Rig sobrescreveria o que o tipo faz).
         private Transform Pivot(string name, Transform parent, Vector3 at)
         {
             var t = new GameObject(name).transform;
@@ -107,14 +236,30 @@ namespace Bento.Mechanics
             return t;
         }
 
-        // Olho amarelo com pupila e sobrancelha brava (o lado de dentro mais baixo).
+        // Junta de perna j no quadril, na altura hip. As peças da perna vão nela em (posição antiga + at).
+        // inside: a junta fica dentro de p (um pivô na origem que o tipo liga e desliga, como o "Walk" do tatu).
+        // Se a junta já existe ou p não é o tronco (gêmeos, duplas), devolve p e at zero: a peça fica onde estava.
+        private Transform Leg(RigJoint j, Transform p, Vector3 hip, out Vector3 at, bool inside = false)
+        {
+            if ((p != _torso && !inside) || _rig.Joint(j) != null) { at = Vector3.zero; return p; }
+            at = -hip;
+            _leg = Mathf.Max(_leg, hip.y);
+            return _rig.AddJoint(j, inside ? p : _hips, hip);
+        }
+
+        // Olho amarelo com pupila que segue a criança, e sobrancelhas: brava (o normal) e assustada (na bolha).
         private void Eye(Transform parent, Vector3 at, float size, Color brow, float side)
         {
-            var eye = P(PrimitiveType.Sphere, parent, at, Vector3.one * size, EyeGlow);
-            P(PrimitiveType.Sphere, eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil);
-            _eyes.Add(eye);
-            _eyeOpen.Add(eye.localScale);
-            P(PrimitiveType.Cube, parent, at + new Vector3(0f, size * 0.62f, 0.02f), new Vector3(size * 1.25f, size * 0.28f, size * 0.3f), brow, rz: side * 25f);
+            var eye = Shapes.Ball(parent, at, Vector3.one * size, EyeGlow, true).transform;
+            var pupil = Shapes.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil, true).transform;
+            _rig.AddEye(eye, pupil);
+            var browAt = at + new Vector3(0f, size * 0.62f, 0.02f);
+            var browSize = new Vector3(size * 1.25f, size * 0.28f, size * 0.3f);
+            var angry = P(PrimitiveType.Cube, parent, browAt, browSize, brow, rz: side * 25f);
+            _rig.AddFace(RigFace.Angry, angry.gameObject);
+            var scared = P(PrimitiveType.Cube, parent, browAt + new Vector3(0f, size * 0.12f, 0f), browSize, brow, rz: -side * 20f);
+            _rig.AddFace(RigFace.Scared, scared.gameObject);
+            PartCount += 2;
         }
 
         private void Eyes(Transform parent, float y, float z, float apart, float size, Color brow)
@@ -142,7 +287,8 @@ namespace Bento.Mechanics
             {
                 P(PrimitiveType.Capsule, p, new Vector3(s * 0.78f, 0.75f, 0.05f), new Vector3(0.32f, 0.5f, 0.32f), c, rz: s * 10f);
                 P(PrimitiveType.Sphere, p, new Vector3(s * 0.85f, 0.25f, 0.1f), Vector3.one * 0.38f, dark);
-                var foot = Pivot(s < 0 ? "FootL" : "FootR", p, new Vector3(s * 0.32f, 0f, 0f));
+                var leg = Leg(s < 0 ? RigJoint.LegL : RigJoint.LegR, p, new Vector3(s * 0.32f, 0.45f, 0f), out var o);
+                var foot = Pivot(s < 0 ? "FootL" : "FootR", leg, new Vector3(s * 0.32f, 0f, 0f) + o);
                 P(PrimitiveType.Cube, foot, new Vector3(0f, 0.2f, 0.08f), new Vector3(0.45f, 0.4f, 0.65f), dark);
             }
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 1.55f, 0f), new Vector3(0.04f, 0.1f, 0.04f), moss);
@@ -157,7 +303,8 @@ namespace Bento.Mechanics
             var hat = new Color(1f, 0.85f, 0.2f);
             foreach (var s in new[] { -1f, 1f })
             {
-                var leg = Pivot(s < 0 ? "LegL" : "LegR", p, new Vector3(s * 0.2f, 1.3f, 0f));
+                var leg = Leg(s < 0 ? RigJoint.LegL : RigJoint.LegR, p, new Vector3(s * 0.2f, 1.3f, 0f), out _);
+                _named[s < 0 ? "LegL" : "LegR"] = leg;
                 P(PrimitiveType.Cylinder, leg, new Vector3(0f, -0.65f, 0f), new Vector3(0.1f, 0.65f, 0.1f), wood);
                 P(PrimitiveType.Sphere, leg, new Vector3(0f, -1.28f, 0.05f), new Vector3(0.22f, 0.1f, 0.3f), Dark(wood));
             }
@@ -227,7 +374,11 @@ namespace Bento.Mechanics
                 Eye(p, new Vector3(s * 0.17f, 1.02f, 0.88f), 0.15f, dark, s);
                 Cone(p, new Vector3(s * 0.25f, 1.12f, 0.6f), new Vector3(0.16f, 0.25f, 0.1f), c, rz: -s * 25f);
                 foreach (var z in new[] { -0.35f, 0.35f })
-                    P(PrimitiveType.Cylinder, p, new Vector3(s * 0.28f, 0.22f, z), new Vector3(0.16f, 0.22f, 0.16f), dark);
+                {
+                    var j = z < 0f ? (s < 0 ? RigJoint.LegL : RigJoint.LegR) : (s < 0 ? RigJoint.FrontL : RigJoint.FrontR);
+                    var leg = Leg(j, p, new Vector3(s * 0.28f, 0.44f, z), out var o);
+                    P(PrimitiveType.Cylinder, leg, new Vector3(s * 0.28f, 0.22f, z) + o, new Vector3(0.16f, 0.22f, 0.16f), dark);
+                }
             }
             for (var i = 0; i < 4; i++)
                 Cone(p, new Vector3(0f, 1.15f, 0.35f - i * 0.25f), new Vector3(0.12f, 0.35f - i * 0.04f, 0.2f), red, rx: -25f);
@@ -279,7 +430,8 @@ namespace Bento.Mechanics
             foreach (var s in new[] { -1f, 1f })
             {
                 P(PrimitiveType.Sphere, p, new Vector3(s * 0.34f, 1.22f, 0f), new Vector3(0.22f, 0.22f, 0.08f), face);
-                P(PrimitiveType.Capsule, p, new Vector3(s * 0.18f, 0.15f, 0.05f), new Vector3(0.15f, 0.2f, 0.15f), c);
+                var leg = Leg(s < 0 ? RigJoint.LegL : RigJoint.LegR, p, new Vector3(s * 0.18f, 0.3f, 0.05f), out var o);
+                P(PrimitiveType.Capsule, leg, new Vector3(s * 0.18f, 0.15f, 0.05f) + o, new Vector3(0.15f, 0.2f, 0.15f), c);
             }
             P(PrimitiveType.Capsule, p, new Vector3(-0.4f, 0.55f, 0.05f), new Vector3(0.12f, 0.32f, 0.12f), c, rz: -20f);
             var arm = Pivot("Arm", p, new Vector3(0.35f, 0.8f, 0f));
@@ -418,7 +570,11 @@ namespace Bento.Mechanics
             {
                 Cone(walk, new Vector3(s * 0.14f, 0.78f, 0.62f), new Vector3(0.1f, 0.22f, 0.07f), Light(c, 0.3f), rz: -s * 20f);
                 foreach (var z in new[] { -0.35f, 0.35f })
-                    P(PrimitiveType.Capsule, walk, new Vector3(s * 0.3f, 0.15f, z), new Vector3(0.13f, 0.16f, 0.13f), band);
+                {
+                    var j = z < 0f ? (s < 0 ? RigJoint.LegL : RigJoint.LegR) : (s < 0 ? RigJoint.FrontL : RigJoint.FrontR);
+                    var leg = Leg(j, walk, new Vector3(s * 0.3f, 0.3f, z), out var o, true);
+                    P(PrimitiveType.Capsule, leg, new Vector3(s * 0.3f, 0.15f, z) + o, new Vector3(0.13f, 0.16f, 0.13f), band);
+                }
             }
             P(PrimitiveType.Capsule, walk, new Vector3(0f, 0.35f, -0.65f), new Vector3(0.1f, 0.25f, 0.1f), band, rx: 60f);
             var ball = Pivot("Ball", p, new Vector3(0f, 0.55f, 0f));
@@ -476,7 +632,8 @@ namespace Bento.Mechanics
                 var fist = Pivot(s < 0 ? "FistL" : "FistR", p, new Vector3(s * 0.95f, 0.9f, 0.2f));
                 P(PrimitiveType.Capsule, fist, new Vector3(0f, 0.25f, 0f), new Vector3(0.3f, 0.4f, 0.3f), c);
                 P(PrimitiveType.Sphere, fist, new Vector3(0f, -0.15f, 0.05f), Vector3.one * 0.5f, dark);
-                P(PrimitiveType.Capsule, p, new Vector3(s * 0.4f, 0.2f, 0f), new Vector3(0.38f, 0.3f, 0.38f), dark);
+                var leg = Leg(s < 0 ? RigJoint.LegL : RigJoint.LegR, p, new Vector3(s * 0.4f, 0.45f, 0f), out var o);
+                P(PrimitiveType.Capsule, leg, new Vector3(s * 0.4f, 0.2f, 0f) + o, new Vector3(0.38f, 0.3f, 0.38f), dark);
             }
             HeightM = 2.7f;
         }

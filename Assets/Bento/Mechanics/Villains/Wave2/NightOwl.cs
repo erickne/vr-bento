@@ -45,7 +45,7 @@ namespace Bento.Mechanics
         {
             var awake = Awake;
             if (_glow != null && _glow.gameObject.activeSelf != awake) _glow.gameObject.SetActive(awake);
-            Body.SetEyesClosed(!awake);
+            Body.SetAsleep(!awake);   // dormindo calmo, não tonto
             _clock -= dt;
             var perch = Home + Vector3.up * PerchM;
             switch (_mode)
