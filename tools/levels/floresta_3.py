@@ -1,4 +1,6 @@
-"""floresta-3 "Nas Copas": decks no alto, escadas de corda, ponte, tirolesas, casa na árvore. Chão em duas ilhas."""
+"""floresta-3 "Nas Copas": quatro ILHAS em diagonal, do sudoeste ao nordeste, sem chão entre elas. Cada ilha pede um jeito
+de passar: cipó + tirolesa (1 para 2), troncos podres sobre o vazio (2 para 3), mola até a ilha alta (3 para 4); no fim,
+torre de cipó e uma tirolesa longa de volta à nave. vinewall, crumble e mud (esta, só em chão firme) aparecem aqui."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
@@ -12,71 +14,72 @@ def zip_to(r0, c0, r1, c1):
     return f"dx={x1 - x0:g};dz={z1 - z0:g}"
 
 
-# --- chão: duas ilhas que não dividem fileira nem coluna (só o alto liga as duas) ---
-L.fill(22, 3, 38, 28, 0)            # ilha sudoeste, com a nave
-L.mark(30, 15, 38, 15, ".")         # valeta de 1 célula: pulo simples
-L.fill(3, 34, 16, 57, 0)            # ilha nordeste
+# --- chão: quatro ilhas, nunca na mesma fileira nem na mesma coluna (só o alto ou os pulos ligam) ---
+L.fill(30, 3, 37, 16, 0)            # I1 sudoeste (nave)
+L.fill(20, 20, 27, 33, 0)           # I2
+L.fill(10, 37, 17, 46, 0)           # I3
+L.fill(3, 48, 8, 57, 5)             # I4, alta: só a mola chega
 
-# --- sudoeste: começo ---
+# --- I1: nave, cipó e tirolesa ---
 L.spawn(35, 6, yaw=90)
-L.put(33, 3, "rocket", "tilt=75")
-L.put(31, 6, "zone", "id=motor;w=4;h=3;d=4")
-L.line(35, 8, 35, 13, "nut", every=1)                       # 6 porcas à vista
-L.put(34, 17, "checkpoint")
-L.line(33, 18, 33, 26, "nut", every=2)
-L.put(32, 20, "creature", "species=bunny;behavior=wander;roam=3")
-L.put(36, 22, "creature", "species=squirrel;behavior=shy;roam=3")
-L.put(25, 14, "creature", "species=hedgehog;behavior=wander;roam=2")
-L.put(25, 8, "pen", "radius=3")
-L.line(24, 4, 24, 12, "nut", every=2)
-L.put(37, 4, "gear")
+L.put(36, 3, "rocket", "tilt=75")
+L.put(32, 6, "zone", "id=motor;w=4;h=3;d=4")
+L.put(35, 9, "checkpoint")                                  # começo da ilha 1
+L.line(35, 8, 35, 14, "nut", every=2)                       # 4 porcas à vista
+L.put(33, 4, "creature", "species=hedgehog;behavior=wander;roam=2")
+L.put(31, 11, "gear")
+L.entity(33, 14, "vinewall", "height=6;yaw=0", y=0)         # o cipó: sozinho, sobe até a deck
+L.entity(32, 14, "deck", "w=4;d=4;rail=true;posts=true", y=6)
+L.entity(32, 14, "checkpoint", "", y=6)
+L.entity(32, 14, "zipline", zip_to(32, 14, 24, 22) + ";dy=-6;speed=7", y=6)   # voa para a ilha 2
+L.fill(39, 8, 39, 10, 0); L.mark(38, 8, 38, 10, ".")        # beiral ao sul, depois de um vão de 1 célula
+L.put(39, 9, "heart")
 
-# --- subida 1: escada de corda até o deck D1 (4 m), ponte de corda, deck D2 ---
-L.put(31, 22, "checkpoint")
-L.entity(30, 22, "ladder", "h=4;yaw=0;look=rope", y=0)
-L.entity(28, 22, "deck", "w=4;d=4;rail=true;posts=true", y=4)
-L.entity(28, 22, "checkpoint", "", y=4)
-L.entity(28, 24, "ropebridge", "length=9;width=1.4;yaw=90", y=4)
-L.entity(28, 29, "deck", "w=4;d=4;rail=true;posts=true", y=4)
-for c in (25, 26.5, 28):
-    L.entity(28, c, "nut", "", y=4.2)
-L.entity(29, 29, "nut", "", y=4.2)
+# --- I2: lama, cercado e troncos podres para a ilha 3 ---
+L.put(25, 23, "checkpoint")                                  # começo da ilha 2
+L.put(23, 26, "mud", "size=3x3")                             # lama: porcas em cima, chão limpo em volta
+L.put(23, 25, "nut"); L.put(23, 27, "nut"); L.put(22, 26, "nut")
+L.put(26, 30, "pen", "radius=3")
+L.put(21, 23, "creature", "species=bunny;behavior=wander;roam=3")
+L.put(25, 28, "creature", "species=squirrel;behavior=shy;roam=3")
+L.entity(22, 30, "house", "w=4;d=4;h=3;look=cabin;door=s", y=0)
+L.entity(22, 30, "chest", "kind=nut;amount=8", y=0)
+L.line(27, 21, 27, 28, "nut", every=2)
+L.put(26, 22, "gear")
+L.put(21, 32, "checkpoint")                                  # antes do vazio
+L.entity(19.7, 34.0, "crumble", "w=2.5;d=2.5;delay=1;respawn=4", y=0)
+L.entity(18.6, 35.0, "crumble", "w=2.5;d=2.5;delay=1;respawn=4", y=0)
+L.entity(17.5, 36.0, "crumble", "w=2.5;d=2.5;delay=1;respawn=4", y=0)
+L.entity(19.7, 34.0, "nut", "", y=0.4)
+L.entity(18.6, 35.0, "nut", "", y=0.4)
 
-# --- subida 2: escada até a casa na árvore (deck D3 a 8 m) ---
-L.entity(27, 29, "ladder", "h=4;yaw=0;look=rope", y=4)
-L.entity(24, 29, "deck", "w=8;d=8;rail=true;posts=true;look=wood", y=8)
-L.entity(23, 29, "house", "w=6;d=6;h=3;look=cabin;door=s", y=8)
-L.entity(23, 29, "chest", "kind=nut;amount=8", y=8)
-L.entity(23, 28, "gear", "", y=8)
-L.entity(22, 30, "secret", "id=floresta_capa", y=8)
-L.entity(25, 31, "nut", "", y=8.2)
-L.entity(26, 27, "nut", "", y=8.2)
-L.entity(24, 31, "zipline", zip_to(24, 31, 10, 44) + ";dy=-8;speed=7", y=8)   # voa para a ilha nordeste
+# --- I3: patrulha, casa na árvore e mola ---
+L.put(16, 38, "checkpoint")                                  # começo da ilha 3
+L.entity(13, 41, "patrol", "look=deer;speed=3;sight=7;leash=12;hp=1;path=6,0|6,-6|0,-6|0,0")
+L.put(14, 44, "creature", "species=fox;behavior=shy;roam=3")
+L.line(16, 40, 16, 45, "nut", every=2)
+L.entity(15, 38, "vinewall", "height=4;yaw=0", y=0)
+L.entity(13.5, 38, "deck", "w=4;d=4;rail=true;posts=true", y=4)
+L.entity(13.5, 39, "secret", "id=floresta_capa", y=4)
+L.entity(13.5, 38, "heart", "", y=4)
+L.put(11, 44, "checkpoint")
+L.put(17, 43, "gear")                                  # no pé da mola
+L.put(10, 46, "spring", "height=7")                         # lança para a ilha 4
 
-# --- nordeste ---
-L.put(9, 42, "checkpoint")
-L.line(5, 38, 5, 52, "nut", every=2)
-L.put(6, 40, "creature", "species=fox;behavior=shy;roam=3")
-L.put(12, 48, "creature", "species=bunny;behavior=wander;roam=3")
-L.put(4, 54, "creature", "species=squirrel;behavior=wander;roam=3")
-L.put(9, 50, "pen", "radius=3")
-L.put(4, 56, "gear")
-L.put(15, 55, "gear")
-L.put(14, 45, "gear")
-L.line(15, 38, 15, 44, "nut", every=2)
-L.entity(8, 46, "patrol", "look=deer;speed=3;sight=7;leash=12;hp=1;path=8,0|8,-8|0,-8|0,0")
-L.entity(14, 37, "ladder", "h=6;yaw=0;look=rope", y=0)
-L.entity(12, 37, "deck", "w=4;d=4;rail=true;posts=true", y=6)
-L.entity(12, 37, "zipline", zip_to(12, 37, 24, 24) + ";dy=-6;speed=7", y=6)   # volta para a nave
+# --- I4: torre de cipó e tirolesa longa de volta à nave ---
+L.put(6, 50, "checkpoint")                                   # começo da ilha 4
+L.line(7, 49, 7, 56, "nut", every=2)
+L.put(4, 55, "gear")
+L.fill(1, 52, 1, 54, 0); L.mark(2, 52, 2, 54, ".")          # beiral ao norte, depois de um vão de 1 célula
+L.put(1, 53, "heart")
+L.entity(5, 52, "vinewall", "height=4;yaw=0", y=5)
+L.entity(4, 52, "deck", "w=4;d=4;rail=true;posts=true", y=9)
+L.entity(4, 52, "zipline", zip_to(4, 52, 34, 11) + ";dy=-9;speed=9", y=9)    # de volta à nave
 
 # --- missões ---
 L.mission("andar", ("collect:nut", 5, "nut"))
-L.mission("escada", ("checkpoint:*", 2, "flag"))
 L.mission("bolha", ("bubble:bunny", 1, "bubble"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
-L.mission("copas", ("collect:nut", 8, "nut"))
-L.mission("casa", ("collect:gear", 1, "gear"))
-L.mission("nordeste", ("collect:nut", 8, "nut"))
-L.mission("bichos2", ("deliver:*", 3, "paw"))
+L.mission("copas", ("checkpoint:*", 6, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
 L.save()
