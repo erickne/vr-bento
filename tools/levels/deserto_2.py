@@ -8,6 +8,7 @@ Rode: python3 tools/levels/deserto_2.py
 import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 D = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -48,6 +49,9 @@ L.fill(5, 25, 27, 38, 8)                        # faixa do meio, de cima para ba
 L.fill(4, 43, 27, 57, 12)                       # faixa leste, de baixo para cima
 skirt(L)
 ring(L)
+# cartão 64A: poço do templo na faixa oeste. Paredão de rocha (9) no norte e no oeste; entra-se pelo sul e pelo leste.
+L.fill(17, 16, 17, 22, 9); L.fill(18, 16, 22, 16, 9)
+kit64a.pit(L, 18, 17, 22, 21)
 
 # ---------- 1. lagoa de areia com plataforma ----------
 L.spawn(27, 4, yaw=90)
@@ -59,7 +63,7 @@ L.entity(21.5, 11, "quicksand", "size=10x6", y=0)
 L.entity(25, 11, "platform", "dx=0;dy=0;dz=14;seconds=5;wait=1.5;w=3;d=3", y=0)
 L.line(24, 11, 20, 11, "nut", every=2)          # porcas sobre a areia: só para quem vai na plataforma
 L.line(24, 4, 18, 4, "nut", every=3)            # e pelo caminho seco do oeste
-L.put(20, 19, "heart")
+# (cartão 64A: o coração daqui foi para a laje do poço do templo)
 
 # ---------- 2. cactal com guarda ----------
 L.put(16, 5, "checkpoint")
@@ -109,6 +113,18 @@ L.put(4, 50, "gear")
 L.put(5, 54, "zone", "id=nave;w=8;h=4;d=8")
 L.entity(5, 54, "rocket", "tilt=40", yaw=-50)
 
+# ---------- cartão 64A: bumerangue, poço do templo, vilões ----------
+L.put(25, 9, "itempickup", "id=boomerang")      # o quarto item do cinto, perto da nave
+# Poço do templo: ponte de corda com tábuas faltando até uma laje no meio do poço (cair custa um coração).
+L.entity(23.4, 19, "ropebridge", "length=5;width=1.4;gaps=2,3;yaw=180", y=0)
+L.entity(19.6, 19, "deck", "w=4;d=3.4;look=stone;rail=true", y=0)
+L.entity(19.3, 18.2, "chest", "kind=nut;amount=12", y=0)
+L.entity(19.3, 19.8, "heart", y=0)
+L.entity(17.6, 17, "torch"); L.entity(17.6, 21, "torch")
+# vilões: planta cuspideira na beira da faixa do meio e sapo-robô de super salto na faixa leste
+L.put(14, 36, "spitter", "every=3")
+L.put(16, 51, "hopper")
+
 # ---------- missões ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("tartaruga", ("deliver:turtle", 1, "paw"))
@@ -118,4 +134,4 @@ L.mission("ruina", ("collect:nut", 8, "nut"))
 L.mission("tendas", ("deliver:*", 2, "paw"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun", "boomerang"])

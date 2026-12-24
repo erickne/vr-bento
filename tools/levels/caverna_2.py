@@ -9,6 +9,7 @@ C estalactites, laje rachada e troncos / D vilão e ponte de corda / volta.
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 
 def moat(level, min_height=7, width=2):
@@ -47,6 +48,9 @@ L.stairs(8, 2, 30, 3, 8, 0, along="r")       # corredor da volta: 8 degraus para
 moat(L)                                      # rocha só onde o pulo não alcança
 for c in range(4, 52):
     L.h[10][c] = "9"                         # a fileira de rocha junto da faixa C volta a ser parede (sem buraco de 3 células)
+# cartão 64A: fenda escura na rocha entre B e C, com uma beira só (saindo de B)
+kit64a.pit(L, 18, 22, 19, 42)
+L.fill(20, 37, 20, 39, 3)
 
 # ---------- A1: a nave (plano) ----------
 L.spawn(34, 6, yaw=0)
@@ -142,6 +146,18 @@ L.put(12, 2, "checkpoint")
 L.put(16, 3, "nut"); L.put(21, 2, "nut"); L.put(26, 3, "nut")
 L.put(24, 2, "checkpoint")
 
+# ---------- cartão 64A: fenda escura, planta cuspideira, toupeira ----------
+# Lajotas que caem levam da beira até uma laje com baú, por cima da fenda (cair custa um coração).
+L.entity(18.5, 37.6, "droptiles", "n=7;w=2;delay=0.7;respawn=3", y=3, yaw=270)
+L.entity(18.5, 28.5, "deck", "w=5;d=3.4;look=stone;rail=true", y=3)
+L.entity(18.5, 27.6, "chest", "kind=nut;amount=12", y=3)
+L.entity(18.5, 29.6, "heart", y=3)
+L.entity(18.5, 35, "nut", y=3.4); L.entity(18.5, 33, "nut", y=3.4)
+L.entity(20, 36, "torch"); L.entity(20, 40, "torch")
+# vilões: planta cuspideira no fim da sala das caixas e toupeira na faixa B
+L.put(36, 53, "spitter", "every=3")
+L.put(25, 50, "mole")
+
 # ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("geiser", ("checkpoint:*", 2, "flag"))
@@ -149,4 +165,4 @@ L.mission("botao", ("signal:ponte1", 1, "jump"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("subida", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack"])

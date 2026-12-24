@@ -4,6 +4,7 @@ cervo, cercado e tirolesa de volta à nave. vinewall e crumble aparecem aqui pel
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 L = Level("floresta-2", "Rio das Molas", "forest", 60, 40)
 WALL = 9   # com só dígitos no mapa, '9' é parede: ninguém sobe
@@ -99,6 +100,27 @@ L.entity(5, 45, "ladder", "h=8;yaw=90;look=rope", y=0)
 L.entity(5, 47, "deck", "w=4;d=4;rail=true;posts=true", y=8)
 L.entity(5, 47, "zipline", zip_to(5, 47, 35, 44) + ";dy=-8;speed=8;rise=7.5;endrise=6", y=8)   # volta para a nave
 
+# --- cartão 64A: mochila-foguete, ilha no abismo, torre, vento e macaco ---
+L.put(34, 40, "itempickup", "id=jetpack")                    # o segundo item do cinto, logo na saída da nave
+# Ilha no abismo leste: da ponta de T2 sai uma ponte com vãos; do outro lado, uma laje com baú.
+# Cair no abismo volta à bandeira (custa um coração); com a mochila dá para voar por cima.
+L.entity(22, 49.4, "gapbridge", "length=8;gap=1.6;w=2", y=0, yaw=90)
+L.entity(22, 55, "deck", "w=4;d=4;look=wood;rail=true", y=0)
+L.entity(21.5, 55, "chest", "kind=nut;amount=12", y=0)
+L.entity(23, 55, "heart", y=0)
+# torre de pedra na campina da nave (opcional: lá em cima tem porcas)
+L.entity(33.5, 21, "castletower", "floors=2;door=e")
+for dc in (-1, 1):
+    L.entity(33.5, 21 + dc, "nut", y=7.2)
+# rajada de vento no corredor leste de T3 (empurra para o leste, longe da muralha)
+L.entity(16, 38, "gust", "length=8;width=4;force=2.5;on=2;off=3")
+# barraca com porteira: o botão do lado de fora abre
+L.entity(5.3, 16, "gate", "w=3;signal=tenda")
+L.put(6, 12, "button", "signal=tenda")
+# vilões: macaco que joga cocos no alto do corredor de T3 e sapo-robô na margem do rio
+L.put(10, 38, "monkey", "every=3")
+L.put(36, 26, "hopper")
+
 # --- missões ---
 L.mission("andar", ("collect:nut", 5, "nut"))
 L.mission("bolha", ("bubble:squirrel", 1, "bubble"))
@@ -106,4 +128,4 @@ L.mission("torre", ("checkpoint:*", 4, "flag"))
 L.mission("caixas", ("collect:nut", 10, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack"])

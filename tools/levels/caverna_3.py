@@ -8,6 +8,7 @@ desce até o salão da nave. O abismo é buraco de verdade: cair volta ao últim
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 
 def moat(level, min_height=7, width=2):
@@ -40,6 +41,10 @@ L.fill(26, 47, 37, 57, 8)                    # sala da casa em ruínas
 L.stairs(25, 51, 13, 53, 8, 2, along="r")    # volta: desce até 2 e cai 2 degraus na sala da nave
 
 moat(L)                                      # rocha só onde o pulo não alcança
+# cartão 64A: escada escondida da beira oeste até o lago subterrâneo (altura 4, longe do topo da rocha)
+L.fill(23, 9, 23, 10, 7); L.fill(24, 9, 24, 10, 6); L.fill(25, 9, 25, 10, 5)
+L.fill(24, 8, 24, 8, 9); L.fill(24, 11, 24, 11, 9)   # rocha dos lados do degrau: o abismo segue sem chão
+L.fill(26, 3, 34, 12, 4)                     # sala do lago
 
 # ---------- sala da nave ----------
 L.spawn(9, 49, yaw=270)
@@ -118,6 +123,17 @@ L.put(28, 52, "checkpoint")
 L.put(22, 52, "nut"); L.put(18, 52, "nut"); L.put(15, 52, "nut")
 L.put(20, 53, "checkpoint")
 
+# ---------- cartão 64A: lago subterrâneo, passagem secreta, vilões ----------
+# A parede no alto da escada desliza quando a criança encosta; lá embaixo, o lago de cristal com baú e coração.
+L.entity(22.6, 9.5, "secretdoor", "w=4;h=2.6;span=0;look=rock", y=8, yaw=180)
+L.entity(30.5, 7.5, "cavepart", "kind=lake;w=18;d=16;open=n;mood=cave")
+L.put(29, 5, "chest", "kind=nut;amount=12")
+L.put(32, 10, "heart")
+L.line(27, 4, 27, 12, "nut", every=4)
+# vilões: fantasma no salão da patrulha e javali de lata na sala da casa
+L.put(5, 20, "ghost")
+L.put(33, 50, "charger")
+
 # ---------- missões (6, tipos alternados) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
@@ -125,4 +141,4 @@ L.mission("subida", ("checkpoint:*", 2, "flag"))
 L.mission("ilhas", ("collect:gear", 1, "gear"))
 L.mission("volta", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun", "boomerang"])
