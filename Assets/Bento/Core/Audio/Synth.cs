@@ -35,11 +35,14 @@ namespace Bento.Core
         }
 
         /// <summary>Ruído suave. lowpass de 0 a 1: perto de 0 fica grave, 1 deixa o ruído cru.</summary>
-        public static float[] Noise(float seconds, float volume, float lowpass)
+        public static float[] Noise(float seconds, float volume, float lowpass) => Noise(seconds, volume, lowpass, 12345);
+
+        /// <summary>Ruído suave com semente própria: sementes diferentes dão variações do mesmo som.</summary>
+        public static float[] Noise(float seconds, float volume, float lowpass, int seed)
         {
             int n = Count(seconds);
             var data = new float[n];
-            var rng = new System.Random(12345); // fixo: o mesmo som toda vez
+            var rng = new System.Random(seed); // fixo por semente: o mesmo som toda vez
             float a = Mathf.Clamp(lowpass, 0.001f, 1f);
             float y = 0f;
             for (int i = 0; i < n; i++)
@@ -71,7 +74,7 @@ namespace Bento.Core
             return data;
         }
 
-        /// <summary>Soma os sons (do começo de cada um) limitando o resultado a -1..1.</summary>
+        /// <summary>Soma os sons (do começo de cada um). Se a soma passa de 1, abaixa tudo junto (sem cortar a onda).</summary>
         public static float[] Mix(params float[][] parts)
         {
             int n = 0;
@@ -79,9 +82,83 @@ namespace Bento.Core
             var data = new float[n];
             foreach (var p in parts)
                 for (int i = 0; i < p.Length; i++) data[i] += p[i];
-            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
+            return Limit(data, 1f);
+        }
+
+        /// <summary>Se o pico passa de ceiling, escala o som inteiro para caber (sem distorcer).</summary>
+        public static float[] Limit(float[] data, float ceiling)
+        {
+            float peak = Peak(data);
+            if (peak > ceiling && peak > 0f)
+            {
+                float k = ceiling / peak;
+                for (int i = 0; i < data.Length; i++) data[i] *= k;
+            }
             return data;
         }
+
+        /// <summary>Maior valor absoluto.</summary>
+        public static float Peak(float[] data)
+        {
+            float peak = 0f;
+            for (int i = 0; i < data.Length; i++) { float a = Math.Abs(data[i]); if (a > peak) peak = a; }
+            return peak;
+        }
+
+        /// <summary>Raiz da média dos quadrados (volume médio).</summary>
+        public static float Rms(float[] data)
+        {
+            if (data.Length == 0) return 0f;
+            double sum = 0;
+            for (int i = 0; i < data.Length; i++) sum += data[i] * data[i];
+            return (float)Math.Sqrt(sum / data.Length);
+        }
+
+        /// <summary>Multiplica o volume.</summary>
+        public static float[] Gain(float[] data, float k)
+        {
+            for (int i = 0; i < data.Length; i++) data[i] *= k;
+            return data;
+        }
+
+        /// <summary>Filtro passa-baixa de um polo (a: 0 a 1; menor = mais abafado).</summary>
+        public static float[] Lowpass(float[] data, float a)
+        {
+            float y = 0f;
+            for (int i = 0; i < data.Length; i++) { y += a * (data[i] - y); data[i] = y; }
+            return data;
+        }
+
+        /// <summary>Eco de caverna: cópias atrasadas e abafadas, cada uma mais fraca. Devolve um som novo, mais longo.</summary>
+        public static float[] Echo(float[] dry, float delaySeconds, float feedback, int taps)
+        {
+            int delay = Math.Max(1, (int)(delaySeconds * SampleRate));
+            var wet = new float[dry.Length + delay * taps];
+            Array.Copy(dry, wet, dry.Length);
+            var tap = (float[])dry.Clone();
+            float gain = 1f;
+            for (int t = 1; t <= taps; t++)
+            {
+                gain *= feedback;
+                Lowpass(tap, 0.45f); // cada volta perde o brilho
+                AddAt(wet, Gain((float[])tap.Clone(), gain), delay * t);
+            }
+            // a cauda morre em zero
+            int fade = Math.Min(wet.Length / 4, (int)(0.08f * SampleRate));
+            for (int i = 0; i < fade; i++) wet[wet.Length - 1 - i] *= (float)i / fade;
+            return Limit(wet, 1f);
+        }
+
+        /// <summary>Senoide com volume que cai como um sino (decay em segundos).</summary>
+        public static float[] Bell(float freq, float seconds, float volume, float decay)
+        {
+            var d = Tone(freq, seconds, volume);
+            for (int i = 0; i < d.Length; i++) d[i] *= Mathf.Exp(-i / (decay * SampleRate));
+            return d;
+        }
+
+        /// <summary>Junta pedaços com espaço entre eles (silêncio de gap segundos).</summary>
+        public static float[] Gap(float seconds) => new float[Count(seconds)];
 
         /// <summary>Soma "part" dentro de "into" a partir de uma amostra, cortando o que passar do fim.</summary>
         public static void AddAt(float[] into, float[] part, int start)
