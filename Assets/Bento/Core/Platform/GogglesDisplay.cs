@@ -60,7 +60,7 @@ namespace Bento.Core
             var manager = settings != null ? settings.Manager : null;
             if (manager == null)
             {
-                Debug.LogWarning("Bento: sem configuração de XR neste aparelho; o modo óculos fica sem imagem dividida.");
+                Note("Bento: sem configuração de XR neste aparelho; o modo óculos fica sem imagem dividida.");
                 _on = false;
                 return;
             }
@@ -71,7 +71,7 @@ namespace Bento.Core
                 if (manager.activeLoader == null) manager.InitializeLoaderSync();
                 if (manager.activeLoader == null)
                 {
-                    Debug.LogWarning("Bento: o Cardboard não iniciou; o modo óculos fica sem imagem dividida.");
+                    Note("Bento: o Cardboard não iniciou; o modo óculos fica sem imagem dividida.");
                     _on = false;
                     return;
                 }
@@ -99,11 +99,26 @@ namespace Bento.Core
             var inputs = new List<XRInputSubsystem>();
             SubsystemManager.GetSubsystems(inputs);
             var hmd = UnityEngine.InputSystem.InputSystem.GetDevice<UnityEngine.InputSystem.XR.XRHMD>();
-            Debug.Log($"BentoXR {when}: settings={(settings != null)} loader={(manager != null && manager.activeLoader != null ? manager.activeLoader.name : "nenhum")} " +
+            Note($"BentoXR {when}: settings={(settings != null)} loader={(manager != null && manager.activeLoader != null ? manager.activeLoader.name : "nenhum")} " +
                       $"telas={displays.Count} rodando={displays.Exists(d => d.running)} entradas={inputs.Count} entradaRodando={inputs.Exists(i => i.running)} " +
                       $"xrEnabled={UnityEngine.XR.XRSettings.enabled} olho={UnityEngine.XR.XRSettings.eyeTextureWidth}x{UnityEngine.XR.XRSettings.eyeTextureHeight} hmd={(hmd != null ? hmd.name : "nenhum")} " +
                       $"tela={Screen.width}x{Screen.height} dpi={Screen.dpi}");
 #endif
+        }
+
+        /// <summary>Verdadeiro se o arquivo-marcador de diagnóstico está no aparelho (posto pelo cabo).</summary>
+        public static bool AutoTest => System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "auto-goggles"));
+
+        /// <summary>Escreve no log e num arquivo do aparelho, que dá para buscar pelo cabo depois.</summary>
+        public static void Note(string line)
+        {
+            Debug.Log(line);
+            try
+            {
+                System.IO.File.AppendAllText(System.IO.Path.Combine(Application.persistentDataPath, "xr-log.txt"),
+                    System.DateTime.Now.ToString("HH:mm:ss.fff") + " " + line + "\n");
+            }
+            catch (System.Exception) { /* diagnóstico nunca derruba o jogo */ }
         }
 
         /// <summary>Grava o perfil padrão do visor, uma vez, se o aparelho ainda não tem um.</summary>

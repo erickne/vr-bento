@@ -193,19 +193,29 @@ namespace Bento.App
         private void Start()
         {
             ShowTitle();
-            // Diagnóstico do óculos pelo cabo: abrir o app com o argumento -bento-goggles entra sozinho no modo óculos.
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-bento-goggles") >= 0) StartCoroutine(AutoGoggles());
+            // Diagnóstico do óculos pelo cabo: com o arquivo-marcador no aparelho o app entra sozinho no modo óculos.
+            if (GogglesDisplay.AutoTest) StartCoroutine(AutoGoggles());
         }
 
         private IEnumerator AutoGoggles()
         {
             yield return new WaitForSecondsRealtime(4f);
             GogglesDisplay.Report("antes");
+            Application.logMessageReceived += (text, stack, type) =>
+            {
+                if (type != LogType.Log && !text.StartsWith("BentoXR")) GogglesDisplay.Note(type + ": " + text);
+            };
             Play(_title.Slot, ViewMode.Goggles);
+            for (var i = 0; i < 2; i++)
+            {
+                yield return new WaitForSecondsRealtime(2f);
+                GogglesDisplay.Report("mapa " + (i + 1));
+            }
+            Enter(_levels[0]);
             for (var i = 0; i < 4; i++)
             {
                 yield return new WaitForSecondsRealtime(2f);
-                GogglesDisplay.Report("depois " + (i + 1));
+                GogglesDisplay.Report("fase " + (i + 1) + " vista=" + _cameras.Mode + " camera=" + (Game.Camera != null ? Game.Camera.GetType().Name : "nenhuma"));
             }
         }
 
@@ -251,6 +261,8 @@ namespace Bento.App
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
             if (_saved != null) _save.Apply(_saved);
+            // O pulo duplo vem desde o começo (pedido do dono): criança pequena espera que o segundo toque pule.
+            Game.Player.Abilities.Grant(Ability.DoubleJump);
             // A vista também mora no inventário (como a dificuldade): o próximo save não a apaga.
             Game.Inventory.Set(ViewChoice.SaveKind, (int)ViewChoice.Load(_store, _slot));
             _motor.Avatar?.SetCharacter(CharacterRoster.InGame(_story, _slot));
