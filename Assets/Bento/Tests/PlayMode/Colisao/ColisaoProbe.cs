@@ -77,9 +77,11 @@ namespace Bento.Tests
             {
                 if (!r.enabled || !r.gameObject.activeInHierarchy || UnderLive(r.transform, root)) continue;
                 if (exempt != null && exempt(r)) continue;
-                if (IsStick(r.bounds.size)) continue;
                 var filter = r.GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null) continue;
+                // Mede a peça no eixo dela, não na caixa do mundo: uma haste inclinada (alavanca) continua sendo vareta.
+                var own = Vector3.Scale(filter.sharedMesh.bounds.size, r.transform.lossyScale);
+                if (IsStick(new Vector3(Mathf.Abs(own.x), Mathf.Abs(own.y), Mathf.Abs(own.z)))) continue;
                 var shadow = new GameObject("ColisaoShadow") { layer = ShadowLayer };
                 shadow.transform.SetParent(r.transform, false);
                 var mc = shadow.AddComponent<MeshCollider>();
