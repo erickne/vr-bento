@@ -68,15 +68,6 @@ namespace Bento.Core
             return go;
         }
 
-        /// <summary>Troca a cor de uma peça feita aqui (ou por Art.Part), mantendo a compensação do sombreado.</summary>
-        public static void Repaint(Renderer renderer, Color color)
-        {
-            if (renderer == null) return;
-            var shaded = renderer.GetComponent<MeshFilter>()?.sharedMesh?.colors32?.Length > 0;
-            var k = shaded ? Brighten : 1f;
-            renderer.sharedMaterial = Art.Paint(new Color(Mathf.Min(1f, color.r * k), Mathf.Min(1f, color.g * k), Mathf.Min(1f, color.b * k), 1f));
-        }
-
         private static float Q(float v) => Mathf.Round(v * 50f) / 50f;
 
         private static Mesh Cached(string key, System.Func<Mesh> make)

@@ -178,6 +178,36 @@ namespace Bento.Tests
             Assert.AreEqual(RigMode.Normal, look.Rig.Mode);
         }
 
+        [UnityTest]
+        public IEnumerator Robo_andando_pisa_no_chao_e_dobra_o_joelho()
+        {
+            _root = new GameObject("Robo");
+            var avatar = PlayerAvatar.Create(_root.transform);
+            Transform footL = null, kneeL = null;
+            foreach (var t in avatar.GetComponentsInChildren<Transform>())
+            {
+                if (t.name == "Foot" && footL == null) footL = t;
+                if (t.name == "Knee" && kneeL == null) kneeL = t;
+            }
+            Assert.IsNotNull(footL);
+            var lowest = float.MaxValue;
+            var highest = float.MinValue;
+            var maxKnee = 0f;
+            for (var t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                _root.transform.position += Vector3.forward * (3f * Time.deltaTime);
+                yield return null;
+                if (t < 0.4f) continue;
+                var y = footL.position.y;
+                lowest = Mathf.Min(lowest, y);
+                highest = Mathf.Max(highest, y);
+                maxKnee = Mathf.Max(maxKnee, Mathf.DeltaAngle(0f, kneeL.localEulerAngles.x));
+            }
+            Assert.That(lowest, Is.InRange(0.04f, 0.14f), "o pé desce até o chão");
+            Assert.That(highest - lowest, Is.GreaterThan(0.03f), "e sobe no passo");
+            Assert.That(maxKnee, Is.GreaterThan(20f), "o joelho dobra");
+        }
+
         [Test]
         public void Todas_as_especies_e_viloes_montam_dentro_do_limite_sem_colisor()
         {

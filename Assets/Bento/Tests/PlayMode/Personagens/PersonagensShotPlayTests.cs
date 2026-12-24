@@ -46,6 +46,18 @@ namespace Bento.Tests
                 avatar.OnJump();
                 for (var t = 0f; t < 0.25f; t += Time.deltaTime) { root.position += Vector3.up * 4f * Time.deltaTime; yield return null; }
                 Shoot("robo-3", root.position, 1.3f, 2.6f);
+                avatar.OnLand();
+                root.position = Vector3.zero;
+                yield return Settle(0.5f);
+                yield return Move(root, 6.5f, 0.7f, at => Shoot("robo-4", at, 1.3f, 2.6f, 60f));
+                yield return Settle(0.3f);
+                for (var t = 0f; t < 0.5f; t += Time.deltaTime) { avatar.SetDance(4, t); yield return null; }
+                Shoot("robo-5", root.position, 1.3f, 2.6f);
+                avatar.SetDance(0, 0f);
+                var roster = CharacterRoster.Builtin();
+                avatar.SetCharacter(roster[roster.Length - 1]);
+                yield return Settle(0.4f);
+                Shoot("robo-6", root.position, 1.3f, 2.6f);
                 Object.Destroy(root.gameObject);
             }
             // Bipe

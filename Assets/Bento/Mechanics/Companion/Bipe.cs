@@ -131,7 +131,7 @@ namespace Bento.Mechanics
             Shapes.Egg(hips, new Vector3(0f, -0.08f, 0f), new Vector3(0.3f, 0.26f, 0.28f), 0.25f, BodyColor, true);
             Shapes.Ball(hips, new Vector3(0f, -0.07f, 0.11f), new Vector3(0.15f, 0.13f, 0.07f), Color.white);
             Shapes.Spike(hips, new Vector3(0f, -0.18f, 0f), 0.09f, 0.07f, Metal).transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
-            Shapes.Ball(hips, new Vector3(0f, -0.3f, 0f), new Vector3(0.07f, 0.09f, 0.07f), EyeColor);
+            Shapes.Ball(hips, new Vector3(0f, -0.27f, 0f), new Vector3(0.08f, 0.05f, 0.08f), EyeColor);
 
             var head = _rig.AddJoint(RigJoint.Head, hips, new Vector3(0f, 0.06f, 0f));
             Shapes.Box(head, new Vector3(0f, 0.13f, 0f), new Vector3(0.42f, 0.3f, 0.32f), 0.11f, Color.white, true);

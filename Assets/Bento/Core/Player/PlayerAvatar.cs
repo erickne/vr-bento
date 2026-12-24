@@ -2,22 +2,28 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>O boneco de criança astronauta (feito só de formas) e seus esticões de pulo e pouso.</summary>
+    /// <summary>O robô da criança (formas macias, tela de rosto, antena), com passos de pé plantado e esticões de pulo e pouso.</summary>
     public sealed class PlayerAvatar : MonoBehaviour
     {
         private const float JumpStretchY = 1.15f;
         private const float JumpStretchXz = 0.93f;
         /// <summary>Quanto o esticão do pulo dura se o pouso não chegar antes, em segundos.</summary>
         private const float JumpStretchSeconds = 0.45f;
-        private const float LandSquashY = 0.8f;
-        private const float LandSquashXz = 1.1f;
-        private const float LandSquashSeconds = 0.12f;
+        private const float LandSquash = 0.24f;          // quanto achata no pouso (fração da altura)
+        private const float LandSpringHz = 2.6f;         // o pouso volta passando um pouco do ponto
+        private const float LandSpringDamping = 7f;
+        private const float LandSeconds = 0.6f;
         /// <summary>Rapidez com que a forma volta ao normal, por segundo.</summary>
         private const float ReturnRate = 12f;
 
         // --- movimento (medido pela posição no mundo) ---
-        /// <summary>Fase do passo andada por metro, em radianos.</summary>
-        private const float PhasePerMeter = 2.2f;
+        // Passo de pé plantado: a fase anda o quanto o pé de apoio varre o chão, até um ritmo máximo.
+        private const float LegM = 0.34f;               // do quadril à sola
+        private const float MaxStepRate = 18f;          // rad/s: acima disso o passo desliza um pouco em vez de virar borrão
+        private const float KneeBendDegrees = 60f;      // dobra do joelho da perna que vai para a frente
+        private const float RunBounceM = 0.05f;         // correndo, o corpo sobe no meio da passada
+        private const float IdleLookDegrees = 18f;      // parado, a cabeça olha em volta
+        private const float AntennaLagDegrees = 6f;     // graus por m/s de mudança de velocidade
         private const float WalkSpeed = 3f;             // m/s
         private const float RunSpeed = 6f;              // m/s
         private const float WalkSwingDegrees = 35f;
@@ -60,6 +66,8 @@ namespace Bento.Core
         private static Material _trailMaterial;
 
         private static readonly Color Suit = new Color(0.25f, 0.5f, 0.95f);
+        private static readonly Color FaceGlow = new Color(0.55f, 0.95f, 1f);
+        private static readonly Color CheekPink = new Color(1f, 0.5f, 0.68f);
         private static readonly Color AccentOrange = new Color(1f, 0.6f, 0.15f);
         private static readonly Color Light = new Color(0.85f, 0.85f, 0.9f);
         /// <summary>Cor do visor do capacete de sempre.</summary>
@@ -69,9 +77,12 @@ namespace Bento.Core
         private static readonly Vector3 HeadSize = new Vector3(0.48f, 0.48f, 0.48f);
         // Macacão inteiro (personagens de historinha): barriga, quadril e quanto as mangas engrossam.
         private static readonly Vector3 BellyAt = new Vector3(0f, 0.5f, 0.01f);
-        private static readonly Vector3 BellySize = new Vector3(0.52f, 0.25f, 0.46f);
+        private static readonly Vector3 BellySize = new Vector3(0.5f, 0.22f, 0.42f);
         private static readonly Vector3 HipsAt = new Vector3(0f, 0.36f, 0f);
-        private static readonly Vector3 HipsSize = new Vector3(0.42f, 0.22f, 0.36f);
+        private static readonly Vector3 HipsSize = new Vector3(0.4f, 0.18f, 0.34f);
+        // Membros: comprimento e raio de cada peça pendurada (braço, coxa).
+        private const float ArmLengthM = 0.19f, ArmRadiusM = 0.05f;
+        private const float ThighLengthM = 0.1f, ThighRadiusM = 0.062f;
         private const float SleeveThicken = 1.35f;
 
         // Cores e forma do personagem atual (o macacão clássico até alguém pedir outro).
@@ -99,6 +110,11 @@ namespace Bento.Core
         private float _danceTime;
         private Transform[] _eyes;
         private Vector3 _eyeScale;
+        private readonly Transform[] _knees = new Transform[2];
+        private readonly Transform[] _feet = new Transform[2];
+        private GameObject _smile, _mouthO, _grin;
+        private float _landT = -1f;
+        private float _antennaSwing, _antennaSpeed, _lastSpeed;
         // índices: 0 braço E, 1 braço D, 2 perna E, 3 perna D
         private readonly Transform[] _limbs = new Transform[4];
         private readonly Vector2[] _limbAngles = new Vector2[4]; // x = balanço, y = abertura lateral
@@ -163,10 +179,17 @@ namespace Bento.Core
             if (shape == _headShape) return;
             _headShape = shape;
             if (_head != null) { _head.SetActive(false); Destroy(_head); }
-            var type = shape == HeadShape.Square ? PrimitiveType.Cube : shape == HeadShape.Tall ? PrimitiveType.Capsule : PrimitiveType.Sphere;
-            var size = shape == HeadShape.Square ? HeadSize * 0.86f : shape == HeadShape.Tall ? new Vector3(0.44f, 0.3f, 0.44f) : HeadSize;
-            _head = Art.Part(type, _headPivot, HeadAt - NeckAt, size, HeadWhite);
+            _head = HeadPiece(shape);
             _head.name = "Head";
+        }
+
+        // Capacete: redondo é uma caixa bem arredondada (cabeça de TV de brinquedo), quadrado tem quina, alto é um ovo.
+        private GameObject HeadPiece(string shape)
+        {
+            var at = HeadAt - NeckAt;
+            if (shape == HeadShape.Square) return Shapes.Box(_headPivot, at, HeadSize * 0.9f, 0.07f, HeadWhite, true);
+            if (shape == HeadShape.Tall) return Shapes.Egg(_headPivot, at + Vector3.up * 0.04f, new Vector3(0.44f, 0.58f, 0.44f), -0.15f, HeadWhite, true);
+            return Shapes.Box(_headPivot, at, new Vector3(0.5f, 0.44f, 0.44f), 0.19f, HeadWhite, true);
         }
 
         /// <summary>Verdadeiro com o macacão inteiro vestido (barriga, quadril e mangas na cor do corpo).</summary>
@@ -190,14 +213,14 @@ namespace Bento.Core
                 _overalls.Clear();
                 return;
             }
-            Overall(Art.Part(PrimitiveType.Capsule, _upper, BellyAt, BellySize, _main));
-            Overall(Art.Part(PrimitiveType.Sphere, _lean, HipsAt, HipsSize, _main));
+            Overall(Shapes.Box(_upper, BellyAt, BellySize, 0.1f, _main, true));
+            Overall(Shapes.Egg(_lean, HipsAt, HipsSize, 0.2f, _main, true));
             for (var i = 0; i < _limbs.Length; i++)
             {
-                var piece = _limbs[i].GetChild(0);
-                var size = piece.localScale;
-                Overall(Art.Part(PrimitiveType.Cylinder, _limbs[i], piece.localPosition,
-                    new Vector3(size.x * SleeveThicken, size.y, size.z * SleeveThicken), _main));
+                var arm = i < 2;
+                var length = arm ? ArmLengthM : ThighLengthM;
+                var r = (arm ? ArmRadiusM : ThighRadiusM) * SleeveThicken;
+                Overall(Shapes.Limb(_limbs[i], Vector3.zero, length, r, r * 0.95f, _main));
             }
         }
 
@@ -205,6 +228,7 @@ namespace Bento.Core
         {
             part.name = "Overall";
             var r = part.GetComponent<Renderer>();
+            r.sharedMaterial = Art.Paint(_main);   // cor exata, como as outras peças do macacão
             _overalls.Add(r);
             _suitParts.Add(r);
         }
@@ -245,36 +269,51 @@ namespace Bento.Core
             _upper = new GameObject("Upper").transform;
             _upper.SetParent(_lean, false);
 
-            _suitParts.Add(Art.Part(PrimitiveType.Capsule, _upper, new Vector3(0f, 0.55f, 0f), new Vector3(0.44f, 0.27f, 0.4f), Suit).GetComponent<Renderer>());
-            _accentParts.Add(Art.Part(PrimitiveType.Cube, _upper, new Vector3(0f, 0.55f, -0.24f), new Vector3(0.3f, 0.4f, 0.16f), AccentOrange).GetComponent<Renderer>());
+            // Tronco de cantos redondos (a primeira peça: os testes e o guarda-roupa pintam por ela), mochila e botão no peito.
+            _suitParts.Add(Shapes.Box(_upper, new Vector3(0f, 0.55f, 0f), new Vector3(0.46f, 0.34f, 0.36f), 0.13f, Suit, true).GetComponent<Renderer>());
+            _accentParts.Add(Shapes.Box(_upper, new Vector3(0f, 0.56f, -0.23f), new Vector3(0.32f, 0.34f, 0.14f), 0.06f, AccentOrange, true).GetComponent<Renderer>());
+            _accentParts.Add(Shapes.Ball(_upper, new Vector3(0f, 0.58f, 0.18f), new Vector3(0.1f, 0.1f, 0.03f), AccentOrange, true).GetComponent<Renderer>());
+            Shapes.Limb(_upper, new Vector3(0f, 0.75f, 0f), 0.05f, 0.08f, 0.09f, Light);
             // Cabeça num pescoço próprio, para balançar na dança; a antena tem o seu pivô para chacoalhar.
             _headPivot = Anchor("Neck", _upper, NeckAt);
-            _head = Art.Part(PrimitiveType.Sphere, _headPivot, HeadAt - NeckAt, HeadSize, HeadWhite);
-            _visor = Art.Part(PrimitiveType.Sphere, _headPivot, new Vector3(0f, 0.94f, 0.17f) - NeckAt, new Vector3(0.34f, 0.24f, 0.16f), DefaultVisor).GetComponent<Renderer>();
+            _head = HeadPiece(HeadShape.Round);
+            _head.name = "Head";
+            // Rosto numa tela: olhos de luz que piscam, bochechas e uma boca que muda com o jeito.
+            _visor = Shapes.Box(_headPivot, new Vector3(0f, 0.93f, 0.19f) - NeckAt, new Vector3(0.38f, 0.27f, 0.08f), 0.08f, DefaultVisor).GetComponent<Renderer>();
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Shapes.Ball(_headPivot, new Vector3(side * 0.265f, 0.92f, 0f) - NeckAt, new Vector3(0.06f, 0.15f, 0.15f), Light, true);
+                Shapes.Ball(_headPivot, new Vector3(side * 0.12f, 0.88f, 0.232f) - NeckAt, new Vector3(0.05f, 0.025f, 0.01f), CheekPink);
+            }
+            _smile = Shapes.Egg(_headPivot, new Vector3(0f, 0.872f, 0.232f) - NeckAt, new Vector3(0.1f, 0.018f, 0.01f), 0f, FaceGlow);
+            _grin = Shapes.Egg(_headPivot, new Vector3(0f, 0.868f, 0.232f) - NeckAt, new Vector3(0.13f, 0.05f, 0.01f), 0.3f, FaceGlow);
+            _mouthO = Shapes.Ball(_headPivot, new Vector3(0f, 0.868f, 0.232f) - NeckAt, new Vector3(0.045f, 0.05f, 0.01f), FaceGlow);
+            _grin.SetActive(false);
+            _mouthO.SetActive(false);
             _antenna = Anchor("Antenna", _headPivot, AntennaAt - NeckAt);
-            Art.Part(PrimitiveType.Cylinder, _antenna, new Vector3(0f, 0.02f, 0f), new Vector3(0.02f, 0.03f, 0.02f), Light);
-            Art.Part(PrimitiveType.Sphere, _antenna, new Vector3(0f, 0.04f, 0f), new Vector3(0.05f, 0.05f, 0.05f), new Color(1f, 0.4f, 0.4f));
+            Shapes.Limb(_antenna, new Vector3(0f, 0.1f, 0f), 0.1f, 0.014f, 0.014f, Light);
+            Shapes.Ball(_antenna, new Vector3(0f, 0.12f, 0f), Vector3.one * 0.075f, new Color(1f, 0.35f, 0.4f), true);
 
-            _eyeScale = new Vector3(0.07f, 0.09f, 0.03f);
-            var eyeColor = new Color(0.85f, 0.95f, 1f);
+            _eyeScale = new Vector3(0.065f, 0.1f, 0.02f);
             _eyes = new[]
             {
-                Art.Part(PrimitiveType.Sphere, _headPivot, new Vector3(-0.07f, 0.95f, 0.235f) - NeckAt, _eyeScale, eyeColor).transform,
-                Art.Part(PrimitiveType.Sphere, _headPivot, new Vector3(0.07f, 0.95f, 0.235f) - NeckAt, _eyeScale, eyeColor).transform,
+                Shapes.Egg(_headPivot, new Vector3(-0.075f, 0.95f, 0.232f) - NeckAt, _eyeScale, 0f, FaceGlow).transform,
+                Shapes.Egg(_headPivot, new Vector3(0.075f, 0.95f, 0.232f) - NeckAt, _eyeScale, 0f, FaceGlow).transform,
             };
 
-            // Braços nos ombros (filhos de Upper, sobem e descem com a respiração).
-            _limbs[0] = Limb(_upper, "ArmL", new Vector3(-0.27f, 0.72f, 0f), 0.14f, 0.09f, Suit, true);
-            _limbs[1] = Limb(_upper, "ArmR", new Vector3(0.27f, 0.72f, 0f), 0.14f, 0.09f, Suit, true);
-            // Pernas nos quadris: pés (botas) terminam em y = 0.
-            _limbs[2] = Limb(_lean, "LegL", new Vector3(-0.1f, 0.36f, 0f), 0.13f, 0.12f, Suit, false);
-            _limbs[3] = Limb(_lean, "LegR", new Vector3(0.1f, 0.36f, 0f), 0.13f, 0.12f, Suit, false);
+            // Braços nos ombros (filhos de Upper, sobem e descem com a respiração), luvas redondas.
+            _limbs[0] = Arm(_upper, "ArmL", new Vector3(-0.29f, 0.68f, 0f));
+            _limbs[1] = Arm(_upper, "ArmR", new Vector3(0.29f, 0.68f, 0f));
+            // Pernas: coxa na cor do macacão, joelho, canela e bota que fica rente ao chão; a sola termina em y = 0.
+            _limbs[2] = Leg(_lean, "LegL", new Vector3(-0.11f, LegM, 0f), 0);
+            _limbs[3] = Leg(_lean, "LegR", new Vector3(0.11f, LegM, 0f), 1);
             foreach (var limb in _limbs) _suitParts.Add(limb.GetChild(0).GetComponent<Renderer>());
 
             HeadAnchor = Anchor("HeadAnchor", _headPivot, HeadAt - NeckAt);
             BackAnchor = Anchor("BackAnchor", _upper, new Vector3(0f, 0.55f, -0.24f));
             FeetAnchor = Anchor("FeetAnchor", _lean, Vector3.zero);
             BuildTrail();
+            ResetBodyColors();   // cor exata pedida (as formas macias clareiam um pouco a cor de criação)
         }
 
         // Rastro claro atrás do corpo nos movimentos especiais: a criança vê que "saiu".
@@ -341,17 +380,24 @@ namespace Bento.Core
             return anchor;
         }
 
-        /// <summary>Pivô vazio com a peça pendurada; arm = mão redonda, senão bota achatada.</summary>
-        private static Transform Limb(Transform parent, string name, Vector3 pivotPosition, float halfLength, float thickness, Color color, bool arm)
+        private static Transform Arm(Transform parent, string name, Vector3 shoulder)
         {
-            var pivot = new GameObject(name).transform;
-            pivot.SetParent(parent, false);
-            pivot.localPosition = pivotPosition;
-            Art.Part(PrimitiveType.Cylinder, pivot, new Vector3(0f, -halfLength, 0f), new Vector3(thickness, halfLength, thickness), color);
-            if (arm)
-                Art.Part(PrimitiveType.Sphere, pivot, new Vector3(0f, -halfLength * 2f - 0.02f, 0f), new Vector3(0.11f, 0.11f, 0.11f), Light);
-            else
-                Art.Part(PrimitiveType.Sphere, pivot, new Vector3(0f, -halfLength * 2f - 0.05f, 0.04f), new Vector3(0.15f, 0.1f, 0.24f), Light);
+            var pivot = Anchor(name, parent, shoulder);
+            Shapes.Limb(pivot, Vector3.zero, ArmLengthM, ArmRadiusM * 1.1f, ArmRadiusM, Suit);
+            Shapes.Ball(pivot, new Vector3(0f, -ArmLengthM - 0.07f, 0.01f), Vector3.one * 0.125f, Light, true);
+            return pivot;
+        }
+
+        private Transform Leg(Transform parent, string name, Vector3 hip, int side)
+        {
+            var pivot = Anchor(name, parent, hip);
+            Shapes.Limb(pivot, Vector3.zero, ThighLengthM, ThighRadiusM * 1.05f, ThighRadiusM, Suit);
+            var knee = Anchor("Knee", pivot, new Vector3(0f, -0.15f, 0f));
+            Shapes.Limb(knee, Vector3.zero, 0.06f, 0.056f, 0.052f, Light);
+            var foot = Anchor("Foot", knee, new Vector3(0f, -0.1f, 0f));
+            Shapes.Box(foot, new Vector3(0f, -0.045f, 0.045f), new Vector3(0.16f, 0.09f, 0.25f), 0.045f, Light, true);
+            _knees[side] = knee;
+            _feet[side] = foot;
             return pivot;
         }
 
@@ -366,7 +412,7 @@ namespace Bento.Core
         public void OnJump()
         {
             _stretchLeft = JumpStretchSeconds;
-            _squashLeft = 0f;
+            _landT = -1f;
             _manualAir = true;
         }
 
@@ -374,7 +420,7 @@ namespace Bento.Core
         public void OnLand()
         {
             _stretchLeft = 0f;
-            _squashLeft = LandSquashSeconds;
+            _landT = 0f;
             _manualAir = false;
             _autoAir = false;
             _airTimer = 0f;
@@ -390,12 +436,20 @@ namespace Bento.Core
         {
             var dt = Time.deltaTime;
             _stretchLeft = Mathf.Max(0f, _stretchLeft - dt);
-            _squashLeft = Mathf.Max(0f, _squashLeft - dt);
+            if (_landT >= 0f) { _landT += dt; if (_landT > LandSeconds) _landT = -1f; }
 
-            var target = Vector3.one;
-            if (_squashLeft > 0f) target = new Vector3(LandSquashXz, LandSquashY, LandSquashXz);
-            else if (_stretchLeft > 0f) target = new Vector3(JumpStretchXz, JumpStretchY, JumpStretchXz);
-            transform.localScale = Vector3.Lerp(transform.localScale, target, Mathf.Clamp01(ReturnRate * dt));
+            // Pouso: achata e volta passando um pouco do ponto (mola), mantendo o volume; pulo: estica.
+            if (_landT >= 0f)
+            {
+                var y = 1f - LandSquash * Ease.Spring(_landT, LandSpringHz, LandSpringDamping);
+                var xz = 1f / Mathf.Sqrt(y);
+                transform.localScale = new Vector3(xz, y, xz);
+            }
+            else
+            {
+                var target = _stretchLeft > 0f ? new Vector3(JumpStretchXz, JumpStretchY, JumpStretchXz) : Vector3.one;
+                transform.localScale = Vector3.Lerp(transform.localScale, target, Mathf.Clamp01(ReturnRate * dt));
+            }
 
             if (dt <= 0f || _limbs[0] == null) return;
             var rate = Mathf.Clamp01(PoseRate * dt);
@@ -452,7 +506,9 @@ namespace Bento.Core
                     ? WalkSwingDegrees * _speed / WalkSpeed
                     : Mathf.Lerp(WalkSwingDegrees, RunSwingDegrees, Mathf.Clamp01((_speed - WalkSpeed) / (RunSpeed - WalkSpeed)));
                 leanTarget = MaxLeanDegrees * Mathf.Clamp01(_speed / RunSpeed);
-                _phase += _speed * PhasePerMeter * dt;
+                // Meio ciclo anda o que o pé de apoio varre: 2 * perna * seno(abertura).
+                var halfStep = 2f * LegM * Mathf.Sin(Mathf.Max(SwingDegrees, 8f) * Mathf.Deg2Rad);
+                _phase += Mathf.Min(MaxStepRate, _speed * Mathf.PI / halfStep) * dt;
             }
             SwingDegrees = Mathf.Lerp(SwingDegrees, swingTarget, rate);
             LeanDegrees = Mathf.Lerp(LeanDegrees, leanTarget, rate);
@@ -482,8 +538,17 @@ namespace Bento.Core
                 armR = new Vector2(swing, 0f);
             }
             var poseEuler = Vector3.zero;
-            var poseDrop = 0f;
-            var head = Vector3.zero;
+            // Andando, o quadril desce o quanto a perna aberta encurta (o pé de apoio fica no chão) e sobe correndo.
+            var walking = !airborne && SwingDegrees > 0.5f;
+            var poseDrop = walking
+                ? -LegM * (1f - Mathf.Cos(swing * Mathf.Deg2Rad)) + RunBounceM * Mathf.Clamp01((_speed - WalkSpeed) / (RunSpeed - WalkSpeed)) * Mathf.Abs(Mathf.Cos(_phase))
+                : 0f;
+            // Parado, olha em volta devagar; a antena balança com atraso quando a velocidade muda.
+            var still = Mathf.Clamp01(1f - _speed / WalkSpeed);
+            var head = new Vector3(4f * Ease.Wobble(_breathTime * 0.3f, 3f), IdleLookDegrees * Ease.Wobble(_breathTime * 0.22f, 7f), 0f) * still;
+            _antennaSpeed += ((_speed - _lastSpeed) * AntennaLagDegrees - _antennaSwing) * 60f * dt - _antennaSpeed * Mathf.Min(1f, 6f * dt);
+            _antennaSwing += _antennaSpeed * dt;
+            _lastSpeed = _speed;
             var antenna = 0f;
             _moveTime += dt;
             if (DanceIndex > 0)
@@ -502,6 +567,7 @@ namespace Bento.Core
             ApplyLimb(1, armR, rate);
             ApplyLimb(2, legL, rate);
             ApplyLimb(3, legR, rate);
+            Knees(walking && DanceIndex == 0 && _move.Length == 0, airborne);
 
             _lean.localRotation = Quaternion.Euler(LeanDegrees, 0f, 0f);
             var poseRotation = Quaternion.Euler(poseEuler);
@@ -524,13 +590,13 @@ namespace Bento.Core
             _pose.localRotation = poseRotation;
             _pose.localPosition = new Vector3(0f, PoseCenterY + poseDrop, 0f);
             _headPivot.localRotation = Quaternion.Slerp(_headPivot.localRotation, Quaternion.Euler(head), rate);
-            _antenna.localRotation = Quaternion.Euler(0f, 0f, antenna);
+            _antenna.localRotation = Quaternion.Euler(_antennaSwing, 0f, antenna + 5f * Mathf.Sin(_breathTime * 2.1f) * still);
+            Face(airborne);
             TrailWanted = _spinLeft > 0f || _twistLeft > 0f || _move == "dive" || _move == "slide" || _move == "dash";
             if (_trail != null) _trail.emitting = TrailWanted;
 
             // Respiração só quando parado; andando o balanço já mexe o corpo.
             _breathTime += dt;
-            var still = Mathf.Clamp01(1f - _speed / WalkSpeed);
             var bob = BreathAmplitude * Mathf.Sin(_breathTime * BreathHz * Mathf.PI * 2f) * still;
             _upper.localPosition = new Vector3(0f, bob, 0f);
         }
@@ -614,6 +680,33 @@ namespace Bento.Core
                     antenna = -35f * wave;
                     break;
             }
+        }
+
+        // Joelho dobra na perna que vai para a frente (no ar); o pé gira ao contrário para a bota ficar rente ao chão.
+        private void Knees(bool walking, bool airborne)
+        {
+            for (var side = 0; side < 2; side++)
+            {
+                var leg = _limbAngles[2 + side].x;
+                // Perna esquerda vai para a frente quando cos(fase) < 0, a direita quando cos(fase) > 0.
+                var forward = side == 0 ? -Mathf.Cos(_phase) : Mathf.Cos(_phase);
+                var bend = walking ? KneeBendDegrees * Mathf.Clamp01(SwingDegrees / RunSwingDegrees + 0.3f) * Mathf.Pow(Mathf.Max(0f, forward), 2f) : 0f;
+                if (airborne) bend = Mathf.Max(bend, Mathf.Clamp(-leg, 0f, 90f) * 0.8f + 20f);
+                if (_knees[side] == null) continue;
+                _knees[side].localRotation = Quaternion.Euler(bend, 0f, 0f);
+                _feet[side].localRotation = Quaternion.Euler(walking ? -(leg + bend) * 0.9f : -bend * 0.5f, 0f, 0f);
+            }
+        }
+
+        // Boca da tela: sorriso de sempre, sorrisão dançando, "ó" no ar.
+        private void Face(bool airborne)
+        {
+            if (_smile == null) return;
+            var o = airborne && _move.Length == 0 && DanceIndex == 0;
+            var grin = DanceIndex > 0;
+            _mouthO.SetActive(o);
+            _grin.SetActive(grin && !o);
+            _smile.SetActive(!o && !grin);
         }
 
         private void ApplyLimb(int index, Vector2 target, float rate)
