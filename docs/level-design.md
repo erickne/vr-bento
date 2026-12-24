@@ -95,7 +95,7 @@ Também registrados por `BiomeMechanics.Register` (via `ElementMechanics`), serv
 | `gate` | grade que desce no chão quando chega o sinal; `hold=1` fecha em `<sinal>:off` | `w=3`; `signal=porta`; `hold=0` |
 | `crank` | manivela: segurar usar enche 5 luzes e publica o sinal | `signal=`; `seconds=2` |
 | `button` | botão grande de chão: apertado pela criança ou por uma caixa; publica `<sinal>` e `<sinal>:off` | `signal=` |
-| `pushcrate` | caixa que anda 2 m para longe a cada usar, se houver chão livre | — |
+| `pushcrate` | caixa que anda 2 m para longe quando a criança anda contra ela (ou aperta usar perto), se houver chão livre | — |
 | `gong` | gongo: usar toca e publica o sinal | `signal=gong` |
 | `cannon` | canhão: usar carrega, usar de novo dispara; o acerto publica o sinal | `aim=0,0,10` (dx,dy,dz em m); `signal=` |
 | `waterwheel` / `windmill` | roda d'água / moinho com plataformas que sobem e levam a criança; com `signal` espera o sinal | `r=4` m; `rpm=3`; `n=4`; `signal=` |
@@ -107,6 +107,18 @@ Todos os objetos de mexer valem como "signal:<nome>" numa missão. O teste de al
 Como o teste de alcance enxerga cada uma: `lava` é chão que não se pisa; `lilypad` e `crumble` valem como `deck`;
 `cloudbounce`, `geyser` e `updraft` valem como `spring` (leva até `height` menos meio metro); `vinewall` como `ladder`; `drift` como `platform`.
 Ponha sempre uma volta sem a peça perigosa à vista, ou um checkpoint antes dela: ninguém "morre", mas voltar cansa.
+
+### Enfeites e ambiente (cartão 60)
+
+O cenário põe sozinho enfeites sem colisor fora dos caminhos e longe das peças (`DecorProps.For(tema)`), em três grupos:
+moitas pequenas (8 por 100 células), peças médias (5 por 100) e marcos grandes vistos de longe (2 a 6 por fase:
+ruína, arco, estátua grande, tronco gigante caído, placa de figuras, torre, totem). Doces, Marte e Lua têm os seus
+(pirulito, bengala, cupcake, rosquinha; antena, jipe, domo; bandeira, módulo de pouso, antena parabólica).
+Nada disso muda a fase: as mesmas sementes, as mesmas posições de árvore e nuvem.
+
+O ambiente (`Ambient`) junta ao tema partículas que seguem a câmera, com teto por camada (metade no óculos):
+pássaros no céu e sombra de nuvem no chão (floresta, lago, montanha), chuva com respingos (pântano),
+vaga-lumes na caverna, ondinhas no lago, poeira no deserto, além das folhas, neve, brasas e cinzas que já existiam.
 
 ## Regras que o teste confere
 

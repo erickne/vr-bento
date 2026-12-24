@@ -39,6 +39,24 @@ namespace Bento.Mechanics
                 cone.transform.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(at.x, 0f, at.z).normalized);
             }
             Art.Part(PrimitiveType.Sphere, _body, new Vector3(0f, 1.8f, 0f), new Vector3(0.25f, 0.25f, 0.25f), new Color(1f, 0.35f, 0.5f));
+            // Gomos escuros e claros em pé: dão volume ao tronco (antes era um cano liso).
+            var dark = new Color(0.12f, 0.45f, 0.22f);
+            var light = new Color(0.42f, 0.78f, 0.42f);
+            for (var i = 0; i < 8; i++)
+            {
+                var a = (i + 0.5f) * 45f * Mathf.Deg2Rad;
+                var rib = Art.Part(PrimitiveType.Cube, _body, new Vector3(Mathf.Cos(a) * 0.335f, 0.95f, Mathf.Sin(a) * 0.335f), new Vector3(0.06f, 1.5f, 0.06f), i % 2 == 0 ? dark : light);
+                rib.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+            }
+            foreach (var x in new[] { -0.5f, 0.5f })
+                Art.Part(PrimitiveType.Sphere, _body, new Vector3(x, x < 0f ? 1.33f : 1.08f, 0f), Vector3.one * 0.26f, light);
+            // Pétalas em volta da flor e monte de areia no pé.
+            for (var i = 0; i < 5; i++)
+            {
+                var a = i * 72f * Mathf.Deg2Rad;
+                Art.Part(PrimitiveType.Sphere, _body, new Vector3(Mathf.Cos(a) * 0.15f, 1.83f, Mathf.Sin(a) * 0.15f), new Vector3(0.16f, 0.06f, 0.16f), new Color(1f, 0.85f, 0.35f));
+            }
+            Art.Part(PrimitiveType.Sphere, transform, new Vector3(0f, 0.02f, 0f), new Vector3(1.2f, 0.2f, 1.2f), new Color(0.88f, 0.72f, 0.45f));
         }
 
         private void Update()

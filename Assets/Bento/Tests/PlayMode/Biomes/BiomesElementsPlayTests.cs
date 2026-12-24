@@ -244,12 +244,15 @@ namespace Bento.Tests
             yield return Frames(2);
             Assert.IsTrue(button.Pressed);
             CollectionAssert.Contains(_signals, "porta");
-            Stand(new Vector3(0f, 0f, 0.6f));
+            Stand(new Vector3(0f, 0f, 0.9f)); // encostada na caixa
             yield return Frames(2);
             Assert.IsFalse(button.Pressed);
             CollectionAssert.Contains(_signals, "porta:off");
-            yield return Use();
-            yield return new WaitForSeconds(0.6f);
+            // Andar contra a caixa (sem apertar nada) empurra.
+            _input.Held = new InputFrame { Move = new Vector2(0f, 1f) };
+            yield return new WaitForSeconds(0.5f);
+            _input.Held = default;
+            yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(1, crate.Pushes);
             Assert.AreEqual(4f, crate.transform.position.z, 0.01f, "anda uma casa para longe da criança");
             Assert.IsTrue(button.Pressed, "a caixa segura o botão");

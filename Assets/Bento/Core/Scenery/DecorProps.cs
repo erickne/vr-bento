@@ -21,29 +21,45 @@ namespace Bento.Core
             "@glowshroom", "@stalagmite", "@ruin", "@statue", "@dinobones", "@stall", "@lamp",
         };
 
-        /// <summary>Lista de enfeites de cada tema embutido (vazio para tema desconhecido).</summary>
-        public static string[] For(string theme)
+        /// <summary>Enfeites de um tema em três grupos: pequenos (em moitas), médios e marcos grandes da paisagem.</summary>
+        public sealed class Set
+        {
+            /// <summary>Pequenos, já em grupinho (flores, cogumelos, pedrinhas).</summary>
+            public string[] Small = System.Array.Empty<string>();
+            /// <summary>Médios (cerca, barraca, casinha, placa).</summary>
+            public string[] Mid = System.Array.Empty<string>();
+            /// <summary>Marcos grandes: poucos por fase, vistos de longe.</summary>
+            public string[] Landmarks = System.Array.Empty<string>();
+        }
+
+        private static Set S(string[] small, string[] mid, string[] landmarks) => new Set { Small = small, Mid = mid, Landmarks = landmarks };
+
+        /// <summary>Conjunto de enfeites do tema (vazio para tema desconhecido).</summary>
+        public static Set For(string theme)
         {
             switch (theme)
             {
-                case "forest": return new[] { "@flowers", "@fence", "@butterfly", "@mushring", "@signpost", "@hut" };
-                case "lake": return new[] { "@flowers", "@butterfly", "@pinwheel", "@fence", "@cattail", "@stall" };
-                case "mountain": return new[] { "@pennant", "@snowdrift", "@fence", "@signpost", "@ruin", "@hut" };
-                case "dusk": return new[] { "@flowers", "@lamp", "@pennant", "@fence", "@butterfly", "@statue" };
-                case "night": return new[] { "@lamp", "@mushring", "@fence", "@glowshroom", "@hut" };
-                case "cave": return new[] { "@glowshroom", "@stalagmite", "@lamp", "@ruin", "@dinobones" };
-                case "desert": return new[] { "@dunegrass", "@pot", "@mesa", "@pennant", "@dinobones", "@stall" };
-                case "volcano": return new[] { "@smoker", "@obsidian", "@charstump", "@dinobones", "@ruin" };
-                case "ice": return new[] { "@snowman", "@icespike", "@sled", "@snowdrift", "@pennant" };
-                case "swamp": return new[] { "@cattail", "@mossstump", "@lilyflower", "@mushring", "@lamp" };
-                case "clouds": return new[] { "@kite", "@cloudtuft", "@moonstone", "@pinwheel", "@pennant" };
-                case "playground": return new[] { "@pinwheel", "@flowers", "@kite", "@fence", "@statue", "@butterfly" };
-                default: return System.Array.Empty<string>();
+                case "forest": return S(new[] { "@flowers", "@mushring", "@butterfly", "@flowers" }, new[] { "@fence", "@signpost", "@hut", "@pennant" }, new[] { "@giantlog", "@bigruin", "@signpic", "@tower", "@totem" });
+                case "lake": return S(new[] { "@flowers", "@butterfly", "@cattail" }, new[] { "@pinwheel", "@fence", "@stall", "@hut" }, new[] { "@giantlog", "@signpic", "@bigshell", "@tower" });
+                case "mountain": return S(new[] { "@snowdrift", "@flowers" }, new[] { "@pennant", "@fence", "@signpost", "@hut", "@ruin" }, new[] { "@tower", "@bigruin", "@bigstatue", "@arch" });
+                case "dusk": return S(new[] { "@flowers", "@butterfly" }, new[] { "@lamp", "@pennant", "@fence", "@statue" }, new[] { "@bigstatue", "@arch", "@tower", "@signpic" });
+                case "night": return S(new[] { "@mushring", "@glowshroom" }, new[] { "@lamp", "@fence", "@hut" }, new[] { "@bigruin", "@tower", "@totem" });
+                case "cave": return S(new[] { "@glowshroom", "@glowshroom" }, new[] { "@stalagmite", "@lamp", "@ruin" }, new[] { "@dinobones", "@bigruin", "@arch", "@bigstatue" });
+                case "desert": return S(new[] { "@dunegrass", "@pot" }, new[] { "@pennant", "@stall", "@dinobones", "@pot" }, new[] { "@mesa", "@arch", "@bigstatue", "@totem", "@signpic" });
+                case "volcano": return S(new[] { "@obsidian", "@charstump" }, new[] { "@smoker", "@ruin", "@dinobones" }, new[] { "@bigruin", "@arch", "@bigstatue" });
+                case "ice": return S(new[] { "@icespike", "@snowdrift" }, new[] { "@snowman", "@sled", "@pennant" }, new[] { "@tower", "@arch", "@bigstatue", "@signpic" });
+                case "swamp": return S(new[] { "@cattail", "@lilyflower", "@mushring" }, new[] { "@mossstump", "@lamp", "@hut" }, new[] { "@giantlog", "@bigruin", "@totem" });
+                case "clouds": return S(new[] { "@cloudtuft", "@moonstone" }, new[] { "@kite", "@pinwheel", "@pennant" }, new[] { "@arch", "@bigstatue", "@tower" });
+                case "playground": return S(new[] { "@flowers", "@butterfly" }, new[] { "@pinwheel", "@kite", "@fence", "@statue" }, new[] { "@signpic", "@arch" });
+                case "candy": return S(new[] { "@gumdrops", "@gumdrops" }, new[] { "@lollipop", "@candycane", "@donut" }, new[] { "@cupcake", "@donut", "@lollipop" });
+                case "mars": return S(new[] { "@marsrocks", "@marsrocks" }, new[] { "@antenna", "@rover", "@dish" }, new[] { "@dome", "@arch", "@lander" });
+                case "moon": return S(new[] { "@moonrocks", "@moonrocks" }, new[] { "@moonflag", "@dish", "@antenna" }, new[] { "@lander", "@dome", "@rover" });
+                default: return new Set();
             }
         }
 
         /// <summary>Verdadeiro se o nome é daqui.</summary>
-        public static bool Has(string name) => System.Array.IndexOf(Names, name) >= 0;
+        public static bool Has(string name) => System.Array.IndexOf(Names, name) >= 0 || DecorLandmarks.Has(name);
 
         private static float R(System.Random rng, float a, float b) => a + (float)rng.NextDouble() * (b - a);
         private static Color Pick(System.Random rng, params Color[] colors) => colors[rng.Next(colors.Length)];
@@ -54,14 +70,14 @@ namespace Bento.Core
         private static readonly Color Leaf = C(0.4f, 0.6f, 0.3f), LeafDark = C(0.3f, 0.47f, 0.26f);
         private static readonly Color Cloth = C(0.85f, 0.45f, 0.35f), Cloth2 = C(0.4f, 0.6f, 0.8f), Cloth3 = C(0.9f, 0.78f, 0.4f);
 
-        private static SceneryMotion Move(Transform t, SceneryMotion.Kind kind, float amount, float speed, Vector3 axis)
+        internal static SceneryMotion Move(Transform t, SceneryMotion.Kind kind, float amount, float speed, Vector3 axis)
         {
             var m = t.gameObject.AddComponent<SceneryMotion>();
             m.Mode = kind; m.Amount = amount; m.Speed = speed; m.Axis = axis;
             return m;
         }
 
-        private static Transform Pivot(Transform parent, Vector3 at)
+        internal static Transform Pivot(Transform parent, Vector3 at)
         {
             var p = new GameObject("Pivot").transform;
             p.SetParent(parent, false);
@@ -72,6 +88,7 @@ namespace Bento.Core
         /// <summary>Monta o enfeite em t (escala já aplicada). Falso se o nome não é daqui.</summary>
         public static bool Build(string name, Transform t, System.Random rng)
         {
+            if (DecorLandmarks.Build(name, t, rng)) return true;
             switch (name)
             {
                 case "@flowers":
@@ -299,7 +316,7 @@ namespace Bento.Core
         }
 
         // Fumacinha subindo devagar (chaminé, buraco de vapor). Poucas partículas.
-        private static void Smoke(Transform parent, Vector3 at, Color color)
+        internal static void Smoke(Transform parent, Vector3 at, Color color)
         {
             var go = new GameObject("Smoke", typeof(ParticleSystem));
             go.transform.SetParent(parent, false);
@@ -336,16 +353,33 @@ namespace Bento.Core
             ps.Play();
         }
 
-        /// <summary>Quantos enfeites destes por 100 células, em média.</summary>
-        public const int Per100Cells = 4;
-        /// <summary>Tamanho padrão (maior dimensão) dos enfeites daqui, em metros.</summary>
-        public const float Size = 1.2f;
+        /// <summary>Enfeites pequenos (moitas) por 100 células.</summary>
+        public const int SmallPer100Cells = 8;
+        /// <summary>Enfeites médios por 100 células.</summary>
+        public const int MidPer100Cells = 5;
+        /// <summary>Marcos grandes por 100 células (pelo menos MinLandmarks, no máximo MaxLandmarks por fase).</summary>
+        public const float LandmarksPer100Cells = 1.2f;
+        /// <summary>Marcos grandes no mínimo por fase.</summary>
+        public const int MinLandmarks = 2;
+        /// <summary>Marcos grandes no máximo por fase.</summary>
+        public const int MaxLandmarks = 6;
+        /// <summary>Maior dimensão de um enfeite pequeno, em metros.</summary>
+        public const float SmallSize = 1.3f;
+        /// <summary>Maior dimensão de um enfeite médio, em metros.</summary>
+        public const float MidSize = 2.1f;
+        /// <summary>Maior dimensão de um marco grande, em metros.</summary>
+        public const float LandmarkSize = 3.8f;
 
-        /// <summary>Listas embutidas, para conferir que todo nome citado existe.</summary>
+        /// <summary>Todos os nomes citados pelos temas, para conferir que existem.</summary>
         public static IEnumerable<string> AllCited()
         {
-            foreach (var theme in new[] { "forest", "lake", "mountain", "dusk", "night", "cave", "desert", "volcano", "ice", "swamp", "clouds", "playground" })
-                foreach (var n in For(theme)) yield return n;
+            foreach (var theme in new[] { "forest", "lake", "mountain", "dusk", "night", "cave", "desert", "volcano", "ice", "swamp", "clouds", "playground", "candy", "mars", "moon" })
+            {
+                var set = For(theme);
+                foreach (var n in set.Small) yield return n;
+                foreach (var n in set.Mid) yield return n;
+                foreach (var n in set.Landmarks) yield return n;
+            }
         }
     }
 }

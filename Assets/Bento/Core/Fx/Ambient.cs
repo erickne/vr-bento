@@ -8,13 +8,15 @@ namespace Bento.Core
     {
         /// <summary>Teto de partículas vivas somando todas as camadas do tema.</summary>
         public const int MaxParticles = 120;
-        private const float Calmness = 0.4f;         // fração das partículas de ambiente: muitas confundiam a vista
+        private const float Calmness = 0.55f;        // fração das partículas de ambiente: muitas confundiam a vista
+        private const float GogglesShare = 0.5f;     // no óculos cada camada tem metade do teto (custa quadros)
         private const float BoxWidthM = 15f;       // largura e fundo da caixa, em metros
         private const float AheadM = 4.5f;           // a caixa fica à frente da câmera, onde a criança aparece
         private static Material _material;
 
         private readonly List<ParticleSystem> _layers = new List<ParticleSystem>();
         private GameContext _game;
+        private bool _goggles;
         private float _waterY = float.NaN;
 
         /// <summary>Tema atual ("forest", "cave", "lake", "mountain", "night", "desert", "volcano", "ice", "swamp", "clouds"); vazio se não há partículas.</summary>
@@ -66,7 +68,8 @@ namespace Bento.Core
         public void SetTheme(string theme)
         {
             theme = (theme ?? "").ToLowerInvariant();
-            if (theme == Theme && _layers.Count > 0) return;
+            if (theme == Theme && _layers.Count > 0 && _goggles == GogglesDisplay.Running) return;
+            _goggles = GogglesDisplay.Running;
             foreach (var layer in _layers) if (layer != null) Destroy(layer.gameObject);
             _layers.Clear();
             _heights.Clear();
@@ -93,8 +96,17 @@ namespace Bento.Core
             ["ash"] = new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))),
             ["flakes"] = new Spec("Flakes", 70, 12f, 7f, 0.06f, 0.11f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f))) { Wind = 0.8f },
             ["glitter"] = new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
-            ["swamp-fireflies"] = new Spec("Fireflies", 40, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true },
-            ["bubbles"] = new Spec("Bubbles", 40, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
+            ["swamp-fireflies"] = new Spec("Fireflies", 30, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true },
+            ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
+            // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
+            // pássaros cruzando o céu e sombra de nuvem passando no chão.
+            ["rain"] = new Spec("Rain", 58, 70f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.55f, new Color(0.75f, 0.85f, 1f), new Color(0.9f, 0.95f, 1f))) { Stretch = true, Wind = 0.6f },
+            ["splashes"] = new Spec("Splashes", 12, 14f, 0.35f, 0.25f, 0.4f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.6f, new Color(0.85f, 0.92f, 1f), Color.white)) { Shape = Look.Ring },
+            ["cave-fireflies"] = new Spec("Fireflies", 30, 4f, 7f, 0.1f, 0.18f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.55f, 1f, 0.85f), new Color(0.95f, 1f, 0.5f))) { Blink = true },
+            ["ripples"] = new Spec("Ripples", 20, 6f, 1.8f, 0.6f, 1.1f, 0f, 0f, 0f, BoxHeight.Water, Tint(0.5f, new Color(0.9f, 0.97f, 1f), Color.white)) { Shape = Look.Ring },
+            ["dust-motes"] = new Spec("DustMotes", 24, 5f, 6f, 0.05f, 0.09f, 0.1f, 0.3f, 0.35f, BoxHeight.Mid, Tint(0.7f, new Color(1f, 0.93f, 0.75f), new Color(1f, 1f, 0.9f))),
+            ["birds"] = new Spec("Birds", 6, 0.5f, 14f, 0.5f, 0.8f, 0f, 0.2f, 0.4f, BoxHeight.Sky, Tint(0.9f, new Color(0.2f, 0.2f, 0.25f), new Color(0.32f, 0.3f, 0.3f))) { Shape = Look.Bird, Wind = 2.2f },
+            ["cloudshadows"] = new Spec("CloudShadows", 4, 0.3f, 16f, 7f, 11f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.12f, new Color(0f, 0.02f, 0.06f), new Color(0.02f, 0.04f, 0.08f))) { Shape = Look.Disc, Wind = 1.2f },
             ["sparkles"] = new Spec("Sparkles", 70, 10f, 6f, 0.07f, 0.14f, 0.5f, 0.4f, 0.4f, BoxHeight.Mid, Tint(1f, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.80f, 0.95f))) { Blink = true },
         };
 
@@ -105,6 +117,10 @@ namespace Bento.Core
             public BoxHeight Height; public ParticleSystem.MinMaxGradient Color; public bool Spin, Blink;
             /// <summary>Vento de lado, em m/s pelo eixo x do mundo (areia do deserto).</summary>
             public float Wind;
+            /// <summary>Riscos esticados pela velocidade (chuva).</summary>
+            public bool Stretch;
+            /// <summary>Forma da partícula: quadradinho de frente, anel ou disco deitados, pássaro.</summary>
+            public Look Shape = Look.Square;
             public Spec(string name, int max, float perSecond, float life, float minSize, float maxSize, float fall, float spread, float sway,
                 BoxHeight height, ParticleSystem.MinMaxGradient color)
             {
@@ -113,7 +129,10 @@ namespace Bento.Core
             }
         }
 
-        private enum BoxHeight { Low, Mid, Tall, Water }
+        private enum BoxHeight { Low, Mid, Tall, Water, Ground, Sky }
+        private enum Look { Square, Ring, Disc, Bird }
+        private const float SkyAboveM = 11f;         // m acima dos pés onde voam os pássaros
+        private static readonly Dictionary<Look, Mesh> Meshes = new Dictionary<Look, Mesh>();
 
         // Sorteia a cor de cada partícula entre duas, com a transparência dada.
         private static ParticleSystem.MinMaxGradient Tint(float alpha, Color a, Color b)
@@ -132,7 +151,8 @@ namespace Bento.Core
             main.loop = true;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = spec.Max;
+            var share = _goggles ? GogglesShare : 1f;
+            main.maxParticles = Mathf.Max(1, Mathf.RoundToInt(spec.Max * share));
             main.startLifetime = new ParticleSystem.MinMaxCurve(spec.Life * 0.7f, spec.Life);
             main.startSize = new ParticleSystem.MinMaxCurve(spec.MinSize, spec.MaxSize);
             main.startColor = spec.Color;
@@ -141,7 +161,7 @@ namespace Bento.Core
             main.gravityModifier = 0f;
 
             var emission = ps.emission;
-            emission.rateOverTime = spec.PerSecond * Calmness;
+            emission.rateOverTime = spec.PerSecond * Calmness * share;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
@@ -178,6 +198,13 @@ namespace Bento.Core
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = ParticleMaterial();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            if (spec.Stretch)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                renderer.velocityScale = 0.05f;
+                renderer.lengthScale = 1f;
+            }
+            if (spec.Shape != Look.Square) Shaped(ps, renderer, spec);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
@@ -189,10 +216,104 @@ namespace Bento.Core
             ps.Play();
         }
 
+        // Anel e disco deitados no chão (respingo, ondinha, sombra de nuvem) e pássaro que bate asa.
+        private static void Shaped(ParticleSystem ps, ParticleSystemRenderer renderer, Spec spec)
+        {
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = ShapeMesh(spec.Shape);
+            renderer.alignment = spec.Shape == Look.Bird ? ParticleSystemRenderSpace.View : ParticleSystemRenderSpace.World;
+            var main = ps.main;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f); // girar no z tombaria o anel e o disco
+            var size = ps.sizeOverLifetime;
+            if (spec.Shape == Look.Bird)
+            {
+                // Asas: a altura do "V" sobe e desce várias vezes na vida.
+                size.separateAxes = true;
+                var flap = new AnimationCurve();
+                for (var k = 0; k <= 40; k++) flap.AddKey(k / 40f, k % 2 == 0 ? 1f : 0.35f);
+                size.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
+                size.y = new ParticleSystem.MinMaxCurve(1f, flap);
+                size.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
+                return;
+            }
+            // Anel cresce e some; a sombra de nuvem entra e sai devagar.
+            if (spec.Shape == Look.Ring) size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.2f, 1f, 1f));
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                spec.Shape == Look.Ring
+                    ? new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) }
+                    : new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f) });
+            fade.color = g;
+            if (spec.Shape == Look.Disc) size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
+        }
+
+        private static Mesh ShapeMesh(Look look)
+        {
+            if (Meshes.TryGetValue(look, out var mesh) && mesh != null) return mesh;
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            const int sides = 16;
+            if (look == Look.Bird)
+            {
+                // "V" de lado: duas asas finas.
+                v.AddRange(new[] { new Vector3(0f, 0f, 0f), new Vector3(-0.5f, 0.3f, 0f), new Vector3(-0.45f, 0.38f, 0f), new Vector3(0f, 0.1f, 0f), new Vector3(0.45f, 0.38f, 0f), new Vector3(0.5f, 0.3f, 0f) });
+                t.AddRange(new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4 });
+            }
+            else if (look == Look.Disc)
+            {
+                // Disco de borda macia: centro e meio cheios, beirada transparente (cor por vértice).
+                var colors = new List<Color> { Color.white };
+                v.Add(Vector3.zero);
+                for (var i = 0; i < sides; i++)
+                {
+                    var a = i * Mathf.PI * 2f / sides;
+                    v.Add(new Vector3(Mathf.Cos(a) * 0.3f, 0f, Mathf.Sin(a) * 0.3f)); colors.Add(Color.white);
+                    v.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0f, Mathf.Sin(a) * 0.5f)); colors.Add(new Color(1f, 1f, 1f, 0f));
+                }
+                for (var i = 0; i < sides; i++)
+                {
+                    int m0 = 1 + i * 2, o0 = m0 + 1, m1 = 1 + (i + 1) % sides * 2, o1 = m1 + 1;
+                    t.AddRange(new[] { 0, m1, m0, m0, m1, o1, m0, o1, o0 });
+                }
+                mesh = new Mesh { name = "Ambient" + look };
+                mesh.SetVertices(v);
+                mesh.SetColors(colors);
+                mesh.SetTriangles(t, 0);
+                mesh.RecalculateNormals();
+                Meshes[look] = mesh;
+                return mesh;
+            }
+            else
+            {
+                var inner = 0.42f;
+                for (var i = 0; i < sides; i++)
+                {
+                    var a = i * Mathf.PI * 2f / sides;
+                    v.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0f, Mathf.Sin(a) * 0.5f));
+                    v.Add(new Vector3(Mathf.Cos(a) * inner, 0f, Mathf.Sin(a) * inner));
+                }
+                for (var i = 0; i < sides; i++)
+                {
+                    int o0 = i * 2, i0 = i * 2 + 1, o1 = (i * 2 + 2) % (sides * 2), i1 = (i * 2 + 3) % (sides * 2);
+                    t.AddRange(new[] { o0, i0, o1, o1, i0, i1 });
+                }
+            }
+            mesh = new Mesh { name = "Ambient" + look };
+            mesh.SetVertices(v);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateNormals();
+            Meshes[look] = mesh;
+            return mesh;
+        }
+
         private readonly Dictionary<ParticleSystem, BoxHeight> _heights = new Dictionary<ParticleSystem, BoxHeight>();
 
         private void LateUpdate()
         {
+            // Entrou ou saiu do óculos: refaz as camadas com o teto certo.
+            if (_goggles != GogglesDisplay.Running && Theme.Length > 0) SetTheme(Theme);
             foreach (var layer in _layers)
                 if (layer != null) Place(layer, _heights[layer]);
         }
@@ -210,6 +331,8 @@ namespace Bento.Core
                 case BoxHeight.Water: y = TerrainMesher.WaterSurfaceY + 0.12f; tall = 0.25f; break;
                 case BoxHeight.Low: y = feetY + 0.4f; tall = 2.2f; break;
                 case BoxHeight.Mid: y = feetY + 0.6f; tall = 5f; break;
+                case BoxHeight.Ground: y = feetY + 0.04f; tall = 0.02f; break;
+                case BoxHeight.Sky: y = feetY + SkyAboveM; tall = 4f; break;
                 default: y = feetY + 3.5f; tall = 5f; break; // folhas e neve nascem no alto
             }
             ps.transform.position = new Vector3(center.x, y, center.z);

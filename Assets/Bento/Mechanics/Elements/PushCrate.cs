@@ -3,17 +3,21 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Caixa de empurrar: perto, apertar usar empurra a caixa uma casa (2 m) para longe da criança, se couber.</summary>
+    /// <summary>Caixa de empurrar: andar contra ela (ou apertar usar perto) empurra a caixa uma casa (2 m), se couber.</summary>
     public sealed class PushCrate : UseObject
     {
         private const float Size = 1.4f;             // m de lado
         private const float Step = 2f;               // m por empurrão (uma casa)
         private const float SlideSeconds = 0.4f;     // s deslizando
+        private const float ContactM = 0.6f;         // m além da face da caixa em que a criança "encosta"
+        private const float PushHoldSeconds = 0.3f;  // s andando contra a caixa até ela se mexer
+        private const float PushAim = 0.6f;          // quanto o comando precisa apontar para a caixa (cosseno)
 
         private Vector3 _from, _to;
         private float _slide = -1f;
         private BoxCollider _box;
         private readonly Collider[] _hits = new Collider[8];
+        private float _leaning;                      // s que a criança já anda contra a caixa
 
         /// <summary>Quantas vezes já foi empurrada.</summary>
         public int Pushes { get; private set; }
@@ -39,7 +43,28 @@ namespace Bento.Mechanics
             _box.size = Vector3.one * Size;
         }
 
-        protected override void OnUse()
+        protected override void OnUse() => TryPush();
+
+        // Criança encostada, andando para o lado da caixa: depois de um instante, ela anda.
+        private void LeanPush()
+        {
+            if (Sliding || Player == null || Game.Input == null || Game.Camera == null) { _leaning = 0f; return; }
+            var rel = transform.position - Player.Body.position;
+            rel.y = 0f;
+            var reach = Size * 0.5f + ContactM;
+            var touching = Mathf.Abs(rel.x) < reach && Mathf.Abs(rel.z) < reach && Mathf.Abs(Player.Body.position.y - transform.position.y) < 0.8f;
+            var move = Game.Input.Frame.Move;
+            var forward = Game.Camera.PlanarForward;
+            var right = Vector3.Cross(Vector3.up, forward);
+            var wish = forward * move.y + right * move.x;
+            var leaning = touching && wish.sqrMagnitude > 0.1f && rel.sqrMagnitude > 0.01f && Vector3.Dot(wish.normalized, rel.normalized) > PushAim;
+            _leaning = leaning ? _leaning + Time.deltaTime : 0f;
+            if (_leaning < PushHoldSeconds) return;
+            _leaning = 0f;
+            TryPush();
+        }
+
+        private void TryPush()
         {
             var away = transform.position - Player.Body.position;
             away.y = 0f;
@@ -70,6 +95,7 @@ namespace Bento.Mechanics
         protected override void Update()
         {
             base.Update();
+            LeanPush();
             if (_slide < 0f) return;
             _slide += Time.deltaTime / SlideSeconds;
             transform.position = Vector3.Lerp(_from, _to, BiomeArt.Smooth(_slide));

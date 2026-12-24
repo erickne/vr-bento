@@ -81,7 +81,8 @@ namespace Bento.Mechanics
             {
                 _rise += dt;
                 _visual.localPosition = Vector3.down * (RiseFrom * (1f - BiomeArt.EaseOut(_rise / RiseSeconds)));
-                if (_rise >= RiseSeconds) { _rise = -1f; _visual.localPosition = Vector3.zero; }
+                if (_rise >= RiseSeconds) { _rise = -1f; _visual.localPosition = Vector3.zero; _box.enabled = true; }
+                else return; // subindo: ainda não dá para pisar nem tremer
             }
             if (Shaking)
             {
@@ -121,7 +122,7 @@ namespace Bento.Mechanics
             _cracks.SetActive(false);
             _visual.gameObject.SetActive(true);
             _strip.sharedMaterial = Art.Paint(new Color(0.55f, 0.4f, 0.32f));
-            _box.enabled = true;
+            // O chão só volta a segurar quando a laje termina de subir.
         }
 
         private bool PlayerOnTop()
