@@ -114,7 +114,8 @@ namespace Bento.Tests
             Assert.IsFalse(look.Neckless);
         }
 
-        // Quanto o pé de apoio (o mais baixo) escorrega no chão por segundo, andando com o corpo para dir.
+        // Velocidade (m/s) do pé de apoio (o mais baixo) no sentido em que o corpo anda: perto de zero é pé plantado;
+        // perto do dobro da velocidade do corpo é o "moonwalk" (a perna empurra para o lado errado).
         private float Slip(Vector3 dir, bool backwardFlag)
         {
             var look = Make("tower");
@@ -136,7 +137,7 @@ namespace Bento.Tests
                 var foot = low == 0 ? a : b;
                 if (i > 40 && last.HasValue && low == lastLow)
                 {
-                    slip += Mathf.Abs(foot.z - last.Value.z) / Dt;
+                    slip += Vector3.Dot(foot - last.Value, dir) / Dt;
                     count++;
                 }
                 last = foot;
@@ -152,9 +153,11 @@ namespace Bento.Tests
             var forward = Slip(Vector3.forward, false);
             var back = Slip(Vector3.back, true);
             var moonwalk = Slip(Vector3.back, false);
-            // De costas, o pé de apoio escorrega no máximo como andando de frente (o Rig já tem essa folga de passada).
-            Assert.LessOrEqual(back, forward * 1.25f + 0.1f, $"recuando de costas ({back:0.00} m/s; de frente {forward:0.00})");
-            Assert.Greater(moonwalk, back * 1.8f, $"sem o passo de costas, o pé patinaria ({moonwalk:0.00} m/s)");
+            // De costas, o pé de apoio vai quase como de frente (o joelho dobra na fase trocada: um pouco pior); sem o passo de
+            // costas, ele corre junto com o corpo.
+            Assert.Less(forward, 1.2f * 0.75f, $"de frente o pé fica para trás do corpo ({forward:0.00} m/s)");
+            Assert.LessOrEqual(back, forward + 0.4f, $"recuando de costas ({back:0.00} m/s; de frente {forward:0.00})");
+            Assert.Greater(moonwalk, back + 0.5f, $"sem o passo de costas, o pé patinaria ({moonwalk:0.00} m/s)");
         }
 
         [Test]

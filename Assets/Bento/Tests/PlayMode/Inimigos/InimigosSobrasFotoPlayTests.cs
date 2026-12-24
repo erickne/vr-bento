@@ -279,16 +279,15 @@ namespace Bento.Tests
             Object.DestroyImmediate(root);
         }
 
-        // Cabeça do tipo (reflexão: antes do cartão 81 não existe): neck, neckless ou none.
+        // Cabeça do tipo: neck (pescoço), neckless (olhos no corpo, vira pouco) ou none (olhos num pivô do tipo).
         private static string HeadOf(string type)
         {
             if (type == "thief") return "neck";
             var root = new GameObject("Cabeca");
             var look = BaddieLook.Build(root.transform, type);
-            var head = typeof(BaddieLook).GetProperty("Head")?.GetValue(look) as Transform;
-            var neckless = typeof(BaddieLook).GetProperty("Neckless")?.GetValue(look) is bool b && b;
+            var head = look.Head == null ? "none" : look.Neckless ? "neckless" : "neck";
             Object.DestroyImmediate(root);
-            return head == null ? "none" : neckless ? "neckless" : "neck";
+            return head;
         }
 
         /// <summary>Tabela "tipo peças triângulos cabeça", uma linha por tipo.</summary>

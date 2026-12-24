@@ -279,6 +279,17 @@ namespace Bento.Mechanics
                 p.Rot[(int)RigJoint.FrontR].x -= 50f * w;
             }
 
+            // Perna-de-pau: o tronco gira no chão e soltaria das pernas (até no bote do Rig). Passa o giro para a
+            // cabeça, que no perna-de-pau é o corpo todo, presa no alto das pernas.
+            if (lean == 0f && _head != null)
+            {
+                var torso = (int)RigJoint.Torso;
+                p.Rot[(int)RigJoint.Head].x += p.Rot[torso].x;
+                p.Rot[(int)RigJoint.Head].z += p.Rot[torso].z;
+                p.Rot[torso].x = 0f;
+                p.Rot[torso].z = 0f;
+            }
+
             // Braço apertando o saquinho contra o peito (só de quem foge com o roubo).
             if (_carrying && _arm != null)
                 _arm.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-0.55f, 0.15f, 0.8f).normalized);
