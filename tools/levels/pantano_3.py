@@ -34,7 +34,7 @@ L.fill(31, 44, 37, 56, 0)                    # clareira de partida (sudeste)
 L.fill(34, 43, 34, 43, 0)                    # portão da lagoa (leste)
 L.fill(32, 31, 32, 31, 0)                    # portão (oeste)
 L.fill(30, 15, 36, 30, 0)                    # lamaçal
-L.fill(31, 10, 36, 14, 0)                    # ligação
+L.fill(31, 9, 36, 14, 0)                    # ligação
 L.fill(20, 4, 36, 8, 0)                      # trilha oeste (túnel)
 L.fill(15, 4, 19, 7, 0)
 L.stairs(15, 4, 19, 7, 4, 0, along="r")      # escada do cipó: 4 a 0
@@ -140,6 +140,6 @@ L.mission("botao", ("signal:ponte", 1, "hand"))
 L.mission("casa", ("collect:nut", 8, "magnet"))
 L.mission("vilao", ("collect:villain", 2, "villain"))
 L.mission("mesa", ("checkpoint:*", 2, "flag"))
-L.mission("motor", ("collect:gear", 3, "gear"))
+L.mission("motor", ("collect:gear", 2, "gear"))
 L.mission("nave", ("zone:nave", 1, "ship"))
 L.save()
