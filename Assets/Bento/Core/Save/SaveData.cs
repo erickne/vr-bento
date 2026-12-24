@@ -19,6 +19,10 @@ namespace Bento.Core
         public bool hasRespawn;
         /// <summary>O progresso das outras historinhas do perfil (a de cima é a que está sendo jogada).</summary>
         public StorySlot[] stories = Array.Empty<StorySlot>();
+        /// <summary>Itens de uso que a criança achou (sem a bolha, que é de sempre). Save antigo não tem: vale só a bolha.</summary>
+        public string[] items = Array.Empty<string>();
+        /// <summary>O último item escolhido no cinto (vazio = bolha).</summary>
+        public string activeItem;
 
         /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
         [Serializable]

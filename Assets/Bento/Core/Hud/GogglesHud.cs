@@ -58,6 +58,8 @@ namespace Bento.Core
         public int ChecklistBars { get; private set; }
         /// <summary>Quanto o anel de recarga está cheio, 0 a 1 (1 = pode disparar).</summary>
         public float ShownRecharge { get; private set; } = 1f;
+        /// <summary>Ícone do item na mão mostrado no anel.</summary>
+        public string ShownItemIcon { get; private set; } = "bubble";
         /// <summary>A barra de fôlego aparece.</summary>
         public bool StaminaShown => _staminaRoot != null && _staminaRoot.activeSelf;
         /// <summary>Verdadeiro enquanto o painel aparece.</summary>
@@ -142,6 +144,12 @@ namespace Bento.Core
                 _nutText.text = ShownNuts.ToString();
             }
 
+            // O item na mão aparece no anel (o joystick troca).
+            if (_rechargeIcon.sprite == null || _rechargeIcon.sprite.name != "Icon_" + _source.ActiveItemIcon)
+            {
+                _rechargeIcon.sprite = Icons.Get(_source.ActiveItemIcon);
+                ShownItemIcon = _source.ActiveItemIcon;
+            }
             // Recarga e fôlego: o mesmo do HUD de tela, mexendo só em tamanho e cor (sem refazer nada).
             ShownRecharge = _source.ShownRecharge;
             _rechargeRing.fillAmount = ShownRecharge;

@@ -23,6 +23,15 @@ namespace Bento.Core
         public const string MissionDone = "mission_done";
         public const string LevelDone = "level_done";
         public const string UiTap = "ui_tap";
+        // Itens do cinto (cartão 62): cada arma de brinquedo tem o seu.
+        public const string ItemSwitch = "item_switch";
+        public const string JetpackPuff = "jetpack_puff";
+        public const string IceShot = "ice_shot";
+        public const string MagnetPull = "magnet_pull";
+        public const string BoomerangThrow = "boomerang_throw";
+        public const string PaintShot = "paint_shot";
+        public const string PaintSplat = "paint_splat";
+        public const string BlowerGust = "blower_gust";
     }
 
     public interface IAudio

@@ -15,6 +15,10 @@ namespace Bento.Mechanics
         private const float DiscDiameterM = 3f;
         private const int LightCount = 6;
         private const float LightStepS = 0.2f;
+        // Dá para subir no disco: colisor quadrado dentro do prato redondo, e ele leva a criança no sobe e desce.
+        private const float TopSideM = 2.1f;          // lado do quadrado de pisar (cabe no prato de 3 m)
+        private const float TopThickM = 0.3f;
+        private const float CarryAboveM = 0.35f;      // pés até esta altura acima do topo contam como "em cima"
 
         private float _radius;
         private CreatureIndex _index;
@@ -25,6 +29,11 @@ namespace Bento.Mechanics
             new Color(1f, 0.3f, 0.3f), new Color(1f, 0.8f, 0.2f), new Color(0.3f, 1f, 0.4f),
             new Color(0.3f, 0.8f, 1f), new Color(0.6f, 0.4f, 1f), new Color(1f, 0.4f, 0.8f),
         };
+
+        /// <summary>A criança está em pé no disco neste quadro.</summary>
+        public bool Carrying { get; private set; }
+        /// <summary>Altura do topo do disco agora (mundo).</summary>
+        public float TopY => _body.position.y + 0.225f;
 
         /// <summary>Quantos alienzinhos já foram entregues aqui.</summary>
         public int Received { get; private set; }
@@ -43,6 +52,10 @@ namespace Bento.Mechanics
                 _lights[i] = Art.Part(PrimitiveType.Sphere, _body, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (DiscDiameterM * 0.42f) + Vector3.up * 0.05f,
                     Vector3.one * 0.18f, _lightColors[i]).transform;
             }
+            var top = _body.gameObject.AddComponent<BoxCollider>();
+            top.center = new Vector3(0f, 0.225f - TopThickM * 0.5f, 0f);
+            top.size = new Vector3(TopSideM, TopThickM, TopSideM);
+            _body.gameObject.AddComponent<Rigidbody>().isKinematic = true;
             // Cone de luz: ponta no disco, base larga no chão.
             Art.Cone(transform, new Vector3(0f, 0.03f, 0f), new Vector3(_radius * 1.6f, HoverM - 0.2f, _radius * 1.6f), new Color(0.6f, 1f, 0.7f, 0.25f));
         }
@@ -60,9 +73,26 @@ namespace Bento.Mechanics
 
         public override int GoalPriority => 1;
 
+        private bool PlayerOnTop()
+        {
+            if (Player == null || !Player.Grounded) return false;
+            var feet = Player.Body.position;
+            var local = feet - _body.position;
+            var top = 0.225f;
+            return Mathf.Abs(local.x) <= TopSideM * 0.5f && Mathf.Abs(local.z) <= TopSideM * 0.5f
+                && local.y >= top - 0.1f && local.y <= top + CarryAboveM;
+        }
+
         private void Update()
         {
+            var before = _body.position;
+            Carrying = PlayerOnTop();
             _body.localPosition = new Vector3(0f, HoverM + Mathf.Sin(Time.time * BobHz * Mathf.PI * 2f) * BobM, 0f);
+            if (Carrying)
+            {
+                Player.Body.position += _body.position - before;
+                Physics.SyncTransforms(); // o CharacterController lê a posição do transform
+            }
             var lit = Mathf.FloorToInt(Time.time / LightStepS) % LightCount;
             for (var i = 0; i < LightCount; i++) _lights[i].localScale = Vector3.one * (i == lit ? 0.3f : 0.15f);
 

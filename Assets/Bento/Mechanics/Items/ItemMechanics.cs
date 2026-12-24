@@ -15,6 +15,7 @@ namespace Bento.Mechanics
             registry.Register("chest", c => MechanicBehaviour.Create<Chest>(c, "Chest"));
             registry.Register("workshop", c => MechanicBehaviour.Create<Workshop>(c, "Workshop"));
             registry.Register("secret", c => MechanicBehaviour.Create<Secret>(c, "Secret"));
+            registry.Register("itempickup", c => MechanicBehaviour.Create<ItemPickup>(c, "ItemPickup")); // cinto de itens (cartão 62)
         }
     }
 }

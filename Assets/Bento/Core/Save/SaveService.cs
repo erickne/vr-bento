@@ -40,6 +40,8 @@ namespace Bento.Core
                 inventory = _game.Inventory.Counts
                     .Select(pair => new SaveData.Counter { kind = pair.Key, total = pair.Value }).ToArray(),
                 completedLevels = _completedLevels.ToArray(),
+                items = _game.Items.Owned,
+                activeItem = _game.Items.Preferred,
             };
             if (_game.Player != null)
             {
@@ -60,6 +62,8 @@ namespace Bento.Core
             if (_game.Player != null)
                 foreach (var ability in data.abilities ?? Array.Empty<string>())
                     _game.Player.Abilities.Grant(ability);
+            // Cinto: save antigo não tem os campos e fica só com a bolha.
+            _game.Items.Load(data.items, data.activeItem);
             // Mantém os níveis já concluídos para não perdê-los no próximo save.
             foreach (var level in data.completedLevels ?? Array.Empty<string>()) AddCompleted(level);
         }
@@ -76,6 +80,7 @@ namespace Bento.Core
                 Store(data);
             }));
             _subscriptions.Add(_game.Events.Subscribe<AbilityGranted>(_ => Write(level, missions)));
+            _subscriptions.Add(_game.Events.Subscribe<ItemGranted>(_ => Write(level, missions)));
             _subscriptions.Add(_game.Events.Subscribe<MissionCompleted>(_ => Write(level, missions)));
             _subscriptions.Add(_game.Events.Subscribe<LevelCompleted>(e =>
             {

@@ -78,6 +78,9 @@ namespace Bento.Core
             touch._game = game;
             touch.Build();
             touch._rechargeSub = game.Events.Subscribe<ToolRecharge>(e => touch._rechargeLeft = Mathf.Clamp01(e.Left));
+            // O botão de disparo mostra o item na mão (a bolha fica com o anel de sempre).
+            touch._beltSub = game.Events.Subscribe<BeltChanged>(e =>
+                touch._use.Icon.sprite = e.Active == ItemBelt.Bubbler ? TouchSprites.Ring : Icons.Get(game.Items.IconOf(e.Active)));
             return touch;
         }
 
@@ -125,7 +128,8 @@ namespace Bento.Core
         }
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
-        private void OnDestroy() => _rechargeSub?.Dispose();
+        private System.IDisposable _beltSub;
+        private void OnDestroy() { _rechargeSub?.Dispose(); _beltSub?.Dispose(); }
         private void OnDisable() => EnhancedTouchSupport.Disable();
 
         // ---------------------------------------------------------------- leitura
@@ -206,6 +210,8 @@ namespace Bento.Core
             if (GogglesMode) return Role.Jump;
             if (pos.x < w * EdgeRejectOfWidth || pos.x > w * (1f - EdgeRejectOfWidth)) return Role.Ignored;
             if (_pause.Hit(pos)) return Role.Pause;
+            // Toque num ícone do cinto de itens troca o item e não vira comando.
+            if (_game?.Items != null && _game.Items.TryScreenTap(pos)) return Role.Ignored;
             if (_jump.Hit(pos)) return Role.Jump;
             if (_use.Hit(pos)) return Role.Use;
             if (_action.Hit(pos)) return Role.Action;

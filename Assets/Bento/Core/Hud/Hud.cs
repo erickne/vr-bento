@@ -132,6 +132,18 @@ namespace Bento.Core
         private Image _rechargeIcon, _rechargeRing, _staminaFill;
         private bool _sawRecharge;
 
+        /// <summary>A fileira de ícones do cinto de itens.</summary>
+        public ItemBar ItemBar { get; private set; }
+        /// <summary>Ícone do item na mão, no anel de recarga (o painel do óculos lê daqui).</summary>
+        public string ActiveItemIcon { get; private set; } = "bubble";
+
+        // O anel de recarga mostra o item que está na mão.
+        private void ShowActiveItem(string item)
+        {
+            ActiveItemIcon = _game.Items.IconOf(item);
+            if (_rechargeIcon != null) _rechargeIcon.sprite = Icons.Get(ActiveItemIcon);
+        }
+
         /// <summary>Cria o HUD como filho de parent e já o liga aos eventos da partida.</summary>
         public static Hud Create(GameContext game, Transform parent)
         {
@@ -185,6 +197,8 @@ namespace Bento.Core
             BuildRightColumn();
             BuildHearts();
             BuildStatus();
+            ItemBar = ItemBar.Create(game, transform);
+            _subs.Add(game.Events.Subscribe<BeltChanged>(e => ShowActiveItem(e.Active)));
             _checklist = UiKit.Anchored("Checklist", transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -146f), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));

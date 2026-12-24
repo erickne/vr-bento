@@ -29,6 +29,8 @@ namespace Bento.Core
         /// <summary>Entidades fora da grade, com posição em metros.</summary>
         public EntityDef[] entities = Array.Empty<EntityDef>();
         public MissionDef[] missions = Array.Empty<MissionDef>();
+        /// <summary>Itens de uso que valem nesta fase, além da bolha ("jetpack", "icegun"...). Ausente = só a bolha.</summary>
+        public string[] items = Array.Empty<string>();
 
         public static LevelDef FromJson(string json) => JsonUtility.FromJson<LevelDef>(json);
 
