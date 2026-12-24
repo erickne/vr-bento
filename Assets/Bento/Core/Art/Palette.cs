@@ -47,7 +47,7 @@ namespace Bento.Core
             {
                 Ground = new Color(0.46f, 0.36f, 0.36f), GroundDark = new Color(0.26f, 0.20f, 0.24f), Leaf = new Color(0.55f, 0.50f, 0.32f),
                 Wood = new Color(0.48f, 0.30f, 0.20f), Stone = new Color(0.40f, 0.36f, 0.40f), Accent = new Color(1.00f, 0.55f, 0.15f),
-                Sun = new Color(1.08f, 0.97f, 0.86f), Shadow = new Color(0.66f, 0.54f, 0.70f), Fill = new Color(0.30f, 0.12f, 0.06f),
+                Sun = new Color(1.08f, 0.97f, 0.86f), Shadow = new Color(0.72f, 0.64f, 0.66f), Fill = new Color(0.30f, 0.12f, 0.06f),
                 SunPitch = 35f,
             },
             ["ice"] = new Biome

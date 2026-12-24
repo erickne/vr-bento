@@ -96,6 +96,7 @@ namespace Bento.Core
 
         private static readonly Dictionary<Mesh, Mesh> Smoothed = new Dictionary<Mesh, Mesh>();
         private const int SmoothMaxVertices = 20000;
+        private const float FlatFraction = 0.25f;   // altura menor que isto vezes a largura = peça chata
 
         /// <summary>
         /// Cópia lisa de um modelo facetado: vértices na mesma posição somam as normais, e o alfa da cor do vértice
@@ -118,6 +119,7 @@ namespace Bento.Core
                 sum[k] = (sum.TryGetValue(k, out var acc) ? acc : Vector3.zero) + normals[i];
             }
             var bounds = source.bounds;
+            var flat = bounds.size.y < FlatFraction * Mathf.Max(bounds.size.x, bounds.size.z);
             var old = source.colors32;
             var colors = new Color32[verts.Length];
             for (var i = 0; i < verts.Length; i++)
@@ -126,7 +128,8 @@ namespace Bento.Core
                 // Quina muito fechada (folha fina dos dois lados) fica com a normal original.
                 normals[i] = n.sqrMagnitude > 0.04f ? n.normalized : normals[i];
                 var c = old.Length == verts.Length ? old[i] : new Color32(255, 255, 255, 255);
-                c.a = (byte)Mathf.RoundToInt(255f * Mathf.InverseLerp(bounds.min.y, bounds.max.y, verts[i].y));
+                // Peça chata (disco, tapete, placa) não ganha degradê: ficaria toda com a cor do pé, mais escura.
+                c.a = flat ? (byte)255 : (byte)Mathf.RoundToInt(255f * Mathf.InverseLerp(bounds.min.y, bounds.max.y, verts[i].y));
                 colors[i] = c;
             }
             mesh.normals = normals;

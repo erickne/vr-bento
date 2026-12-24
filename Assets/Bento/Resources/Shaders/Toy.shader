@@ -19,7 +19,7 @@ Shader "Bento/Toy"
         _Metal ("Metal", Range(0,1)) = 0
         _Emit ("Emit", Range(0,1)) = 0
         // Quanto o pé da peça escurece em relação ao topo (degradê no espaço do objeto, vem da cor do vértice .a).
-        _Grad ("Gradient", Range(0,1)) = 0.22
+        _Grad ("Gradient", Range(0,1)) = 0.12
         // Textura: 0 plástico liso, 1 madeira, 2 pedra, 3 pelo/tecido, 4 folha. _TexAmount = força.
         _Kind ("Kind", Float) = 0
         _TexAmount ("Texture Amount", Range(0,1)) = 1
