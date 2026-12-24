@@ -8,6 +8,7 @@ Heights: só 0 a 8 (o 9 é a moita que fecha a trilha). Rode: python3 tools/leve
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 WALKABLE = "012345678~"
 
@@ -50,6 +51,7 @@ thicket(L)
 void(L, 8, 42, 10, 46)              # vazio sob o mirante (deck a 8 m)
 void(L, 9, 38, 9, 41)              # vão da tirolesa
 void(L, 32, 27, 36, 27)             # vala de uma célula com folhas
+L.fill(31, 22, 31, 22, 0)           # cartão 64A: brecha no mato que dá para o brejo fundo
 
 # ---------- 1. clareira da nave ----------
 L.spawn(34, 5, yaw=90)
@@ -111,6 +113,23 @@ L.put(9, 14, "nut"); L.put(9, 12, "nut")
 L.put(14, 8, "gear")
 L.line(19, 7, 25, 7, "nut", every=3)
 
+# ---------- cartão 64A: brejo fundo, areia que puxa, sapos-robô ----------
+# Brejo fundo: pela brecha no mato, folhas que afundam levam a uma ilha de tábuas com baú.
+# Cair entre as folhas volta à bandeira da trilha (custa um coração).
+for i, r in enumerate((29.6, 28.2, 26.8, 25.4)):
+    L.entity(r, 22 + (0.6 if i % 2 else -0.6), "lilypad", "sink=2.5;r=1.1", y=0)
+L.entity(22.6, 22, "deck", "w=4;d=4;look=wood;rail=true", y=0.2)
+L.entity(22.2, 21.4, "chest", "kind=nut;amount=12", y=0.2)
+L.entity(23, 22.8, "heart", y=0.2)
+L.entity(23, 21.2, "nut", y=0.4); L.entity(21.8, 22.8, "nut", y=0.4)
+# corda de balanço sobre a vala da casa do sapo: atalho para quem quer voar
+L.entity(9, 22, "swing", "length=4;arc=45;yaw=90", y=6.5)
+# areia que puxa no canto do brejo (fora do caminho do cercado)
+L.put(26, 45, "quicksand", "size=2x3")
+# vilões do pântano: sapo-robô no brejo e um encapuzado que faz ronda na trilha oeste
+L.put(29, 42, "hopper", "superjump=0")
+L.put(18, 8, "patrol", "look=hooded;speed=2.2;sight=6;leash=8;path=0,8|0,-8")
+
 # ---------- missões (seis, nunca duas seguidas do mesmo tipo de meta) ----------
 L.mission("porcas", ("collect:nut", 4, "nut"))
 L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
@@ -119,4 +138,4 @@ L.mission("mirante", ("zone:topo", 1, "star"))
 L.mission("botao", ("signal:ponte", 1, "hand"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "ship"))
 
-L.save()
+kit64a.save(L, items=["magnet"])
