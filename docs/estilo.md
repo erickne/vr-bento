@@ -3,7 +3,8 @@
 Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/Art/`.
 
 ## Onde o jogo já usa
-- `Art.Paint(cor)`: plástico do estilo com contorno, cor intacta (peças de jogo e personagens).
+- `Art.Paint(cor)`: plástico do estilo com contorno, cor intacta (peças de jogo e personagens); a luz deles é quase
+  neutra (`_Neutral`), para o robô, o Bipe e o amarelo de mexer terem a mesma cor em todo bioma.
 - `Art.Part` (cubo, cilindro) e `Art.Cone`: malha arredondada do mesmo tamanho; esfera e cápsula ficam como estão.
 - `Art.Model` e `Art.Rock`: cenário sem contorno, textura pela cor (`ToyLook.KindOf`), normais lisas e degradê
   (`ToyLook.Smooth`); enfeite com menos de 60 cm fica com a cor original (nada berrante no chão onde se anda).
