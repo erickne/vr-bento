@@ -57,6 +57,7 @@ namespace Bento.Mechanics
         protected override void Decorate(Params args)
         {
             var area = Extent.x * Extent.y;
+            Game.Audio.Loop("lavapool", transform, 0.8f);
             HotEdges();
             Veins();
             Rafts(Mathf.Clamp(Mathf.RoundToInt(area / 3f), 2, 10));

@@ -112,7 +112,7 @@ namespace Bento.Mechanics
                 if (down && !_wasDown[i])
                 {
                     var at = _arms[i].position + _arms[i].TransformVector(new Vector3(-ArmLength + 0.3f, 0f, 0f));
-                    Sound(Cue.Clank, at, 0.7f);
+                    Sound(Cue.Hammer, at, 0.7f);
                     Burst.Play(transform, at + Vector3.down * 0.5f, Color.white, 10, 3f, 0.4f, 0.12f, 6f, true);
                 }
                 _wasDown[i] = down;

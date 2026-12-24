@@ -91,6 +91,7 @@ namespace Bento.Mechanics
             if (Player == null || Player.Held || _cooldown > 0f || _returnFraction > 0f) return;
             if ((Player.Body.position - _start).sqrMagnitude > GrabRadius * GrabRadius) return;
             Riding = true;
+            Game.Audio.Play(Cue.Zipline, Player.Body.position);
             LastStoppedByWall = false;
             Player.Held = true;
             _dist = 0f;

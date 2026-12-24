@@ -349,7 +349,12 @@ namespace Bento.App
         }
 
         // Guarda-roupa da historinha da partida, com o herói dela no meio (na nave do Bipe, o robô azul).
-        private void ShowWardrobe() => _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
+        private void ShowWardrobe()
+        {
+            _wardrobeScreen.Audio = Game.Audio;
+            Game.Audio?.Play(Cue.UiOpen);
+            _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
+        }
 
         // Troca de vista pela pausa: vale na hora e fica no perfil.
         private void ChangeView(ViewMode mode)

@@ -62,7 +62,7 @@ namespace Bento.Mechanics
             if (!PlayerWithin(transform.position + Vector3.up * 0.4f, PickupRadiusM)) return;
             Found = true;
             Game.Events.Publish(new SecretFound { Id = _id, Position = transform.position });
-            Game.Audio.Play(Cue.PowerUp, transform.position);
+            Game.Audio.Play(Cue.SecretFound, transform.position);
             Burst.Play(Game.LevelRoot, transform.position + Vector3.up * 0.6f, new Color(1f, 0.85f, 0.3f), 14, 3f, 0.7f);
             gameObject.SetActive(false);
         }

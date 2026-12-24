@@ -31,6 +31,7 @@ namespace Bento.Core
         private bool _grounded;
         private bool _hasRespawnPoint;
         private float _stepDistance;
+        private bool _wasExhausted;   // som de cansado só na hora em que a força acaba
         private bool _crouched;
         private float _askSpeed = 1f, _askJump = 1f, _askGrip = 1f, _askRise;   // pedidos de chão e vento deste quadro
         private float _askGravity = 1f, _askThrust;                             // pedidos de gravidade e de jato deste quadro
@@ -226,8 +227,10 @@ namespace Bento.Core
                 _model.Velocity = new Vector3(velocity.x, 0f, velocity.z);
 
             if (_model.JumpedThisStep || _model.DoubleJumpedThisStep) OnJumped(_model.DoubleJumpedThisStep);
-            if (_model.DashStartedThisStep) OnAction("dash", 1f);
-            if (_model.RollStartedThisStep) OnAction("roll", 1f);
+            if (_model.DashStartedThisStep) { OnAction("dash", 1f); _game.Audio.Play(Cue.Dash, transform.position); }
+            if (_model.RollStartedThisStep) { OnAction("roll", 1f); _game.Audio.Play(Cue.Roll, transform.position); }
+            if (_model.Exhausted && !_wasExhausted) _game.Audio.Play(Cue.StaminaEmpty, transform.position, 0.7f);
+            _wasExhausted = _model.Exhausted;
             Combos(dt);
             UpdateCrouch();
 

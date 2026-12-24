@@ -175,6 +175,45 @@ namespace Bento.Core
         public const string Dance3 = "dance_3";
         public const string Dance4 = "dance_4";
 
+        // Cartão 85: passos por chão, ações do robô, Bipe, vilões, peças e telas.
+        // Cue.Step e Cue.Land continuam valendo: o som escolhe sozinho o chão e a força da queda.
+        public const string StepGrass = "step_grass";
+        public const string StepStone = "step_stone";
+        public const string StepWood = "step_wood";
+        public const string StepSand = "step_sand";
+        public const string StepSnow = "step_snow";
+        public const string StepMetal = "step_metal";
+        public const string StepWater = "step_water";
+        public const string LandHard = "land_hard";              // queda alta
+        public const string Dash = "dash";
+        public const string Roll = "roll";
+        public const string Grab = "grab";                       // segurou escada, corda, cabo
+        public const string Climb = "climb";                     // um degrau da escada
+        public const string Zipline = "zipline";                 // descendo no cabo
+        public const string Swing = "swing";                     // balanço da corda
+        public const string Hurt = "hurt";                       // foi pega ("ops!"), nunca dói
+        public const string BubbleReady = "bubble_ready";        // a arma recarregou
+        public const string StaminaEmpty = "stamina_empty";      // fôlego acabou
+        public const string SecretFound = "secret_found";
+        public const string Wardrobe = "wardrobe";               // trocou de roupa
+        public const string BipeChirp = "bipe_chirp";            // o Bipe chamando atenção
+        public const string BipeHappy = "bipe_happy";            // o Bipe comemorando
+        public const string VillainNotice = "villain_notice";    // vilão viu a criança ("!")
+        public const string WeakOpen = "weak_open";              // janela de fraqueza abriu
+        public const string WeakClose = "weak_close";            // e fechou
+        public const string VillainTrapped = "villain_trapped";  // preso na bolha (abafado)
+        public const string VillainCaptured = "villain_captured"; // foi para a mochila
+        public const string BossSting = "boss_sting";            // chefão vai atacar (dramático, sem susto)
+        public const string Saw = "saw";
+        public const string Hammer = "hammer";
+        public const string Lift = "lift";                       // elevador / plataforma andando
+        public const string Door = "door";
+        public const string Plate = "plate";                     // placa de pisar
+        public const string Conveyor = "conveyor";
+        public const string CreatureEscape = "creature_escape";
+        public const string UiOpen = "ui_open";
+        public const string UiClose = "ui_close";
+
         /// <summary>O som da dancinha 1 a 4.</summary>
         public static string DanceOf(int index) => index == 2 ? Dance2 : index == 3 ? Dance3 : index == 4 ? Dance4 : Dance1;
         // Vozes da leva 2 (cartão 66).

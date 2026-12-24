@@ -456,6 +456,9 @@ namespace Bento.App
         private static readonly Color MissingTint = new Color(0.62f, 0.62f, 0.68f, 0.9f);
         private static Color Missing(Color c) => new Color(c.r * MissingTint.r, c.g * MissingTint.g, c.b * MissingTint.b, MissingTint.a);
 
+        /// <summary>Quem toca o "ta-dã" da roupa nova (o app liga ao abrir).</summary>
+        public IAudio Audio { get; set; }
+
         private void Tap(int index)
         {
             if (_wardrobe == null || index < 0 || index >= _tileIds.Count) return;
@@ -463,6 +466,7 @@ namespace Bento.App
             if (!_wardrobe.Owns(id)) return;
             if (_wardrobe.Worn(SelectedSlot) == id) _wardrobe.Clear(SelectedSlot);
             else _wardrobe.Wear(id);
+            Audio?.Play(Cue.Wardrobe);
             _wardrobe.Apply(_avatar);
             RefreshBorders();
         }
