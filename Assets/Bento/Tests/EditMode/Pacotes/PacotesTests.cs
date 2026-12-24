@@ -150,9 +150,10 @@ namespace Bento.Tests
             RivalMechanics.Register(manual);
             BiomeMechanics.Register(manual);
             SpaceMechanics.Register(manual); // cartão 55: o pacote do espaço também é achado sozinho
+            ChallengeMechanics.Register(manual); // cartão 67: desafios de travessia
 
             var found = new MechanicRegistry();
-            Assert.AreEqual(12, MechanicPacks.RegisterAll(found, typeof(BasicMechanics).Assembly));
+            Assert.AreEqual(13, MechanicPacks.RegisterAll(found, typeof(BasicMechanics).Assembly));
             CollectionAssert.AreEquivalent(manual.Names.ToArray(), found.Names.ToArray());
         }
 

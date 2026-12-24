@@ -10,7 +10,7 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class SawRun : Challenge
     {
-        private const float Radius = 0.45f;           // m do disco
+        private const float Radius = 0.6f;            // m do disco (grande para ser visto de longe)
         private const float WarnSeconds = 0.8f;       // s piscando antes de sair do lado
         private const float TickSeconds = 0.25f;
         private const float SpinDegrees = 540f;       // graus por segundo do disco
@@ -57,7 +57,7 @@ namespace Bento.Mechanics
                 for (var k = 0; k < 8; k++)
                 {
                     var a = k * Mathf.PI / 4f;
-                    var tooth = Art.Part(PrimitiveType.Sphere, disc, new Vector3(Mathf.Cos(a) * Radius, Mathf.Sin(a) * Radius, 0f), Vector3.one * 0.18f, Teeth);
+                    var tooth = Art.Part(PrimitiveType.Sphere, disc, new Vector3(Mathf.Cos(a) * Radius, Mathf.Sin(a) * Radius, 0f), Vector3.one * 0.22f, Teeth);
                     tooth.name = "Tooth";
                 }
                 Art.Part(PrimitiveType.Sphere, disc, Vector3.zero, new Vector3(0.25f, 0.25f, 0.14f), ChallengeArt.Danger);

@@ -48,6 +48,7 @@ namespace Bento.Mechanics
                 case "chainlift": from = Vector3.zero; to = Vector3.up * a.GetFloat("h", 6f); return true;
                 case "cablecar": from = Vector3.back * 2.3f; to = new Vector3(0f, a.GetFloat("dy", 3f), a.GetFloat("dz", 14f) + 2.3f); return true;
                 case "birdline": to = Ahead(a.GetInt("n", 4) * a.GetFloat("gap", 2.6f)) + Vector3.up * (a.GetFloat("rise", 0.3f) * a.GetInt("n", 4)); return true;
+                case "flock": to = Ahead(a.GetFloat("depth", 2f) + 2f); return true;
                 case "balloons": both = false; from = Vector3.zero; to = new Vector3(0f, a.GetFloat("h", 4f), a.GetFloat("dz", 4f)); return true;
                 case "soapbubbles": both = false; from = Vector3.back * 0.7f; to = Ahead(a.GetFloat("drift", 1.5f) * a.GetFloat("life", 5f)); return true;
                 case "leafride": both = false; from = Vector3.zero; to = Ahead(a.GetFloat("length", 12f)) + Vector3.up * a.GetFloat("rise", 0f); return true;

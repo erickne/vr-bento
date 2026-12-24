@@ -10,7 +10,7 @@ namespace Bento.Tests
     /// <summary>Valida todo nível de toda historinha em Resources/Stories (mapas, legenda, missões e alcance).</summary>
     public class ContentLevelsTests
     {
-        private static readonly string[] KnownTypes =
+        private static readonly string[] KnownTypes = new[]
         {
             "collectible", "nut", "gear", "heart", "spring", "checkpoint", "zone", "hazard", "block", "rocket",
             "prop", "creature", "pen", "powerup", "ability", "chest", "workshop",
@@ -27,7 +27,7 @@ namespace Bento.Tests
             // Vilões do cartão 61.
             "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
             "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena"
-        };
+        }.Concat(Bento.Mechanics.ChallengeMechanics.Names).ToArray(); // desafios do cartão 67: a lista mora no pacote
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };
 
