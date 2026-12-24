@@ -1,86 +1,52 @@
-using System.Collections.Generic;
 using Bento.Core;
 using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Visual vivo de um bicho: monta o corpo da espécie e anima patas, orelhas, rabo, olhos e emoções.</summary>
+    /// <summary>Visual vivo de um bicho: monta o corpo macio da espécie num Rig e escolhe o clipe (andar, fugir, festa, bolha).</summary>
     public sealed class CreatureLook : MonoBehaviour
     {
         private const int MaxParts = 22;
-        // Andar (medido pela posição no mundo, como o PlayerAvatar)
-        private const float PhasePerMeter = 4f;          // rad por metro andado
-        private const float FullSwingSpeedMps = 2.5f;    // velocidade em que a pata chega na amplitude máxima
-        private const float MaxSwingDegrees = 40f;
-        private const float PoseRate = 10f;              // por segundo, suavização
-        private const float TeleportSpeedMps = 40f;      // acima disso foi teleporte, não movimento
-        private const float FrogBackLegFactor = 1.5f;    // sapo estica mais as patas de trás
-        private const float WingFlapDegrees = 50f;
-        private const float BatFlapHz = 4f;              // morcego bate asa mesmo parado
-        private const float BatFlapBaseDegrees = 20f;
-        private const float BatFlapSwingDegrees = 35f;
-        private const float TurtlePhaseFactor = 0.5f;    // tartaruga anda com metade da frequência
-        private const float PenguinRollDegrees = 8f;     // balanço do pinguim no ritmo do passo
-        // Respiração e balanço parado
-        private const float BreathAmplitude = 0.03f;     // fração da escala y
-        private const float BreathHz = 0.5f;
-        private const float IdleSwayDegrees = 6f;
-        private const float IdleSwayHz = 0.8f;
-        // Pulinhos do coelho e de alegria
-        private const float BunnyHopM = 0.12f;
-        private const float HappyHopM = 0.15f;
-        private const float HappyHopHz = 3f;
-        // Olhos
-        private const float BlinkMinS = 2f;
-        private const float BlinkMaxS = 5f;
-        private const float BlinkSeconds = 0.1f;
-        private const float BlinkScaleY = 0.1f;
-        private const float ScaredEyeFactor = 1.3f;
-        private const int BlinkSeed = 20;
+        private const float WalkSpeedMps = 0.9f;     // passada inteira a partir daqui
+        private const float RunSpeedMps = 2.8f;      // corrida de vez (a fuga é 3,2 m/s)
+        private const float SlowWalkSpeedMps = 0.5f; // tartaruga: passos curtos e lentos já contam como andar inteiro
 
-        private struct Sway { public Transform T; public Quaternion Rest; public Quaternion Up; }
+        private static readonly Color Dark = new Color(0.12f, 0.1f, 0.14f);
+        private static readonly Color White = new Color(0.97f, 0.97f, 0.96f);
+        private static readonly Color Pink = new Color(1f, 0.62f, 0.72f);
+        private static readonly Color Blush = new Color(1f, 0.55f, 0.6f);
+        private static readonly Color Orange = new Color(1f, 0.6f, 0.15f);
 
-        private readonly List<Sway> _sways = new List<Sway>();
-        private readonly Transform[] _legs = new Transform[4];   // FE, FD, TE, TD
-        private readonly float[] _legSign = { 1f, -1f, -1f, 1f }; // pares cruzados
-        private readonly float[] _legFactor = { 1f, 1f, 1f, 1f };
-        private readonly List<Transform> _eyes = new List<Transform>();
-        private readonly List<Vector3> _eyeBase = new List<Vector3>();
-        private readonly List<Transform> _wings = new List<Transform>();
-        private Transform _hop;
-        private Transform _tail;
-        private string _species;
-        private float _phaseFactor = 1f;     // 1 = ritmo normal das patas
-        private float _rollDegrees;          // rolagem do corpo ao andar (pinguim)
-        private float _flapIdleHz;           // > 0: bate asa mesmo parado (morcego)
-        private Vector3 _lastPosition;
-        private bool _hasLast;
-        private float _speed;
-        private float _phase;
-        private float _time;
-        private float _happyClock;
-        private float _hopY;
-        private System.Random _random;
-        private float _nextBlink;
-        private float _blinkLeft;
-        private float _eyeFactor = 1f;
+        private Rig _rig;
+        private Transform _hips;
+        private Transform _head;
+        private RigMode _idle = RigMode.Normal;
+        private readonly System.Collections.Generic.List<Transform> _eyes = new System.Collections.Generic.List<Transform>();
 
-        /// <summary>Corpo (sem as patas): sobe nos pulinhos e respira.</summary>
-        public Transform Body { get; private set; }
+        /// <summary>Corpo (o quadril do rig): sobe nos pulinhos e respira.</summary>
+        public Transform Body => _hips;
         /// <summary>Olhos, para os testes.</summary>
         public Transform[] Eyes => _eyes.ToArray();
-        /// <summary>Amplitude atual do balanço das patas, em graus.</summary>
-        public float StepDegrees;
+        /// <summary>Abertura atual da passada, em graus.</summary>
+        public float StepDegrees => _rig != null ? _rig.StepDegrees : 0f;
         /// <summary>Quantas piscadas já aconteceram.</summary>
-        public int Blinks;
+        public int Blinks => _rig != null ? _rig.Blinks : 0;
         /// <summary>Verdadeiro enquanto está assustado.</summary>
-        public bool Scared;
+        public bool Scared { get; private set; }
         /// <summary>Verdadeiro enquanto está feliz.</summary>
-        public bool Happy;
+        public bool Happy { get; private set; }
+        /// <summary>Verdadeiro enquanto está preso numa bolha.</summary>
+        public bool Trapped { get; private set; }
         /// <summary>Quantas peças visuais o bicho tem.</summary>
-        public int PartCount;
+        public int PartCount { get; private set; }
+        /// <summary>O esqueleto que anima o bicho.</summary>
+        public Rig Rig => _rig;
+        /// <summary>Quem o bicho olha (a criança, quando chega perto); null = olha em volta.</summary>
+        public Transform LookTarget { get => _rig.LookTarget; set => _rig.LookTarget = value; }
+        /// <summary>Câmera: longe dela o bicho anima menos.</summary>
+        public Transform Viewer { get => _rig.Viewer; set => _rig.Viewer = value; }
 
-        /// <summary>Monta o bicho como filho de visualRoot (0,8 m, pés em y = 0, olhando para +Z) e o devolve.</summary>
+        /// <summary>Monta o bicho como filho de visualRoot (cerca de 0,8 m, pés em y = 0, olhando para +Z) e o devolve.</summary>
         public static CreatureLook Build(Transform visualRoot, string species, Color color)
         {
             var look = visualRoot.gameObject.AddComponent<CreatureLook>();
@@ -88,502 +54,434 @@ namespace Bento.Mechanics
             return look;
         }
 
-        /// <summary>Assustado: olhos 30% maiores e orelhas, crista ou antenas em pé.</summary>
+        /// <summary>Assustado: dá um pulo para trás, olhos grandes, orelhas para trás e foge correndo.</summary>
         public void SetScared(bool scared)
         {
             if (Scared == scared) return;
             Scared = scared;
-            _eyeFactor = scared ? ScaredEyeFactor : 1f;
+            if (scared && !Trapped) _rig.Play(RigShot.Scared);
+            Refresh();
         }
 
-        /// <summary>Feliz: dá pulinhos no lugar.</summary>
+        /// <summary>Feliz: comemora pulando com as patinhas para cima.</summary>
         public void SetHappy(bool happy)
         {
             if (Happy == happy) return;
             Happy = happy;
-            _happyClock = 0f;
+            Refresh();
+        }
+
+        /// <summary>Preso na bolha: flutua devagar nadando no ar.</summary>
+        public void SetTrapped(bool trapped)
+        {
+            if (Trapped == trapped) return;
+            Trapped = trapped;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            if (Trapped) _rig.SetMode(RigMode.Trapped);
+            else if (Happy) _rig.SetMode(RigMode.Cheer);
+            else if (Scared) _rig.SetMode(RigMode.Flee);
+            else _rig.SetMode(_idle);
+        }
+
+        // ---------- Peças ----------
+
+        private GameObject Ball(Transform p, Vector3 at, Vector3 size, Color c, bool gloss = false) { PartCount++; return Shapes.Ball(p, at, size, c, gloss); }
+        private GameObject Ball(Transform p, Vector3 at, float size, Color c, bool gloss = false) => Ball(p, at, Vector3.one * size, c, gloss);
+        private GameObject Egg(Transform p, Vector3 at, Vector3 size, float taper, Color c, bool gloss = false) { PartCount++; return Shapes.Egg(p, at, size, taper, c, gloss); }
+        private GameObject Limb(Transform p, Vector3 top, float length, float r0, float r1, Color c) { PartCount++; return Shapes.Limb(p, top, length, r0, r1, c); }
+        private GameObject Box(Transform p, Vector3 at, Vector3 size, float round, Color c) { PartCount++; return Shapes.Box(p, at, size, round, c); }
+
+        private GameObject Spike(Transform p, Vector3 at, float h, float r, Color c, Vector3 euler = default)
+        {
+            PartCount++;
+            var go = Shapes.Spike(p, at, h, r, c);
+            go.transform.localRotation = Quaternion.Euler(euler);
+            return go;
+        }
+
+        private Transform J(RigJoint j, Transform parent, Vector3 at, Vector3 rest = default) => _rig.AddJoint(j, parent, at, rest);
+
+        /// <summary>Dois olhos na cabeça: branco, pupila grande e um brilho; catch = false economiza o brilho.</summary>
+        private void Eyes2(Vector3 at, float size, Color pupil, bool catchlight = true)
+        {
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var eye = Ball(_head, new Vector3(side * at.x, at.y, at.z), size, White).transform;
+                eye.localRotation = Quaternion.Euler(0f, side * 12f, 0f);
+                var p = Ball(eye, new Vector3(0f, 0.04f, 0.3f), 0.66f, pupil, true).transform;
+                p.name = "Pupil";
+                if (catchlight) Ball(p, new Vector3(0.2f, 0.26f, 0.38f), 0.34f, White).name = "Shine";
+                _rig.AddEye(eye, p);
+                _eyes.Add(eye);
+            }
+        }
+
+        /// <summary>Olhos de conta (sem branco), para bichos de olho miúdo como a toupeira.</summary>
+        private void BeadEyes(Vector3 at, float size)
+        {
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var eye = Ball(_head, new Vector3(side * at.x, at.y, at.z), size, Dark, true).transform;
+                Ball(eye, new Vector3(0.22f, 0.25f, 0.35f), 0.4f, White).name = "Shine";
+                _rig.AddEye(eye);
+                _eyes.Add(eye);
+            }
+        }
+
+        private void Cheeks(Vector3 at, float size)
+        {
+            foreach (var side in new[] { -1f, 1f })
+                Ball(_head, new Vector3(side * at.x, at.y, at.z), new Vector3(size, size * 0.6f, size * 0.5f), Blush);
+        }
+
+        private void FourLegs(float hipY, float x, float zFront, float zBack, float r, Color c)
+        {
+            var length = hipY - r;
+            Limb(J(RigJoint.LegL, _hips, new Vector3(-x, hipY, zBack)), Vector3.zero, length, r * 1.2f, r, c);
+            Limb(J(RigJoint.LegR, _hips, new Vector3(x, hipY, zBack)), Vector3.zero, length, r * 1.2f, r, c);
+            Limb(J(RigJoint.FrontL, _hips, new Vector3(-x, hipY, zFront)), Vector3.zero, length, r * 1.2f, r, c);
+            Limb(J(RigJoint.FrontR, _hips, new Vector3(x, hipY, zFront)), Vector3.zero, length, r * 1.2f, r, c);
+        }
+
+        private void Ears(Vector3 at, Vector3 rest, System.Action<Transform> build)
+        {
+            build(J(RigJoint.EarL, _head, new Vector3(-at.x, at.y, at.z), new Vector3(rest.x, -rest.y, -rest.z)));
+            build(J(RigJoint.EarR, _head, at, rest));
         }
 
         // ---------- Montagem ----------
 
-        private GameObject P(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color color)
-        {
-            PartCount++;
-            return Art.Part(type, parent, pos, scale, color);
-        }
-
-        private GameObject Cone(Transform parent, Vector3 pos, Vector3 scale, Color color)
-        {
-            PartCount++;
-            return Art.Cone(parent, pos, scale, color);
-        }
-
-        private static Transform Pivot(Transform parent, string name, Vector3 pos, Vector3 euler)
-        {
-            var pivot = new GameObject(name).transform;
-            pivot.SetParent(parent, false);
-            pivot.localPosition = pos;
-            pivot.localRotation = Quaternion.Euler(euler);
-            return pivot;
-        }
-
-        /// <summary>Pata que pende do quadril; o pé termina em y = 0 quando hipY = 2 * half.</summary>
-        private Transform Leg(int index, Vector3 hip, float half, float thick, Color color)
-        {
-            var pivot = Pivot(_hop, "Leg" + index, hip, Vector3.zero);
-            P(PrimitiveType.Cylinder, pivot, new Vector3(0f, -half, 0f), new Vector3(thick, half, thick), color);
-            _legs[index] = pivot;
-            return pivot;
-        }
-
-        private void FourLegs(float hipY, float x, float zFront, float zBack, float thick, Color color)
-        {
-            var half = hipY * 0.5f;
-            Leg(0, new Vector3(-x, hipY, zFront), half, thick, color);
-            Leg(1, new Vector3(x, hipY, zFront), half, thick, color);
-            Leg(2, new Vector3(-x, hipY, zBack), half, thick, color);
-            Leg(3, new Vector3(x, hipY, zBack), half, thick, color);
-        }
-
-        private void Eyes2(Vector3 pos, float size, Color pupil)
-        {
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var eye = P(PrimitiveType.Sphere, Body, new Vector3(side * pos.x, pos.y, pos.z), Vector3.one * size, Color.white).transform;
-                var p = P(PrimitiveType.Sphere, eye, new Vector3(0f, 0f, 0.38f), Vector3.one * 0.55f, pupil);
-                p.name = "Pupil";
-                _eyes.Add(eye);
-                _eyeBase.Add(eye.localScale);
-            }
-        }
-
-        /// <summary>Peça móvel (orelha, crista, antena) que em repouso fica inclinada e assustada fica em pé.</summary>
-        private Transform SwayPivot(Vector3 pos, Vector3 restEuler)
-        {
-            var pivot = Pivot(Body, "Sway", pos, restEuler);
-            _sways.Add(new Sway { T = pivot, Rest = pivot.localRotation, Up = Quaternion.identity });
-            return pivot;
-        }
-
         private void Assemble(string species, Color color)
         {
-            _species = species;
-            _hop = Pivot(transform, "Hop", Vector3.zero, Vector3.zero);
-            Body = Pivot(_hop, "Body", Vector3.zero, Vector3.zero);
-            var dark = new Color(0.1f, 0.1f, 0.12f);
-            var white = new Color(0.97f, 0.97f, 0.97f);
+            var (gait, height, leg) = Proportions(species);
+            _rig = Rig.Create(transform, gait, height, leg);
+            _rig.WalkSpeed = species == "turtle" ? SlowWalkSpeedMps : WalkSpeedMps;
+            _rig.RunSpeed = RunSpeedMps;
+            _hips = J(RigJoint.Hips, null, Vector3.zero);
             switch (species)
             {
-                case "fox": BuildFox(color, dark, white); break;
-                case "bunny": BuildBunny(color, dark, white); break;
-                case "bird": BuildBird(color, dark, white); break;
-                case "frog": BuildFrog(color, dark, white); break;
-                case "squirrel": BuildSquirrel(dark); break;
-                case "hedgehog": BuildHedgehog(dark); break;
-                case "bat": BuildBat(dark); break;
-                case "mole": BuildMole(dark); break;
-                case "duck": BuildDuck(dark); break;
-                case "turtle": BuildTurtle(dark); break;
-                case "goat": BuildGoat(dark); break;
-                case "penguin": BuildPenguin(dark); break;
-                default: BuildOther(color, dark); break;
+                case "fox": BuildFox(color); break;
+                case "bunny": BuildBunny(color); break;
+                case "bird": BuildBird(color); break;
+                case "frog": BuildFrog(color); break;
+                case "squirrel": BuildSquirrel(); break;
+                case "hedgehog": BuildHedgehog(); break;
+                case "bat": BuildBat(); break;
+                case "mole": BuildMole(); break;
+                case "duck": BuildDuck(); break;
+                case "turtle": BuildTurtle(); break;
+                case "goat": BuildGoat(); break;
+                case "penguin": BuildPenguin(); break;
+                default: BuildOther(color); break;
             }
+            foreach (var j in new[] { RigJoint.EarL, RigJoint.EarR, RigJoint.Tail, RigJoint.Antenna })
+                if (_rig.Joint(j) != null) _rig.AddSoft(_rig.Joint(j), j == RigJoint.Tail ? 1.2f : 0.7f);
+            _idle = species == "bat" ? RigMode.Fly : RigMode.Normal;
+            Refresh();
             if (PartCount > MaxParts) Debug.LogWarning($"Bento: bicho '{species}' com {PartCount} peças (máx. {MaxParts}).");
         }
 
-        private void BuildFox(Color color, Color dark, Color white)
+        // Jeito de andar, altura e comprimento da perna de cada espécie.
+        private static (RigGait, float, float) Proportions(string species)
         {
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.4f, 0f), new Vector3(0.34f, 0.34f, 0.56f), color);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.4f, 0.17f), new Vector3(0.2f, 0.2f, 0.2f), white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.56f, 0.3f), Vector3.one * 0.28f, color);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.52f, 0.46f), new Vector3(0.13f, 0.11f, 0.2f), white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.54f, 0.58f), Vector3.one * 0.06f, dark);
-            foreach (var side in new[] { -1f, 1f })
+            switch (species)
             {
-                var ear = SwayPivot(new Vector3(side * 0.09f, 0.68f, 0.27f), new Vector3(-20f, 0f, side * 12f));
-                Cone(ear, Vector3.zero, new Vector3(0.12f, 0.2f, 0.1f), color);
-                Cone(ear, new Vector3(0f, 0.01f, 0.025f), new Vector3(0.06f, 0.12f, 0.05f), dark);
-            }
-            Eyes2(new Vector3(0.08f, 0.6f, 0.43f), 0.06f, dark);
-            _tail = Pivot(Body, "Tail", new Vector3(0f, 0.42f, -0.22f), Vector3.zero);
-            P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.04f, -0.18f), new Vector3(0.17f, 0.17f, 0.4f), color);
-            P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.04f, -0.36f), Vector3.one * 0.14f, white);
-            FourLegs(0.3f, 0.1f, 0.18f, -0.18f, 0.1f, new Color(0.45f, 0.22f, 0.08f));
-        }
-
-        private void BuildBunny(Color color, Color dark, Color white)
-        {
-            var pink = new Color(1f, 0.6f, 0.7f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.3f, 0f), new Vector3(0.44f, 0.4f, 0.46f), color);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.5f, 0.2f), Vector3.one * 0.32f, color);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var ear = SwayPivot(new Vector3(side * 0.08f, 0.62f, 0.17f), new Vector3(-8f, 0f, side * 8f));
-                Cone(ear, Vector3.zero, new Vector3(0.1f, 0.4f, 0.07f), color);
-                Cone(ear, new Vector3(0f, 0.02f, 0.02f), new Vector3(0.05f, 0.3f, 0.03f), pink);
-                P(PrimitiveType.Sphere, Body, new Vector3(side * 0.12f, 0.45f, 0.3f), Vector3.one * 0.1f, white);
-            }
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.3f, -0.26f), Vector3.one * 0.14f, white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.47f, 0.36f), Vector3.one * 0.05f, pink);
-            Eyes2(new Vector3(0.08f, 0.54f, 0.32f), 0.06f, dark);
-            FourLegs(0.14f, 0.12f, 0.15f, -0.15f, 0.1f, white);
-        }
-
-        private void BuildBird(Color color, Color dark, Color white)
-        {
-            var orange = new Color(1f, 0.65f, 0.15f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.42f, 0f), new Vector3(0.38f, 0.42f, 0.5f), color);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.37f, 0.1f), new Vector3(0.26f, 0.3f, 0.3f), new Color(0.85f, 0.93f, 1f));
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.68f, 0.17f), Vector3.one * 0.26f, color);
-            var beak = Cone(Body, new Vector3(0f, 0.66f, 0.32f), new Vector3(0.1f, 0.16f, 0.1f), orange);
-            beak.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Eyes2(new Vector3(0.09f, 0.72f, 0.28f), 0.06f, dark);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var wing = Pivot(Body, "Wing", new Vector3(side * 0.18f, 0.5f, 0f), Vector3.zero);
-                P(PrimitiveType.Sphere, wing, new Vector3(side * 0.12f, -0.04f, 0f), new Vector3(0.24f, 0.05f, 0.26f), color * 0.85f);
-                _wings.Add(wing);
-            }
-            for (var i = -1; i <= 1; i++)
-            {
-                var feather = SwayPivot(new Vector3(i * 0.05f, 0.8f, 0.14f), new Vector3(-25f, 0f, i * 18f));
-                Cone(feather, Vector3.zero, new Vector3(0.05f, 0.14f, 0.05f), orange);
-            }
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var index = side < 0 ? 0 : 1;
-                Leg(index, new Vector3(side * 0.08f, 0.22f, 0f), 0.11f, 0.03f, orange);
+                case "fox": return (RigGait.Quadruped, 0.75f, 0.3f);
+                case "bunny": return (RigGait.Hopper, 0.95f, 0.16f);
+                case "bird": return (RigGait.Biped, 0.9f, 0.2f);
+                case "frog": return (RigGait.Hopper, 0.5f, 0.14f);
+                case "squirrel": return (RigGait.Quadruped, 0.85f, 0.2f);
+                case "hedgehog": return (RigGait.Quadruped, 0.45f, 0.1f);
+                case "bat": return (RigGait.Float, 1.1f, 0.08f);
+                case "mole": return (RigGait.Quadruped, 0.5f, 0.16f);
+                case "duck": return (RigGait.Waddle, 0.75f, 0.14f);
+                case "turtle": return (RigGait.Quadruped, 0.45f, 0.14f);
+                case "goat": return (RigGait.Quadruped, 1.1f, 0.42f);
+                case "penguin": return (RigGait.Waddle, 1f, 0.1f);
+                default: return (RigGait.Hopper, 0.8f, 0.08f);
             }
         }
 
-        private void BuildFrog(Color color, Color dark, Color white)
+        private void BuildFox(Color color)
         {
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.28f, 0f), new Vector3(0.6f, 0.34f, 0.52f), color);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.22f, 0.1f), new Vector3(0.44f, 0.22f, 0.38f), new Color(0.82f, 0.95f, 0.6f));
-            Eyes2(new Vector3(0.15f, 0.5f, 0.15f), 0.17f, dark);
-            P(PrimitiveType.Cube, Body, new Vector3(0f, 0.3f, 0.255f), new Vector3(0.36f, 0.025f, 0.03f), dark);
-            FourLegs(0.16f, 0.26f, 0.18f, -0.14f, 0.1f, color * 0.8f);
-            _legFactor[2] = _legFactor[3] = FrogBackLegFactor;
+            var sock = new Color(0.4f, 0.2f, 0.08f);
+            Egg(_hips, new Vector3(0f, 0.37f, -0.02f), new Vector3(0.3f, 0.3f, 0.5f), 0.1f, color, true);
+            Ball(_hips, new Vector3(0f, 0.34f, 0.15f), new Vector3(0.2f, 0.22f, 0.16f), White);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.5f, 0.2f));
+            Ball(_head, new Vector3(0f, 0.06f, 0.06f), new Vector3(0.32f, 0.29f, 0.29f), color, true);
+            Egg(_head, new Vector3(0f, 0f, 0.19f), new Vector3(0.14f, 0.11f, 0.2f), 0f, White);
+            Ball(_head, new Vector3(0f, 0.02f, 0.3f), 0.055f, Dark, true);
+            Ears(new Vector3(0.09f, 0.16f, 0.03f), new Vector3(-8f, 0f, 14f), ear =>
+            {
+                Spike(ear, Vector3.zero, 0.2f, 0.07f, color);
+                Spike(ear, new Vector3(0f, 0.01f, 0.03f), 0.13f, 0.035f, Dark);
+            });
+            Eyes2(new Vector3(0.075f, 0.1f, 0.17f), 0.075f, Dark);
+            var tail = J(RigJoint.Tail, _hips, new Vector3(0f, 0.4f, -0.24f), new Vector3(30f, 0f, 0f));
+            Egg(tail, new Vector3(0f, 0f, -0.2f), new Vector3(0.17f, 0.17f, 0.4f), 0f, color, true);
+            Ball(tail, new Vector3(0f, 0f, -0.38f), 0.14f, White);
+            FourLegs(0.3f, 0.09f, 0.15f, -0.16f, 0.042f, sock);
         }
 
-        // ---------- Espécies novas (cada uma tem a sua cor; o parâmetro color é ignorado) ----------
-
-        private void BuildSquirrel(Color dark)
+        private void BuildBunny(Color color)
         {
-            var fur = new Color(0.7f, 0.32f, 0.12f);
-            var cream = new Color(0.96f, 0.86f, 0.66f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.38f, 0f), new Vector3(0.3f, 0.32f, 0.36f), fur);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.36f, 0.12f), new Vector3(0.2f, 0.22f, 0.14f), cream);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.6f, 0.17f), Vector3.one * 0.26f, fur);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.56f, 0.3f), new Vector3(0.1f, 0.09f, 0.1f), cream);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.57f, 0.35f), Vector3.one * 0.04f, dark);
+            Egg(_hips, new Vector3(0f, 0.25f, -0.03f), new Vector3(0.4f, 0.4f, 0.42f), 0.25f, color, true);
+            Ball(_hips, new Vector3(0f, 0.22f, 0.1f), new Vector3(0.26f, 0.26f, 0.22f), White);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.44f, 0.1f));
+            Ball(_head, new Vector3(0f, 0.08f, 0.05f), 0.33f, color, true);
+            foreach (var side in new[] { -1f, 1f })
+                Ball(_head, new Vector3(side * 0.06f, 0.01f, 0.19f), 0.1f, White);
+            Ball(_head, new Vector3(0f, 0.05f, 0.22f), 0.045f, Pink);
+            Ears(new Vector3(0.07f, 0.2f, 0.02f), new Vector3(-6f, 0f, 10f), ear =>
+            {
+                Egg(ear, new Vector3(0f, 0.15f, 0f), new Vector3(0.1f, 0.36f, 0.06f), -0.15f, color);
+                Egg(ear, new Vector3(0f, 0.15f, 0.022f), new Vector3(0.055f, 0.27f, 0.03f), -0.15f, Pink);
+            });
+            Eyes2(new Vector3(0.08f, 0.12f, 0.17f), 0.075f, Dark);
+            Ball(J(RigJoint.Tail, _hips, new Vector3(0f, 0.24f, -0.24f)), Vector3.zero, 0.14f, White);
             foreach (var side in new[] { -1f, 1f })
             {
-                var ear = SwayPivot(new Vector3(side * 0.08f, 0.73f, 0.15f), new Vector3(-10f, 0f, side * 15f));
-                Cone(ear, Vector3.zero, new Vector3(0.07f, 0.1f, 0.05f), fur);
+                var back = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.12f, 0.12f, -0.08f));
+                Egg(back, new Vector3(0f, -0.08f, 0.06f), new Vector3(0.11f, 0.08f, 0.22f), 0f, White);
+                var front = J(side < 0 ? RigJoint.FrontL : RigJoint.FrontR, _hips, new Vector3(side * 0.08f, 0.16f, 0.13f));
+                Limb(front, Vector3.zero, 0.125f, 0.042f, 0.036f, White);
             }
-            Eyes2(new Vector3(0.07f, 0.64f, 0.28f), 0.055f, dark);
-            // Rabo enorme enrolado para cima: três bolas empilhadas atrás
-            _tail = Pivot(Body, "Tail", new Vector3(0f, 0.3f, -0.16f), Vector3.zero);
-            P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.12f, -0.1f), new Vector3(0.2f, 0.34f, 0.22f), fur);
-            P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.46f, -0.08f), new Vector3(0.28f, 0.36f, 0.28f), fur);
-            P(PrimitiveType.Sphere, _tail, new Vector3(0f, 0.66f, -0.04f), Vector3.one * 0.14f, cream);
-            FourLegs(0.2f, 0.1f, 0.12f, -0.12f, 0.07f, fur * 0.8f);
         }
 
-        private void BuildHedgehog(Color dark)
+        private void BuildBird(Color color)
         {
-            var cream = new Color(0.95f, 0.84f, 0.62f);
-            var brown = new Color(0.4f, 0.24f, 0.1f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.22f, -0.02f), new Vector3(0.46f, 0.3f, 0.5f), cream);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.2f, 0.22f), new Vector3(0.22f, 0.2f, 0.24f), cream);
-            var snout = Cone(Body, new Vector3(0f, 0.19f, 0.3f), new Vector3(0.11f, 0.17f, 0.11f), cream);
-            snout.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.19f, 0.47f), Vector3.one * 0.05f, dark);
-            // Espinhos: 6 cones marrons deitados para trás, nas costas
+            var belly = Color.Lerp(color, White, 0.7f);
+            Egg(_hips, new Vector3(0f, 0.4f, 0f), new Vector3(0.38f, 0.44f, 0.42f), 0.2f, color, true);
+            Egg(_hips, new Vector3(0f, 0.36f, 0.1f), new Vector3(0.26f, 0.3f, 0.26f), 0.2f, belly);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.62f, 0.06f));
+            Ball(_head, new Vector3(0f, 0.1f, 0.03f), 0.3f, color, true);
+            Spike(_head, new Vector3(0f, 0.07f, 0.16f), 0.13f, 0.05f, Orange, new Vector3(90f, 0f, 0f));
+            var crest = J(RigJoint.Antenna, _head, new Vector3(0f, 0.24f, 0f));
+            Spike(crest, Vector3.zero, 0.12f, 0.03f, Orange, new Vector3(-20f, 0f, 0f));
+            Spike(crest, new Vector3(0f, -0.01f, -0.04f), 0.09f, 0.025f, Orange, new Vector3(-45f, 0f, 0f));
+            Eyes2(new Vector3(0.08f, 0.13f, 0.14f), 0.075f, Dark);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var wing = J(side < 0 ? RigJoint.WingL : RigJoint.WingR, _hips, new Vector3(side * 0.18f, 0.48f, 0f));
+                Egg(wing, new Vector3(side * 0.03f, -0.08f, -0.02f), new Vector3(0.07f, 0.26f, 0.24f), 0.2f, color * 0.85f);
+            }
+            var tail = J(RigJoint.Tail, _hips, new Vector3(0f, 0.32f, -0.19f), new Vector3(25f, 0f, 0f));
+            Egg(tail, new Vector3(0f, 0f, -0.08f), new Vector3(0.16f, 0.05f, 0.2f), 0f, color * 0.85f);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var leg = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.07f, 0.2f, 0.02f));
+                Limb(leg, Vector3.zero, 0.17f, 0.022f, 0.02f, Orange);
+                var foot = J(side < 0 ? RigJoint.FootL : RigJoint.FootR, leg, new Vector3(0f, -0.175f, 0f));
+                Egg(foot, new Vector3(0f, -0.005f, 0.035f), new Vector3(0.07f, 0.03f, 0.1f), 0f, Orange);
+            }
+        }
+
+        private void BuildFrog(Color color)
+        {
+            var belly = Color.Lerp(color, new Color(0.95f, 1f, 0.7f), 0.6f);
+            Egg(_hips, new Vector3(0f, 0.2f, 0f), new Vector3(0.52f, 0.34f, 0.5f), 0.3f, color, true);
+            Egg(_hips, new Vector3(0f, 0.16f, 0.1f), new Vector3(0.4f, 0.22f, 0.36f), 0.3f, belly);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.26f, 0.12f));
+            Eyes2(new Vector3(0.12f, 0.12f, 0.03f), 0.16f, Dark);
+            Box(_head, new Vector3(0f, -0.035f, 0.115f), new Vector3(0.16f, 0.018f, 0.02f), 0.009f, Dark);
+            Cheeks(new Vector3(0.15f, -0.02f, 0.09f), 0.07f);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var back = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.2f, 0.11f, -0.1f));
+                Egg(back, new Vector3(side * 0.03f, -0.02f, 0.02f), new Vector3(0.14f, 0.12f, 0.24f), 0f, color * 0.9f);
+                Egg(back, new Vector3(side * 0.03f, -0.09f, 0.11f), new Vector3(0.13f, 0.04f, 0.17f), 0f, color * 0.85f);
+                var front = J(side < 0 ? RigJoint.FrontL : RigJoint.FrontR, _hips, new Vector3(side * 0.14f, 0.13f, 0.16f));
+                Limb(front, Vector3.zero, 0.095f, 0.04f, 0.035f, color * 0.9f);
+            }
+        }
+
+        // ---------- Espécies com cor própria (o parâmetro color é ignorado) ----------
+
+        private void BuildSquirrel()
+        {
+            var fur = new Color(0.78f, 0.38f, 0.14f);
+            var cream = new Color(0.98f, 0.88f, 0.68f);
+            Egg(_hips, new Vector3(0f, 0.33f, 0f), new Vector3(0.28f, 0.32f, 0.34f), 0.2f, fur, true);
+            Ball(_hips, new Vector3(0f, 0.31f, 0.125f), new Vector3(0.17f, 0.22f, 0.12f), cream);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.48f, 0.13f));
+            Ball(_head, new Vector3(0f, 0.08f, 0.03f), 0.28f, fur, true);
+            Ball(_head, new Vector3(0f, 0.03f, 0.14f), new Vector3(0.13f, 0.1f, 0.1f), cream);
+            Ball(_head, new Vector3(0f, 0.06f, 0.19f), 0.04f, Dark, true);
+            Ears(new Vector3(0.08f, 0.2f, 0f), new Vector3(-10f, 0f, 15f), ear => Spike(ear, Vector3.zero, 0.11f, 0.045f, fur));
+            Eyes2(new Vector3(0.07f, 0.11f, 0.13f), 0.07f, Dark);
+            // Rabo enorme enrolado para cima, a marca do esquilo
+            var tail = J(RigJoint.Tail, _hips, new Vector3(0f, 0.27f, -0.15f));
+            Egg(tail, new Vector3(0f, 0.17f, -0.1f), new Vector3(0.2f, 0.36f, 0.22f), 0f, fur, true);
+            Egg(tail, new Vector3(0f, 0.42f, -0.05f), new Vector3(0.27f, 0.32f, 0.25f), -0.2f, fur, true);
+            Ball(tail, new Vector3(0f, 0.55f, 0.01f), 0.14f, cream);
+            FourLegs(0.2f, 0.09f, 0.11f, -0.11f, 0.038f, fur * 0.8f);
+        }
+
+        private void BuildHedgehog()
+        {
+            var cream = new Color(0.97f, 0.86f, 0.64f);
+            var brown = new Color(0.45f, 0.27f, 0.12f);
+            Egg(_hips, new Vector3(0f, 0.21f, -0.04f), new Vector3(0.46f, 0.34f, 0.5f), 0.1f, brown);
+            Egg(_hips, new Vector3(0f, 0.16f, 0.12f), new Vector3(0.3f, 0.22f, 0.28f), 0.1f, cream);
             var spikes = new[]
             {
-                new Vector3(-0.13f, 0.38f, 0.06f), new Vector3(0.13f, 0.38f, 0.06f),
-                new Vector3(-0.15f, 0.36f, -0.1f), new Vector3(0.15f, 0.36f, -0.1f),
-                new Vector3(-0.07f, 0.4f, -0.2f), new Vector3(0.07f, 0.4f, -0.2f),
+                new Vector3(-0.12f, 0.33f, 0.04f), new Vector3(0.12f, 0.33f, 0.04f), new Vector3(0f, 0.37f, -0.06f),
+                new Vector3(-0.14f, 0.3f, -0.16f), new Vector3(0.14f, 0.3f, -0.16f),
             };
-            foreach (var at in spikes)
+            foreach (var at in spikes) Spike(_hips, at, 0.2f, 0.07f, brown * 0.85f, new Vector3(-50f, 0f, at.x * -150f));
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.18f, 0.2f));
+            Spike(_head, new Vector3(0f, 0f, 0.03f), 0.2f, 0.08f, cream, new Vector3(90f, 0f, 0f));
+            Ball(_head, new Vector3(0f, 0f, 0.235f), 0.05f, Dark, true);
+            Ears(new Vector3(0.08f, 0.09f, 0f), new Vector3(0f, 0f, 25f), ear => Spike(ear, Vector3.zero, 0.07f, 0.03f, brown));
+            Eyes2(new Vector3(0.065f, 0.06f, 0.08f), 0.06f, Dark);
+            FourLegs(0.1f, 0.12f, 0.12f, -0.12f, 0.03f, brown);
+        }
+
+        private void BuildBat()
+        {
+            var purple = new Color(0.42f, 0.24f, 0.6f);
+            var belly = new Color(0.62f, 0.46f, 0.78f);
+            Egg(_hips, new Vector3(0f, 0.7f, 0f), new Vector3(0.28f, 0.32f, 0.28f), 0.15f, purple, true);
+            Egg(_hips, new Vector3(0f, 0.68f, 0.08f), new Vector3(0.18f, 0.22f, 0.14f), 0.15f, belly);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.86f, 0.04f));
+            Ball(_head, new Vector3(0f, 0.06f, 0.02f), 0.27f, purple, true);
+            Ball(_head, new Vector3(0f, 0.03f, 0.15f), 0.045f, Pink);
+            Ears(new Vector3(0.07f, 0.17f, 0f), new Vector3(-6f, 0f, 14f), ear =>
             {
-                var spike = Cone(Body, at, new Vector3(0.09f, 0.2f, 0.09f), brown);
-                spike.transform.localRotation = Quaternion.Euler(-35f, 0f, at.x * -80f);
-            }
+                Spike(ear, Vector3.zero, 0.2f, 0.065f, purple);
+                Spike(ear, new Vector3(0f, 0.01f, 0.025f), 0.14f, 0.035f, Pink);
+            });
+            Eyes2(new Vector3(0.065f, 0.08f, 0.12f), 0.075f, Dark);
             foreach (var side in new[] { -1f, 1f })
             {
-                var ear = SwayPivot(new Vector3(side * 0.08f, 0.3f, 0.16f), new Vector3(0f, 0f, side * 25f));
-                Cone(ear, Vector3.zero, new Vector3(0.06f, 0.08f, 0.04f), brown);
+                var wing = J(side < 0 ? RigJoint.WingL : RigJoint.WingR, _hips, new Vector3(side * 0.12f, 0.74f, 0f));
+                Egg(wing, new Vector3(side * 0.2f, 0f, -0.02f), new Vector3(0.4f, 0.04f, 0.24f), 0f, purple * 0.8f);
+                Egg(wing, new Vector3(side * 0.4f, -0.02f, -0.05f), new Vector3(0.26f, 0.035f, 0.16f), 0f, purple * 0.7f);
+                Limb(J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.06f, 0.56f, 0f)), Vector3.zero, 0.06f, 0.022f, 0.02f, Dark);
             }
-            Eyes2(new Vector3(0.07f, 0.26f, 0.3f), 0.05f, dark);
-            FourLegs(0.1f, 0.12f, 0.12f, -0.12f, 0.08f, brown);
         }
 
-        private void BuildBat(Color dark)
+        private void BuildMole()
         {
-            var purple = new Color(0.28f, 0.14f, 0.4f);
-            var pink = new Color(1f, 0.6f, 0.75f);
-            _flapIdleHz = BatFlapHz;
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.7f, 0f), new Vector3(0.28f, 0.32f, 0.3f), purple);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.9f, 0.1f), Vector3.one * 0.24f, purple);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.87f, 0.22f), Vector3.one * 0.05f, pink);
+            var gray = new Color(0.4f, 0.38f, 0.46f);
+            Egg(_hips, new Vector3(0f, 0.25f, -0.03f), new Vector3(0.48f, 0.42f, 0.52f), 0.2f, gray, true);
+            Egg(_hips, new Vector3(0f, 0.21f, 0.1f), new Vector3(0.32f, 0.26f, 0.3f), 0.2f, gray * 1.3f);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.32f, 0.22f));
+            Ball(_head, new Vector3(0f, 0f, 0.04f), 0.3f, gray, true);
+            Egg(_head, new Vector3(0f, -0.03f, 0.2f), new Vector3(0.15f, 0.12f, 0.16f), 0f, Pink, true);
+            BeadEyes(new Vector3(0.08f, 0.06f, 0.15f), 0.045f);
+            Cheeks(new Vector3(0.11f, -0.02f, 0.13f), 0.06f);
+            Ball(J(RigJoint.Tail, _hips, new Vector3(0f, 0.32f, -0.28f)), Vector3.zero, 0.07f, Pink);
+            // Patas da frente largas e rosadas (as pás de cavar); as de trás finas
             foreach (var side in new[] { -1f, 1f })
             {
-                var ear = SwayPivot(new Vector3(side * 0.07f, 1f, 0.08f), new Vector3(-10f, 0f, side * 10f));
-                Cone(ear, Vector3.zero, new Vector3(0.1f, 0.26f, 0.06f), purple);
-                Cone(ear, new Vector3(0f, 0.01f, 0.02f), new Vector3(0.05f, 0.18f, 0.03f), pink);
-                // Pé pequeno pendurado
-                var foot = Cone(Body, new Vector3(side * 0.06f, 0.55f, 0f), new Vector3(0.05f, 0.08f, 0.05f), dark);
-                foot.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
+                var front = J(side < 0 ? RigJoint.FrontL : RigJoint.FrontR, _hips, new Vector3(side * 0.24f, 0.16f, 0.14f));
+                Limb(front, Vector3.zero, 0.08f, 0.05f, 0.045f, gray);
+                Egg(front, new Vector3(side * 0.02f, -0.12f, 0.04f), new Vector3(0.16f, 0.05f, 0.14f), 0f, Pink);
+                var back = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.15f, 0.1f, -0.2f));
+                Limb(back, Vector3.zero, 0.065f, 0.04f, 0.035f, gray);
             }
-            Eyes2(new Vector3(0.06f, 0.93f, 0.2f), 0.06f, new Color(0.9f, 0.2f, 0.3f));
-            // Duas asas largas e finas: uma peça interna e outra na ponta
+        }
+
+        private void BuildDuck()
+        {
+            var yellow = new Color(1f, 0.86f, 0.25f);
+            Egg(_hips, new Vector3(0f, 0.29f, -0.02f), new Vector3(0.4f, 0.36f, 0.52f), 0.15f, yellow, true);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.48f, 0.14f));
+            Ball(_head, new Vector3(0f, 0.09f, 0.03f), 0.27f, yellow, true);
+            Egg(_head, new Vector3(0f, 0.04f, 0.18f), new Vector3(0.17f, 0.05f, 0.16f), 0f, Orange, true);
+            Spike(J(RigJoint.Antenna, _head, new Vector3(0f, 0.21f, 0.02f)), Vector3.zero, 0.09f, 0.03f, yellow, new Vector3(-25f, 0f, 0f));
+            Eyes2(new Vector3(0.075f, 0.13f, 0.12f), 0.07f, Dark);
+            Spike(J(RigJoint.Tail, _hips, new Vector3(0f, 0.34f, -0.26f)), Vector3.zero, 0.14f, 0.05f, yellow, new Vector3(-115f, 0f, 0f));
             foreach (var side in new[] { -1f, 1f })
             {
-                var wing = Pivot(Body, "Wing", new Vector3(side * 0.12f, 0.74f, 0f), Vector3.zero);
-                P(PrimitiveType.Sphere, wing, new Vector3(side * 0.2f, 0f, -0.02f), new Vector3(0.4f, 0.03f, 0.22f), purple * 0.8f);
-                P(PrimitiveType.Sphere, wing, new Vector3(side * 0.38f, -0.02f, -0.05f), new Vector3(0.26f, 0.03f, 0.14f), purple * 0.65f);
-                _wings.Add(wing);
+                var wing = J(side < 0 ? RigJoint.WingL : RigJoint.WingR, _hips, new Vector3(side * 0.19f, 0.35f, -0.02f));
+                Egg(wing, new Vector3(side * 0.02f, -0.04f, -0.03f), new Vector3(0.07f, 0.18f, 0.28f), 0f, yellow * 0.9f);
+                var leg = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.09f, 0.14f, 0.02f));
+                Limb(leg, Vector3.zero, 0.115f, 0.022f, 0.02f, Orange);
+                var foot = J(side < 0 ? RigJoint.FootL : RigJoint.FootR, leg, new Vector3(0f, -0.12f, 0f));
+                Egg(foot, new Vector3(0f, -0.005f, 0.05f), new Vector3(0.11f, 0.03f, 0.15f), 0f, Orange);
             }
         }
 
-        private void BuildMole(Color dark)
+        private void BuildTurtle()
         {
-            var gray = new Color(0.3f, 0.3f, 0.35f);
-            var pink = new Color(1f, 0.6f, 0.7f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.28f, -0.02f), new Vector3(0.5f, 0.42f, 0.52f), gray);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.24f, 0.1f), new Vector3(0.34f, 0.26f, 0.3f), gray * 1.3f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.34f, 0.26f), Vector3.one * 0.3f, gray);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.31f, 0.44f), new Vector3(0.15f, 0.13f, 0.17f), pink);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.36f, -0.3f), Vector3.one * 0.07f, pink);
-            Eyes2(new Vector3(0.09f, 0.42f, 0.38f), 0.035f, dark);
-            // Patas da frente largas e rosadas; as de trás finas
-            Leg(0, new Vector3(-0.27f, 0.16f, 0.14f), 0.08f, 0.2f, pink);
-            Leg(1, new Vector3(0.27f, 0.16f, 0.14f), 0.08f, 0.2f, pink);
-            Leg(2, new Vector3(-0.15f, 0.1f, -0.2f), 0.05f, 0.08f, gray);
-            Leg(3, new Vector3(0.15f, 0.1f, -0.2f), 0.05f, 0.08f, gray);
+            var shell = new Color(0.16f, 0.48f, 0.26f);
+            var plate = new Color(0.45f, 0.72f, 0.36f);
+            var skin = new Color(0.6f, 0.86f, 0.46f);
+            Egg(_hips, new Vector3(0f, 0.22f, -0.02f), new Vector3(0.58f, 0.36f, 0.68f), 0f, shell, true);
+            Ball(_hips, new Vector3(0f, 0.12f, -0.02f), new Vector3(0.64f, 0.08f, 0.74f), plate);
+            foreach (var z in new[] { 0.16f, -0.02f, -0.2f })
+                Ball(_hips, new Vector3(0f, 0.36f - Mathf.Abs(z) * 0.3f, z), new Vector3(0.18f, 0.06f, 0.16f), plate);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.22f, 0.36f));
+            Egg(_head, new Vector3(0f, 0.03f, 0.06f), new Vector3(0.19f, 0.18f, 0.22f), 0f, skin, true);
+            Eyes2(new Vector3(0.055f, 0.07f, 0.13f), 0.06f, Dark);
+            Spike(J(RigJoint.Tail, _hips, new Vector3(0f, 0.13f, -0.36f)), Vector3.zero, 0.1f, 0.035f, skin, new Vector3(-100f, 0f, 0f));
+            FourLegs(0.14f, 0.22f, 0.2f, -0.2f, 0.055f, skin);
         }
 
-        private void BuildDuck(Color dark)
+        private void BuildGoat()
         {
-            var yellow = new Color(1f, 0.86f, 0.2f);
-            var orange = new Color(1f, 0.55f, 0.1f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.3f, -0.02f), new Vector3(0.42f, 0.36f, 0.54f), yellow);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.58f, 0.18f), Vector3.one * 0.26f, yellow);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.54f, 0.37f), new Vector3(0.17f, 0.05f, 0.18f), orange);
-            var tail = Cone(Body, new Vector3(0f, 0.34f, -0.24f), new Vector3(0.1f, 0.14f, 0.1f), yellow);
-            tail.transform.localRotation = Quaternion.Euler(-120f, 0f, 0f);
-            Eyes2(new Vector3(0.09f, 0.63f, 0.28f), 0.06f, dark);
+            var white = new Color(0.98f, 0.97f, 0.94f);
+            var horn = new Color(0.62f, 0.58f, 0.6f);
+            Egg(_hips, new Vector3(0f, 0.56f, -0.03f), new Vector3(0.34f, 0.34f, 0.58f), 0.05f, white, true);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.72f, 0.25f));
+            Egg(_head, new Vector3(0f, 0.06f, 0.07f), new Vector3(0.2f, 0.22f, 0.28f), 0.15f, white, true);
+            Ball(_head, new Vector3(0f, 0.03f, 0.21f), 0.055f, Pink * 0.9f);
+            Spike(_head, new Vector3(0f, -0.05f, 0.15f), 0.13f, 0.035f, white * 0.9f, new Vector3(180f, 0f, 0f));
             foreach (var side in new[] { -1f, 1f })
             {
-                var wing = Pivot(Body, "Wing", new Vector3(side * 0.2f, 0.36f, -0.02f), Vector3.zero);
-                P(PrimitiveType.Sphere, wing, new Vector3(side * 0.03f, -0.02f, -0.02f), new Vector3(0.06f, 0.18f, 0.28f), yellow * 0.9f);
-                _wings.Add(wing);
-                Leg(side < 0 ? 0 : 1, new Vector3(side * 0.09f, 0.12f, 0f), 0.06f, 0.05f, orange);
+                Spike(_head, new Vector3(side * 0.05f, 0.15f, 0.03f), 0.17f, 0.035f, horn, new Vector3(-30f, 0f, side * -12f));
+                Spike(_head, new Vector3(side * 0.07f, 0.29f, -0.05f), 0.12f, 0.025f, horn, new Vector3(-80f, 0f, side * -20f));
             }
-            var feather = SwayPivot(new Vector3(0f, 0.7f, 0.15f), new Vector3(-25f, 0f, 0f));
-            Cone(feather, Vector3.zero, new Vector3(0.05f, 0.1f, 0.05f), yellow);
+            Ears(new Vector3(0.11f, 0.08f, 0.04f), new Vector3(0f, 0f, 70f), ear =>
+                Egg(ear, new Vector3(0f, 0.05f, 0f), new Vector3(0.05f, 0.12f, 0.03f), 0f, white));
+            Eyes2(new Vector3(0.075f, 0.1f, 0.15f), 0.065f, Dark);
+            Spike(J(RigJoint.Tail, _hips, new Vector3(0f, 0.6f, -0.3f)), Vector3.zero, 0.1f, 0.035f, white, new Vector3(-60f, 0f, 0f));
+            FourLegs(0.42f, 0.1f, 0.18f, -0.2f, 0.035f, white * 0.93f);
         }
 
-        private void BuildTurtle(Color dark)
+        private void BuildPenguin()
         {
-            var shell = new Color(0.12f, 0.36f, 0.18f);
-            var plate = new Color(0.35f, 0.62f, 0.3f);
-            var skin = new Color(0.55f, 0.82f, 0.4f);
-            _phaseFactor = TurtlePhaseFactor;
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.2f, -0.02f), new Vector3(0.62f, 0.4f, 0.72f), shell);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.39f, -0.02f), new Vector3(0.22f, 0.07f, 0.26f), plate);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.33f, 0.2f), new Vector3(0.2f, 0.07f, 0.2f), plate);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.33f, -0.24f), new Vector3(0.2f, 0.07f, 0.2f), plate);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.28f, 0.42f), new Vector3(0.18f, 0.17f, 0.22f), skin);
-            Eyes2(new Vector3(0.07f, 0.33f, 0.5f), 0.05f, dark);
-            var tail = Cone(Body, new Vector3(0f, 0.12f, -0.38f), new Vector3(0.06f, 0.1f, 0.06f), skin);
-            tail.transform.localRotation = Quaternion.Euler(-100f, 0f, 0f);
-            FourLegs(0.12f, 0.24f, 0.2f, -0.2f, 0.13f, skin);
-        }
-
-        private void BuildGoat(Color dark)
-        {
-            var white = new Color(0.97f, 0.97f, 0.95f);
-            var gray = new Color(0.5f, 0.5f, 0.55f);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.55f, -0.02f), new Vector3(0.34f, 0.34f, 0.6f), white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.7f, 0.26f), new Vector3(0.17f, 0.3f, 0.17f), white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.82f, 0.34f), new Vector3(0.2f, 0.22f, 0.28f), white);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.78f, 0.48f), Vector3.one * 0.06f, dark);
-            var beard = Cone(Body, new Vector3(0f, 0.74f, 0.44f), new Vector3(0.06f, 0.13f, 0.06f), white * 0.9f);
-            beard.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
-            // Chifres curvos: cone grande para cima e cone menor virado para trás
+            var black = new Color(0.16f, 0.18f, 0.28f);
+            Egg(_hips, new Vector3(0f, 0.4f, 0f), new Vector3(0.4f, 0.64f, 0.38f), 0.25f, black, true);
+            Egg(_hips, new Vector3(0f, 0.37f, 0.08f), new Vector3(0.3f, 0.48f, 0.26f), 0.25f, White);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.68f, 0.02f));
+            Ball(_head, new Vector3(0f, 0.1f, 0.01f), 0.3f, black, true);
+            Egg(_head, new Vector3(0f, 0.08f, 0.06f), new Vector3(0.22f, 0.18f, 0.2f), 0f, White);
+            Spike(_head, new Vector3(0f, 0.06f, 0.16f), 0.1f, 0.045f, Orange, new Vector3(90f, 0f, 0f));
+            Cheeks(new Vector3(0.08f, 0.04f, 0.13f), 0.05f);
+            Eyes2(new Vector3(0.055f, 0.12f, 0.13f), 0.06f, Dark);
             foreach (var side in new[] { -1f, 1f })
             {
-                var lower = Cone(Body, new Vector3(side * 0.06f, 0.92f, 0.3f), new Vector3(0.06f, 0.16f, 0.06f), gray);
-                lower.transform.localRotation = Quaternion.Euler(-15f, 0f, side * -15f);
-                var upper = Cone(Body, new Vector3(side * 0.09f, 1.07f, 0.27f), new Vector3(0.045f, 0.12f, 0.045f), gray);
-                upper.transform.localRotation = Quaternion.Euler(-60f, 0f, side * -25f);
-                var ear = SwayPivot(new Vector3(side * 0.1f, 0.84f, 0.3f), new Vector3(0f, 0f, side * 70f));
-                Cone(ear, Vector3.zero, new Vector3(0.06f, 0.12f, 0.04f), white);
+                var flipper = J(side < 0 ? RigJoint.WingL : RigJoint.WingR, _hips, new Vector3(side * 0.19f, 0.56f, 0f));
+                Egg(flipper, new Vector3(side * 0.02f, -0.12f, 0f), new Vector3(0.06f, 0.3f, 0.14f), 0.2f, black);
+                var foot = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.09f, 0.08f, 0.03f));
+                Egg(foot, new Vector3(0f, -0.06f, 0.05f), new Vector3(0.12f, 0.04f, 0.16f), 0f, Orange);
             }
-            Eyes2(new Vector3(0.09f, 0.86f, 0.42f), 0.05f, dark);
-            var tail = Cone(Body, new Vector3(0f, 0.6f, -0.3f), new Vector3(0.06f, 0.1f, 0.06f), white);
-            tail.transform.localRotation = Quaternion.Euler(-60f, 0f, 0f);
-            FourLegs(0.38f, 0.1f, 0.2f, -0.22f, 0.06f, white * 0.92f);
         }
 
-        private void BuildPenguin(Color dark)
+        private void BuildOther(Color color)
         {
-            var black = new Color(0.1f, 0.1f, 0.15f);
-            var orange = new Color(1f, 0.6f, 0.12f);
-            _rollDegrees = PenguinRollDegrees;
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.42f, 0f), new Vector3(0.38f, 0.64f, 0.36f), black);
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.4f, 0.09f), new Vector3(0.28f, 0.46f, 0.2f), new Color(0.97f, 0.97f, 0.97f));
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.8f, 0.03f), new Vector3(0.28f, 0.26f, 0.28f), black);
-            var beak = Cone(Body, new Vector3(0f, 0.78f, 0.14f), new Vector3(0.1f, 0.12f, 0.1f), orange);
-            beak.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Eyes2(new Vector3(0.07f, 0.84f, 0.15f), 0.06f, dark);
+            Egg(_hips, new Vector3(0f, 0.3f, 0f), new Vector3(0.55f, 0.55f, 0.55f), 0.2f, color, true);
+            Egg(_hips, new Vector3(0f, 0.24f, 0.12f), new Vector3(0.36f, 0.32f, 0.32f), 0.2f, Color.Lerp(color, White, 0.6f));
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.36f, 0.12f));
+            Ears(new Vector3(0.1f, 0.18f, -0.06f), new Vector3(0f, 0f, -25f), antenna =>
+            {
+                Limb(antenna, new Vector3(0f, 0.18f, 0f), 0.18f, 0.016f, 0.016f, Dark);
+                Ball(antenna, new Vector3(0f, 0.2f, 0f), 0.08f, color * 0.75f, true);
+            });
+            Eyes2(new Vector3(0.09f, 0.06f, 0.14f), 0.12f, Dark);
+            Cheeks(new Vector3(0.17f, -0.03f, 0.1f), 0.07f);
             foreach (var side in new[] { -1f, 1f })
             {
-                var flipper = Pivot(Body, "Wing", new Vector3(side * 0.19f, 0.58f, 0f), Vector3.zero);
-                P(PrimitiveType.Sphere, flipper, new Vector3(side * 0.02f, -0.12f, 0f), new Vector3(0.06f, 0.3f, 0.14f), black);
-                _wings.Add(flipper);
-                Leg(side < 0 ? 0 : 1, new Vector3(side * 0.1f, 0.1f, 0.03f), 0.05f, 0.12f, orange);
+                var foot = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.13f, 0.06f, 0.04f));
+                Egg(foot, new Vector3(0f, -0.025f, 0.04f), new Vector3(0.14f, 0.07f, 0.18f), 0f, color * 0.8f);
             }
         }
-
-        private void BuildOther(Color color, Color dark)
-        {
-            P(PrimitiveType.Sphere, Body, new Vector3(0f, 0.32f, 0f), new Vector3(0.55f, 0.5f, 0.55f), color);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var antenna = SwayPivot(new Vector3(side * 0.1f, 0.55f, 0.05f), new Vector3(0f, 0f, side * -25f));
-                P(PrimitiveType.Cylinder, antenna, new Vector3(0f, 0.1f, 0f), new Vector3(0.025f, 0.1f, 0.025f), dark);
-                P(PrimitiveType.Sphere, antenna, new Vector3(0f, 0.22f, 0f), Vector3.one * 0.07f, color * 0.7f);
-            }
-            Eyes2(new Vector3(0.1f, 0.4f, 0.24f), 0.1f, dark);
-        }
-
-        // ---------- Vida ----------
-
-        private void Update()
-        {
-            var dt = Time.deltaTime;
-            if (dt <= 0f || Body == null) return;
-            _time += dt;
-            Measure(dt);
-            var rate = 1f - Mathf.Exp(-PoseRate * dt);
-            var swingTarget = MaxSwingDegrees * Mathf.Clamp01(_speed / FullSwingSpeedMps);
-            StepDegrees = Mathf.Lerp(StepDegrees, swingTarget, rate);
-            _phase += _speed * PhasePerMeter * _phaseFactor * dt;
-
-            var swing = Mathf.Sin(_phase);
-            for (var i = 0; i < _legs.Length; i++)
-                if (_legs[i] != null)
-                    _legs[i].localRotation = Quaternion.Euler(_legSign[i] * _legFactor[i] * StepDegrees * swing, 0f, 0f);
-
-            var still = Mathf.Clamp01(1f - _speed / FullSwingSpeedMps);
-            var moving = 1f - still;
-            AnimateSways(dt, rate, moving);
-            AnimateBody(dt, rate, still);
-            Blink(dt);
-        }
-
-
-        private void Measure(float dt)
-        {
-            var position = transform.position;
-            var speed = 0f;
-            if (_hasLast)
-            {
-                var delta = position - _lastPosition;
-                delta.y = 0f;
-                speed = delta.magnitude / dt;
-                if (speed > TeleportSpeedMps) speed = 0f;
-            }
-            _lastPosition = position;
-            _hasLast = true;
-            _speed = speed;
-        }
-
-        private void OnEnable() { _hasLast = false; }
-
-        private void AnimateSways(float dt, float rate, float moving)
-        {
-            var idle = Mathf.Sin(_time * IdleSwayHz * Mathf.PI * 2f) * IdleSwayDegrees;
-            for (var i = 0; i < _sways.Count; i++)
-            {
-                var s = _sways[i];
-                var target = (Scared ? s.Up : s.Rest) * Quaternion.Euler(0f, 0f, Scared ? 0f : idle * (i % 2 == 0 ? 1f : -1f));
-                s.T.localRotation = Quaternion.Slerp(s.T.localRotation, target, rate);
-            }
-            if (_tail != null)
-            {
-                var amp = 15f + 20f * moving;
-                var hz = 0.8f + 2f * moving;
-                _tail.localRotation = Quaternion.Euler(0f, amp * Mathf.Sin(_time * hz * Mathf.PI * 2f), 0f);
-            }
-            for (var i = 0; i < _wings.Count; i++)
-            {
-                var side = i == 0 ? -1f : 1f;
-                var flap = _flapIdleHz > 0f
-                    ? BatFlapBaseDegrees + BatFlapSwingDegrees * Mathf.Sin(_time * _flapIdleHz * Mathf.PI * 2f)
-                    : 10f + WingFlapDegrees * moving * Mathf.Sin(_phase * 2f);
-                _wings[i].localRotation = Quaternion.Euler(0f, 0f, side * flap);
-            }
-        }
-
-        private void AnimateBody(float dt, float rate, float still)
-        {
-            var breath = 1f + BreathAmplitude * Mathf.Sin(_time * BreathHz * Mathf.PI * 2f) * still;
-            Body.localScale = new Vector3(1f, breath, 1f);
-
-            var bodyY = 0f;
-            if (_species == "bunny") bodyY = BunnyHopM * Mathf.Abs(Mathf.Sin(_phase)) * (1f - still);
-            Body.localPosition = new Vector3(0f, bodyY, 0f);
-            // Pinguim balança de um lado para o outro no ritmo do passo (um ciclo por passada)
-            var roll = _rollDegrees * Mathf.Sin(_phase) * (1f - still);
-            Body.localRotation = Quaternion.Euler(0f, 0f, roll);
-
-            var hopTarget = 0f;
-            if (Happy)
-            {
-                _happyClock += dt;
-                hopTarget = HappyHopM * Mathf.Abs(Mathf.Sin(_happyClock * HappyHopHz * Mathf.PI));
-            }
-            _hopY = Happy ? hopTarget : Mathf.Lerp(_hopY, 0f, rate);
-            _hop.localPosition = new Vector3(0f, _hopY, 0f);
-        }
-
-        private void Blink(float dt)
-        {
-            if (_random == null)
-            {
-                _random = new System.Random(BlinkSeed);
-                _nextBlink = NextBlinkInterval();
-            }
-            var blinkY = 1f;
-            if (_blinkLeft > 0f)
-            {
-                _blinkLeft -= dt;
-                blinkY = BlinkScaleY;
-            }
-            else
-            {
-                _nextBlink -= dt;
-                if (_nextBlink <= 0f)
-                {
-                    _blinkLeft = BlinkSeconds;
-                    _nextBlink = NextBlinkInterval();
-                    Blinks++;
-                    blinkY = BlinkScaleY;
-                }
-            }
-            for (var i = 0; i < _eyes.Count; i++)
-            {
-                var b = _eyeBase[i] * _eyeFactor;
-                _eyes[i].localScale = new Vector3(b.x, b.y * blinkY, b.z);
-            }
-        }
-
-        private float NextBlinkInterval() => BlinkMinS + (float)_random.NextDouble() * (BlinkMaxS - BlinkMinS);
     }
 }

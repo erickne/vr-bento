@@ -15,6 +15,7 @@ namespace Bento.Mechanics
         private const float WanderSpeedMps = 1.2f;
         private const float FleeSpeedMps = 3.2f;
         private const float FleeRadiusM = 5f;
+        private const float LookRadiusM = 6f;          // de perto assim o bicho olha para a criança
         private const float FleeLeashFactor = 3f;      // foge até 3 * roam de casa
         private const float WaitMinS = 1f;
         private const float WaitMaxS = 2f;
@@ -104,6 +105,7 @@ namespace Bento.Mechanics
             _hasTarget = false;
             BuildRing();
             _look.SetScared(true);
+            _look.SetTrapped(true);
             Game.Events.Publish(new CreatureBubbled { Species = Species, Creature = gameObject });
         }
 
@@ -114,6 +116,7 @@ namespace Bento.Mechanics
             Game.Events.Publish(new CreatureEscaped { Species = Species, Creature = gameObject });
             Game.Audio.Play(Cue.BubblePop, transform.position);
             ClearRing();
+            _look.SetTrapped(false);
             _look.SetScared(false);
             _follow = null;
             State = CreatureState.Free;
@@ -131,6 +134,7 @@ namespace Bento.Mechanics
             _penSpot = new Vector3(penCenter.x + spot.x, penCenter.y, penCenter.z + spot.y);
             if (TryGround(_penSpot, out var y)) _penSpot.y = y;
             ClearRing();
+            _look.SetTrapped(false);
             _look.SetScared(false);
             _look.SetHappy(true);
             _follow = null;
@@ -197,6 +201,11 @@ namespace Bento.Mechanics
             }
 
             _look.SetScared(flee);
+            // Olha para a criança quando ela chega perto (a cabeça vira, as pupilas acompanham).
+            var near = Player != null && Planar(Player.Body.position - transform.position).sqrMagnitude < LookRadiusM * LookRadiusM;
+            _look.LookTarget = near ? Player.Body : null;
+            if (_look.Viewer == null && Game != null && Game.Camera != null && Game.Camera.Camera != null)
+                _look.Viewer = Game.Camera.Camera.transform;
             if (!flee && _behavior != "sleepy") moving = Wander(dt);
 
             // Pulinhos do "jumper" só enquanto anda; os outros ficam rente ao chão.
