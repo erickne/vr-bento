@@ -11,6 +11,9 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class Creature : MechanicBehaviour, INetPiece
     {
+        /// <summary>Raio e altura (m) da bola que faz sombra nas luzes de ponto.</summary>
+        private const float ShadowRadiusM = 0.45f, ShadowHeightM = 0.45f;
+
         // Andar livre
         private const float WanderSpeedMps = 1.2f;
         private const float FleeSpeedMps = 3.2f;
@@ -78,6 +81,8 @@ namespace Bento.Mechanics
             _roam = Mathf.Max(0.1f, args.GetFloat("roam", 4f));
             _home = transform.position;
             _wait = Random.Range(0f, WaitMinS);
+            // Faz sombra nas tochas e fogueiras por perto (cartão 79).
+            LightBlocker.Attach(transform, ShadowRadiusM, ShadowHeightM);
             _hopPhase = Random.value;
 
             // Antes de montar o visual: os colisores das peças só somem no fim do quadro e

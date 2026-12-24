@@ -13,6 +13,9 @@ namespace Bento.Mechanics
     /// </summary>
     public abstract class Baddie : MechanicBehaviour, IBubbleTarget, IToyTarget
     {
+        /// <summary>Raio e altura (m) da bola que faz sombra nas luzes de ponto.</summary>
+        private const float ShadowRadiusM = 0.5f, ShadowHeightM = 0.55f;
+
         protected const float BubbleStunS = 3.5f;
         protected const float PoundStunS = 2f;
         protected const float HitStunS = 2f;
@@ -271,6 +274,8 @@ namespace Bento.Mechanics
         {
             Pace = Pace.From(Game);
             Scale = Mathf.Clamp(args.GetFloat("size", DefaultScale), MinScale, MaxScale);
+            // Faz sombra nas tochas e fogueiras por perto (cartão 79), do tamanho do bicho.
+            LightBlocker.Attach(transform, ShadowRadiusM * Scale, ShadowHeightM * Scale);
             Fair = new Fairness(Game);
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps)) * Pace.Speed / Mathf.Sqrt(Scale);
             Sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));

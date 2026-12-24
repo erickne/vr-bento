@@ -8,6 +8,9 @@ namespace Bento.Mechanics
     /// <summary>O Bipe, robô companheiro: voa ao lado da criança e mostra num balão com ícone o que fazer agora.</summary>
     public sealed class Bipe : MonoBehaviour
     {
+        /// <summary>Raio e altura (m) da bola que faz sombra nas luzes de ponto.</summary>
+        private const float ShadowRadiusM = 0.35f, ShadowHeightM = 0.3f;
+
         // Seguir (metros e segundos)
         private const float RightM = 1.1f;
         private const float AboveFeetM = 1.4f;
@@ -90,6 +93,8 @@ namespace Bento.Mechanics
             var bipe = go.AddComponent<Bipe>();
             bipe._game = game;
             bipe.Build();
+            // Faz sombra nas tochas e fogueiras por perto (cartão 79).
+            LightBlocker.Attach(go.transform, ShadowRadiusM, ShadowHeightM);
             bipe.Listen();
             if (game.Player != null) go.transform.position = bipe.TargetPosition();
             return bipe;

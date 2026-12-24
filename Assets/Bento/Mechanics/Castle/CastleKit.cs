@@ -308,7 +308,7 @@ namespace Bento.Mechanics
             flame.SetParent(Live, false);
             flame.localPosition = at + Vector3.up * 0.2f;
             flame.gameObject.AddComponent<CastleFire>().Build(0.35f);
-            flame.gameObject.AddComponent<GlowSource>().Radius = 6f;
+            flame.gameObject.AddComponent<GlowSource>().As(GlowSource.FireTint, 1f).Radius = 6f;
         }
     }
 }

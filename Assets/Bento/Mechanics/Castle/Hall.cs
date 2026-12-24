@@ -165,7 +165,7 @@ namespace Bento.Mechanics
             fire.SetParent(Site.Live, false);
             fire.localPosition = hearth + new Vector3(0.7f, 0.05f, 0f);
             fire.gameObject.AddComponent<CastleFire>().Build(0.8f);
-            fire.gameObject.AddComponent<GlowSource>().Radius = 7f;
+            fire.gameObject.AddComponent<GlowSource>().As(GlowSource.FireTint, 1f).Radius = 7f;
             // Mesa comprida com bancos.
             var table = new Vector3(iw * 0.38f, 0f, -id * 0.35f);
             Site.Block(table + new Vector3(0f, 0.8f, 0f), new Vector3(1.2f, 0.12f, 4.5f), Style.Wood);
@@ -203,7 +203,7 @@ namespace Bento.Mechanics
                 flame.localPosition = at + Vector3.up * 0.25f;
                 flame.gameObject.AddComponent<CastleFire>().Build(0.16f);
             }
-            pivot.gameObject.AddComponent<GlowSource>().Radius = 8f;
+            pivot.gameObject.AddComponent<GlowSource>().As(GlowSource.FireTint, 1f).Radius = 8f;
             var swing = pivot.gameObject.AddComponent<CastleMotion>();
             swing.Mode = CastleMotion.Kind.Swing; swing.Axis = Vector3.forward; swing.Speed = 0.35f; swing.Amount = 4f;
         }
@@ -249,7 +249,7 @@ namespace Bento.Mechanics
             gem.SetParent(Site.Live, false);
             gem.localPosition = new Vector3(-hw - 2.5f, 1f, z);
             Art.Part(PrimitiveType.Sphere, gem, Vector3.zero, new Vector3(0.5f, 0.7f, 0.5f), new Color(0.4f, 0.9f, 1f));
-            gem.gameObject.AddComponent<GlowSource>().Radius = 5f;
+            gem.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 5f;
             var spin = gem.gameObject.AddComponent<CastleMotion>();
             spin.Speed = 60f;
             Child<Bookcase>("Bookcase", new Vector3(-hw + WallTM * 0.5f, 0f, z), 270f, "w=2;h=2.9;span=0;look=wood");

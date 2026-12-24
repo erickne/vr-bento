@@ -147,7 +147,7 @@ namespace Bento.Mechanics
             lamp.localPosition = at;
             Art.Part(PrimitiveType.Cube, lamp, Vector3.zero, new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.85f, 0.4f));
             Art.Part(PrimitiveType.Cube, lamp, Vector3.up * 0.4f, new Vector3(0.03f, 0.5f, 0.03f), Style.Metal);
-            lamp.gameObject.AddComponent<GlowSource>().Radius = 6f;
+            lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0.6f).Radius = 6f;
             var swing = lamp.gameObject.AddComponent<CastleMotion>();
             swing.Mode = CastleMotion.Kind.Swing; swing.Axis = Vector3.forward; swing.Speed = 0.5f; swing.Amount = 8f;
         }
@@ -168,7 +168,7 @@ namespace Bento.Mechanics
             chest.localPosition = new Vector3(1.6f, D, stern + 1.4f);
             Art.Part(PrimitiveType.Cube, chest, Vector3.up * 0.3f, new Vector3(1f, 0.6f, 0.6f), new Color(0.55f, 0.33f, 0.15f));
             Art.Part(PrimitiveType.Cube, chest, Vector3.up * 0.65f, new Vector3(1.05f, 0.12f, 0.65f), new Color(1f, 0.8f, 0.25f));
-            chest.gameObject.AddComponent<GlowSource>().Radius = 4f;
+            chest.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 4f;
             Site.Solid(new Vector3(1.6f, D + 0.35f, stern + 1.4f), new Vector3(1f, 0.7f, 0.6f));
             Lantern(new Vector3(0f, top - 0.6f, stern + 2.5f));
 

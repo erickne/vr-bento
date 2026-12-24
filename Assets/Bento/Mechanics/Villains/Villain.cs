@@ -200,6 +200,9 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class Villain : MechanicBehaviour, IBubbleTarget, INetPiece, IToyTarget
     {
+        /// <summary>Raio e altura (m) da bola que faz sombra nas luzes de ponto.</summary>
+        private const float ShadowRadiusM = 0.8f, ShadowHeightM = 0.9f;
+
         // Ajuste (padrões dos argumentos)
         private const float DefaultSpeedMps = 4.2f;
         private const float DefaultSightM = 9f;
@@ -301,6 +304,8 @@ namespace Bento.Mechanics
         protected override void OnInit(Params args)
         {
             _look = args.GetString("look", "deer").ToLowerInvariant();
+            // Faz sombra nas tochas e fogueiras por perto (cartão 79).
+            LightBlocker.Attach(transform, ShadowRadiusM, ShadowHeightM);
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps));
             // No difícil os vilões correm mais (a dificuldade do perfil chega pelo inventário).
             _speed *= Difficulty.VillainSpeed((DifficultyLevel)Mathf.Clamp(Game.Inventory.Get(Difficulty.SaveKind), 0, 2));
