@@ -44,7 +44,7 @@ namespace Bento.Core
     /// <summary>A criança entrou numa zona nomeada do nível.</summary>
     public struct ZoneEntered { public string Zone; }
 
-    /// <summary>A criança fez um movimento especial. Kind: "pound" (barrigada ao bater no chão), "dash", "roll" ou "walljump".</summary>
+    /// <summary>A criança fez um movimento especial. Kind: "pound" (barrigada ao bater no chão), "dash", "roll", "walljump", "dive" (corrida + pulo), "spin" (cambalhota no ar) ou "slide" (corrida + ação; repete ao longo do caminho).</summary>
     public struct ActionMove { public string Kind; public Vector3 Position; public float Power; }
 
     /// <summary>A criança achou um item escondido (equipamento ou skin). Id é o nome do item.</summary>

@@ -23,6 +23,20 @@ namespace Bento.Core
         public const string MissionDone = "mission_done";
         public const string LevelDone = "level_done";
         public const string UiTap = "ui_tap";
+        // Combinações e dancinhas (cartão 65).
+        public const string Dive = "dive";
+        public const string Spin = "spin";
+        public const string Slide = "slide";
+        public const string WallJump = "wall_jump";
+        /// <summary>Barrigada forte (depois do pulo duplo).</summary>
+        public const string Slam = "slam";
+        public const string Dance1 = "dance_1";
+        public const string Dance2 = "dance_2";
+        public const string Dance3 = "dance_3";
+        public const string Dance4 = "dance_4";
+
+        /// <summary>O som da dancinha 1 a 4.</summary>
+        public static string DanceOf(int index) => index == 2 ? Dance2 : index == 3 ? Dance3 : index == 4 ? Dance4 : Dance1;
     }
 
     public interface IAudio

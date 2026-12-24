@@ -30,7 +30,17 @@ namespace Bento.Core
         private static readonly Color RunOnColor = new Color(0.2f, 0.75f, 0.35f, 0.8f);
         private static readonly Color RunTiredColor = new Color(0.85f, 0.3f, 0.25f, 0.55f);
 
-        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause, Run }
+        // Dancinha no toque: segurar o dedo parado em cima do robô (cada vez, a próxima dança). Cartão 65.
+        private const float DanceHoldSeconds = 0.45f;
+        private const float RobotTouchRadiusM = 0.7f;      // raio em volta do peito do robô que conta como "no robô"
+        private const float RobotTouchMinPixels = 40f;
+        // Dica sem texto: correndo pela primeira vez, Pular e Correr piscam juntos (corrida + pulo = mergulho).
+        private const float ComboHintSeconds = 10f;        // tempo total de dica, somado
+        private const float ComboHintHz = 1.5f;
+        private const float ComboHintMinSpeed = 2f;        // m/s: só mostra correndo de verdade
+        private static readonly Color ComboHintColor = new Color(1f, 0.85f, 0.2f, 0.75f);
+
+        private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause, Run, Robot }
 
         private sealed class Finger
         {
@@ -39,6 +49,7 @@ namespace Bento.Core
             public Vector2 Last;
             public float StartTime;
             public float Travel;
+            public bool Danced;
         }
 
         private GameContext _game;
@@ -54,6 +65,12 @@ namespace Bento.Core
         private float _rechargeLeft;
         private System.IDisposable _rechargeSub;
         private Vector2Int _layoutSize;
+        private int _lastDance;
+        private float _hintLeft = ComboHintSeconds;
+        private System.IDisposable _hintSub;
+
+        /// <summary>Pular e Correr estão piscando juntos como dica do mergulho.</summary>
+        public bool ComboHintShowing { get; private set; }
         private float _buttonDiameter;
 
         public InputDeviceKind Device => InputDeviceKind.Touch;
@@ -78,6 +95,8 @@ namespace Bento.Core
             touch._game = game;
             touch.Build();
             touch._rechargeSub = game.Events.Subscribe<ToolRecharge>(e => touch._rechargeLeft = Mathf.Clamp01(e.Left));
+            // Depois do primeiro mergulho a dica não precisa mais aparecer.
+            touch._hintSub = game.Events.Subscribe<ActionMove>(e => { if (e.Kind == "dive") touch._hintLeft = 0f; });
             return touch;
         }
 
@@ -125,7 +144,7 @@ namespace Bento.Core
         }
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
-        private void OnDestroy() => _rechargeSub?.Dispose();
+        private void OnDestroy() { _rechargeSub?.Dispose(); _hintSub?.Dispose(); }
         private void OnDisable() => EnhancedTouchSupport.Disable();
 
         // ---------------------------------------------------------------- leitura
@@ -170,6 +189,18 @@ namespace Bento.Core
                 var delta = pos - f.Last;
                 f.Last = pos;
 
+                if (f.Role == Role.Robot)
+                {
+                    // Arrastou: era para andar ou olhar. Parado em cima do robô um instante: dancinha.
+                    if (f.Travel >= TapMaxPixels) f.Role = f.Start.x < w * 0.5f ? Role.Stick : Role.Look;
+                    else if (!f.Danced && !ended && Time.unscaledTime - f.StartTime >= DanceHoldSeconds)
+                    {
+                        f.Danced = true;
+                        _lastDance = _lastDance % 4 + 1;
+                        frame.Dance = _lastDance;
+                    }
+                }
+
                 switch (f.Role)
                 {
                     case Role.Stick:
@@ -178,6 +209,9 @@ namespace Bento.Core
                     case Role.Look:
                         if (!ended) frame.Look += delta * LookDegPerPixel / dt;
                         else if (t.phase == UnityEngine.InputSystem.TouchPhase.Ended) TryTap(f, pos, ref frame);
+                        break;
+                    case Role.Robot: // toque rápido no robô, do lado de olhar, ainda vale como mirar ali
+                        if (t.phase == UnityEngine.InputSystem.TouchPhase.Ended && !f.Danced && f.Start.x >= w * 0.5f) TryTap(f, pos, ref frame);
                         break;
                     case Role.Jump: if (!ended) frame.JumpHeld = true; break;
                     case Role.Use: if (!ended) frame.UseHeld = true; break;
@@ -211,7 +245,21 @@ namespace Bento.Core
             if (_action.Hit(pos)) return Role.Action;
             if (_run.Hit(pos)) return Role.Run;
             if (_interactVisible && _interact.Hit(pos)) return Role.Interact;
+            if (OnRobot(pos)) return Role.Robot;
             return pos.x < w * 0.5f ? Role.Stick : Role.Look;
+        }
+
+        /// <summary>O dedo encostou no robô na tela (só na terceira pessoa, onde ele aparece).</summary>
+        private bool OnRobot(Vector2 pos)
+        {
+            var cam = _game?.Camera?.Camera;
+            var player = _game?.Player;
+            if (cam == null || player == null || _game.Camera.FirstPerson) return false;
+            var center = cam.WorldToScreenPoint(player.Center);
+            if (center.z <= 0f) return false;
+            var edge = cam.WorldToScreenPoint(player.Center + cam.transform.up * RobotTouchRadiusM);
+            var radius = Mathf.Max(RobotTouchMinPixels, ((Vector2)edge - (Vector2)center).magnitude);
+            return (pos - (Vector2)center).magnitude <= radius;
         }
 
         private void TryTap(Finger f, Vector2 pos, ref InputFrame frame)
@@ -248,7 +296,21 @@ namespace Bento.Core
             _use.SetPressed(frame.UseHeld);
             _action.SetPressed(frame.ActionHeld);
             UpdateRunButton();
+            UpdateComboHint();
             UpdateRecharge();
+        }
+
+        // Correndo e sem ter mergulhado ainda: Pular e Correr piscam juntos, de leve, até somar o tempo da dica.
+        private void UpdateComboHint()
+        {
+            var motor = _game?.Player as PlayerMotor;
+            var speed = motor != null ? new Vector2(motor.Velocity.x, motor.Velocity.z).magnitude : 0f;
+            ComboHintShowing = _hintLeft > 0f && motor != null && motor.RunOn && motor.Grounded && speed >= ComboHintMinSpeed;
+            if (!ComboHintShowing) return;
+            _hintLeft -= Time.unscaledDeltaTime;
+            var k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * ComboHintHz * Mathf.PI * 2f);
+            _jump.Back.color = Color.Lerp(_jump.Back.color, ComboHintColor, k);
+            _run.Back.color = Color.Lerp(_run.Back.color, ComboHintColor, k);
         }
 
         // Botão de correr: verde ligado, escuro desligado, vermelho apagado sem fôlego.

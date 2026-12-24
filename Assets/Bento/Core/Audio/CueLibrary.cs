@@ -66,6 +66,16 @@ namespace Bento.Core
                 case Cue.MissionDone: return Fanfare(1f, false);
                 case Cue.LevelDone: return Fanfare(2f, true);
                 case Cue.UiTap: return Synth.Noise(0.03f, 0.3f, 0.35f);
+                case Cue.Dive: return Synth.Mix(Synth.Sweep(900, 250, 0.3f, 0.45f), Synth.Noise(0.3f, 0.25f, 0.5f));
+                case Cue.Spin: return Synth.Sequence(Synth.Sweep(400, 900, 0.07f, 0.45f), Synth.Sweep(600, 1300, 0.07f, 0.45f), Synth.Sweep(800, 1700, 0.09f, 0.45f));
+                case Cue.Slide: return Synth.Noise(0.45f, 0.35f, 0.2f);
+                case Cue.WallJump: return Synth.Sequence(Synth.Sweep(250, 700, 0.06f, 0.5f), Synth.Sweep(700, 1100, 0.1f, 0.45f));
+                case Cue.Slam: return Synth.Mix(Synth.Sweep(180, 50, 0.35f, 0.7f), Synth.Noise(0.2f, 0.6f, 0.15f));
+                // Dancinhas: um compasso de 4 batidas (1,6 s) que repete a cada laço da dança.
+                case Cue.Dance1: return Synth.Sequence(Note(C5, 0.2f), Note(C5, 0.2f), Note(G5, 0.2f), Note(G5, 0.2f), Note(E5, 0.2f), Note(D5, 0.2f), Note(C5, 0.4f));
+                case Cue.Dance2: return Synth.Sequence(Note(G5, 0.2f), Note(C6, 0.2f), Note(E6, 0.2f), Note(C6, 0.2f), Note(G5, 0.2f), Note(E5, 0.2f), Note(G5, 0.4f));
+                case Cue.Dance3: return Synth.Sequence(Note(C5, 0.4f), Note(E5, 0.2f), Note(C5, 0.2f), Note(C5, 0.4f), Note(G5, 0.4f));
+                case Cue.Dance4: return Synth.Sequence(Note(E5, 0.2f), Note(G5, 0.2f), Note(E5, 0.2f), Note(D5, 0.2f), Note(C5, 0.2f), Note(D5, 0.2f), Note(E5, 0.4f));
             }
             return null;
         }

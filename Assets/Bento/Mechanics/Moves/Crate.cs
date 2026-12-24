@@ -36,7 +36,7 @@ namespace Bento.Mechanics
 
         private void OnMove(ActionMove move)
         {
-            if (Broken || (move.Kind != "pound" && move.Kind != "dash")) return;
+            if (Broken || (move.Kind != "pound" && move.Kind != "dash" && move.Kind != "slide")) return;
             var center = transform.position + Vector3.up * (Size * 0.5f);
             if ((move.Position - center).sqrMagnitude > BreakRadius * BreakRadius) return;
 
