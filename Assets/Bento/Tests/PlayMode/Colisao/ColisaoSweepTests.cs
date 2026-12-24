@@ -48,20 +48,20 @@ namespace Bento.Tests
         };
 
         /// <summary>Casos (nome, argumentos): o padrão de cada peça e cada variação que aparece em alguma fase.</summary>
-        public static IEnumerable<TestCaseData> Cases() => CasesNamed("Colisao_");
+        public static IEnumerable<TestCaseData> Cases() => CasesNamed("Colisao_", Solid);
 
-        /// <summary>Os mesmos casos, com outro começo de nome (para outra bateria de testes).</summary>
-        public static IEnumerable<TestCaseData> CasesNamed(string prefix)
+        /// <summary>Os mesmos casos, só das peças de types, com outro começo de nome (para outra bateria de testes).</summary>
+        public static IEnumerable<TestCaseData> CasesNamed(string prefix, string[] types)
         {
             var seen = new HashSet<string>();
             var list = new List<(string, string)>();
             void Add(string type, string args)
             {
                 args ??= "";
-                if (System.Array.IndexOf(Solid, type) < 0 || !seen.Add(type + "|" + args)) return;
+                if (System.Array.IndexOf(types, type) < 0 || !seen.Add(type + "|" + args)) return;
                 list.Add((type, args));
             }
-            foreach (var name in Solid) Add(name, "");
+            foreach (var name in types) Add(name, "");
             foreach (var story in StoryCatalog.All)
                 foreach (var levelId in story.Levels)
                 {

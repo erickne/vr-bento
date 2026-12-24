@@ -68,7 +68,7 @@ namespace Bento.Mechanics
                 {
                     var port = Site.Shape(PrimitiveType.Cylinder, new Vector3(sx * (hb + 0.05f), 1.6f, stern + 6f + i * 3f), new Vector3(0.6f, 0.05f, 0.6f), Style.Window, 0f, hull);
                     port.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                    Site.Hull(port);
+                    Site.BoxLike(port, 1f);   // vigia firme (caixa fina), sem casco de cilindro
                 }
             }
             Site.Block(new Vector3(0f, D + 0.6f, L * 0.5f + 1.2f), new Vector3(0.3f, 0.3f, 3f), Style.Trim, 0f, hull);   // gurupés

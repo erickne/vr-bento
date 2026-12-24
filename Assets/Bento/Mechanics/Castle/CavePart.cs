@@ -22,6 +22,7 @@ namespace Bento.Mechanics
         private const float LumpEveryM = 1.4f;
         private const float WaterFeetM = 0.12f;   // pé abaixo disto, dentro do lago, é água
         private const float ChimneyM = 12f;      // altura da chaminé
+        private const float RockFill = 0.9f;    // fração do tamanho da pedra que vira caixa firme
         private const float StrataM = 1.5f;      // altura de cada faixa de cor (estrato) da parede
         private const float StrataShade = 0.12f; // quanto um estrato escurece o outro
 
@@ -86,7 +87,11 @@ namespace Bento.Mechanics
             }
             Site.Walk(new Vector3(0f, 0f, -_d * 0.5f - 1.5f));
             Site.Walk(new Vector3(0f, 0f, 0f));
-            foreach (var rock in _rocks) Site.Hull(rock);
+            // Pedra (malha de caixa facetada) ganha caixa firme um tico menor que o desenho; estalactite (cone) ganha casco.
+            // Casco convexo de pedra inclinada deixava a cabeça de quem pula afundar nela; caixa não deixa.
+            foreach (var rock in _rocks)
+                if (rock.name.StartsWith("Cone")) Site.Hull(rock);
+                else Site.BoxLike(rock, RockFill);
             _rocks.Clear();
         }
 
@@ -135,6 +140,12 @@ namespace Bento.Mechanics
                     var tone = Stratum(Style.Vary(Style.Wall, Rnd(k * 7)), y);
                     var lump = Rock(at, size, tone, k, g);
                     lump.transform.localRotation = Quaternion.Euler(Rnd(k * 13) * 14f, Rnd(k * 11) * 90f, Rnd(k * 17) * 14f);
+                    // Pedra de cima com a barriga na altura da cabeça: coluna firme até o chão embaixo dela. Sem isso o
+                    // corpo encostado embaixo da saliência pula e a cabeça entra na pedra (o controlador ignora o que já
+                    // encosta no começo do passo).
+                    var belly = y - size.y * 0.5f;
+                    if (belly > 0.1f)
+                        Site.Solid(new Vector3(at.x, belly * 0.5f, at.z), new Vector3(size.x * RockFill, belly, size.z * RockFill), Rnd(k * 11) * 90f);
                 }
             }
             if (open) // pedras do arco em cima do vão

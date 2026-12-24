@@ -207,6 +207,24 @@ namespace Bento.Mechanics
             Colliders++;
         }
 
+        /// <summary>Caixa sólida do tamanho da malha de visual (vezes fill), com a mesma posição, giro e escala; para pedras.</summary>
+        public void BoxLike(GameObject visual, float fill)
+        {
+            var filter = visual != null ? visual.GetComponent<MeshFilter>() : null;
+            if (filter == null || filter.sharedMesh == null) return;
+            var go = new GameObject("Box_" + visual.name);
+            go.transform.SetParent(_solids, false);
+            go.transform.SetPositionAndRotation(visual.transform.position, visual.transform.rotation);
+            var lossy = visual.transform.lossyScale;
+            var parent = _solids.lossyScale;
+            go.transform.localScale = new Vector3(lossy.x / parent.x, lossy.y / parent.y, lossy.z / parent.z);
+            var box = go.AddComponent<BoxCollider>();
+            var bounds = filter.sharedMesh.bounds;
+            box.center = bounds.center;
+            box.size = bounds.size * fill;
+            Colliders++;
+        }
+
         /// <summary>Disco sólido (centro c, raio r, espessura t): duas caixas giradas, um octógono que cobre o círculo todo.</summary>
         public void SolidDisc(Vector3 center, float r, float t)
         {
