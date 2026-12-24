@@ -35,7 +35,7 @@ namespace Bento.Core
             Ground = new GroundStyle { Patches = 1f },
             Border = ForestBorder(),
             // folhas caindo devagar e pólen boiando
-            Particles = new[] { "leaves", "pollen" },
+            Particles = new[] { "leaves", "pollen", "birds", "cloudshadows" },
             Ambience = "forest",
             Music = new[] { "forest" },
         };
@@ -56,7 +56,7 @@ namespace Bento.Core
             Ground = new GroundStyle { Detail = 0.45f, Hue = 0f, Soft = 1.5f },
             Border = new BorderStyle { Low = C(0.34f, 0.27f, 0.50f), High = C(0.22f, 0.17f, 0.36f), RockFrom = 0.3f, Extra = 22f, FadeToFog = true },
             // poeira brilhante subindo
-            Particles = new[] { "motes" },
+            Particles = new[] { "motes", "cave-fireflies" },
             Ambience = "cave",
             Music = new[] { "cave" },
             // verde-escuro de gruta no lugar do azul do tema
@@ -89,7 +89,7 @@ namespace Bento.Core
             Ground = new GroundStyle { Detail = 0.35f, Hue = 0f, Soft = 1.5f },
             Border = new BorderStyle { Low = C(0.86f, 0.76f, 0.52f), High = C(0.58f, 0.52f, 0.46f), RockFrom = -0.1f },
             // brilhos que piscam rente à água
-            Particles = new[] { "glints" },
+            Particles = new[] { "glints", "ripples", "birds", "cloudshadows" },
             Ambience = "lake",
             Music = new[] { "lake" },
         };
@@ -107,7 +107,7 @@ namespace Bento.Core
             },
             Ground = new GroundStyle { Detail = 0.32f, Hue = 0f, Soft = 2f, Snow = 1f },
             Border = SnowBorder(),
-            Particles = new[] { "snow" },
+            Particles = new[] { "snow", "birds", "cloudshadows" },
             Ambience = "mountain",
             Music = new[] { "mountain" },
         };
@@ -148,7 +148,7 @@ namespace Bento.Core
                 Ground = new GroundStyle { Detail = 0.28f, Hue = 0f, Soft = 2.5f, Patches = 1f, Dark = new Color(0.84f, 0.74f, 0.66f), Light = new Color(1.10f, 1.05f, 0.92f) },
                 Border = new BorderStyle { Low = C(0.86f, 0.52f, 0.26f), High = C(0.78f, 0.42f, 0.22f), Band = C(0.93f, 0.66f, 0.38f), Mesa = true },
                 // areia soprada de lado, rente ao chão
-                Particles = new[] { "sand" },
+                Particles = new[] { "sand", "dust-motes", "birds" },
                 Ambience = "desert",
                 Music = new[] { "desert" },
                 OwnsWater = true,
@@ -217,7 +217,7 @@ namespace Bento.Core
                 Ground = new GroundStyle { Detail = 0.16f, Hue = 0f, Soft = 3f, Snow = 0.4f, Gloss = 1f, Patches = 0.7f, Dark = new Color(0.86f, 0.94f, 1.04f), Light = new Color(1.06f, 1.04f, 1.00f) },
                 Border = SnowBorder(),
                 // flocos finos caindo de lado e brilhos de gelo que piscam
-                Particles = new[] { "flakes", "glitter" },
+                Particles = new[] { "flakes", "glitter", "birds" },
                 Ambience = "ice",
                 Music = new[] { "ice" },
                 OwnsWater = true,
@@ -255,7 +255,7 @@ namespace Bento.Core
                 Ground = new GroundStyle { Detail = 0.6f, Hue = 0.35f, Soft = 1f, Patches = 1f, Dark = new Color(0.66f, 0.78f, 0.66f), Light = new Color(1.14f, 1.06f, 0.82f) },
                 Border = new BorderStyle { Low = C(0.22f, 0.20f, 0.13f), High = C(0.18f, 0.24f, 0.14f), Trees = true, Trunk = C(0.30f, 0.22f, 0.14f), Leaves = C(0.20f, 0.34f, 0.16f) },
                 // vaga-lumes no meio da névoa e bolhas subindo da água
-                Particles = new[] { "swamp-fireflies", "bubbles" },
+                Particles = new[] { "swamp-fireflies", "bubbles", "rain", "splashes" },
                 Ambience = "swamp",
                 Music = new[] { "swamp" },
                 OwnsWater = true,
@@ -288,7 +288,7 @@ namespace Bento.Core
                 Ground = new GroundStyle { Detail = 0.14f, Hue = 0f, Soft = 3f, Snow = 1f, Patches = 0.8f, Dark = new Color(1.02f, 0.84f, 0.93f), Light = new Color(1.04f, 1.04f, 1.06f) },
                 Border = new BorderStyle { Low = C(0.80f, 0.86f, 0.96f), High = C(0.98f, 0.98f, 1f), RockFrom = 0.25f, Puffy = true },
                 // brilhinhos subindo devagar
-                Particles = new[] { "sparkles" },
+                Particles = new[] { "sparkles", "birds" },
                 Ambience = "clouds",
                 Music = new[] { "clouds" },
                 OwnsWater = true,

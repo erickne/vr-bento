@@ -36,6 +36,26 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ambient_CamadasNovasCabemNoTeto()
+        {
+            // Chuva, ondinhas, pássaros e sombra de nuvem também respeitam o teto de 120.
+            var game = TestKit.Game(out var player, out _);
+            var ambient = Ambient.Create(game, game.LevelRoot);
+            foreach (var theme in new[] { "swamp", "desert", "ice", "volcano", "clouds" })
+            {
+                ambient.SetTheme(theme);
+                Assert.LessOrEqual(ambient.Capacity, Ambient.MaxParticles, theme);
+                yield return new WaitForSeconds(0.4f);
+                Assert.Greater(ambient.Alive, 0, theme + " sem partículas");
+            }
+            CollectionAssert.IsSubsetOf(new[] { "rain", "splashes", "ripples", "birds", "cloudshadows", "cave-fireflies", "dust-motes" }, new System.Collections.Generic.List<string>(Ambient.Layers));
+            Object.Destroy(ambient.gameObject);
+            Object.Destroy(game.LevelRoot.gameObject);
+            Object.Destroy(player.Body.gameObject);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator PoeiraSoltaPartículasEDepoisSome()
         {
             var dust = Dust.Land(null, Vector3.zero);

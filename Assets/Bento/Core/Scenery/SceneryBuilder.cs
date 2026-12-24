@@ -84,8 +84,19 @@ namespace Bento.Core
             if (set.Rainbow) MakeRainbow(def, go.transform);
             // Cartão 60: enfeites animados novos, sem colisor, encostados na borda ou nas paredes de cenário e longe
             // de qualquer peça: não tapam caminho, coletável nem a seta. Vêm por último para não mudar o sorteio dos outros.
-            var decor = ClearOfPieces(def, hasWalls ? BesideWalls(def, free, used) : edge);
-            info.Small += Scatter(def, go.transform, rng, decor, used, DecorProps.For(def.theme), WantedCount(DecorProps.Per100Cells, total), DecorProps.Size, false, null);
+            var decor = ClearOfPieces(def, hasWalls ? BesideWalls(def, free, used) : BesideScenery(free, edge, used));
+            var sets = DecorProps.For(def.theme);
+            // Marcos grandes primeiro (poucos, vistos de longe), depois os médios e as moitas pequenas.
+            // Só as moitas pequenas ficam apagadas (Calm): pontinho claro no chão parece coisa de pegar.
+            var landmarks = Mathf.Clamp(Mathf.RoundToInt(DecorProps.LandmarksPer100Cells * total / 100f), DecorProps.MinLandmarks, DecorProps.MaxLandmarks);
+            if (sets.Landmarks.Length > 0)
+            {
+                var placed = Scatter(def, go.transform, rng, decor, used, sets.Landmarks, landmarks, DecorProps.LandmarkSize, false, null, calm: false);
+                if (placed < landmarks && hasWalls) placed += Scatter(def, go.transform, rng, ClearOfPieces(def, edge), used, sets.Landmarks, landmarks - placed, DecorProps.LandmarkSize, false, null, calm: false);
+                info.Small += placed;
+            }
+            info.Small += Scatter(def, go.transform, rng, decor, used, sets.Mid, WantedCount(DecorProps.MidPer100Cells, total), DecorProps.MidSize, false, null, calm: false);
+            info.Small += Scatter(def, go.transform, rng, decor, used, sets.Small, WantedCount(DecorProps.SmallPer100Cells, total), DecorProps.SmallSize, false, null);
             return go.transform;
         }
 
@@ -105,6 +116,24 @@ namespace Bento.Core
         }
 
         // Células livres coladas numa parede de cenário, num lugar largo (5+ vizinhas andáveis) e sem peça por perto.
+        // Fase sem paredes: a borda do mapa e as células livres encostadas numa árvore ou pedra (moitas em volta
+        // do que já está fora do caminho), para os enfeites aparecerem também no meio da fase.
+        private static List<Vector2Int> BesideScenery(List<Vector2Int> free, List<Vector2Int> edge, HashSet<Vector2Int> used)
+        {
+            var list = new List<Vector2Int>();
+            var border = new HashSet<Vector2Int>(edge);
+            foreach (var cell in free)
+            {
+                if (used.Contains(cell)) continue;
+                var near = border.Contains(cell);
+                for (var dr = -1; dr <= 1 && !near; dr++)
+                    for (var dc = -1; dc <= 1 && !near; dc++)
+                        near = (dr != 0 || dc != 0) && used.Contains(new Vector2Int(cell.x + dr, cell.y + dc));
+                if (near) list.Add(cell);
+            }
+            return list;
+        }
+
         private static List<Vector2Int> BesideWalls(LevelDef def, List<Vector2Int> free, HashSet<Vector2Int> used)
         {
             var list = new List<Vector2Int>();
@@ -167,7 +196,7 @@ namespace Bento.Core
 
         // Sorteia células de candidates ainda não usadas e põe um modelo em cada uma.
         private static int Scatter(LevelDef def, Transform parent, System.Random rng, List<Vector2Int> candidates,
-            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false)
+            HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false, bool calm = true)
         {
             if (names.Length == 0 || wanted <= 0) return 0;
             var pool = new List<Vector2Int>();
@@ -193,7 +222,7 @@ namespace Bento.Core
                 if (made != null)
                 {
                     placed++;
-                    if (!solid) Calm(made);
+                    if (!solid && calm) Calm(made);
                 }
             }
             return placed;

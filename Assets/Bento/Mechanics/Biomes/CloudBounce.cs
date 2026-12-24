@@ -34,6 +34,16 @@ namespace Bento.Mechanics
             BiomeArt.Puff(_cloud, new Vector3(-0.8f, 0.2f, 0.1f), 1.2f, white);
             BiomeArt.Puff(_cloud, new Vector3(0.8f, 0.2f, -0.1f), 1.3f, white);
             BiomeArt.Puff(_cloud, new Vector3(0.1f, 0.55f, 0.2f), 1.1f, new Color(0.85f, 0.93f, 1f));
+            // Barriga azulada embaixo e bolotas pequenas em cima: a nuvem ganha volume e lê como fofa.
+            var belly = BiomeArt.Puff(_cloud, new Vector3(0f, 0.02f, 0f), 2.1f, new Color(0.86f, 0.88f, 1f));
+            belly.transform.localScale = new Vector3(2.2f, 0.4f, 1.4f);
+            BiomeArt.Puff(_cloud, new Vector3(-0.45f, 0.75f, -0.15f), 0.8f, white);
+            BiomeArt.Puff(_cloud, new Vector3(0.5f, 0.7f, 0.25f), 0.7f, white);
+            BiomeArt.Puff(_cloud, new Vector3(-1.25f, 0.15f, -0.2f), 0.7f, new Color(0.95f, 0.97f, 1f));
+            BiomeArt.Puff(_cloud, new Vector3(1.3f, 0.15f, 0.15f), 0.75f, new Color(0.95f, 0.97f, 1f));
+            // Brilhinhos subindo: mostram que ela joga para cima.
+            BiomeArt.Particles(_cloud, new Vector3(0f, 0.9f, 0f), new Color(1f, 0.95f, 0.6f, 0.9f), 0.08f, 1.2f, 4f,
+                new Vector3(0.2f, 1.6f, 0.2f), _radius * 0.6f, 0f, 8);
         }
 
         private void Update()

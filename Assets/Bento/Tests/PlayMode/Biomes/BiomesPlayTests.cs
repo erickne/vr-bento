@@ -190,6 +190,8 @@ namespace Bento.Tests
             Stand(new Vector3(20f, 0f, 20f));
             yield return new WaitForSeconds(1.4f);
             Assert.IsFalse(crumble.Fallen);
+            Assert.IsFalse(box.enabled, "ainda subindo: sem chão");
+            yield return new WaitForSeconds(0.7f);
             Assert.IsTrue(box.enabled, "voltou");
         }
 

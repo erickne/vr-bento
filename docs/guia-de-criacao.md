@@ -251,7 +251,7 @@ As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; ve
 - `gapbridge`: ponte com buraco e corrimão de corda (`GapBridge.cs`).
 - `flameline`: fileira de chamas com aviso (`FlameJets.cs`); `torch` e `brazier` (`Torch.cs`, `Brazier.cs`, base `FirePot.cs`).
 - `gust`, `sidewind`, `whirlwind`, `headwind`, `tailwind`: ventos visíveis (`Gust.cs`, `SideWind.cs`, `Whirlwind.cs`, `HeadWind.cs`, `TailWind.cs`).
-- `lever`, `gate`, `crank`, `button`, `pushcrate`, `gong`, `cannon`, `lantern`: objetos de mexer com o botão usar, ligados por `signal` (base `UseObject.cs`).
+- `lever`, `gate`, `crank`, `button`, `pushcrate`, `gong`, `cannon`, `lantern`: objetos de mexer com o botão usar, ligados por `signal` (base `UseObject.cs`); a `pushcrate` também anda quando a criança anda contra ela.
 - `waterwheel`, `windmill`: rodas com plataformas (`WaterWheel.cs`, `Windmill.cs`, base `Wheel.cs`).
 Fogo reutilizável: `FlameDance.Create(...)`; vento visível: `ElementArt.Streaks(...)` e `WindFlag.Create(...)`.
 Enfeites animados do cenário (sem colisor, só na borda) ficam em `Core/Scenery/DecorProps.cs`, uma lista por tema.

@@ -49,6 +49,18 @@ namespace Bento.Mechanics
             var shade = new Color(0.6f, 0.75f, 0.9f);
             foreach (var dir in new[] { Vector3.up, Vector3.right, Vector3.back, new Vector3(1f, 1f, 1f).normalized, new Vector3(-1f, -0.5f, 1f).normalized })
                 Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * 0.85f, Vector3.one * _radius * 0.7f, shade);
+            // Torrões de neve grudados: a bola fica encaroçada, não uma esfera lisa.
+            var lump = new Color(1f, 1f, 1f);
+            var ice = new Color(0.78f, 0.9f, 1f);
+            for (var i = 0; i < 10; i++)
+            {
+                var dir = Quaternion.Euler(i * 67f, i * 131f, 0f) * Vector3.forward;
+                Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * 0.92f, Vector3.one * _radius * (0.32f + 0.1f * (i % 3)), i % 3 == 0 ? ice : lump);
+            }
+            // Neve espirrando do chão enquanto rola.
+            var spray = BiomeArt.Particles(_ball, new Vector3(0f, -_radius * 0.9f, 0f), new Color(1f, 1f, 1f, 0.9f), 0.12f, 0.6f, 10f,
+                new Vector3(1.2f, 1.4f, 1.2f), _radius * 0.5f, 3f, 14);
+            spray.transform.localRotation = Quaternion.identity;
         }
 
         private void Update()
