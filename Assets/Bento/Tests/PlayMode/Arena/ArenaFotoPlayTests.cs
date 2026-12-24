@@ -106,7 +106,7 @@ namespace Bento.Tests
                 var pc = game.Player.Body;
                 var spot = pc.position + pc.forward * 3.2f;
                 var hopper = game.Mechanics.Spawn("hopper", new SpawnContext { Game = game, Parent = game.LevelRoot, Position = spot, Yaw = Yaw(-pc.forward), Args = new Params("hp=5;speed=0.01") });
-                var chaser = game.Mechanics.Spawn("chaser", new SpawnContext { Game = game, Parent = game.LevelRoot, Position = spot + pc.right * 2.2f, Yaw = Yaw(-pc.forward), Args = new Params("hp=5") });
+                var chaser = game.Mechanics.Spawn("charger", new SpawnContext { Game = game, Parent = game.LevelRoot, Position = spot + pc.right * 2.2f, Yaw = Yaw(-pc.forward), Args = new Params("hp=5") });
                 yield return new WaitForSeconds(0.5f);
                 foreach (var go in new[] { hopper, chaser })
                     if (go != null && go.GetComponent<IBubbleTarget>() is IBubbleTarget target) target.OnBubbleHit();

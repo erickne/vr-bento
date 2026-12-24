@@ -334,7 +334,7 @@ namespace Bento.Mechanics
                 bodyParent = pose;
             }
             _body = VillainLook.Build(bodyParent, _look);
-            _bubble = VillainLook.BuildBubble(_visual, BubbleDiameterM, BubbleCenterM);
+            _bubble = SoapBubble.Build(_visual, BubbleDiameterM, BubbleCenterM);
             _bubble.SetActive(false);
             BuildMark();
             _healthView = new HealthView(Game, transform, blink, _health, _body.HeightM, false);
