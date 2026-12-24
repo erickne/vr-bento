@@ -8,7 +8,7 @@ namespace Bento.Mechanics
         /// <summary>Todos os nomes registrados aqui.</summary>
         public static readonly string[] Names =
         {
-            "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "gust", "sidewind", "whirlwind",
+            "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "standtorch", "lamppost", "bonfire", "gust", "sidewind", "whirlwind",
             "headwind", "tailwind", "lever", "gate", "crank", "button", "pushcrate", "gong", "cannon", "waterwheel",
             "windmill", "lantern",
         };
@@ -22,6 +22,9 @@ namespace Bento.Mechanics
             registry.Register("flameline", c => MechanicBehaviour.Create<FlameJets>(c, "FlameJets"));
             registry.Register("torch", c => MechanicBehaviour.Create<Torch>(c, "Torch"));
             registry.Register("brazier", c => MechanicBehaviour.Create<Brazier>(c, "Brazier"));
+            registry.Register("standtorch", c => MechanicBehaviour.Create<StandTorch>(c, "StandTorch"));
+            registry.Register("lamppost", c => MechanicBehaviour.Create<LampPost>(c, "LampPost"));
+            registry.Register("bonfire", c => MechanicBehaviour.Create<Bonfire>(c, "Bonfire"));
             registry.Register("gust", c => MechanicBehaviour.Create<Gust>(c, "Gust"));
             registry.Register("sidewind", c => MechanicBehaviour.Create<SideWind>(c, "SideWind"));
             registry.Register("whirlwind", c => MechanicBehaviour.Create<Whirlwind>(c, "Whirlwind"));

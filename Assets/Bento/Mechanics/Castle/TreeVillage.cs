@@ -156,7 +156,7 @@ namespace Bento.Mechanics
             lamp.localPosition = hut + new Vector3(-hw - 0.4f, 2.2f, -hw - 0.3f);
             Art.Part(PrimitiveType.Sphere, lamp, Vector3.zero, Vector3.one * 0.35f, new Color(1f, 0.85f, 0.45f));
             Art.Part(PrimitiveType.Cube, lamp, Vector3.up * 0.3f, new Vector3(0.03f, 0.4f, 0.03f), Style.Metal);
-            lamp.gameObject.AddComponent<GlowSource>().Radius = 5f;
+            lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0.6f).Radius = 5f;
             var swing = lamp.gameObject.AddComponent<CastleMotion>();
             swing.Mode = CastleMotion.Kind.Swing; swing.Axis = Vector3.forward; swing.Speed = 0.4f + i * 0.07f; swing.Amount = 7f;
         }

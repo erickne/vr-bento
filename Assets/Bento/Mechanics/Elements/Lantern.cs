@@ -50,6 +50,7 @@ namespace Bento.Mechanics
             _glow.transform.SetParent(transform, false);
             _glow.transform.localPosition = new Vector3(0f, 1.9f, 0f);
             _glow.Radius = 0f;
+            _glow.As(GlowSource.LampTint, 0.5f);
             _stones = new Transform[n];
             _boxes = new BoxCollider[n];
             _hints = new ParticleSystem[n];

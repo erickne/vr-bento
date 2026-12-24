@@ -73,6 +73,7 @@ namespace Bento.Mechanics
             var glow = new GameObject("Glow").AddComponent<GlowSource>();
             glow.transform.SetParent(transform, false);
             glow.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+            glow.As(GlowSource.LavaTint, 0.35f);
             glow.Radius = Mathf.Clamp(Mathf.Max(Extent.x, Extent.y) * GlowMetersPerCell * 0.5f, 3f, 9f);
         }
 

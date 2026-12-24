@@ -156,7 +156,7 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Sphere, head, new Vector3(sx, 0.85f, -0.82f), Vector3.one * 0.45f, new Color(1f, 0.85f, 0.3f));
             Art.Part(PrimitiveType.Cylinder, head, new Vector3(0f, 1.9f, 0f), new Vector3(0.08f, 0.4f, 0.08f), Style.Trim);
             Art.Part(PrimitiveType.Sphere, head, new Vector3(0f, 2.35f, 0f), Vector3.one * 0.3f, new Color(1f, 0.3f, 0.3f));
-            head.gameObject.AddComponent<GlowSource>().Radius = 6f;
+            head.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 6f;
             var look = head.gameObject.AddComponent<CastleMotion>();
             look.Mode = CastleMotion.Kind.Swing; look.Axis = Vector3.up; look.Speed = 0.25f; look.Amount = 30f;
         }

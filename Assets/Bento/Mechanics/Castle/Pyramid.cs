@@ -85,7 +85,7 @@ namespace Bento.Mechanics
             gem.SetParent(Site.Live, false);
             gem.localPosition = hidden + Vector3.up * 1.4f;
             Art.Part(PrimitiveType.Cube, gem, Vector3.zero, Vector3.one * 0.6f, Style.Glow).transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
-            gem.gameObject.AddComponent<GlowSource>().Radius = 6f;
+            gem.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 6f;
             gem.gameObject.AddComponent<CastleMotion>().Speed = 50f;
             Site.Block(hidden + new Vector3(0f, 0.4f, 0f), new Vector3(0.9f, 0.8f, 0.9f), Style.Trim, 0f, walls);
 
@@ -164,7 +164,7 @@ namespace Bento.Mechanics
             orb.SetParent(Site.Live, false);
             orb.localPosition = new Vector3(0f, y + 1.4f, 0f);
             Art.Part(PrimitiveType.Sphere, orb, Vector3.zero, Vector3.one * 0.7f, Style.Glow);
-            orb.gameObject.AddComponent<GlowSource>().Radius = 7f;
+            orb.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 7f;
             var bob = orb.gameObject.AddComponent<CastleMotion>();
             bob.Mode = CastleMotion.Kind.Bob; bob.Speed = 0.6f; bob.Amount = 0.25f;
         }

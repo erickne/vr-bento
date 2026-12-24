@@ -53,8 +53,7 @@ Shader "Bento/Toy"
             fixed4 _VrShadowTint;
             fixed4 _VrFillTint;
             sampler2D _VrToyNoise;
-            // Caverna (cartão 77): 1 no subsolo ou numa zona de caverna, 0 fora. Vem do LookSetup e das zonas de clima.
-            float _VrCave;
+            // _VrCave (caverna, cartão 77) e as luzes de ponto (cartão 79) vêm do BentoLight.cginc.
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -90,7 +89,7 @@ Shader "Bento/Toy"
             // Caverna: sombra cinza-quente (não azul), breu mais fundo longe das luzes e poças de luz mais quentes.
             static const float3 CaveShadow = float3(0.50, 0.47, 0.47);
             static const float3 CaveNight = float3(0.36, 0.35, 0.42);
-            static const float3 CaveWarm = float3(1.30, 1.10, 0.84);
+            static const float3 CaveWarm = float3(1.12, 0.96, 0.80);   // luz de ponto na caverna: mais quente
             static const float3 CaveSun = float3(0.92, 0.88, 0.84);  // a luz de cima (frestas) perde o azul
             static const float CaveDeeper = 0.15;   // quanto o breu do cenário da caverna passa do escuro do tema
                                                    // (peças de jogo e personagens ficam no escuro do tema: a criança precisa vê-las)
@@ -160,16 +159,91 @@ Shader "Bento/Toy"
                 float3 sky = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb * 1.15, saturate(reflect(-v, n).y * 0.5 + 0.5));
                 col = lerp(col, albedo * sky + spec * 0.4, _Metal * 0.6);
                 // Borda clara: separa a peça do fundo.
-                float glow = BentoGlow(i.world);
+                float glow;
+                float3 points = BentoPoints(i.world, n, glow);
                 float rim = pow(1.0 - ndv, RimPower) * RimAmount * lerp(0.55, 1.0, sun) * lerp(1.0, CaveRim + (1.0 - CaveRim) * glow, cave);
                 col += lerp(albedo, float3(1, 1, 1), 0.5) * rim;
 
-                // Escuro: longe das luzes, a luz da lua (ou o breu da caverna); perto delas, luz de fogo.
+                // Escuro: longe das luzes, a luz da lua (ou o breu da caverna).
                 float darkAmount = saturate(_VrDark + cave * CaveDeeper);
-                col *= lerp(float3(1, 1, 1), lerp(lerp(BentoNight, CaveNight, cave), lerp(BentoWarm, CaveWarm, cave), glow), darkAmount);
+                col *= lerp(float3(1, 1, 1), lerp(BentoNight, CaveNight, cave), darkAmount);
+                // Pontos de luz (cartão 79): somam por cima, cheios no escuro e na sombra, fracos no sol.
+                // Peças de jogo e personagens pegam a luz mais clara que colorida: o amarelo e o robô continuam legíveis.
+                points *= lerp(float3(1, 1, 1), CaveWarm, cave);
+                points = lerp(points, dot(points, float3(0.3, 0.59, 0.11)).xxx, _Neutral * 0.5);
+                col += albedo * grad * points * BentoPointAmount(sun);
                 col = lerp(col, albedo * 1.2, _Emit);
                 col = lerp(col, i.color.rgb, _NoFog);
                 return fixed4(lerp(col, _VrFogColor.rgb, i.fog), 1);
+            }
+            ENDCG
+        }
+        // Sombra de verdade (cartão 79, desligada por padrão: GlowField.RealShadowsDefault): a luz de ponto do Unity
+        // que o GlowField acende na luz mais perto. Mesma queda e mesma conta das luzes de ponto da passada de cor.
+        Pass
+        {
+            Tags { "LightMode"="ForwardAdd" }
+            Blend One One
+            ZWrite Off
+            Cull Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fwdadd_fullshadows
+            #include "UnityCG.cginc"
+            #include "AutoLight.cginc"
+            #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
+
+            fixed4 _Color;
+            fixed4 _LightColor0;
+            float _Neutral, _Emit;
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                fixed3 color : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+                float3 world : TEXCOORD2;
+                fixed fog : TEXCOORD3;
+                UNITY_SHADOW_COORDS(4)
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.normal = UnityObjectToWorldNormal(v.normal);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.color = v.color.rgb * _Color.rgb;
+                o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z);
+                UNITY_TRANSFER_SHADOW(o, float2(0, 0));
+                return o;
+            }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+                float3 n = normalize(i.normal);
+                float3 v = normalize(_WorldSpaceCameraPos - i.world);
+                n = dot(n, v) < 0 ? -n : n;
+                float3 d = _WorldSpaceLightPos0.xyz - i.world;
+                float3 l = normalize(d);
+                #if defined(POINT) || defined(POINT_COOKIE)
+                float k = saturate(1.0 - length(mul(unity_WorldToLight, float4(i.world, 1)).xyz));
+                #else
+                float k = 0;
+                #endif
+                float att = k * k * (3.0 - 2.0 * k);
+                float ndl = saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap);
+                float shadow = UNITY_SHADOW_ATTENUATION(i, i.world);
+                float3 c = _LightColor0.rgb;
+                c = lerp(c, dot(c, float3(0.3, 0.59, 0.11)).xxx, _Neutral * 0.5);
+                float3 col = i.color * c * (att * ndl * shadow * BentoPointAmount(0.5)) * (1.0 - _Emit);
+                return fixed4(col * (1.0 - i.fog), 1);
             }
             ENDCG
         }
@@ -188,7 +262,7 @@ Shader "Bento/Toy"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
 
             fixed4 _Color;
-            float _Outline, _OutlineWidth, _Neutral, _VrCave;
+            float _Outline, _OutlineWidth, _Neutral;
             static const float ThinFrom = 12.0;   // m: daqui o contorno afina
             static const float ThinTo = 40.0;
             static const float ThinWidth = 0.5;
@@ -214,7 +288,7 @@ Shader "Bento/Toy"
                 float cave = _VrCave * (1.0 - saturate(_Neutral / 0.65));
                 float darkAmount = saturate(_VrDark + cave * 0.15);
                 float3 night = lerp(float3(1, 1, 1), lerp(lerp(BentoNight, float3(0.36, 0.35, 0.42), cave),
-                    lerp(BentoWarm, float3(1.30, 1.10, 0.84), cave), BentoGlow(world)), darkAmount);
+                    lerp(BentoWarm, float3(1.12, 0.96, 0.80), cave), BentoGlow(world)), darkAmount);
                 o.color = BentoOutlineColor(v.color.rgb * _Color.rgb) * 0.75 * night;
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z);
                 return o;

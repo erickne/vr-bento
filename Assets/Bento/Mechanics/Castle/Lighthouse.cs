@@ -43,7 +43,7 @@ namespace Bento.Mechanics
             Art.Part(PrimitiveType.Sphere, lamp, Vector3.zero, Vector3.one * 0.8f, Style.Glow);
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, 3.5f), new Vector3(0.5f, 0.35f, 6f), Color.Lerp(Style.Glow, Color.white, 0.4f));
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, -3.5f), new Vector3(0.5f, 0.35f, 6f), Color.Lerp(Style.Glow, Color.white, 0.4f));
-            lamp.gameObject.AddComponent<GlowSource>().Radius = 10f;
+            lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 10f;
             var spin = lamp.gameObject.AddComponent<CastleMotion>();
             spin.Speed = BeamSpinDegPerS;
         }

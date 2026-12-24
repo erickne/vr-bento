@@ -21,7 +21,7 @@ namespace Bento.Tests
             "mud", "lilypad", "vinewall", "cloudbounce", "updraft", "drift",
             "lowgravity", "jetpack", "fuelpad", "sticky", "bouncy", "crystal", "firestone", "candy",
             // Elementos do cartão 60.
-            "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "gust", "sidewind", "whirlwind",
+            "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "standtorch", "lamppost", "bonfire", "gust", "sidewind", "whirlwind",
             "headwind", "tailwind", "lever", "gate", "crank", "button", "pushcrate", "gong", "cannon", "waterwheel",
             "windmill", "lantern",
             // Construções do cartão 63.

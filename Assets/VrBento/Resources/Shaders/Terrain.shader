@@ -121,6 +121,65 @@ Shader "VrBento/Terrain"
             }
             ENDCG
         }
+        // Sombra de verdade (cartão 79, desligada por padrão): a luz de ponto do Unity do GlowField.
+        Pass
+        {
+            Tags { "LightMode"="ForwardAdd" }
+            Blend One One
+            ZWrite Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdadd_fullshadows
+            #include "UnityCG.cginc"
+            #include "AutoLight.cginc"
+            #include "BentoLight.cginc"
+
+            fixed4 _LightColor0;
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                fixed3 color : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+                float3 world : TEXCOORD2;
+                fixed fog : TEXCOORD3;
+                UNITY_SHADOW_COORDS(4)
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            v2f vert(appdata v)
+            {
+                v2f o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.normal = UnityObjectToWorldNormal(v.normal);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.color = v.color.rgb;
+                o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z);
+                UNITY_TRANSFER_SHADOW(o, float2(0, 0));
+                return o;
+            }
+
+            fixed4 frag(v2f i) : SV_Target
+            {
+                float3 n = normalize(i.normal);
+                float3 l = normalize(_WorldSpaceLightPos0.xyz - i.world);
+                #if defined(POINT) || defined(POINT_COOKIE)
+                float k = saturate(1.0 - length(mul(unity_WorldToLight, float4(i.world, 1)).xyz));
+                #else
+                float k = 0;
+                #endif
+                float att = k * k * (3.0 - 2.0 * k);
+                float ndl = saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap);
+                float shadow = UNITY_SHADOW_ATTENUATION(i, i.world);
+                float3 col = i.color * _LightColor0.rgb * (att * ndl * shadow * BentoPointAmount(0.5));
+                return fixed4(col * (1.0 - i.fog), 1);
+            }
+            ENDCG
+        }
         Pass
         {
             Tags { "LightMode"="ShadowCaster" }

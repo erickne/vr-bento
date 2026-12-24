@@ -194,7 +194,7 @@ namespace Bento.Mechanics
             lamp.localPosition = new Vector3(1.8f, 4f, -_d * 0.5f + 0.9f);
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, -0.5f, 0f), new Vector3(0.03f, 1f, 0.03f), Style.Metal);
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, -1.1f, 0f), new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.85f, 0.4f));
-            lamp.gameObject.AddComponent<GlowSource>().Radius = 6f;
+            lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0.6f).Radius = 6f;
             var swing = lamp.gameObject.AddComponent<CastleMotion>();
             swing.Mode = CastleMotion.Kind.Swing; swing.Axis = Vector3.forward; swing.Speed = 0.4f; swing.Amount = 6f;
         }
@@ -231,7 +231,7 @@ namespace Bento.Mechanics
                 m.localPosition = at;
                 Art.Part(PrimitiveType.Cylinder, m, new Vector3(0f, 0.25f, 0f), new Vector3(0.12f, 0.25f, 0.12f), new Color(0.9f, 0.9f, 0.85f));
                 Art.Part(PrimitiveType.Sphere, m, new Vector3(0f, 0.55f, 0f), new Vector3(0.6f, 0.3f, 0.6f), glow);
-                m.gameObject.AddComponent<GlowSource>().Radius = 3.5f;
+                m.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 3.5f;
                 var bob = m.gameObject.AddComponent<CastleMotion>();
                 bob.Mode = CastleMotion.Kind.Swing; bob.Axis = Vector3.forward; bob.Speed = 0.3f + 0.1f * i; bob.Amount = 4f;
             }
@@ -280,7 +280,7 @@ namespace Bento.Mechanics
             treasure.localPosition = new Vector3(0f, 0.7f, 0.3f);
             Art.Part(PrimitiveType.Cube, treasure, Vector3.zero, new Vector3(0.8f, 0.5f, 0.5f), new Color(0.7f, 0.45f, 0.2f));
             Art.Part(PrimitiveType.Cube, treasure, Vector3.up * 0.3f, new Vector3(0.85f, 0.12f, 0.55f), new Color(1f, 0.8f, 0.25f));
-            treasure.gameObject.AddComponent<GlowSource>().Radius = 5f;
+            treasure.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 5f;
             // Pingos que caem do teto e somem na água.
             for (var i = 0; i < 4; i++)
             {
@@ -319,7 +319,7 @@ namespace Bento.Mechanics
                     var part = Art.Part(PrimitiveType.Cube, cluster, new Vector3((k - 1) * 0.35f, h * 0.45f, 0f), new Vector3(0.35f, h, 0.35f), tone);
                     part.transform.localRotation = Quaternion.Euler((k - 1) * 18f, 45f, (k - 1) * -12f);
                 }
-                cluster.gameObject.AddComponent<GlowSource>().Radius = 4.5f;
+                cluster.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 4.5f;
                 Site.Solid(at + Vector3.up * 0.8f, new Vector3(0.9f, 1.6f, 0.9f));
             }
             // Um cristal grande no meio que gira devagar.
@@ -329,7 +329,7 @@ namespace Bento.Mechanics
             Art.Part(PrimitiveType.Cube, big, Vector3.zero, new Vector3(0.9f, 1.8f, 0.9f), tones[0]).transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
             Art.Cone(big, Vector3.up * 0.9f, new Vector3(1.2f, 0.9f, 1.2f), tones[0]);
             Art.Cone(big, Vector3.up * -0.9f, new Vector3(1.2f, -0.9f, 1.2f), tones[0]);
-            big.gameObject.AddComponent<GlowSource>().Radius = 8f;
+            big.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 8f;
             var spin = big.gameObject.AddComponent<CastleMotion>();
             spin.Speed = 25f;
         }
@@ -362,7 +362,7 @@ namespace Bento.Mechanics
             var sun = new GameObject("Daylight").transform;
             sun.SetParent(Site.Live, false);
             sun.localPosition = new Vector3(0f, rim - 0.5f, 0f);
-            sun.gameObject.AddComponent<GlowSource>().Radius = 9f;
+            sun.gameObject.AddComponent<GlowSource>().As(GlowSource.DayTint, 0f).Radius = 9f;
         }
 
         private void Update()

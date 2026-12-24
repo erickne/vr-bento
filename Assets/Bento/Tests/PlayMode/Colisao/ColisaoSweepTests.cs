@@ -31,7 +31,7 @@ namespace Bento.Tests
             "floatrocks", "windferry",
             // Elementos (cartão 60) com corpo.
             "droptiles", "gapbridge", "gate", "pushcrate", "cannon", "waterwheel", "windmill", "lantern", "lever", "crank",
-            "button", "gong", "brazier", "torch",
+            "button", "gong", "brazier", "torch", "standtorch", "lamppost", "bonfire",
         };
 
         /// <summary>

@@ -320,6 +320,54 @@
    "z": -25.0,
    "yaw": 0,
    "args": "n=4;spacing=1.6;on=1.5;off=2.4;wave=0.3"
+  },
+  {
+   "type": "standtorch",
+   "x": -39.0,
+   "y": 0.0,
+   "z": 1.55,
+   "yaw": 180,
+   "args": ""
+  },
+  {
+   "type": "standtorch",
+   "x": -49.0,
+   "y": 0.0,
+   "z": 11.55,
+   "yaw": 180,
+   "args": ""
+  },
+  {
+   "type": "lamppost",
+   "x": -25.0,
+   "y": 0.0,
+   "z": 1.55,
+   "yaw": 180,
+   "args": ""
+  },
+  {
+   "type": "standtorch",
+   "x": -11.0,
+   "y": 0.0,
+   "z": 1.55,
+   "yaw": 180,
+   "args": ""
+  },
+  {
+   "type": "standtorch",
+   "x": -5.0,
+   "y": 0.0,
+   "z": -12.45,
+   "yaw": 180,
+   "args": ""
+  },
+  {
+   "type": "standtorch",
+   "x": 3.0,
+   "y": 0.0,
+   "z": -0.45,
+   "yaw": 180,
+   "args": ""
   }
  ],
  "missions": [

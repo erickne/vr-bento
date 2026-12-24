@@ -310,6 +310,7 @@ namespace Bento.Core
                     glow.transform.SetParent(t, false);
                     glow.transform.localPosition = new Vector3(0f, 1f, 0f);
                     glow.Radius = 3f;
+                    glow.As(GlowSource.LampTint, 0.4f);
                     return true;
             }
             return false;

@@ -62,7 +62,7 @@ namespace Bento.Mechanics
                 nug.SetParent(Site.Live, false);
                 nug.localPosition = new Vector3((i % 2 == 0 ? -1f : 1f) * (inner - 0.05f), 1f + (i % 3) * 0.9f, 3f + i * (d - 5f) / 6f);
                 Art.Part(PrimitiveType.Sphere, nug, Vector3.zero, new Vector3(0.35f, 0.3f, 0.3f), new Color(1f, 0.82f, 0.25f));
-                nug.gameObject.AddComponent<GlowSource>().Radius = 2.5f;
+                nug.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 2.5f;
             }
 
             // Trilhos de fora até o fundo, e o carrinho.
@@ -90,7 +90,7 @@ namespace Bento.Mechanics
             chest.localPosition = new Vector3(2f, GalleryM, d - 2f);
             Art.Part(PrimitiveType.Cube, chest, Vector3.up * 0.3f, new Vector3(1f, 0.6f, 0.6f), new Color(0.55f, 0.33f, 0.15f));
             Art.Part(PrimitiveType.Cube, chest, Vector3.up * 0.65f, new Vector3(1.05f, 0.12f, 0.65f), new Color(1f, 0.8f, 0.25f));
-            chest.gameObject.AddComponent<GlowSource>().Radius = 4f;
+            chest.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 4f;
             Site.Solid(new Vector3(2f, GalleryM + 0.35f, d - 2f), new Vector3(1f, 0.7f, 0.6f));
 
             Headframe(new Vector3(3.5f, 0f, -4.5f));
@@ -108,7 +108,7 @@ namespace Bento.Mechanics
             lamp.localPosition = at;
             Art.Part(PrimitiveType.Cube, lamp, Vector3.zero, new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.85f, 0.4f));
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0.2f, 0.25f, 0f), new Vector3(0.4f, 0.05f, 0.05f), Style.Metal);
-            lamp.gameObject.AddComponent<GlowSource>().Radius = 5.5f;
+            lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0.6f).Radius = 5.5f;
             var fire = new GameObject("Flame").transform;
             fire.SetParent(lamp, false);
             fire.gameObject.AddComponent<CastleFire>().Build(0.18f);
