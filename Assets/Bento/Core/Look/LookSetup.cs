@@ -14,7 +14,14 @@ namespace Bento.Core
         {
             Shader.SetGlobalColor(SkyTintId, Color.white);
             Shader.SetGlobalColor(GroundTintId, new Color(0.75f, 0.75f, 0.75f, 1f));
+            // Sem isto a névoa começa e termina em zero: tudo que é desenhado antes da primeira fase
+            // (o guarda-roupa aberto pelo mapa, por exemplo) sai coberto de névoa preta.
+            Shader.SetGlobalColor("_VrFogColor", Color.white);
+            Shader.SetGlobalVector("_VrFogRange", new Vector4(NoFogStartM, NoFogEndM, 0f, 0f));
         }
+
+        private const float NoFogStartM = 100000f;
+        private const float NoFogEndM = 200000f;
 
         /// <summary>Define os tons de hemisfério do tema e cria o domo do céu sob root.</summary>
         public static void Apply(GameContext game, LevelTheme theme, Transform root)
