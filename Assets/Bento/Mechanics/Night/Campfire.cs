@@ -47,6 +47,7 @@ namespace Bento.Mechanics
             _radius = Mathf.Max(0.5f, args.GetFloat("radius", DefaultRadiusM));
             BuildVisual();
             ApplyGrowth();
+            Game.Audio.Loop("fire", transform, 0.7f);
         }
 
         public override bool Answers(string goal) =>

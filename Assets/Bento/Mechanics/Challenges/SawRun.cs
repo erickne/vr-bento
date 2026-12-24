@@ -100,6 +100,7 @@ namespace Bento.Mechanics
                     if (ChallengeArt.Blink(Mathf.Repeat(_clock, 1f))) ChallengeArt.Tint(_looks[i], Color.white); else ChallengeArt.Untint(_looks[i]);
                 }
                 else ChallengeArt.Untint(_looks[i]);
+                if (moving && Mathf.Repeat(_clock + i * 0.3f, 0.9f) < Time.deltaTime && PlayerWithin(_saws[i].position, 8f)) Sound(Cue.Saw, _saws[i].position, 0.3f);
                 if (Touches(_saws[i].position, Radius * 0.85f)) Hurt(Teeth);
             }
             _tick -= dt;

@@ -62,6 +62,7 @@ namespace Bento.Mechanics
                 _rearm[i] = RearmSeconds;
                 _squash[i] = SquashSeconds;
                 Bounces++;
+                Sound(Cue.Spring, _beds[i].T.position, 0.6f);
                 var up = Mathf.Sqrt(2f * Gravity * _height);
                 var flight = up / Gravity + Mathf.Sqrt(2f * _height / (Gravity * FallFactor));
                 // Para a próxima cama; da última, um pulinho de 2 m para fora.

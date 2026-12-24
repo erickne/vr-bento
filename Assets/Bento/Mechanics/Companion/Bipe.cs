@@ -217,6 +217,7 @@ namespace Bento.Mechanics
                 _spinT = 0f;
                 _cheerT = CheerS;
                 _rig.Play(RigShot.Hop);
+                _game.Audio?.Play(Cue.BipeHappy, transform.position, 0.5f);
                 Refresh();
             }));
             _subs.Add(events.Subscribe<MissionCompleted>(e => ShowOverride("star")));
@@ -226,6 +227,7 @@ namespace Bento.Mechanics
 
         private void ShowOverride(string icon)
         {
+            _game.Audio?.Play(Cue.BipeChirp, transform.position, 0.5f);
             _override = icon;
             _overrideT = OverrideShowS;
             Refresh();

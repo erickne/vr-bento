@@ -16,6 +16,9 @@ namespace Bento.Mechanics
         public const float HitCooldownS = 0.4f;
         public const float StepCooldownS = 0.35f;
         public const float StrideM = 1.3f;        // um passo a cada tanto andado (vezes o tamanho)
+        public const float NoticeM = 10f;         // a criança chegou mais perto que isto: "hã?"
+        public const float NoticeCooldownS = 8f;  // e não repete antes disto
+        public const float TrappedCooldownS = 1.5f;
 
         private readonly GameContext _game;
         private readonly Transform _self;
@@ -28,6 +31,9 @@ namespace Bento.Mechanics
         private float _hit;
         private float _step;
         private float _walked;
+        private float _notice;
+        private float _trapped;
+        private bool _near;
         private Vector3 _last;
 
         /// <summary>Quantos sons já tocou (para testes).</summary>
@@ -58,10 +64,11 @@ namespace Bento.Mechanics
         /// <summary>Um quadro: resmungo e passos.</summary>
         public void Tick(float dt, bool active)
         {
-            _warn -= dt; _hit -= dt; _step -= dt;
+            _warn -= dt; _hit -= dt; _step -= dt; _notice -= dt; _trapped -= dt;
             var moved = VillainMotion.Planar(_self.position - _last).magnitude;
             _last = _self.position;
             if (!active) return;
+            Notice();
             _idle -= dt;
             if (_idle <= 0f)
             {
@@ -75,6 +82,24 @@ namespace Bento.Mechanics
             _walked = 0f;
             _step = StepCooldownS;
             Play("step");
+        }
+
+        // A criança entrou no raio: o vilão repara nela (só na entrada, com pausa longa).
+        private void Notice()
+        {
+            var p = _game.Player;
+            if (p == null || p.Body == null) return;
+            bool near = VillainMotion.Planar(p.Body.position - _self.position).magnitude < NoticeM;
+            if (near && !_near && _notice <= 0f) { _notice = NoticeCooldownS; Play("notice", 0.8f); }
+            _near = near;
+        }
+
+        /// <summary>Preso na bolha: resmungo abafado lá de dentro.</summary>
+        public void Trapped()
+        {
+            if (_trapped > 0f) return;
+            _trapped = TrappedCooldownS;
+            Play("trapped", 0.8f);
         }
 
         /// <summary>Lá vem ataque (é o aviso sonoro).</summary>

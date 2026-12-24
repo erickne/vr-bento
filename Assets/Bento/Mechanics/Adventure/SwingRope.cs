@@ -63,6 +63,7 @@ namespace Bento.Mechanics
 
             if (Player.Held || Player.Grounded || _cooldown > 0f || !PlayerWithin(tip, GrabRadius)) return;
             Holding = true;
+            Game.Audio.Play(Cue.Swing, tip);
             Player.Held = true;
             _holdClock = 0f;
         }

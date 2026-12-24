@@ -40,7 +40,7 @@ namespace Bento.Mechanics
             _disc.localPosition -= new Vector3(0f, SinkDepth, 0f);
             _disc.GetComponent<Renderer>().sharedMaterial = Art.Paint(new Color(0.2f, 0.75f, 0.25f));
             Game.Events.Publish(new Signal { Name = _signal });
-            Game.Audio.Play(Cue.Checkpoint, transform.position);
+            Game.Audio.Play(Cue.Plate, transform.position);
         }
 
         /// <summary>O amigo apertou este no aparelho dele: afunda aqui também e avisa as pontes daqui.</summary>

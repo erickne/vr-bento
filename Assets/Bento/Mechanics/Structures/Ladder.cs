@@ -95,6 +95,7 @@ namespace Bento.Mechanics
         {
             _y = Mathf.Clamp(transform.InverseTransformPoint(Player.Body.position).y, 0f, _height);
             Climbing = true;
+            Game.Audio.Play(Cue.Grab, Player.Body.position, 0.6f);
             Player.Held = true;
             Player.Body.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
             Place(_y);
@@ -109,6 +110,7 @@ namespace Bento.Mechanics
                 return;
             }
             var dir = input.Move.y > PushThreshold ? 1f : input.Move.y < -PushThreshold ? -1f : 0f;
+            if (dir != 0f && Mathf.Floor(_y / 0.45f) != Mathf.Floor((_y + dir * ClimbSpeed * Time.deltaTime) / 0.45f)) Game.Audio.Play(Cue.Climb, Player.Body.position, 0.5f);
             _y += dir * ClimbSpeed * Time.deltaTime;
             if (_y >= _height)
             {

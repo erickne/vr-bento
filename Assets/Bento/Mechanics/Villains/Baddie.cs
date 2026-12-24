@@ -56,6 +56,7 @@ namespace Bento.Mechanics
         private IDisposable _poundSub;
         private BaddieVoice _voice;
         private bool _wasWarning;
+        private bool _wasWeak;   // som quando o ponto fraco abre e fecha
         private ToyStatus _toy;
         private float _disarm;
         private bool _toyWindowUsed;
@@ -415,6 +416,7 @@ namespace Bento.Mechanics
             Body.SetEyesClosed(true);
             Body.SetBubble(bubble);
             _bubble.SetActive(bubble);
+            if (bubble) _voice?.Trapped();
         }
 
         /// <summary>Encolhe voando até a mochila da criança.</summary>
@@ -430,7 +432,7 @@ namespace Bento.Mechanics
             Body.SetBubble(true);
             Body.Drive(0f);   // voando para a mochila: as pernas param
             _bubble.SetActive(true);
-            Game.Audio.Play(Cue.PowerUp, transform.position);
+            Game.Audio.Play(Cue.VillainCaptured, transform.position);
         }
 
         private void UpdateCaptured(float dt)
@@ -503,7 +505,10 @@ namespace Bento.Mechanics
             _wasWarning = alert;
             _voice.Tick(dt, State == BaddieState.Active);
             // Ponto fraco aberto agora: a seta amarela aponta para ele (um lugar só, fora do visual).
-            if (State == BaddieState.Active && WeakNow) (_weak ??= new WeakSign(transform)).Show(WeakSpot, dt);
+            bool weak = State == BaddieState.Active && WeakNow;
+            if (weak != _wasWeak) Game.Audio.Play(weak ? Cue.WeakOpen : Cue.WeakClose, transform.position, BossRules ? 1f : 0.6f);
+            _wasWeak = weak;
+            if (weak) (_weak ??= new WeakSign(transform)).Show(WeakSpot, dt);
             else _weak?.Hide();
             if (alert) _mark.localPosition = new Vector3(0f, HeightM + MarkAboveM + Mathf.Abs(Mathf.Sin(Time.time * MarkBobHz)) * MarkBobM, 0f);
         }

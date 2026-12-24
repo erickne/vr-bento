@@ -83,6 +83,7 @@ namespace Bento.Mechanics
                 if (Mathf.Abs(local.x) < W * 0.5f + 0.2f && Mathf.Abs(local.z) < TouchM + ThickM * 0.5f && local.y > -0.5f && local.y < H) _opening = true;
             }
             if (!_opening || Open >= 1f) return;
+            if (Open <= 0f) Game.Audio.Play(Cue.Door, transform.position, 0.7f);
             Open = Mathf.MoveTowards(Open, 1f, Time.deltaTime / OpenSeconds);
             Pose(Open);
         }
