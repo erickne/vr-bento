@@ -186,14 +186,14 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void AHistoriaTemTrintaECincoFasesEAsNormaisTemOitoMissoesOuMais()
+        public void AHistoriaTemTrintaECincoFasesEAsNormaisTemCincoMissoesOuMais()
         {
             var ids = LevelLoader.Levels("nave-do-bipe").ToArray();
             Assert.AreEqual(35, ids.Length);
             foreach (var id in ids)
             {
                 var def = AllLevels().First(l => l.id == id);
-                Assert.GreaterOrEqual(def.missions.Length, 8, id);
+                Assert.GreaterOrEqual(def.missions.Length, 5, id);
                 Assert.GreaterOrEqual(def.Columns, 60, id);
             }
         }

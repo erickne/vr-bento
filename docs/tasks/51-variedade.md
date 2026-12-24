@@ -18,9 +18,10 @@ Leia antes: `CLAUDE.md`, `docs/level-design.md` inteiro (inclusive "Peças dos b
   - lago: `lilypad`, `mud`, `drift` (jangada), `geyser` (chafariz)
   - montanha: `ice`, `snowball`, `icicle`, `updraft`
 - Dois ou três `heart` por fase em lugares que pedem um desvio.
-- Missões: 8 ou mais, sem repetir o mesmo tipo de meta duas vezes seguidas; aproveite as que existem e reordene pela rota nova.
+- **Fase mais curta** (pedido novo do dono: "as fases ficaram um pouco longas e com os desafios muito repetitivos"): 5 a 7 missões e 4 a 6 minutos. Corte o que repete: se a fase pede a mesma coisa duas vezes (pegar porcas de novo, outro bicho igual), fique só com a melhor. O teste agora exige 5 missões ou mais.
+- Missões: sem repetir o mesmo tipo de meta duas vezes seguidas; aproveite as que existem e reordene pela rota nova.
 - A fase 1 da floresta é a primeira do jogo e tem o tutorial: mantenha o começo dela simples e plano (os primeiros 30 segundos), e só depois varie.
-- Não deixe a fase mais longa que 10 minutos nem mais difícil que hoje nas fases 1 e 2.
+- Não deixe a fase mais difícil que hoje nas fases 1 e 2.
 
 ## Como trabalhar
 
