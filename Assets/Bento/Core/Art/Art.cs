@@ -62,8 +62,9 @@ namespace Bento.Core
         }
 
         private const float BigPartM = 2f;   // m: peça maior que isto (parede, torre, plataforma) ganha textura pela cor
+        private const float StoneMaxValue = 0.8f;   // 0..1: cinza mais claro que isto é pintura (foguete, neve), não pedra
 
-        // Peça grande de plástico liso vira chapa sem graça (cartão 77): cinza ganha pedra, marrom madeira, verde folha.
+        // Peça grande de plástico liso vira chapa sem graça (cartão 77): cinza ganha textura de pedra.
         // Contorno e cor ficam; as cores com significado (perigo, mexer, coletável) são vivas e continuam plástico.
         private static void Surface(GameObject go, bool cylinder, Color color)
         {
@@ -71,8 +72,11 @@ namespace Bento.Core
             var s = go.transform.lossyScale;
             var size = Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y) * (cylinder ? 2f : 1f), Mathf.Abs(s.z));
             if (size < BigPartM) return;
+            // Só pedra: o veio de madeira esticado num chão ou parede grande vira um zigue-zague tremido.
             var kind = ToyLook.KindOf(color);
-            if (kind == ToyLook.Kind.Plastic) return;
+            if (kind != ToyLook.Kind.Stone) return;
+            Color.RGBToHSV(color, out _, out _, out var value);
+            if (value > StoneMaxValue) return;
             go.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(color, ToyLook.Finish.Matte, kind, true);
         }
 
