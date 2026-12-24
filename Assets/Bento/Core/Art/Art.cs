@@ -413,7 +413,8 @@ namespace Bento.Core
                 material.SetFloat("_Detail", Mathf.Min(detail, SoftGroundDetail));
                 material.SetFloat("_Soft", Mathf.Max(soft, SoftGroundBlur));
                 material.SetFloat("_TexHue", Mathf.Min(hue, SoftGroundHue));
-                material.SetFloat("_Patches", Mathf.Max(patches, SoftGroundPatches));
+                // Manchas de grama funda e seca só onde há grama (cor da textura) ou o tema tem tons próprios.
+                if (hue > 0.5f || dark.HasValue || light.HasValue) material.SetFloat("_Patches", Mathf.Max(patches, SoftGroundPatches));
             }
             GroundsByTheme[key] = material;
             return material;

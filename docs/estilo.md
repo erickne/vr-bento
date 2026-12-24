@@ -2,9 +2,19 @@
 
 Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/Art/`.
 
+## Onde o jogo já usa
+- `Art.Paint(cor)`: plástico do estilo com contorno, cor intacta (peças de jogo e personagens).
+- `Art.Part` (cubo, cilindro) e `Art.Cone`: malha arredondada do mesmo tamanho; esfera e cápsula ficam como estão.
+- `Art.Model` e `Art.Rock`: cenário sem contorno, textura pela cor (`ToyLook.KindOf`), normais lisas e degradê
+  (`ToyLook.Smooth`); enfeite com menos de 60 cm fica com a cor original (nada berrante no chão onde se anda).
+- `Art.Ground(tema)`: textura mais fraca e desfocada, manchas grandes.
+- `LookSetup`: sol do tema esquentado pelo bioma (`Palette.For(tema)`), sombra fria, preenchimento, ruído.
+- `ToyLook.Off = true` volta ao visual antigo nas peças montadas depois; serve só para a foto de antes e depois
+  (`EstiloPreviewPlayTests`, com `BENTO_PREVIEW=pasta`).
+
 ## Forma
 - Nada de canto vivo: caixa, cilindro e cone saem de `RoundMesh.For(forma, escala no mundo)`. O chanfro é 22% do lado
-  menor, no máximo 14 cm; peças com menos de 12 cm ficam com o primitivo (não se vê a diferença e custa menos).
+  menor, no máximo 14 cm; peças com menos de 25 cm ficam com o primitivo (não se vê a diferença e custa menos).
 - Proporção gordinha: cabeça grande, pé largo, poucas peças grandes em vez de muitas pequenas.
 
 ## Cor
@@ -19,17 +29,18 @@ Regras curtas para quem cria peça nova. Os blocos estão em `Assets/Bento/Core/
 - Acabamento: `Matte` (cenário), `Glossy` (robô, Bipe, inimigos, coisas de mexer), `Metal` (coletável), `Emissive` (fogo, cristal).
 - Tipo de textura: `Wood` (tábua, tronco), `Stone` (pedra, parede), `Leaf` (copa, arbusto), `Fur` (bichos), `Plastic` (o resto).
   A textura é um ruído de 128 px feito por código, uma amostra por pixel; não há arquivo de imagem.
-- O degradê de cima para baixo vem da malha arredondada (alfa da cor do vértice). Modelos do Kenney ficam sem degradê.
+- O degradê de cima para baixo vem do alfa da cor do vértice: malha arredondada e `ToyLook.Smooth` já o trazem.
 
 ## Contorno
 - Só em personagens, inimigos, coletáveis e objetos de mexer (`contorno = true`). Cenário nunca tem contorno:
   o contorno é o aviso de "isto é importante".
 
 ## Luz e sombra
-- Sol quente com rumo visível (`Palette.Biome.SunPitch/SunYaw`), sombra própria fria e colorida (`Shadow`),
+- Sol quente no rumo do tema (hora do dia), sombra própria fria e colorida (`Shadow`),
   preenchimento fraco de trás do sol (`Fill`) e hemisfério de céu e chão do tema (LookSetup). `ToyLook.ApplyLight` liga tudo.
-- Sombra do sol suave (a do Unity) e sombra de contato sob cada peça parada (`ToyLook.ContactShadow`), uma vez só.
-  Peças que andam usam `BlobShadow`.
+- Sombra do sol suave (a do Unity). `ToyLook.ContactShadow` existe para peça parada que precisar; o jogo ainda não a põe
+  sozinho (custa uma peça a mais por objeto). Peças que andam usam `BlobShadow`.
+- Sem sol na cena (menus), o shader usa o sol fixo do jogo e luz branca.
 
 ## Custo
 - Medir com `StyleMeter.Measure(raiz, câmera, quadros)`. Sem pós-processamento de tela cheia até medir no iPad.
