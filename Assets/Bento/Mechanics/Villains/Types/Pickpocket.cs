@@ -32,6 +32,7 @@ namespace Bento.Mechanics
         private string _stolen;
         private Transform _icon;
         private SpriteRenderer _iconSprite;
+        private bool _fleeLook;
 
         /// <summary>O item que ele levou (nulo se não está com nenhum).</summary>
         public string Stolen => _stolen;
@@ -159,6 +160,14 @@ namespace Bento.Mechanics
         protected override void Update()
         {
             base.Update();
+            // Fugindo com o roubo: corre inclinado, olhando para trás, apertando o saquinho (só o visual).
+            var fleeing = _stolen != null && State == BaddieState.Active;
+            if (fleeing != _fleeLook)
+            {
+                _fleeLook = fleeing;
+                Body.SetFleeing(fleeing);
+                Body.SetCarrying(fleeing);
+            }
             if (State == BaddieState.Captured || _stolen == null) return;
             _hold -= Time.deltaTime;
             if (_hold <= 0f) { GiveBack(); return; }

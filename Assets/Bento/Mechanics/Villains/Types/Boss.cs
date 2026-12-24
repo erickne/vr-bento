@@ -50,7 +50,7 @@ namespace Bento.Mechanics
             if (Look == "boss")
                 return BaddieLook.Build(Model, "boss", color ?? BaddieLook.ThemeColor(args.GetString("theme", "forest")));
             var look = BaddieLook.Build(Model, Look, color ?? Tint);
-            BaddieLook.BuildCrown(Model, look.HeightM + 0.02f, 0.55f);
+            look.AddCrown(0.55f);
             return look;
         }
 

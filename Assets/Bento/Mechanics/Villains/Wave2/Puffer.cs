@@ -33,6 +33,7 @@ namespace Bento.Mechanics
         protected override float DefaultScale => 1.2f;
         protected override float DefaultSpeedMps => 1.2f;
         protected override bool StompWorks => !Puffed;
+        protected override bool TiredLook => Tired;   // cansado: corpo caído, ofegando
         protected override bool BubbleWorks => !Puffed;
         protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 

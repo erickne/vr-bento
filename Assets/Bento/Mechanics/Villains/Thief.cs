@@ -166,11 +166,25 @@ namespace Bento.Mechanics
                 case ThiefState.Flee: UpdateFlee(dt); break;
                 case ThiefState.Stunned: UpdateStunned(dt); break;
             }
+            Watch();
             var hoverGoal = State == ThiefState.Stunned ? StunHoverM : 0f;
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-HoverLerp * dt));
             _visual.localPosition = new Vector3(0f, _hover, 0f);
             _visual.localScale = new Vector3(1f, State == ThiefState.Camp ? SitScaleY : 1f, 1f);
             UpdateLoot(dt);
+        }
+
+        // Só o visual (o ladrão não muda o que faz): parado (descanso ou no esconderijo) e com a criança dançando perto,
+        // assiste batendo palminha como os outros vilões; correndo, olha para trás; perto, encara a criança.
+        private void Watch()
+        {
+            var still = State == ThiefState.Camp || (State == ThiefState.Flee && _rest > 0f);
+            var to = Player.Body.position - transform.position;
+            var dancing = still && DanceWatch.Dancing(Player) && PlayerWithin(DanceWatch.RadiusM)
+                          && Mathf.Abs(to.y) < DanceWatch.HeightM;
+            _body.SetDanceWatch(dancing);
+            var looks = State != ThiefState.Stunned && (State == ThiefState.Flee || dancing || PlayerWithin(AlarmRadiusM));
+            _body.LookAt(looks ? Player.Body : null);
         }
 
         private void StartFleeing()
