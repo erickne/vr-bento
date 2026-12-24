@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Bento.Core
 {
-    /// <summary>Mantém uma única câmera viva (tela ou óculos) e a entrega em game.Camera.</summary>
+    /// <summary>Mantém uma única câmera viva (terceira pessoa, primeira pessoa na tela ou óculos) e a entrega em game.Camera.</summary>
     public sealed class CameraDirector : MonoBehaviour
     {
         // O subsistema de vídeo só existe depois que o XR termina de iniciar.
@@ -59,9 +59,10 @@ namespace Bento.Core
                 Destroy(_rigObject);
             }
             ICameraRig rig;
-            if (Mode == ViewMode.Goggles)
+            if (Mode == ViewMode.Goggles || Mode == ViewMode.FirstPerson)
             {
-                var fp = FirstPersonCamera.Create(_game, transform);
+                // Mesma câmera nos olhos; só o óculos liga sensor, vinheta e estéreo.
+                var fp = FirstPersonCamera.Create(_game, transform, Mode == ViewMode.Goggles);
                 _rigObject = fp.gameObject;
                 rig = fp;
             }

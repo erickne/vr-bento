@@ -49,6 +49,8 @@ namespace Bento.Core
         public bool HintVisible { get; private set; }
         /// <summary>Verdadeiro quando a dica é mão/anel (toque); falso quando é só o ícone.</summary>
         public bool TouchHints { get; private set; }
+        /// <summary>Verdadeiro enquanto o canvas das dicas desenha (falso no óculos).</summary>
+        public bool CanvasShown => _canvas != null && _canvas.enabled && _canvas.gameObject.activeInHierarchy;
         /// <summary>Publicado uma única vez, quando o último passo termina ou Skip é chamado.</summary>
         public event Action Completed;
 
@@ -104,7 +106,8 @@ namespace Bento.Core
         {
             if (!Running) return;
             // No óculos a dica de tela (overlay) não aparece direito e ficaria presa no meio da visão: esconde.
-            _canvas.enabled = _game.Camera == null || !_game.Camera.FirstPerson;
+            // Em primeira pessoa na tela ela aparece, como na terceira.
+            _canvas.enabled = _game.Camera == null || !_game.Camera.Goggles;
             var frame = _game.Input != null ? _game.Input.Frame : default;
             var jumpEdge = frame.JumpPressed && !_prevJump;
             var useEdge = (frame.UsePressed || frame.InteractPressed) && !_prevUse;

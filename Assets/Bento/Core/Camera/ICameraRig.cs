@@ -2,11 +2,17 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>A câmera do jogo. Há duas: terceira pessoa (tela) e primeira pessoa (óculos).</summary>
+    /// <summary>A câmera do jogo: terceira pessoa (tela) ou primeira pessoa (na tela ou no óculos).</summary>
     public interface ICameraRig
     {
         Camera Camera { get; }
+        /// <summary>A câmera está nos olhos do robô (o corpo dele some, a mira sai da cabeça).</summary>
         bool FirstPerson { get; }
+        /// <summary>
+        /// Óculos Cardboard: sem dedos na tela (sem botões, qualquer toque pula), HUD no mundo, vinheta.
+        /// Primeira pessoa na tela tem FirstPerson verdadeiro e Goggles falso.
+        /// </summary>
+        bool Goggles { get; }
         /// <summary>Para onde é "frente" ao andar, sem componente vertical e normalizado.</summary>
         Vector3 PlanarForward { get; }
         /// <summary>De onde sai a mira das ferramentas.</summary>

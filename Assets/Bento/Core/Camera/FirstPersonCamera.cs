@@ -6,7 +6,10 @@ using UnityEngine.InputSystem.XR;
 
 namespace Bento.Core
 {
-    /// <summary>Câmera de primeira pessoa para o óculos: a cabeça segue o sensor do aparelho (ou o Look, no editor).</summary>
+    /// <summary>
+    /// Câmera de primeira pessoa. No óculos a cabeça segue o sensor do aparelho (ou o Look, no editor) e gira em degraus;
+    /// na tela a cabeça segue só o Look do toque, contínuo nos dois eixos.
+    /// </summary>
     public sealed class FirstPersonCamera : MonoBehaviour, ICameraRig
     {
         private const float NearClip = 0.05f;
@@ -17,7 +20,8 @@ namespace Bento.Core
         // mas nunca fica mais longe que isso do corpo (num pulo ou queda longa o olho não fica para trás).
         private const float EyeSmoothSeconds = 0.1f; // s
         private const float EyeMaxLag = 0.25f;       // m
-        private const float MaxPitch = 70f;          // graus, só no editor
+        /// <summary>Quanto a cabeça olha para cima ou para baixo pelo Look (tela, e óculos no editor), em graus.</summary>
+        public const float MaxPitch = 70f;
         // Giro em degraus: giro contínuo dá enjoo.
         private const float SnapDegrees = 30f;
         private const float SnapTrigger = 60f;       // graus/s no Look.x para disparar
@@ -31,12 +35,14 @@ namespace Bento.Core
         private bool _snapReady = true;
         private float _eyeY;
 
-        public static FirstPersonCamera Create(GameContext game, Transform parent)
+        /// <summary>Cria a câmera; goggles falso é a primeira pessoa na tela (sem sensor, sem vinheta).</summary>
+        public static FirstPersonCamera Create(GameContext game, Transform parent, bool goggles = true)
         {
             var go = new GameObject("FirstPersonPivot");
             go.transform.SetParent(parent, false);
             var rig = go.AddComponent<FirstPersonCamera>();
             rig._game = game;
+            rig.Goggles = goggles;
 
             var head = new GameObject("Head");
             head.transform.SetParent(go.transform, false);
@@ -46,23 +52,30 @@ namespace Bento.Core
             rig._camera.nearClipPlane = NearClip;
             rig._camera.farClipPlane = FarClip;
             head.AddComponent<AudioListener>();
-            rig.Vignette = ComfortVignette.Create(game, rig._camera, go.transform);
+            // A vinheta é regra de conforto do óculos; na tela ela só taparia a visão.
+            if (goggles) rig.Vignette = ComfortVignette.Create(game, rig._camera, go.transform);
 
 #if !UNITY_EDITOR
-            // No aparelho a cabeça gira com o sensor; a posição fica por conta do pivô.
-            var driver = head.AddComponent<TrackedPoseDriver>();
-            driver.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
-            var action = new InputAction("HeadRotation", binding: "<XRHMD>/centerEyeRotation");
-            action.Enable();
-            driver.rotationInput = new InputActionProperty(action);
+            // No óculos a cabeça gira com o sensor; a posição fica por conta do pivô. Na tela o sensor não vale.
+            if (goggles)
+            {
+                var driver = head.AddComponent<TrackedPoseDriver>();
+                driver.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
+                var action = new InputAction("HeadRotation", binding: "<XRHMD>/centerEyeRotation");
+                action.Enable();
+                driver.rotationInput = new InputActionProperty(action);
+            }
 #endif
             return rig;
         }
 
         public Camera Camera => _camera;
-        /// <summary>A vinheta de conforto presa à cabeça.</summary>
+        /// <summary>A vinheta de conforto presa à cabeça (só no óculos; null na tela).</summary>
         public ComfortVignette Vignette { get; private set; }
         public bool FirstPerson => true;
+        public bool Goggles { get; private set; }
+        /// <summary>Quanto a cabeça está inclinada, em graus (positivo = olhando para baixo).</summary>
+        public float Pitch => _pitch;
 
         public Vector3 PlanarForward
         {
@@ -101,13 +114,19 @@ namespace Bento.Core
 
             var look = _game != null && _game.Input != null ? _game.Input.Frame.Look : Vector2.zero;
 #if UNITY_EDITOR
-            // Sem sensor: o Look vira cabeça, direto.
-            transform.Rotate(0f, look.x * Time.deltaTime, 0f, Space.World);
-            _pitch = Mathf.Clamp(_pitch - look.y * Time.deltaTime, -MaxPitch, MaxPitch);
-            _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            // No editor não há sensor: até o óculos usa o Look direto.
+            var smooth = true;
 #else
-            transform.Rotate(0f, StepTurn(look.x, ref _snapReady), 0f, Space.World);
+            var smooth = !Goggles;
 #endif
+            if (smooth)
+            {
+                // O Look vira cabeça, contínuo: giro no corpo, inclinação só na cabeça, com limite.
+                transform.Rotate(0f, look.x * Time.deltaTime, 0f, Space.World);
+                _pitch = Mathf.Clamp(_pitch - look.y * Time.deltaTime, -MaxPitch, MaxPitch);
+                _head.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+            else transform.Rotate(0f, StepTurn(look.x, ref _snapReady), 0f, Space.World);
         }
 
         /// <summary>Altura suavizada do pivô: aproxima de target em EyeSmoothSeconds, sem passar de EyeMaxLag de distância.</summary>

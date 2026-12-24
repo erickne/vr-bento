@@ -35,8 +35,9 @@ namespace Bento.Core
                 var stash = SaveData.FromJson(saved.ToJson());
                 stash.stories = Array.Empty<SaveData.StorySlot>();
                 kept.Add(new SaveData.StorySlot { story = saved.story, data = stash.ToJson() });
-                // A dificuldade é do perfil, não da historinha: vem junto na troca.
-                CarryDifficulty(saved, current);
+                // A dificuldade e a vista são do perfil, não da historinha: vêm junto na troca.
+                Carry(saved, current, Difficulty.SaveKind);
+                Carry(saved, current, ViewChoice.SaveKind);
             }
             current.stories = kept.ToArray();
             return current;
@@ -56,12 +57,12 @@ namespace Bento.Core
             store.Save(slot, Merge(saved, top));
         }
 
-        private static void CarryDifficulty(SaveData from, SaveData to)
+        private static void Carry(SaveData from, SaveData to, string kind)
         {
             var inventory = new List<SaveData.Counter>(to.inventory ?? Array.Empty<SaveData.Counter>());
-            if (inventory.Exists(c => c.kind == Difficulty.SaveKind)) return;
+            if (inventory.Exists(c => c.kind == kind)) return;
             foreach (var counter in from.inventory ?? Array.Empty<SaveData.Counter>())
-                if (counter.kind == Difficulty.SaveKind) { inventory.Add(counter); break; }
+                if (counter.kind == kind) { inventory.Add(counter); break; }
             to.inventory = inventory.ToArray();
         }
     }

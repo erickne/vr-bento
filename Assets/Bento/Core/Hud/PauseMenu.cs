@@ -6,11 +6,14 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Menu de pausa só com ícones: continuar e voltar ao título. A pausa congela a criança, não o tempo.</summary>
+    /// <summary>Menu de pausa só com ícones: continuar, voltar ao título e trocar a vista. A pausa congela a criança, não o tempo.</summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         private const float ButtonPx = 320f;
         private const float ButtonGapPx = 140f;
+        // Botão de vista embaixo dos dois grandes, no meio.
+        private static readonly Vector2 ViewPx = new Vector2(220f, 170f);
+        private const float ViewDownPx = 320f;
 
         private GameContext _game;
         private GameObject _panel;
@@ -25,6 +28,21 @@ namespace Bento.Core
         public Button PlayButton { get; private set; }
         /// <summary>Botão de sair (para testes).</summary>
         public Button HomeButton { get; private set; }
+        /// <summary>Botão de vista: mostra a vista atual; o toque pede a outra (para testes).</summary>
+        public ViewButton ViewButton { get; private set; }
+        /// <summary>A criança pediu a outra vista (Screen ou FirstPerson); quem ouve troca a câmera e guarda no perfil.</summary>
+        public event Action<ViewMode> ViewRequested;
+
+        // A vista atual sai da câmera: óculos, primeira pessoa na tela ou terceira pessoa.
+        private ViewMode CurrentView
+        {
+            get
+            {
+                var cam = _game.Camera;
+                if (cam == null || !cam.FirstPerson) return ViewMode.Screen;
+                return cam.Goggles ? ViewMode.Goggles : ViewMode.FirstPerson;
+            }
+        }
 
         /// <summary>Cria o menu, fechado, como filho de parent.</summary>
         public static PauseMenu Create(GameContext game, Transform parent)
@@ -40,6 +58,7 @@ namespace Bento.Core
             if (IsOpen) return;
             IsOpen = true;
             _panel.SetActive(true);
+            ViewButton.Show(CurrentView);
             if (_game.Player != null) _game.Player.Frozen = true;
         }
 
@@ -76,6 +95,12 @@ namespace Bento.Core
             HomeButton = MakeButton("HomeButton", "home", new Vector2(half, 0f), new Color(0.95f, 0.6f, 0.25f), center);
             PlayButton.onClick.AddListener(Close);
             HomeButton.onClick.AddListener(() => HomeRequested?.Invoke());
+            ViewButton = ViewButton.Create("ViewButton", _panel.transform, center, new Vector2(0f, -ViewDownPx), ViewPx);
+            ViewButton.Button.onClick.AddListener(() =>
+            {
+                _game.Audio?.Play(Cue.UiTap);
+                ViewRequested?.Invoke(ViewChoice.Other(CurrentView));
+            });
             _panel.SetActive(false);
         }
 
@@ -106,6 +131,8 @@ namespace Bento.Core
                 return;
             }
             if (!IsOpen) return;
+            // A troca vale na hora: o desenho acompanha a câmera nova.
+            if (ViewButton.Shown != CurrentView) ViewButton.Show(CurrentView);
             if (jumpPressed) PlayButton.onClick.Invoke();
             else if (interactPressed) HomeButton.onClick.Invoke();
         }

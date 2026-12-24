@@ -35,6 +35,7 @@ namespace Bento.Core
             ["home-mono"] = r => Mono(r, Home),
             ["robot"] = Robot, ["robot-mono"] = r => Mono(r, Robot), ["friends"] = Friends,
             ["antenna"] = Antenna, ["door"] = Door, ["cross"] = Cross,
+            ["eye"] = Eye, ["robot-back"] = RobotBack,
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
@@ -424,6 +425,40 @@ namespace Bento.Core
             r.Box(64, 60, 28, 44, 4, 0, new Color(1f, 0.92f, 0.55f));
             r.Poly(new[] { new Vector2(36, 16), new Vector2(72, 26), new Vector2(72, 98), new Vector2(36, 104) }, wood);
             r.Circle(64, 60, 5, Gold);
+        }
+
+        /// <summary>Um olho aberto: ver pelos olhos do robô (primeira pessoa).</summary>
+        private static void Eye(Raster r)
+        {
+            // Amêndoa branca, íris azul, pupila escura e um brilho.
+            r.SmoothPoly(new[]
+            {
+                new Vector2(8, 64), new Vector2(36, 92), new Vector2(64, 100), new Vector2(92, 92), new Vector2(120, 64),
+                new Vector2(92, 36), new Vector2(64, 28), new Vector2(36, 36),
+            }, 4, Color.white);
+            r.Circle(64, 64, 27, new Color(0.25f, 0.55f, 0.95f));
+            r.Circle(64, 64, 13, Ink);
+            r.Circle(55, 74, 6, Color.white);
+        }
+
+        /// <summary>O robô visto de costas, com o chão embaixo: ver o robô de fora (terceira pessoa).</summary>
+        private static void RobotBack(Raster r)
+        {
+            var suit = new Color(0.3f, 0.55f, 0.95f);
+            var navy = new Color(0.17f, 0.4f, 0.78f);
+            r.Box(64, 12, 44, 5, 5, 0, new Color(0.45f, 0.8f, 0.4f));
+            // Pernas e braços, depois o corpo com a mochilinha nas costas.
+            r.Capsule(new Vector2(54, 20), new Vector2(54, 34), 7, navy);
+            r.Capsule(new Vector2(74, 20), new Vector2(74, 34), 7, navy);
+            r.Capsule(new Vector2(34, 54), new Vector2(28, 36), 6, navy);
+            r.Capsule(new Vector2(94, 54), new Vector2(100, 36), 6, navy);
+            r.Box(64, 46, 28, 20, 10, 0, suit);
+            r.Box(64, 46, 15, 13, 5, 0, navy);
+            // Cabeça redonda sem rosto (de costas), antena em cima.
+            r.Capsule(new Vector2(64, 100), new Vector2(64, 112), 3f, Ink);
+            r.Circle(64, 114, 6f, new Color(1f, 0.4f, 0.4f));
+            r.Circle(64, 82, 26, Color.white);
+            r.Box(64, 82, 18, 3, 3, 0, new Color(0.78f, 0.8f, 0.9f));
         }
 
         /// <summary>Um x vermelho: não deu, caiu.</summary>

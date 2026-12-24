@@ -82,6 +82,9 @@ namespace Bento.Core.Testing
     {
         public Camera Camera { get; set; }
         public bool FirstPerson { get; set; }
+        /// <summary>Sem valor dado, segue FirstPerson (como era antes da primeira pessoa na tela).</summary>
+        public bool Goggles { get => _goggles ?? FirstPerson; set => _goggles = value; }
+        private bool? _goggles;
         public Vector3 PlanarForward { get; set; } = Vector3.forward;
         public Vector3 AimOrigin { get; set; }
         public Vector3 AimDirection { get; set; } = Vector3.forward;
