@@ -1,0 +1,18 @@
+# Cartão 68: personagens com modelos melhores e animação de verdade
+
+Pedido do dono: o robô, o Bipe, os bichos e os inimigos são montados com formas simples; ele quer modelos melhores e animação de verdade, em paralelo com o resto.
+
+Leia antes: `CLAUDE.md`, `Core/Art/Art.cs` (`Art.Model` já carrega modelos Kenney de `Resources/Kenney`), onde o robô é montado e animado (procure o avatar do jogador, o guarda-roupa e as skins/equipamentos, que precisam continuar funcionando e aparecendo), o Bipe (`Mechanics/Companion`), os bichos (`Mechanics/Capture` e afins), os vilões antigos `chaser`, `patrol`, `thief` (o `chaser` é quase preto e lê mal), e as folhas em `docs/img/`.
+
+## O que fazer
+1. **Um jeito só de animar** (peça pequena no Core, por exemplo `Core/Art/Rig`): personagem feito de partes com juntas (quadril, tronco, cabeça, braços, pernas, extras), e clipes por código com curvas (parado respirando, andar, correr, pular, cair, pousar com amassar e esticar, olhar, comemorar, tomar susto, atacar/avisar, tonto), com mistura suave entre clipes, olhos que piscam e seguem o alvo, e antecipação e sobra nos movimentos. Sem Animator, sem assets de animação: tudo por código, barato para iPad, e parando de animar longe da câmera.
+2. **Robô do jogador:** silhueta mais caprichada (cantos arredondados, proporções de boneco, mãos e pés, antena, rosto expressivo em tela), materiais com brilho suave, pés que acompanham o chão ao andar (queixa antiga: "os pés não estão se mexendo"), e todas as skins/equipamentos do guarda-roupa aplicadas no modelo novo. Primeira pessoa e óculos não podem ver o próprio corpo por dentro.
+3. **Bipe** e **bichos**: mesmo tratamento, cada espécie reconhecível pela silhueta, com parado, andar, fugir, feliz e preso na bolha.
+4. **Vilões antigos** (`chaser`, `patrol`, `thief`): visual novo e legível (nada quase preto), usando o mesmo jeito de animar. Os vilões do cartão 61 (`Mechanics/Villains/BaddieLook.cs` e `Types/`) estão sendo ampliados por outro agente agora: **não edite esses arquivos**; deixe pronto e documentado como o `BaddieLook` passa a usar o seu jeito de animar, para a troca ser feita depois.
+5. Se um modelo pronto ajudar mais que formas (por exemplo animais), só de pacotes CC0 dos sites oficiais da Kenney (kenney.nl) ou do Quaternius (quaternius.com), com o arquivo de licença copiado para `docs/licenses/` e os modelos em `Assets/VrBento/Resources/Kenney` ou pasta irmã; nada com outra licença, e nada de dados pessoais nas requisições. Modelos com esqueleto que exijam Animator ficam de fora.
+
+## Limites
+Outro agente (cartão 65) está mexendo no motor do jogador e criando poses de dança e de movimentos especiais do robô; o trabalho dele entra antes do seu no ramo principal. Comece pelo jeito de animar, Bipe, bichos e vilões antigos; deixe o robô por último e, antes de mexer nele, traga o ramo principal para o seu (`git merge feat/rebuild`) para partir do que o cartão 65 deixou e manter as danças e os movimentos funcionando no modelo novo. Não edite fases, `Mechanics/Villains` (fora os três antigos), `Mechanics/Elements`, `Biomes`, `Castle`, `Challenges`, `Tools`, nem cenário.
+
+## Como terminar
+Testes do jeito de animar e de que guarda-roupa, skins, bolha e captura continuam valendo; `tools/check.sh` e `tools/test.sh` verdes; folha `docs/img/personagens/sheet-personagens.jpg` com antes e depois de cada personagem em 3 poses (olhe e refaça os fracos); documentação curta. Commit final `feat(personagens): modelos e animação novos`. Sem push. Relatório curto: o que mudou, o que viu nas imagens, últimas linhas dos testes, o que ficou de fora.
