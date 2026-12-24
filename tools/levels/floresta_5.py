@@ -1,9 +1,12 @@
-"""floresta-5 "Oficina do Pulo Duplo": oficina no centro, ladrão de engrenagem, pirâmide de degraus de 2 que só o pulo duplo sobe."""
+"""floresta-5 "Oficina do Pulo Duplo": uma TORRE no meio (pirâmide de degraus de 2 que só o pulo duplo sobe), cercada
+por um anel de pedra e quatro quadrantes em cruz, ligados em roda: nave (vala), oficina e lama, brejo com folhas e
+troncos podres, acampamento do ladrão e cipó. Só do último quadrante se entra na torre; no topo, tirolesa de volta."""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
 L = Level("floresta-5", "Oficina do Pulo Duplo", "forest", 80, 50)
+WALL = 9   # com só dígitos no mapa, '9' é parede: ninguém sobe
 
 
 def zip_to(r0, c0, r1, c1):
@@ -12,88 +15,96 @@ def zip_to(r0, c0, r1, c1):
     return f"dx={x1 - x0:g};dz={z1 - z0:g}"
 
 
-# --- chão ---
-L.fill(6, 4, 46, 75, 0)
-L.mark(34, 28, 46, 28, ".")                  # valeta perto do começo: pulo simples
-L.mark(30, 56, 42, 72, "~")                  # brejo raso a leste
-L.fill(35, 62, 38, 66, 0)                    # ilhota do brejo
+# --- chão: cruz de paredes, anel em volta da torre e portas em roda (SO -> SE -> NE -> NO -> torre) ---
+L.fill(2, 4, 47, 75, 0)
+L.fill(2, 40, 13, 41, WALL); L.fill(5, 40, 7, 41, 0)         # braço norte, porta NE -> NO
+L.fill(36, 40, 47, 41, WALL); L.fill(43, 40, 45, 41, 0)      # braço sul, porta SO -> SE
+L.fill(24, 4, 25, 25, WALL)                                  # braço oeste (sem porta)
+L.fill(24, 55, 25, 75, WALL); L.fill(24, 66, 25, 68, 0)      # braço leste, porta SE -> NE
+L.fill(14, 26, 35, 54, WALL)                                 # anel da torre
+L.fill(17, 26, 19, 27, 0)                                    # porta do anel (a partir do quadrante noroeste)
+L.mark(26, 18, 47, 18, ".")                                  # vala de 1 célula perto do começo: pulo simples
 
-# pirâmide ao norte: degraus de 2 em 2 (de 10 no topo até 0), faixas de 2 células. Só o pulo duplo sobe.
-PYR_R, PYR_C, PYR_HR, PYR_HC, PYR_TOP = 13, 44, 1, 3, 10
-for r in range(6, 47):
-    for c in range(4, 76):
-        d = max(abs(r - PYR_R) - PYR_HR, abs(c - PYR_C) - PYR_HC)
-        if d < PYR_TOP:
-            L.fill(r, c, r, c, max(0, PYR_TOP - 2 * ((max(0, d) + 1) // 2)))
+# torre: degraus de 2 em 2 (0, 2, 4, 6, 8), faixas de 2 células. Só o pulo duplo sobe.
+for k, h in enumerate((0, 2, 4, 6, 8)):
+    L.fill(16 + 2 * k, 28 + 2 * k, 33 - 2 * k, 52 - 2 * k, h)
 
-
-def hp(r, c):
-    return L.height(r, c)
-
-
-# --- começo (sudoeste) ---
+# --- SO: nave e vala ---
 L.spawn(43, 9, yaw=90)
 L.put(46, 6, "rocket", "tilt=75")
-L.put(41, 7, "zone", "id=motor;w=4;h=3;d=4")
-L.line(43, 11, 43, 25, "nut", every=2)                       # 8 porcas à vista
-L.put(40, 22, "checkpoint")
-L.put(38, 31, "checkpoint")                                  # depois da valeta
-L.put(37, 12, "creature", "species=bunny;behavior=wander;roam=3")
-L.put(45, 19, "creature", "species=hedgehog;behavior=wander;roam=2")
-L.line(37, 30, 37, 36, "nut", every=2)
+L.put(40, 7, "zone", "id=motor;w=4;h=3;d=4")
+L.put(43, 12, "checkpoint")                                  # começo do trecho 1
+L.line(41, 10, 41, 16, "nut", every=2)
+L.put(43, 21, "checkpoint")                                  # depois da vala
+L.line(45, 22, 45, 34, "nut", every=3)
+L.put(30, 10, "creature", "species=bunny;behavior=wander;roam=3")
+L.put(44, 30, "creature", "species=hedgehog;behavior=wander;roam=2")
+L.put(28, 22, "gear")
+L.fill(49, 10, 49, 12, 0); L.mark(48, 10, 48, 12, ".")       # beiral ao sul, depois de um vão de 1 célula
+L.put(49, 11, "heart")
 
-# --- oficina (centro) ---
-L.put(30, 38, "workshop", "ability=double_jump;cost=15")
-L.put(30, 31, "gear")
-L.line(33, 34, 33, 46, "nut", every=2)
-L.put(28, 46, "creature", "species=squirrel;behavior=shy;roam=3")
-L.put(32, 50, "pen", "radius=3")
-L.put(26, 30, "checkpoint")
+# --- SE: oficina, lama e cercado ---
+L.put(44, 44, "checkpoint")                                  # começo do trecho 2
+L.put(40, 48, "mud", "size=3x3")                             # lama: porcas em cima, chão limpo em volta
+L.put(40, 47, "nut"); L.put(40, 49, "nut"); L.put(39, 48, "nut")
+L.put(32, 62, "workshop", "ability=double_jump;cost=15")
+L.line(38, 58, 38, 72, "nut", every=2)
+L.put(30, 70, "pen", "radius=3")
+L.put(46, 50, "creature", "species=squirrel;behavior=shy;roam=3")
+L.put(36, 66, "creature", "species=bunny;behavior=jumper;roam=3")
+L.put(28, 58, "creature", "species=hedgehog;behavior=wander;roam=3")
+L.put(45, 72, "gear")
 
-# --- oeste: acampamento do ladrão e a toca de tronco ---
-L.entity(26, 14, "tunnel", "w=4;d=8;h=3;yaw=90", y=0)
-L.entity(26, 14, "chest", "kind=nut;amount=10", y=0)
-L.entity(25, 15, "secret", "id=floresta_folhas", y=0)
-L.put(24, 8, "gear")
-L.entity(20, 10, "thief", "steal=gear;speed=3.5;camp=0,12")
-L.line(18, 6, 18, 20, "nut", every=2)
-L.line(31, 6, 31, 20, "nut", every=3)
-L.put(33, 10, "creature", "species=fox;behavior=shy;roam=3")
-L.put(14, 8, "checkpoint")
-L.entity(9, 24, "house", "w=6;d=6;h=3;look=ruin;door=s", y=0)
-L.entity(9, 24, "chest", "kind=nut;amount=10", y=0)
+# --- NE: brejo com folhas e troncos podres ---
+L.put(22, 67, "checkpoint")                                  # começo do trecho 3
+L.line(21, 72, 6, 72, "nut", every=3)
+L.mark(5, 48, 12, 66, "~")
+L.fill(8, 56, 10, 60, 0)                                     # ilha do brejo
+L.entity(9, 49, "lilypad", "r=1.2;sink=3", y=0)
+L.entity(9, 51, "lilypad", "r=1.2;sink=3", y=0)
+L.entity(9, 53, "crumble", "w=2.5;d=2.5;delay=1;respawn=4", y=0)
+L.entity(9, 54.8, "crumble", "w=2.5;d=2.5;delay=1;respawn=4", y=0)
+for c, y in ((49, 0.3), (51, 0.3), (53, 0.4), (54.8, 0.4)):
+    L.entity(9, c, "nut", "", y=y)
+L.put(9, 58, "gear")
+L.put(10, 59, "heart")
+L.entity(3, 60, "patrol", "look=hooded;speed=2.5;sight=7;leash=12;hp=1;path=8,0|8,-4|0,-4|0,0")
+L.put(3, 50, "checkpoint")
 
-# --- leste: brejo ---
-L.put(38, 66, "gear")
-L.put(34, 58, "creature", "species=bunny;behavior=jumper;roam=3")
-L.put(40, 70, "creature", "species=hedgehog;behavior=wander;roam=3")
-L.entity(36, 55, "ropebridge", "length=9;width=1.4;yaw=90", y=0.8)
-L.entity(40, 58, "stumps", "count=5;gap=2.2;yaw=90", y=0)
-L.line(32, 58, 32, 70, "nut", every=3)
-L.line(44, 58, 44, 70, "nut", every=3)
-L.entity(44, 60, "patrol", "look=hooded;speed=2.5;sight=7;leash=12;hp=1;path=8,0|8,-6|0,-6|0,0")
+# --- NO: acampamento do ladrão, cipó e a toca ---
+L.put(6, 38, "checkpoint")                                   # começo do trecho 4
+L.line(11, 36, 11, 24, "nut", every=3)
+L.put(8, 28, "creature", "species=fox;behavior=shy;roam=3")
+L.entity(10, 16, "thief", "steal=gear;speed=3.5;camp=0,12")
+L.put(11, 12, "gear")
+L.entity(5, 10, "vinewall", "height=8;yaw=0", y=0)
+L.entity(3.5, 10, "deck", "w=4;d=4;rail=true;posts=true", y=8)
+L.entity(3.5, 10, "heart", "", y=8)
+L.entity(19, 12, "tunnel", "w=4;d=8;h=3;yaw=90", y=0)
+L.entity(19, 12, "chest", "kind=nut;amount=10", y=0)
+L.entity(18, 13, "secret", "id=floresta_folhas", y=0)
+L.put(22, 8, "gear")
+L.line(16, 6, 22, 6, "nut", every=3)
+L.put(18, 23, "checkpoint")                                  # antes da porta da torre
 
-# --- pirâmide ---
-L.put(24, 44, "checkpoint")
-L.put(19, 44, "checkpoint")
-L.entity(24, 40, "chaser", "look=hooded;speed=3.5;sight=8;leash=14;hp=1")
-for r, c in ((21, 40), (21, 48), (17, 38), (17, 50), (15, 36), (15, 52), (11, 38), (11, 50)):
+# --- torre ---
+L.put(18, 29, "checkpoint")
+L.put(19, 31, "checkpoint")
+L.put(21, 33, "checkpoint")
+L.put(23, 35, "checkpoint")
+L.entity(32, 40, "chaser", "look=hooded;speed=3.5;sight=8;leash=14;hp=1")
+for r, c in ((19, 36), (19, 44), (21, 38), (21, 46), (23, 38), (23, 44), (24, 38), (25, 42)):
     L.put(r, c, "nut")
-L.put(17, 44, "gear")
-L.put(14, 46, "gear")
-L.entity(12, 44, "deck", "w=4;d=4;rail=true;posts=true", y=PYR_TOP)
-L.entity(12, 44, "secret", "id=floresta_verde", y=PYR_TOP)
-L.entity(12, 45, "zipline", zip_to(12, 45, 30, 42) + f";dy=-{PYR_TOP};speed=8", y=PYR_TOP)   # desce para a oficina
+L.put(22, 36, "gear")
+L.entity(24.5, 40, "deck", "w=4;d=4;rail=true;posts=true", y=8)
+L.entity(24.5, 40, "secret", "id=floresta_verde", y=8)
+L.entity(24.5, 40, "zipline", zip_to(24.5, 40, 42, 10) + ";dy=-8;speed=9", y=8)   # volta para a nave
 
 # --- missões ---
-L.mission("andar", ("collect:nut", 8, "nut"))
-L.mission("caminho", ("checkpoint:*", 2, "flag"))
-L.mission("bolha", ("bubble:bunny", 1, "bubble"))
-L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("porcas", ("collect:nut", 12, "nut"))
+L.mission("bolha", ("bubble:bunny", 1, "bubble"))
 L.mission("oficina", ("ability:double_jump", 1, "jump"))
-L.mission("ladrao", ("collect:gear", 1, "gear"))
-L.mission("piramide", ("collect:nut", 8, "nut"))
-L.mission("topo", ("checkpoint:*", 4, "flag"))
+L.mission("bichos", ("deliver:*", 3, "paw"))
+L.mission("topo", ("checkpoint:*", 6, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
 L.save()
