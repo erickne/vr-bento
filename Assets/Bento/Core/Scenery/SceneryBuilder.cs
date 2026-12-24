@@ -50,6 +50,7 @@ namespace Bento.Core
             var info = go.AddComponent<SceneryInfo>();
             var set = ScenerySet.For(def.theme);
             var rng = new System.Random(seed);
+            var keep = new SceneryKeepOut(def, go.transform);
 
             var spawns = SpawnCells(def);
             var hasWalls = false;
@@ -78,11 +79,11 @@ namespace Bento.Core
 
             var total = def.Rows * def.Columns;
             var used = new HashSet<Vector2Int>();
-            info.Trees = Scatter(def, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint, tints: set.TreeTints);
+            info.Trees = Scatter(def, keep, go.transform, rng, edge, used, set.Trees, WantedCount(set.TreesPer100Cells, total), set.TreeSize, true, set.TreeTint, tints: set.TreeTints);
             var trees = new HashSet<Vector2Int>(used); // pés de árvore: o mato de baixo encosta neles
-            info.Rocks = Scatter(def, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
-            info.Small = Scatter(def, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
-            info.Small += Scatter(def, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
+            info.Rocks = Scatter(def, keep, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
+            info.Small = Scatter(def, keep, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
+            info.Small += Scatter(def, keep, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
             if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng, CloudCount, CloudMinHeight, CloudMaxHeight, set.CloudTint);
             if (set.CloudsBelow) info.Clouds += MakeClouds(def, go.transform, rng, BelowCloudCount, BelowMinHeight, BelowMaxHeight, set.CloudTint);
             if (set.Rainbow) MakeRainbow(def, go.transform);
@@ -95,12 +96,12 @@ namespace Bento.Core
             var landmarks = Mathf.Clamp(Mathf.RoundToInt(DecorProps.LandmarksPer100Cells * total / 100f), DecorProps.MinLandmarks, DecorProps.MaxLandmarks);
             if (sets.Landmarks.Length > 0)
             {
-                var placed = Scatter(def, go.transform, rng, decor, used, sets.Landmarks, landmarks, DecorProps.LandmarkSize, false, null, calm: false);
-                if (placed < landmarks && hasWalls) placed += Scatter(def, go.transform, rng, ClearOfPieces(def, edge), used, sets.Landmarks, landmarks - placed, DecorProps.LandmarkSize, false, null, calm: false);
+                var placed = Scatter(def, keep, go.transform, rng, decor, used, sets.Landmarks, landmarks, DecorProps.LandmarkSize, false, null, calm: false);
+                if (placed < landmarks && hasWalls) placed += Scatter(def, keep, go.transform, rng, ClearOfPieces(def, edge), used, sets.Landmarks, landmarks - placed, DecorProps.LandmarkSize, false, null, calm: false);
                 info.Small += placed;
             }
-            info.Small += Scatter(def, go.transform, rng, decor, used, sets.Mid, WantedCount(DecorProps.MidPer100Cells, total), DecorProps.MidSize, false, null, calm: false);
-            info.Small += Scatter(def, go.transform, rng, decor, used, sets.Small, WantedCount(DecorProps.SmallPer100Cells, total), DecorProps.SmallSize, false, null);
+            info.Small += Scatter(def, keep, go.transform, rng, decor, used, sets.Mid, WantedCount(DecorProps.MidPer100Cells, total), DecorProps.MidSize, false, null, calm: false);
+            info.Small += Scatter(def, keep, go.transform, rng, decor, used, sets.Small, WantedCount(DecorProps.SmallPer100Cells, total), DecorProps.SmallSize, false, null);
             // Cartão 69: camadas novas com sorteio próprio, depois de tudo: não mexem onde nada do que já existia fica.
             var extra = new System.Random(seed ^ ExtraSeed);
             if (set.WallRock.HasValue && hasWalls) info.WallRocks = WallRocks.Build(def, go.transform, set.WallRock.Value, extra);
@@ -112,7 +113,7 @@ namespace Bento.Core
                 foreach (var cell in edge)
                     if (!used.Contains(cell) && Hugs(def, cell, trees) && extra.NextDouble() < set.UnderFill * UnderShare) under.Add(cell);
                 under = ClearOfPieces(def, under);
-                info.Small += Scatter(def, go.transform, extra, under, used, set.Under, under.Count, set.UnderSize, false, set.UnderTint ?? set.SmallTint, calm: false);
+                info.Small += Scatter(def, keep, go.transform, extra, under, used, set.Under, under.Count, set.UnderSize, false, set.UnderTint ?? set.SmallTint, calm: false);
             }
             return go.transform;
         }
@@ -212,7 +213,7 @@ namespace Bento.Core
         }
 
         // Sorteia células de candidates ainda não usadas e põe um modelo em cada uma.
-        private static int Scatter(LevelDef def, Transform parent, System.Random rng, List<Vector2Int> candidates,
+        private static int Scatter(LevelDef def, SceneryKeepOut keep, Transform parent, System.Random rng, List<Vector2Int> candidates,
             HashSet<Vector2Int> used, string[] names, int wanted, float size, bool solid, Color? tint, bool onWater = false, bool calm = true,
             Color[] tints = null)
         {
@@ -239,7 +240,14 @@ namespace Bento.Core
                 var look = varied ? tints[Mathf.Abs(cell.x * 7 + cell.y * 13) % tints.Length] : tint;
                 var made = name.StartsWith("@")
                     ? Prop(name, parent, at, size * scale, yaw, rng, solid)
-                    : Art.Model(name, parent, at, size * scale * (varied ? SizeOf(name) : 1f), yaw, look, solid);
+                    : Art.Model(name, parent, at, size * scale * (varied ? SizeOf(name) : 1f), yaw, look, solid && ScenerySolid.Off);
+                if (made != null && !name.StartsWith("@")) ScenerySolid.Model(name, made);
+                // Cartão 83: o que ficou sólido não pode tapar caminho nem encostar em peça; se tapa, sai.
+                if (made != null && !ScenerySolid.Off && !keep.Accept(made))
+                {
+                    UnityEngine.Object.DestroyImmediate(made);
+                    made = null;
+                }
                 if (made != null)
                 {
                     placed++;
@@ -352,6 +360,16 @@ namespace Bento.Core
         public static bool Exists(string name) =>
             !string.IsNullOrEmpty(name) && (name.StartsWith("@") ? System.Array.IndexOf(Props, name) >= 0 || DecorProps.Has(name) : Art.HasModel(name));
 
+        /// <summary>Um enfeite ou modelo do cenário sozinho, montado e com colisores como no nível (para testes).</summary>
+        public static GameObject Make(string name, Transform parent, Vector3 at, float size, float yaw, int seed, bool solid = true)
+        {
+            var rng = new System.Random(seed);
+            if (name.StartsWith("@")) return Prop(name, parent, at, size, yaw, rng, solid);
+            var made = Art.Model(name, parent, at, size, yaw, null, solid && ScenerySolid.Off);
+            if (made != null) ScenerySolid.Model(name, made);
+            return made;
+        }
+
         // Enfeite pelo nome com "@"; null (com aviso) se o nome não existe.
         private static GameObject Prop(string name, Transform parent, Vector3 at, float size, float yaw, System.Random rng, bool solid)
         {
@@ -380,12 +398,17 @@ namespace Bento.Core
                 case "@star": Star(t); break;
                 case "@balloon": Balloon(t, rng); solid = false; break; // balão é ar: ninguém tromba nele
                 default:
-                    if (DecorProps.Build(name, t, rng)) { solid = false; break; } // enfeite novo: nunca tem colisor
+                    if (DecorProps.Build(name, t, rng)) { solid = false; break; } // enfeite novo: colisor pelas partes (abaixo)
                     Debug.LogWarning($"Bento: enfeite '{name}' não existe.");
                     UnityEngine.Object.Destroy(root);
                     return null;
             }
-            if (solid)
+            if (!ScenerySolid.Off)
+            {
+                // Cartão 83: colisor do tamanho de cada parte desenhada, não mais uma cápsula fina no meio.
+                ScenerySolid.Decor(name, t);
+            }
+            else if (solid)
             {
                 var body = root.AddComponent<CapsuleCollider>();
                 body.radius = radius;
