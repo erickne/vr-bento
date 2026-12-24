@@ -35,6 +35,7 @@ static const float BentoBlockSoft = 0.12;     // m de borda da sombra por metro 
 static const int BentoBlockLights = 2;        // só as duas luzes mais perto fazem sombra de personagem
 static const float BentoDayPoints = 0.55;     // de dia a luz de ponto vale isto (o sol manda)
 static const float BentoSunPoints = 0.8;      // e no sol direto perde mais isto
+static const float BentoLanternYield = 1.6;   // quanto a lanterna da criança cede para a luz das tochas
 
 // Quanto da luz chega: a bola do personagem entre o ponto e a luz faz sombra macia (mais larga quanto mais longe).
 inline float BentoBlocked(float3 p, float3 toLight, float dist)
@@ -57,9 +58,13 @@ inline float BentoBlocked(float3 p, float3 toLight, float dist)
 }
 
 // Soma das luzes de ponto em world com normal n (cor a multiplicar pelo albedo). glow = a poça mais forte (0 a 1).
+// A lanterna da criança (a = 0) só preenche onde nenhuma tocha chega: perto do fogo ela some, e a sombra da
+// criança na luz da tocha não fica lavada pela própria lanterna.
 inline float3 BentoPoints(float3 world, float3 n, out float glow)
 {
     float3 sum = 0;
+    float3 lantern = 0;
+    float reach = 0;
     glow = 0;
     for (int i = 0; i < 8; i++)
     {
@@ -69,14 +74,22 @@ inline float3 BentoPoints(float3 world, float3 n, out float glow)
         float k = saturate(1.0 - dist / max(_VrGlow[i].w, 0.001));
         if (k <= 0.0) continue;
         float att = k * k * (3.0 - 2.0 * k);
+        float lum = dot(_VrGlowColor[i].rgb, float3(0.3, 0.59, 0.11));
+        if (_VrGlowColor[i].a < 0.5)
+        {
+            // Nasce dentro da criança: luz de volta toda, sem olhar a normal.
+            lantern += _VrGlowColor[i].rgb * att;
+            glow = max(glow, att * lum);
+            continue;
+        }
         float3 l = d / max(dist, 0.0001);
-        // A lanterna da criança (a = 0) nasce dentro dela: luz de volta toda, sem olhar a normal.
-        float ndl = _VrGlowColor[i].a > 0.5 ? saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap) : 1.0;
-        float lit = (_VrGlowColor[i].a > 0.5 && i < BentoBlockLights + 1) ? BentoBlocked(world, l, dist) : 1.0;
+        float ndl = saturate(dot(n, l) * (1.0 - BentoPointWrap) + BentoPointWrap);
+        float lit = i < BentoBlockLights + 1 ? BentoBlocked(world, l, dist) : 1.0;
         sum += _VrGlowColor[i].rgb * (att * ndl * lit);
-        glow = max(glow, att * lit * dot(_VrGlowColor[i].rgb, float3(0.3, 0.59, 0.11)));
+        reach += att * lum;
+        glow = max(glow, att * lit * lum);
     }
-    return sum;
+    return sum + lantern * saturate(1.0 - reach * BentoLanternYield);
 }
 
 // Só o tamanho da poça mais forte (sem normal nem sombra): borda clara e contorno.

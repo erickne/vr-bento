@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using Bento.App;
 using Bento.Core;
+using Bento.Core.Testing;
 using Bento.Mechanics;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -97,6 +98,41 @@ namespace Bento.Tests
             var text = $"dark={Shader.GetGlobalFloat("_VrDark"):0.00} cave={Shader.GetGlobalFloat("_VrCave"):0.00} n={Shader.GetGlobalFloat("_VrGlowCount")}";
             for (var i = 0; lights != null && colors != null && i < Mathf.Min(3, lights.Length); i++) text += $" [{lights[i]} {colors[i]}]";
             return text;
+        }
+
+        /// <summary>Banco de prova da sombra barata: chão liso, uma tocha, a criança e um bicho, no breu, sem sombra de verdade.</summary>
+        [UnityTest]
+        public IEnumerator Luz_foto_sombra_barata()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("BENTO_LUZ");
+            if (string.IsNullOrEmpty(dir)) yield break;
+            var game = TestKit.Game(out var player, out _, new Vector3(0f, 0f, 0f));
+            var field = GlowField.Apply(game, game.LevelRoot, 1f);
+            field.RealShadow = false;
+            // Chão e parede de cenário (sem contorno): pegam a cor da luz como o cenário do jogo.
+            var floorColor = new Color(0.62f, 0.6f, 0.58f);
+            Art.Part(PrimitiveType.Cube, game.LevelRoot, new Vector3(0f, -0.5f, 0f), new Vector3(20f, 1f, 20f), floorColor)
+                .GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(floorColor, ToyLook.Finish.Matte, ToyLook.Kind.Stone);
+            Art.Part(PrimitiveType.Cube, game.LevelRoot, new Vector3(0f, 2f, -3f), new Vector3(20f, 5f, 1f), floorColor)
+                .GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(floorColor, ToyLook.Finish.Matte, ToyLook.Kind.Stone);
+            Art.Part(PrimitiveType.Sphere, player.Body, new Vector3(0f, 0.6f, 0f), new Vector3(0.7f, 1.2f, 0.7f), new Color(0.9f, 0.9f, 0.95f));
+            GlowSource.Add(game.LevelRoot, new Vector3(0f, 2.2f, 2.5f), 7f, GlowSource.FireTint, 0f);
+            var critter = new GameObject("Critter").transform;
+            critter.SetParent(game.LevelRoot, false);
+            critter.localPosition = new Vector3(2f, 0f, 0.5f);
+            Art.Part(PrimitiveType.Sphere, critter, new Vector3(0f, 0.45f, 0f), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.9f, 0.5f, 0.3f));
+            LightBlocker.Attach(critter, 0.45f, 0.45f);
+            var cam = new GameObject("Cam").AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            yield return null;
+            yield return null;
+            Shoot(cam, (new Vector3(5f, 4f, 6f), new Vector3(0f, 0f, -1.5f)), Path.Combine(dir, "banco-sombra.ppm"));
+            Debug.Log($"LUZ banco: blocos={field.Blockers} {State()}");
+            Object.Destroy(cam.gameObject);
+            Object.Destroy(game.LevelRoot.gameObject);
+            Object.Destroy(player.Body.gameObject);
+            yield return null;
         }
 
         private static Vector3 Flat(Vector3 v)
