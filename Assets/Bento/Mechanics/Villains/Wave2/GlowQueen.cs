@@ -58,7 +58,7 @@ namespace Bento.Mechanics
                     _angle += 1.2f * dt;
                     var c = (engaged ? Player.Body.position : Home) + new Vector3(Mathf.Sin(_angle), 0f, Mathf.Cos(_angle)) * 4f;
                     c.y = Ground(c) + FlyM;
-                    transform.position = Vector3.MoveTowards(transform.position, c, Speed * 2f * dt);
+                    FlyToward(c, Speed * 2f * dt);
                     if (Phase >= 2 && engaged && (_spark -= dt) <= 0f) { _spark = 2f; Moves.Fire(transform.position, Player.Body.position, "spark", false); }
                     if (_clock > 0f || !engaged || Fair.PlayerSafe) break;
                     _mode = Mode.Flash; _clock = FlashS * Pace.Warn; Alert = true;
@@ -74,7 +74,7 @@ namespace Bento.Mechanics
                     Game.Audio.Play(Cue.Whoosh, transform.position);
                     break;
                 case Mode.Swoop:
-                    transform.position = Vector3.MoveTowards(transform.position, Player.Body.position + Vector3.up * 0.5f, SwoopMps * Pace.Speed * dt);
+                    FlyToward(Player.Body.position + Vector3.up * 0.5f, SwoopMps * Pace.Speed * dt);
                     Face(ToPlayer, dt);
                     if (Touching(1.2f)) Catch();
                     if (_clock > 0f) break;
@@ -85,7 +85,7 @@ namespace Bento.Mechanics
                     break;
                 case Mode.Dazed:
                     var low = transform.position; low.y = Ground(low) + DazedM;
-                    transform.position = Vector3.MoveTowards(transform.position, low, 3f * dt);
+                    FlyToward(low, 3f * dt);
                     _glow.gameObject.SetActive(Mathf.Repeat(Time.time * 3f, 1f) > 0.3f);
                     if (_clock <= 0f) Dark();
                     break;

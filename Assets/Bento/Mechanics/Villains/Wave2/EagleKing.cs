@@ -63,7 +63,7 @@ namespace Bento.Mechanics
                     _angle += Speed / OrbitM * dt;
                     var goal = c + new Vector3(Mathf.Sin(_angle), 0f, Mathf.Cos(_angle)) * OrbitM;
                     goal.y = Ground(goal) + FlyHeightM;
-                    transform.position = Vector3.MoveTowards(transform.position, goal, Speed * 2.2f * dt);
+                    FlyToward(goal, Speed * 2.2f * dt);
                     Face(new Vector3(Mathf.Cos(_angle), 0f, -Mathf.Sin(_angle)), dt);
                     if (!engaged || _clock > 0f || Fair.PlayerSafe) break;
                     _mode = Mode.Aim; _clock = AimS * Pace.Warn * (Phase >= 3 ? 0.7f : 1f); Alert = true;
@@ -78,7 +78,7 @@ namespace Bento.Mechanics
                     break;
                 case Mode.Dive:
                     var floor = _spot + Vector3.up * 0.2f;
-                    transform.position = Vector3.MoveTowards(transform.position, floor, DiveMps * Pace.Speed * (Phase >= 3 ? 1.25f : 1f) * dt);
+                    FlyToward(floor, DiveMps * Pace.Speed * (Phase >= 3 ? 1.25f : 1f) * dt);
                     if (Touching(1.2f)) Catch();
                     if ((transform.position - floor).sqrMagnitude > 0.01f) break;
                     ClearMark();
@@ -92,7 +92,7 @@ namespace Bento.Mechanics
                     break;
                 case Mode.Climb:
                     var up = transform.position; up.y = Ground(up) + FlyHeightM;
-                    transform.position = Vector3.MoveTowards(transform.position, up, ClimbMps * dt);
+                    FlyToward(up, ClimbMps * dt);
                     if ((transform.position - up).sqrMagnitude < 0.04f) { _mode = Mode.Circle; _clock = RestS * Pace.Rest; }
                     break;
             }

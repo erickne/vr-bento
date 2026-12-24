@@ -83,13 +83,19 @@ namespace Bento.Mechanics
         /// <summary>Nome da voz (voice_&lt;nome&gt;_...). Padrão: o tipo.</summary>
         protected virtual string Voice => Type;
         /// <summary>O jeito de vencer está aberto agora e não é óbvio (casco aberto, costas à mostra): acende a seta.</summary>
-        protected virtual bool WeakNow => false;
+        protected virtual bool WeakNow => HasWindow && State == BaddieState.Active && BubbleReach && (BubbleWorks || StompWorks)
+                                           && PlayerDistance < WeakHintM;
+        /// <summary>Só dá para vencer numa janela (cansado, de costas, murcho...): a seta acende quando ela abre.</summary>
+        protected virtual bool HasWindow => false;
+        private const float WeakHintM = 12f;             // a seta só acende com a criança por perto
         /// <summary>Onde a seta do ponto fraco aponta, no espaço do vilão. Padrão: em cima da cabeça.</summary>
         protected virtual Vector3 WeakSpot => Vector3.up * (HeightM + 0.9f);
         /// <summary>A seta do ponto fraco está acesa (para testes).</summary>
         public bool WeakShown => _weak != null && _weak.Shown;
-        /// <summary>Teto da vida padrão, em qualquer dificuldade ("hp=" na fase manda). Quem tem casco fica justo com isto.</summary>
-        protected virtual int MaxHits => int.MaxValue;
+        /// <summary>Teto da vida padrão, em qualquer dificuldade ("hp=" na fase manda). Quem tem casco fica justo com isto.
+        /// Fora os chefões, ninguém passa de NonBossMaxHits (o tamanho grande somava vida demais no difícil).</summary>
+        protected virtual int MaxHits => Size == BaddieSize.Boss ? int.MaxValue : NonBossMaxHits;
+        public const int NonBossMaxHits = 6;
         /// <summary>Altura onde o pisão vale (o chefão cansado se abaixa).</summary>
         protected virtual float StompTopM => HeightM;
         /// <summary>Onde fica a cabeça que o pisão procura (a centopeia: o rabo). Padrão: os pés do vilão.</summary>
@@ -618,6 +624,14 @@ namespace Bento.Mechanics
         protected virtual float BodyRadius => VillainMotion.BodyRadiusM * Reach;
         /// <summary>Desistiu de um caminho fechado: não persegue até passar o tédio.</summary>
         public bool Bored => _boredS > 0f;
+
+        /// <summary>Voa em direção a goal no máximo maxStep metros, sem atravessar parede nem teto (escorrega). Falso se travou.</summary>
+        protected bool FlyToward(Vector3 goal, float maxStep)
+        {
+            var to = goal - transform.position;
+            if (to.magnitude > maxStep) to = to.normalized * maxStep;
+            return VillainMotion.Fly(transform, to, Player != null ? Player.Body : null, VillainMotion.FlyRadiusM * Mathf.Max(1f, Scale * 0.5f));
+        }
 
         /// <summary>Vira para dir aos poucos.</summary>
         protected void Face(Vector3 dir, float dt, float lerp = TurnLerp)

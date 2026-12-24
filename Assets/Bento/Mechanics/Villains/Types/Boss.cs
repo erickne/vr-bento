@@ -34,6 +34,7 @@ namespace Bento.Mechanics
         protected override float Width => 1.7f;
         protected override bool StompWorks => Weak;
         protected override bool BubbleWorks => Weak;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
         protected override float StompTopM => Weak ? HeightM * WeakSlump : HeightM;
         // Armas: só na janela, no máximo uma por janela; a tabela usa o visual (o chefe de lava é "magma").
         protected override bool BossRules => true;

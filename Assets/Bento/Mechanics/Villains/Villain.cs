@@ -143,6 +143,41 @@ namespace Bento.Mechanics
             (ignore != null && c.transform.IsChildOf(ignore)) || (self != null && c.transform.IsChildOf(self))
             || c.GetComponentInParent<Creature>() != null || c.GetComponentInParent<BubbleProjectile>() != null;
 
+        public const float FlyRadiusM = 0.4f;          // corpo de quem voa
+        private const float FlyCenterM = 0.5f;         // centro do corpo acima do pé de quem voa
+        private const float FloorNormalY = 0.7f;       // batida de cima para baixo é chão: pousar pode
+
+        /// <summary>
+        /// Voa delta, com o corpo (esfera) varrendo o caminho: parede e teto não deixam passar (escorrega ao longo),
+        /// chão pode (os voadores descem até ele de propósito). Falso se ficou parado.
+        /// </summary>
+        public static bool Fly(Transform t, Vector3 delta, Transform ignore, float radius = FlyRadiusM)
+        {
+            if (delta.sqrMagnitude < 1e-12f) return true;
+            var center = t.position + Vector3.up * FlyCenterM;
+            if (!FlyHit(center, delta, radius, ignore, t, out var n)) { t.position += delta; return true; }
+            var slide = delta - n * Vector3.Dot(delta, n);
+            if (slide.magnitude < delta.magnitude * MinSlide || FlyHit(center, slide, radius, ignore, t, out _)) return false;
+            t.position += slide;
+            return true;
+        }
+
+        private static bool FlyHit(Vector3 center, Vector3 delta, float r, Transform ignore, Transform self, out Vector3 normal)
+        {
+            normal = Vector3.zero;
+            var dist = delta.magnitude;
+            var count = Physics.SphereCastNonAlloc(center, r, delta / dist, SweepBuffer, dist + SkinM,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                var h = SweepBuffer[i];
+                if (Skip(h.collider, ignore, self) || h.distance <= 0f || h.normal.y > FloorNormalY) continue;
+                normal = h.normal;
+                return true;
+            }
+            return false;
+        }
+
         public static Vector3 Planar(Vector3 v) { v.y = 0f; return v; }
 
         /// <summary>Lê "x,z" em metros. Falso se o texto não tem dois números.</summary>

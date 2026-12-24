@@ -23,6 +23,7 @@ namespace Bento.Mechanics
         private bool Curled => Moves.Sprint.Clock.Phase == MovePhase.Warn || Moves.Sprint.Clock.Phase == MovePhase.Act;
         protected override bool StompWorks => !Curled;
         protected override bool BubbleWorks => !Curled;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
         protected override bool HasGuard => true;   // o ímã segura o casco aberto por uns segundos
 
         protected sealed override void Setup(Params args)

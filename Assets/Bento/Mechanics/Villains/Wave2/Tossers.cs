@@ -34,6 +34,7 @@ namespace Bento.Mechanics
         protected override float DefaultSpeedMps => 1.2f;
         protected override bool StompWorks => BuddyAway;
         protected override bool BubbleWorks => BuddyAway;
+        protected override bool HasWindow => true;   // a seta amarela mostra quando a janela abre
 
         protected override void Setup(Params args)
         {

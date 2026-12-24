@@ -72,13 +72,13 @@ namespace Bento.Mechanics
             {
                 _landed -= dt;
                 var ground = new Vector3(transform.position.x, Home.y, transform.position.z);
-                transform.position = Vector3.MoveTowards(transform.position, ground, DescendMps * dt);
+                FlyToward(ground, DescendMps * dt);
                 return;
             }
             var center = engaged ? Player.Body.position : Home;
             _angle += Speed / OrbitM * dt;
             var goal = new Vector3(center.x + Mathf.Sin(_angle) * OrbitM, Home.y + FlyHeightM, center.z + Mathf.Cos(_angle) * OrbitM);
-            transform.position = Vector3.MoveTowards(transform.position, goal, Speed * 2f * dt);
+            FlyToward(goal, Speed * 2f * dt);
             Face(engaged ? ToPlayer : new Vector3(Mathf.Cos(_angle), 0f, -Mathf.Sin(_angle)), dt);
             Moves.Tick(dt, engaged);
         }
