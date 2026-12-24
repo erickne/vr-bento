@@ -46,9 +46,10 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(2f);
                 var game = app.Game;
                 var cam = game.Camera.Camera;
-                // BENTO_LUZ_REAL=1 liga a sombra de verdade na luz mais perto (só para medir o custo).
+                // BENTO_LUZ_REAL=0 ou 1 desliga ou liga a sombra de verdade na luz mais perto (para medir o custo).
                 var field = game.LevelRoot.GetComponent<GlowField>();
-                if (field != null && System.Environment.GetEnvironmentVariable("BENTO_LUZ_REAL") == "1") field.RealShadow = true;
+                var real = System.Environment.GetEnvironmentVariable("BENTO_LUZ_REAL");
+                if (field != null && !string.IsNullOrEmpty(real)) field.RealShadow = real == "1";
                 game.Player.Frozen = true;
                 yield return new WaitForSeconds(0.3f);
                 Shoot(cam, (cam.transform.position, cam.transform.position + cam.transform.forward), Path.Combine(dir, $"{level}-0-{tag}.ppm"));
@@ -75,6 +76,9 @@ namespace Bento.Tests
                     Debug.Log($"LUZ {level} {tag} s{s}: {State()}");
                     if (s == 0)
                     {
+                        // De lado, olhando o chão atrás da criança: onde cai a sombra dela na luz.
+                        var sideEye = p + side * 3.2f - toLight * 1.6f + Vector3.up * 1.4f;
+                        Shoot(cam, (sideEye, p - toLight * 1.3f + Vector3.down * 0.5f), Path.Combine(dir, $"{level}-t{s}-{tag}.ppm"));
                         cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at - eye));
                         Debug.Log($"LUZ {level} {tag} perto: {StyleMeter.Measure(game.LevelRoot, cam, 30)} gpu={GpuMs(cam):0.00}ms");
                     }

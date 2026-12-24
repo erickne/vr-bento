@@ -34,15 +34,19 @@ namespace Bento.Core
         public const float PlayerBodyM = 0.38f, PlayerHeadM = 0.3f, PlayerHeadUpM = 0.5f, PlayerBodyDownM = 0.1f;
 
         /// <summary>
-        /// Sombra de verdade (mapa de sombra do Unity, cubo de 6 lados) na luz mais perto da criança. Desligado por
-        /// padrão: no iPad custa desenhar a cena seis vezes mais uma passada a mais em tudo que a luz toca.
+        /// Sombra de verdade (mapa de sombra do Unity, cubo de 6 lados) na luz mais perto da criança, só no escuro
+        /// (RealShadowMinDark) e na caverna. É a chave única para desligar se o iPad pesar: custa desenhar de novo, seis
+        /// vezes, o que está no alcance da luz, mais uma passada em tudo que ela toca. As outras luzes usam a sombra barata.
         /// </summary>
-        public const bool RealShadowsDefault = false;
+        public const bool RealShadowsDefault = true;
+        /// <summary>Escuro mínimo do tema (0 a 1) para a sombra de verdade valer a pena; de dia o sol já faz sombra.</summary>
+        public const float RealShadowMinDark = 0.3f;
         /// <summary>Resolução da sombra de verdade quando ligada.</summary>
         public const UnityEngine.Rendering.LightShadowResolution RealShadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
 
         private static readonly Color LanternTint = new Color(1f, 0.86f, 0.68f);
         private static readonly int DarkId = Shader.PropertyToID("_VrDark");
+        private static readonly int CaveId = Shader.PropertyToID("_VrCave");
         private static readonly int GlowId = Shader.PropertyToID("_VrGlow");
         private static readonly int GlowColorId = Shader.PropertyToID("_VrGlowColor");
         private static readonly int GlowCountId = Shader.PropertyToID("_VrGlowCount");
@@ -198,7 +202,7 @@ namespace Bento.Core
                 var c = s.Tint * (s.Strength * _weight[k] * flick);
                 _lights[Active] = new Vector4(at.x, at.y, at.z, s.Radius * (0.94f + 0.06f * flick));
                 _colors[Active] = new Vector4(c.r, c.g, c.b, 1f);
-                if (k == 0 && RealShadow) realIndex = Active;
+                if (k == 0 && RealShadow && (dark >= RealShadowMinDark || Shader.GetGlobalFloat(CaveId) > 0.5f)) realIndex = Active;
                 Active++;
             }
             for (var i = Active; i < MaxLights; i++) { _lights[i] = Vector4.zero; _colors[i] = Vector4.zero; }
