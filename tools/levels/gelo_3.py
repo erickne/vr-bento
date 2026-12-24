@@ -1,9 +1,9 @@
-"""gelo-3 "Cume Gelado": a mais difícil e a mais alta. Pista de gelo com bolas de neve rolando (gelo + bola),
-escada de 9 degraus com estalactites, planalto de gelo com estalactites (gelo + estalactite), túnel, sala com botão
-pesado e ponte, escada, troncos e tirolesa comprida até a nave. Rocha (9) em volta; fosso de 1 célula só em volta de chão
-de altura 8. Rode: python3 tools/levels/gelo_3.py
+"""gelo-3 "Cume Gelado" (espiral até a torre): a mais difícil e a mais alta. Pista de gelo com bolas de neve rolando,
+escada de 9 degraus com estalactites, planalto com vilão, túnel de gelo, sala com botão pesado e ponte, e no fim a torre
+(escada, troncos e deck) com a tirolesa comprida de volta à nave. O percurso gira para dentro no sentido anti-horário.
+Rocha (9) em volta; fosso de 1 célula só em volta de chão de altura 8. Rode: python3 tools/levels/gelo_3.py
 """
-import sys, os
+import math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
@@ -32,7 +32,7 @@ L.fill(31, 44, 37, 57, 0)                         # A: campina da nave (sudeste)
 L.fill(31, 28, 37, 43, 0)                         # B: pista dos rolos
 for i in range(9):                                # C: escada norte, 9 degraus (alturas 0 a 8)
     L.fill(30 - i, 28, 30 - i, 31, i)
-L.fill(12, 22, 21, 40, 8)                         # D: planalto de gelo
+L.fill(13, 22, 21, 36, 8)                         # D: planalto do vilão
 L.fill(15, 8, 17, 21, 7)                          # E: túnel de gelo (altura 7 dispensa o fosso)
 L.fill(12, 3, 20, 7, 7)                           # E: sala sul (botão)
 L.fill(10, 3, 11, 7, 6)                           # a vala sob a ponte
@@ -67,19 +67,16 @@ L.put(23, 28, "icicle", "h=3.2")
 L.line(29, 30, 23, 30, "nut", every=2)            # no meio, longe das estalactites
 L.put(26, 30, "creature", "species=goat;behavior=jumper;roam=1")
 
-# ---------- D: planalto, gelo + estalactites ----------
+# ---------- D: planalto do vilão (sem gelo nem estalactites: o trecho é desviar do alienzinho) ----------
 L.put(21, 30, "checkpoint")
-L.put(16, 31, "ice", "size=11x3")                 # colunas 26-36, fileiras 15-17
-for r, c in ((14, 28), (14, 34), (18, 30), (18, 36)):
-    L.put(r, c, "icicle", "h=3.2")                # bordas do gelo: escorregar até elas dá respawn
-L.line(20, 24, 20, 38, "nut", every=2)
-L.put(13, 38, "zone", "id=cume;w=6;h=4;d=6")
-L.put(13, 24, "chaser", "look=alien;speed=3;sight=8;leash=11;hp=1")
+L.line(20, 24, 20, 34, "nut", every=2)
+L.put(14, 34, "zone", "id=cume;w=6;h=4;d=6")
+L.put(14, 24, "chaser", "look=alien;speed=3;sight=8;leash=11;hp=1")
 L.put(20, 22, "checkpoint")
-L.put(16, 38, "gear")
-L.put(21, 39, "heart")
-L.put(15, 24, "crate", "drop=nut;amount=3")
-L.put(19, 33, "crate", "drop=nut;amount=3")
+L.put(16, 35, "gear")
+L.put(20, 36, "heart")
+L.put(15, 26, "crate", "drop=nut;amount=3")
+L.put(19, 31, "crate", "drop=nut;amount=3")
 
 # ---------- E: túnel, sala do botão, escada e troncos ----------
 L.entity(16, 14.5, "tunnel", "w=6;d=28;h=3;yaw=90", y=7)
@@ -105,19 +102,15 @@ L.entity(6, 14.5, "gear", y=16)
 L.entity(6, 14.5, "checkpoint", y=16)
 x0, z0 = L.xz(6, 15.5)
 x1, z1 = L.xz(34, 51)
-L.entity(6, 15.5, "zipline", f"dx={x1 - x0:g};dy=-16;dz={z1 - z0:g};speed=9", y=16, yaw=110)
+L.entity(6, 15.5, "zipline", f"dx={x1 - x0:g};dy=-16;dz={z1 - z0:g};speed=9", y=16,
+         yaw=round(math.degrees(math.atan2(x1 - x0, z1 - z0))))
 
-# ---------- missões ----------
+# ---------- missões (7; tipos de meta nunca se repetem em seguida) ----------
 L.mission("nozes", ("collect:nut", 4, "nut"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
-L.mission("pista", ("collect:nut", 6, "nut"))
-L.mission("bandeiras", ("checkpoint:*", 3, "flag"))
 L.mission("cume", ("zone:cume", 1, "star"))
 L.mission("vilao", ("collect:villain", 1, "star"))
-L.mission("tunel", ("collect:gear", 1, "gear"))
-L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
-L.mission("torre", ("checkpoint:*", 2, "flag"))
-L.mission("motor", ("collect:gear", 2, "gear"))
+L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "star"))
 L.save()
