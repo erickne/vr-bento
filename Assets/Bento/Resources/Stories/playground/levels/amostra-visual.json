@@ -1,0 +1,182 @@
+{
+ "id": "amostra-visual",
+ "title": "Amostra do estilo",
+ "theme": "forest",
+ "spawnYaw": 90,
+ "cell": 2,
+ "step": 1,
+ "height": [
+  "0000000000..00222222222222",
+  "0000000000..002#########22",
+  "0000000000..002#########22",
+  "0000000000..00222222222222",
+  "0000000000..00222222222222",
+  "0000000000..002#########22",
+  "0000000000..002#########22",
+  "0000000000..00222222222222",
+  "0000000000..00001111000000",
+  "0000000000..00001111000000",
+  "0000000000..00000000000000",
+  "0000000000..00000000~~~~~0",
+  "0000000000..00000000~~~~~0",
+  "0000000000..00000000~~~~~0",
+  "0000000000..00000000~~~~~0",
+  "0000000000..00000000000000"
+ ],
+ "things": [
+  "..........................",
+  ".n........................",
+  "........c.................",
+  "......m.........z..z..z...",
+  "...z.z.z...............x..",
+  ".....f....................",
+  "..g.......................",
+  "..........................",
+  "..S.o.t...................",
+  ".......k.z.......z........",
+  ".............o............",
+  "b.........................",
+  "......r.e.................",
+  "....v.........q...........",
+  ".p.............w..........",
+  ".........................."
+ ],
+ "legend": [
+  {
+   "key": "n",
+   "type": "prop",
+   "args": "model=tree_default;size=4.5"
+  },
+  {
+   "key": "m",
+   "type": "prop",
+   "args": "model=tree_fat;size=4"
+  },
+  {
+   "key": "g",
+   "type": "prop",
+   "args": "model=tree_oak;size=5"
+  },
+  {
+   "key": "c",
+   "type": "prop",
+   "args": "model=tree_default;size=3.5"
+  },
+  {
+   "key": "k",
+   "type": "prop",
+   "args": "model=tree_fat;size=4.2"
+  },
+  {
+   "key": "p",
+   "type": "prop",
+   "args": "model=tree_default;size=4.8"
+  },
+  {
+   "key": "b",
+   "type": "prop",
+   "args": "model=tree_oak;size=4"
+  },
+  {
+   "key": "f",
+   "type": "prop",
+   "args": "model=mushroom_redGroup;size=1.5"
+  },
+  {
+   "key": "r",
+   "type": "prop",
+   "args": "model=rock_tallB;size=2"
+  },
+  {
+   "key": "v",
+   "type": "lava",
+   "args": "size=5x3"
+  },
+  {
+   "key": "o",
+   "type": "checkpoint",
+   "args": ""
+  },
+  {
+   "key": "z",
+   "type": "nut",
+   "args": ""
+  },
+  {
+   "key": "x",
+   "type": "gear",
+   "args": ""
+  },
+  {
+   "key": "q",
+   "type": "creature",
+   "args": "species=bunny;behavior=wander;roam=2"
+  },
+  {
+   "key": "w",
+   "type": "patrol",
+   "args": "look=hooded;speed=2.2;sight=5;leash=7;path=6,0"
+  },
+  {
+   "key": "e",
+   "type": "spring",
+   "args": "height=4"
+  },
+  {
+   "key": "t",
+   "type": "creature",
+   "args": "species=fox;behavior=shy;roam=2"
+  }
+ ],
+ "entities": [
+  {
+   "type": "tunnel",
+   "x": 13.0,
+   "y": 2.0,
+   "z": 8.0,
+   "yaw": 0,
+   "args": "w=4;d=18;h=3;yaw=90"
+  },
+  {
+   "type": "mood",
+   "x": 13.0,
+   "y": 2.0,
+   "z": 8.0,
+   "yaw": 0,
+   "args": "theme=cave;w=18;h=4;d=4"
+  },
+  {
+   "type": "ropebridge",
+   "x": -4.0,
+   "y": 0.0,
+   "z": -5.0,
+   "yaw": 0,
+   "args": "length=7;width=1.6;yaw=90"
+  },
+  {
+   "type": "house",
+   "x": 17.0,
+   "y": 0.0,
+   "z": -7.0,
+   "yaw": 0,
+   "args": "w=6;d=6;h=3;look=cabin;door=w"
+  }
+ ],
+ "missions": [
+  {
+   "id": "juntar",
+   "steps": [
+    {
+     "goal": "collect:nut",
+     "count": 6,
+     "icon": "nut"
+    },
+    {
+     "goal": "collect:gear",
+     "count": 1,
+     "icon": "gear"
+    }
+   ]
+  }
+ ]
+}

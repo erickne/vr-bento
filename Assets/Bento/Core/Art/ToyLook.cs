@@ -1,0 +1,185 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Peças do estilo "brinquedo" (cartão 70): materiais do shader Bento/Toy em cache (um por cor, acabamento,
+    /// textura e contorno), a textura de ruído compartilhada, a luz do bioma e a sombra de contato.
+    /// Ainda não é o padrão do jogo: Art.Paint continua no material antigo até o dono aprovar a prévia.
+    /// </summary>
+    public static class ToyLook
+    {
+        /// <summary>Acabamento da superfície.</summary>
+        public enum Finish { Matte, Glossy, Metal, Emissive }
+
+        /// <summary>Textura procedural por tipo de material (mesma ordem do _Kind do shader).</summary>
+        public enum Kind { Plastic, Wood, Stone, Fur, Leaf }
+
+        private const int NoiseSize = 128;              // px da textura de ruído (repete sem emenda)
+        private const float ContactAlpha = 0.42f;       // escuridão no meio da sombra de contato
+        private const float ContactLift = 0.03f;        // m acima do chão, contra z-fighting
+        private static readonly Color ContactColor = new Color(0.10f, 0.10f, 0.22f);
+
+        private static readonly Dictionary<(Color, Finish, Kind, bool), Material> Materials = new Dictionary<(Color, Finish, Kind, bool), Material>();
+        private static Shader _shader;
+        private static Texture2D _noise, _soft;
+        private static Material _contact;
+
+        /// <summary>Material do estilo, compartilhado entre todas as peças iguais.</summary>
+        public static Material Paint(Color color, Finish finish = Finish.Matte, Kind kind = Kind.Plastic, bool outline = false)
+        {
+            color.a = 1f;
+            var key = (color, finish, kind, outline);
+            if (Materials.TryGetValue(key, out var material) && material != null) return material;
+            if (_shader == null) _shader = Resources.Load<Shader>("Shaders/Toy");
+            material = new Material(_shader) { color = color, enableInstancing = true, name = "Toy" };
+            material.SetFloat("_Gloss", finish == Finish.Glossy ? 0.85f : finish == Finish.Metal ? 0.6f : kind == Kind.Plastic ? 0.3f : 0.08f);
+            material.SetFloat("_Metal", finish == Finish.Metal ? 1f : 0f);
+            material.SetFloat("_Emit", finish == Finish.Emissive ? 1f : 0f);
+            material.SetFloat("_Kind", (float)kind);
+            material.SetFloat("_Outline", outline ? 1f : 0f);
+            // Sem contorno, a passada nem entra na fila: não paga a chamada de desenho.
+            material.SetShaderPassEnabled("Always", outline);
+            Materials[key] = material;
+            return material;
+        }
+
+        /// <summary>Quantos materiais do estilo existem (para a medição).</summary>
+        public static int MaterialCount => Materials.Count;
+
+        /// <summary>
+        /// Liga a luz do bioma nos shaders: cor da sombra, preenchimento, ruído; e acerta o sol (cor quente e rumo
+        /// que se vê). O hemisfério de céu e chão continua vindo do LookSetup.
+        /// </summary>
+        public static void ApplyLight(string theme, Light sun, float dark)
+        {
+            var biome = Palette.For(theme);
+            var night = Mathf.Clamp01(dark);
+            Shader.SetGlobalColor("_VrShadowTint", Color.Lerp(biome.Shadow, biome.Shadow * 0.7f, night));
+            Shader.SetGlobalColor("_VrFillTint", biome.Fill);
+            Shader.SetGlobalTexture("_VrToyNoise", Noise());
+            if (sun == null) return;
+            sun.color = Color.Lerp(biome.Sun, biome.Sun * 0.5f, night);
+            sun.transform.rotation = Quaternion.Euler(biome.SunPitch, biome.SunYaw, 0f);
+            sun.shadows = LightShadows.Soft;
+        }
+
+        /// <summary>
+        /// Sombra de contato: mancha macia e escura no chão sob a peça, feita uma vez (peças paradas).
+        /// size = largura e fundura em metros; a mancha é filha de parent e fica em ground (no mundo).
+        /// </summary>
+        public static GameObject ContactShadow(Transform parent, Vector3 ground, Vector2 size)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.name = "ContactShadow";
+            quad.transform.SetParent(parent, true);
+            quad.transform.position = ground + Vector3.up * ContactLift;
+            quad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            var p = parent != null ? parent.lossyScale : Vector3.one;
+            quad.transform.localScale = new Vector3(size.x / Mathf.Max(p.x, 1e-4f), size.y / Mathf.Max(p.z, 1e-4f), 1f);
+            var renderer = quad.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = ContactMaterial();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return quad;
+        }
+
+        private static Material ContactMaterial()
+        {
+            if (_contact != null) return _contact;
+            var color = ContactColor;
+            color.a = ContactAlpha;
+            _contact = new Material(Shader.Find("Sprites/Default")) { name = "ContactShadow", mainTexture = Soft(), color = color, renderQueue = 2900 };
+            return _contact;
+        }
+
+        // Mancha redonda que esmaece até a borda.
+        private static Texture2D Soft()
+        {
+            if (_soft != null) return _soft;
+            const int n = 64;
+            _soft = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave, name = "ContactSoft" };
+            var px = new Color[n * n];
+            for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                {
+                    var dx = (x + 0.5f) / n * 2f - 1f;
+                    var dy = (y + 0.5f) / n * 2f - 1f;
+                    var t = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.2f) / 0.8f);
+                    px[y * n + x] = new Color(1f, 1f, 1f, 1f - t * t * (3f - 2f * t));
+                }
+            _soft.SetPixels(px);
+            _soft.Apply();
+            return _soft;
+        }
+
+        /// <summary>
+        /// Ruído que repete sem emenda: r = pinta fina, g = manchas, b = veio de madeira, a = pelo.
+        /// Feito uma vez por código (nada de arquivo de imagem).
+        /// </summary>
+        public static Texture2D Noise()
+        {
+            if (_noise != null) return _noise;
+            _noise = new Texture2D(NoiseSize, NoiseSize, TextureFormat.RGBA32, true)
+            {
+                wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2,
+                hideFlags = HideFlags.HideAndDontSave, name = "ToyNoise",
+            };
+            var px = new Color[NoiseSize * NoiseSize];
+            for (var y = 0; y < NoiseSize; y++)
+                for (var x = 0; x < NoiseSize; x++)
+                {
+                    float u = x / (float)NoiseSize, v = y / (float)NoiseSize;
+                    var fine = Fbm(u, v, 16, 2);
+                    var blotch = Fbm(u, v, 4, 3);
+                    var warp = Fbm(u, v, 2, 2);
+                    var wood = 0.5f + 0.5f * Mathf.Sin((u * 6f + warp * 1.5f) * Mathf.PI * 2f);
+                    wood = Mathf.Lerp(wood, fine, 0.25f);
+                    var fur = Fbm(u, v, 32, 2);
+                    px[y * NoiseSize + x] = new Color(fine, blotch, wood, fur);
+                }
+            _noise.SetPixels(px);
+            _noise.Apply(true);
+            return _noise;
+        }
+
+        // Ruído de valor periódico (repete a cada 1 em u e v), somado em oitavas, de 0 a 1.
+        private static float Fbm(float u, float v, int cells, int octaves)
+        {
+            float sum = 0f, amp = 0.5f, norm = 0f;
+            for (var o = 0; o < octaves; o++)
+            {
+                sum += amp * Value(u * cells, v * cells, cells);
+                norm += amp;
+                amp *= 0.5f;
+                cells *= 2;
+            }
+            return sum / norm;
+        }
+
+        private static float Value(float x, float y, int period)
+        {
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float fx = x - x0, fy = y - y0;
+            fx = fx * fx * (3f - 2f * fx);
+            fy = fy * fy * (3f - 2f * fy);
+            float a = Hash(x0, y0, period), b = Hash(x0 + 1, y0, period), c = Hash(x0, y0 + 1, period), d = Hash(x0 + 1, y0 + 1, period);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        private static float Hash(int x, int y, int period)
+        {
+            x = ((x % period) + period) % period;
+            y = ((y % period) + period) % period;
+            unchecked
+            {
+                var h = (uint)(x * 374761393 + y * 668265263 + period * 2147483);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFF) / 65535f;
+            }
+        }
+    }
+}
