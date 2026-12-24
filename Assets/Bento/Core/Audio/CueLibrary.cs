@@ -76,6 +76,11 @@ namespace Bento.Core
                 case Cue.Gong: return Synth.Chord(new[] { 196f, 247f, 294f, 392f }, 1.4f, 0.55f);
                 case Cue.Boom: return Synth.Mix(Synth.Noise(0.6f, 0.7f, 0.06f), Synth.Sweep(120, 40, 0.5f, 0.5f));
                 case Cue.Bloop: return Synth.Sweep(240, 520, 0.09f, 0.4f);
+                case Cue.Creak: return Synth.Sequence(Synth.Sweep(190, 150, 0.14f, 0.3f), Synth.Sweep(150, 220, 0.18f, 0.25f));
+                case Cue.Tick: return Synth.Mix(Synth.Tone(1800, 0.035f, 0.35f), Synth.Noise(0.025f, 0.2f, 0.9f));
+                case Cue.Tweet: return Synth.Sequence(Synth.Sweep(2300, 3100, 0.07f, 0.3f), Synth.Sweep(2700, 3500, 0.09f, 0.3f));
+                case Cue.Sizzle: return Synth.Noise(0.45f, 0.28f, 0.95f);
+                case Cue.Chime: return Synth.Sequence(Note(G6, 0.06f, 0.35f), Note(C7, 0.14f, 0.35f));
                 // Vilões: o aviso sobe (vem coisa), o pouso é um baque grave, o tonto desce piando.
                 case Cue.VillainCharge: return Synth.Sweep(180, 720, 0.9f, 0.4f);
                 case Cue.VillainLand: return Synth.Mix(Synth.Noise(0.25f, 0.6f, 0.04f), Synth.Sweep(120, 50, 0.25f, 0.5f));
