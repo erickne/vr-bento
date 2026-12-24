@@ -8,15 +8,57 @@ namespace Bento.Tests
     /// <summary>Catálogo e guarda-roupa: lógica pura sobre o inventário.</summary>
     public class WardrobeTests
     {
+        private static readonly string[] OldWorlds = { CosmeticWorld.Forest, CosmeticWorld.Cave, CosmeticWorld.Lake, CosmeticWorld.Mountain };
+        private static readonly string[] NewWorlds = { CosmeticWorld.Desert, CosmeticWorld.Volcano, CosmeticWorld.Ice, CosmeticWorld.Swamp, CosmeticWorld.Clouds };
+
         [Test]
-        public void CatalogHas24UniqueIdsSixPerWorld()
+        public void CatalogHas39UniqueIdsSixInOldWorldsThreeInNew()
         {
-            Assert.AreEqual(24, CosmeticCatalog.All.Count);
-            Assert.AreEqual(24, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
-            foreach (var world in CosmeticWorld.All) Assert.AreEqual(6, CosmeticCatalog.ForWorld(world).Count, world);
+            Assert.AreEqual(9, CosmeticWorld.All.Length);
+            Assert.AreEqual(39, CosmeticCatalog.All.Count);
+            Assert.AreEqual(39, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
+            foreach (var world in OldWorlds) Assert.AreEqual(6, CosmeticCatalog.ForWorld(world).Count, world);
+            foreach (var world in NewWorlds) Assert.AreEqual(3, CosmeticCatalog.ForWorld(world).Count, world);
+            foreach (var c in CosmeticCatalog.All) CollectionAssert.Contains(CosmeticWorld.All, c.World, c.Id);
             foreach (var slot in CosmeticSlot.All) Assert.GreaterOrEqual(CosmeticCatalog.ForSlot(slot).Count, 2, slot);
             Assert.IsNotNull(CosmeticCatalog.Find("floresta_chapeu"));
             Assert.IsNull(CosmeticCatalog.Find("nada"));
+        }
+
+        [TestCase("deserto_turbante", "deserto", CosmeticSlot.Head)]
+        [TestCase("deserto_capa", "deserto", CosmeticSlot.Back)]
+        [TestCase("deserto_sandalias", "deserto", CosmeticSlot.Feet)]
+        [TestCase("vulcao_capacete", "vulcao", CosmeticSlot.Head)]
+        [TestCase("vulcao_botas", "vulcao", CosmeticSlot.Feet)]
+        [TestCase("vulcao_coroa", "vulcao", CosmeticSlot.Head)]
+        [TestCase("gelo_gorro", "gelo", CosmeticSlot.Head)]
+        [TestCase("gelo_patins", "gelo", CosmeticSlot.Feet)]
+        [TestCase("gelo_cachecol", "gelo", CosmeticSlot.Back)]
+        [TestCase("pantano_chapeu", "pantano", CosmeticSlot.Head)]
+        [TestCase("pantano_capa", "pantano", CosmeticSlot.Back)]
+        [TestCase("pantano_botas", "pantano", CosmeticSlot.Feet)]
+        [TestCase("nuvens_aureola", "nuvens", CosmeticSlot.Head)]
+        [TestCase("nuvens_asas", "nuvens", CosmeticSlot.Back)]
+        [TestCase("nuvens_arcoiris", "nuvens", CosmeticSlot.Trail)]
+        public void NewBiomeItemExistsInRightWorldAndSlot(string id, string world, string slot)
+        {
+            var item = CosmeticCatalog.Find(id);
+            Assert.IsNotNull(item, id);
+            Assert.AreEqual(world, item.World, id);
+            Assert.AreEqual(slot, item.Slot, id);
+            Assert.IsNotNull(item.Build, id);
+        }
+
+        [Test]
+        public void NewWorldsCountThreeInWardrobe()
+        {
+            var game = new GameContext();
+            using (var w = new Wardrobe(game))
+            {
+                foreach (var world in NewWorlds) Assert.AreEqual(3, w.TotalCount(world), world);
+                w.Unlock("gelo_patins");
+                Assert.AreEqual(1, w.OwnedCount(CosmeticWorld.Ice));
+            }
         }
 
         [Test]
