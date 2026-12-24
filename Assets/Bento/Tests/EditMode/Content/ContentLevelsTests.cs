@@ -208,9 +208,9 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void AHistoriaTemTrintaECincoFasesEAsNormaisTemCincoMissoesOuMais()
+        public void AHistoriaTemTodasAsFasesEAsNormaisTemCincoMissoesOuMais()
         {
-            CheckStory("nave-do-bipe", 35, 5, int.MaxValue);
+            CheckStory("nave-do-bipe", 47, 5, int.MaxValue);
         }
 
         [Test]
