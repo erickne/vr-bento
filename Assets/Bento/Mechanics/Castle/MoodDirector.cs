@@ -25,6 +25,8 @@ namespace Bento.Mechanics
             public Color Fog, Sky, Ground, Sun, Ambient, Background;
             public Vector2 FogRange;
             public float Dark, SunIntensity;
+            /// <summary>Clima de caverna do shader do estilo (0 a 1).</summary>
+            public float Cave;
 
             /// <summary>Mistura dois visuais.</summary>
             public static Look Lerp(Look a, Look b, float t) => new Look
@@ -32,7 +34,8 @@ namespace Bento.Mechanics
                 Fog = Color.Lerp(a.Fog, b.Fog, t), Sky = Color.Lerp(a.Sky, b.Sky, t), Ground = Color.Lerp(a.Ground, b.Ground, t),
                 Sun = Color.Lerp(a.Sun, b.Sun, t), Ambient = Color.Lerp(a.Ambient, b.Ambient, t),
                 Background = Color.Lerp(a.Background, b.Background, t), FogRange = Vector2.Lerp(a.FogRange, b.FogRange, t),
-                Dark = Mathf.Lerp(a.Dark, b.Dark, t), SunIntensity = Mathf.Lerp(a.SunIntensity, b.SunIntensity, t)
+                Dark = Mathf.Lerp(a.Dark, b.Dark, t), SunIntensity = Mathf.Lerp(a.SunIntensity, b.SunIntensity, t),
+                Cave = Mathf.Lerp(a.Cave, b.Cave, t)
             };
         }
 
@@ -87,6 +90,7 @@ namespace Bento.Mechanics
             {
                 Fog = Shader.GetGlobalColor(FogColorId), FogRange = new Vector2(range.x, range.y),
                 Sky = Shader.GetGlobalColor(SkyTintId), Ground = Shader.GetGlobalColor(GroundTintId), Dark = Shader.GetGlobalFloat(DarkId),
+                Cave = ToyLook.Cave,
                 Sun = _sun != null ? _sun.color : Color.white, SunIntensity = _sun != null ? _sun.intensity : 1f,
                 Ambient = RenderSettings.ambientLight, Background = cam != null ? cam.backgroundColor : Color.black
             };
@@ -103,7 +107,9 @@ namespace Bento.Mechanics
             {
                 Fog = theme.Fog, FogRange = new Vector2(theme.FogStart, theme.FogEnd), Sky = sky, Ground = ground, Dark = dark,
                 Sun = theme.SunColor * theme.LightTint, SunIntensity = 1f - 0.6f * dark,
-                Ambient = Color.Lerp(sky, ground, 0.5f) * (1f - 0.6f * dark), Background = theme.Sky
+                Ambient = Color.Lerp(sky, ground, 0.5f) * (1f - 0.6f * dark), Background = theme.Sky,
+                // Zona de subsolo (caverna, mina, masmorra) ganha o clima de caverna do estilo; o visual antigo não lê o valor.
+                Cave = !ToyLook.Off && Palette.For(theme).Underground ? 1f : 0f
             };
         }
 
@@ -147,6 +153,7 @@ namespace Bento.Mechanics
             Shader.SetGlobalColor(SkyTintId, look.Sky);
             Shader.SetGlobalColor(GroundTintId, look.Ground);
             Shader.SetGlobalFloat(DarkId, look.Dark);
+            ToyLook.SetCave(look.Cave);
             RenderSettings.ambientLight = look.Ambient;
             if (_sun != null) { _sun.color = look.Sun; _sun.intensity = look.SunIntensity; }
             var cam = _game.Camera?.Camera;

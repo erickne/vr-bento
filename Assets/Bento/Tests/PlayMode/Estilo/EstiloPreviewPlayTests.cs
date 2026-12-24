@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using Bento.App;
 using Bento.Core;
+using Bento.Mechanics;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -16,6 +17,8 @@ namespace Bento.Tests
     {
         private const int Width = 1200, Height = 900;   // px de cada foto
         private const int Samples = 4;                  // suavização de borda (a mesma do óculos)
+        private const int MaxZones = 2;                 // zonas de clima fotografadas por fase
+        private const float ZoneWaitS = 1.8f;           // a mistura do clima da zona leva 1 s
         private const string DefaultLevels =
             "nave-do-bipe/floresta-1,nave-do-bipe/caverna-1,nave-do-bipe/vulcao-1,nave-do-bipe/gelo-1,playground/amostra-visual";
 
@@ -55,6 +58,21 @@ namespace Bento.Tests
                     Debug.Log($"PREVIA {level} {(off ? "hoje" : "proposta")}: {StyleMeter.Measure(game.LevelRoot, cam, 30)}");
                     cam.transform.SetPositionAndRotation(keepPos, keepRot);
                     game.Player.Frozen = false;
+                    // Cartão 77: também de dentro das zonas de clima (caverna, mina, masmorra), onde a luz muda.
+                    var zones = game.LevelRoot.GetComponentsInChildren<MoodZone>();
+                    for (var z = 0; z < Mathf.Min(MaxZones, zones.Length); z++)
+                    {
+                        game.Player.Teleport(zones[z].transform.position + Vector3.up * 0.4f, zones[z].transform.eulerAngles.y);
+                        yield return new WaitForSeconds(ZoneWaitS);
+                        game.Player.Frozen = true;
+                        var p = game.Player.Center;
+                        var gameCam = game.Camera.Camera.transform;
+                        var fwd = Vector3.ProjectOnPlane(gameCam.forward, Vector3.up).normalized;
+                        if (fwd.sqrMagnitude < 0.5f) fwd = Vector3.forward;
+                        Shoot(game.Camera.Camera, (gameCam.position, gameCam.position + gameCam.forward), Path.Combine(dir, $"{level}-z{z}-0-{tag}.ppm"));
+                        Shoot(game.Camera.Camera, (p - fwd * 3.2f + Vector3.up * 1.4f, p + fwd * 3f), Path.Combine(dir, $"{level}-z{z}-1-{tag}.ppm"));
+                        game.Player.Frozen = false;
+                    }
                 }
                 ToyLook.Off = false;
                 Object.Destroy(app.gameObject);

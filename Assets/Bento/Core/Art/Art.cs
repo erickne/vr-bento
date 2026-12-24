@@ -57,7 +57,23 @@ namespace Bento.Core
             Object.DestroyImmediate(part.GetComponent<Collider>());
             var placed = Place(part, parent, localPosition, localScale, color);
             Round(placed, type == PrimitiveType.Cube ? RoundMesh.Shape.Box : type == PrimitiveType.Cylinder ? RoundMesh.Shape.Cylinder : (RoundMesh.Shape?)null);
+            if (type == PrimitiveType.Cube || type == PrimitiveType.Cylinder) Surface(placed, type == PrimitiveType.Cylinder, color);
             return placed;
+        }
+
+        private const float BigPartM = 2f;   // m: peça maior que isto (parede, torre, plataforma) ganha textura pela cor
+
+        // Peça grande de plástico liso vira chapa sem graça (cartão 77): cinza ganha pedra, marrom madeira, verde folha.
+        // Contorno e cor ficam; as cores com significado (perigo, mexer, coletável) são vivas e continuam plástico.
+        private static void Surface(GameObject go, bool cylinder, Color color)
+        {
+            if (ToyLook.Off) return;
+            var s = go.transform.lossyScale;
+            var size = Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y) * (cylinder ? 2f : 1f), Mathf.Abs(s.z));
+            if (size < BigPartM) return;
+            var kind = ToyLook.KindOf(color);
+            if (kind == ToyLook.Kind.Plastic) return;
+            go.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(color, ToyLook.Finish.Matte, kind, true);
         }
 
         /// <summary>Cone de altura 1 e raio 0,5 antes da escala, com a base na posição pedida.</summary>
@@ -390,6 +406,8 @@ namespace Bento.Core
         private const float SoftGroundBlur = 1.4f;     // desfoque mínimo (nível de mip)
         private const float SoftGroundHue = 0.5f;      // quanto da cor da textura fica, no máximo
         private const float SoftGroundPatches = 0.8f;  // manchas grandes, no mínimo
+        private static readonly Color CaveFloorDark = new Color(0.58f, 0.62f, 0.64f);   // pedra úmida, fria
+        private static readonly Color CaveFloorLight = new Color(0.76f, 0.80f, 0.80f);  // pedra seca, sem bege
 
         public static Material Ground(string theme)
         {
@@ -419,6 +437,14 @@ namespace Bento.Core
                 material.SetFloat("_TexHue", Mathf.Min(hue, SoftGroundHue));
                 // Manchas de grama funda e seca só onde há grama (cor da textura) ou o tema tem tons próprios.
                 if (hue > 0.5f || dark.HasValue || light.HasValue) material.SetFloat("_Patches", Mathf.Max(patches, SoftGroundPatches));
+                // Caverna (cartão 77): chão de pedra mais fundo e sem o bege, com manchas de pedra úmida.
+                // Continua mais claro que as paredes, para o caminho se ler no escuro.
+                if (Palette.For(theme).Underground && !dark.HasValue && !light.HasValue)
+                {
+                    material.SetFloat("_Patches", 1f);
+                    material.SetColor("_PatchDark", CaveFloorDark);
+                    material.SetColor("_PatchLight", CaveFloorLight);
+                }
             }
             GroundsByTheme[key] = material;
             return material;

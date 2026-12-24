@@ -61,8 +61,20 @@ namespace Bento.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Defaults() => SetGlobals(Palette.For("forest"), 0f);
 
+        private static readonly int CaveId = Shader.PropertyToID("_VrCave");
+
+        /// <summary>
+        /// Clima de caverna no shader (cartão 77), de 0 a 1: sombra cinza-quente no lugar da azul, breu mais fundo
+        /// no cenário e poças de luz quentes perto das tochas. As zonas de clima misturam o valor ao entrar e sair.
+        /// </summary>
+        public static void SetCave(float amount) => Shader.SetGlobalFloat(CaveId, Mathf.Clamp01(amount));
+
+        /// <summary>Clima de caverna ligado agora (0 a 1).</summary>
+        public static float Cave => Shader.GetGlobalFloat(CaveId);
+
         private static void SetGlobals(Palette.Biome biome, float night)
         {
+            SetCave(biome.Underground ? 1f : 0f);
             Shader.SetGlobalColor("_VrShadowTint", Color.Lerp(biome.Shadow, biome.Shadow * 0.7f, night));
             Shader.SetGlobalColor("_VrFillTint", biome.Fill);
             Shader.SetGlobalTexture("_VrToyNoise", Noise());

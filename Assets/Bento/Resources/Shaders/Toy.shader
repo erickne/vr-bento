@@ -53,6 +53,8 @@ Shader "Bento/Toy"
             fixed4 _VrShadowTint;
             fixed4 _VrFillTint;
             sampler2D _VrToyNoise;
+            // Caverna (cartão 77): 1 no subsolo ou numa zona de caverna, 0 fora. Vem do LookSetup e das zonas de clima.
+            float _VrCave;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -85,6 +87,16 @@ Shader "Bento/Toy"
             static const float RimPower = 3.0;
             static const float RimAmount = 0.18;
             static const float TexScale = 0.55;   // repetições do ruído por metro
+            // Caverna: sombra cinza-quente (não azul), breu mais fundo longe das luzes e poças de luz mais quentes.
+            static const float3 CaveShadow = float3(0.40, 0.37, 0.38);
+            static const float3 CaveNight = float3(0.36, 0.35, 0.42);
+            static const float3 CaveWarm = float3(1.32, 1.04, 0.72);
+            static const float3 CaveSun = float3(0.92, 0.88, 0.84);  // a luz de cima (frestas) perde o azul
+            static const float CaveDeeper = 0.3;   // quanto o breu do cenário da caverna passa do escuro do tema
+                                                   // (peças de jogo e personagens ficam no escuro do tema: a criança precisa vê-las)
+            static const float CaveFill = 0.3;     // preenchimento frio que sobra na caverna
+            static const float CaveRim = 0.35;     // borda clara longe das luzes
+            static const float StoneShadowGray = 0.7;   // pedra: sombra menos tingida (paredes grandes viravam azul)
 
             // Ruído do tipo de material, de -1 a 1 (0 = sem mudança). Uma amostra, projetada pelo eixo dominante da normal.
             float Grain(float3 w, float3 n)
@@ -117,15 +129,20 @@ Shader "Bento/Toy"
                 float sun = smoothstep(SunMid - SunSoft, SunMid + SunSoft, ndl) * shadow;
 
                 float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
+                float cave = _VrCave;
                 float3 dark = _VrShadowTint.rgb * (0.6 + 0.4 * hemi);
+                float stone = step(1.5, _Kind) * step(_Kind, 2.5);
+                dark = lerp(dark, dot(dark, float3(0.3, 0.59, 0.11)).xxx, stone * StoneShadowGray);
+                dark = lerp(dark, CaveShadow * (0.6 + 0.4 * hemi), cave);
                 float3 lightCol = hasSun > 0.5 ? _LightColor0.rgb : float3(1, 1, 1);
                 // Cor do sol pela metade: o matiz do tema tinge, mas amarelo continua amarelo (coletável, objeto de mexer).
                 float lum = dot(lightCol, float3(0.3, 0.59, 0.11));
                 lightCol = lerp(float3(lum, lum, lum), lightCol, 0.5);
+                lightCol = lerp(lightCol, lum * CaveSun, cave);
                 float3 light = lerp(dark, lightCol + hemi * 0.15, sun);
                 // Preenchimento: luz fria e fraca de trás do sol, para o lado escuro não virar chapado.
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
-                light += _VrFillTint.rgb * fill * (1.0 - sun);
+                light += _VrFillTint.rgb * fill * (1.0 - sun) * lerp(1.0, CaveFill, cave);
                 light = lerp(light, dot(light, float3(0.3, 0.59, 0.11)).xxx, _Neutral);
 
                 float grain = Grain(i.world, n);
@@ -142,10 +159,13 @@ Shader "Bento/Toy"
                 float3 sky = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb * 1.15, saturate(reflect(-v, n).y * 0.5 + 0.5));
                 col = lerp(col, albedo * sky + spec * 0.4, _Metal * 0.6);
                 // Borda clara: separa a peça do fundo.
-                float rim = pow(1.0 - ndv, RimPower) * RimAmount * lerp(0.55, 1.0, sun);
+                float glow = BentoGlow(i.world);
+                float rim = pow(1.0 - ndv, RimPower) * RimAmount * lerp(0.55, 1.0, sun) * lerp(1.0, CaveRim + (1.0 - CaveRim) * glow, cave);
                 col += lerp(albedo, float3(1, 1, 1), 0.5) * rim;
 
-                col *= lerp(float3(1, 1, 1), lerp(BentoNight, BentoWarm, BentoGlow(i.world)), _VrDark);
+                // Escuro: longe das luzes, a luz da lua (ou o breu da caverna); perto delas, luz de fogo.
+                float darkAmount = saturate(_VrDark + cave * CaveDeeper * (1.0 - saturate(_Neutral / 0.65)));
+                col *= lerp(float3(1, 1, 1), lerp(lerp(BentoNight, CaveNight, cave), lerp(BentoWarm, CaveWarm, cave), glow), darkAmount);
                 col = lerp(col, albedo * 1.2, _Emit);
                 col = lerp(col, i.color.rgb, _NoFog);
                 return fixed4(lerp(col, _VrFogColor.rgb, i.fog), 1);
@@ -167,7 +187,7 @@ Shader "Bento/Toy"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
 
             fixed4 _Color;
-            float _Outline, _OutlineWidth;
+            float _Outline, _OutlineWidth, _Neutral, _VrCave;
             static const float ThinFrom = 12.0;   // m: daqui o contorno afina
             static const float ThinTo = 40.0;
             static const float ThinWidth = 0.5;
@@ -189,7 +209,10 @@ Shader "Bento/Toy"
                 clip.xy += nrm / halfScreen * px * clip.w;
                 o.pos = _Outline > 0.5 ? clip : float4(2, 2, 2, 1);
                 float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float3 night = lerp(float3(1, 1, 1), lerp(BentoNight, BentoWarm, BentoGlow(world)), _VrDark);
+                // O mesmo escuro da passada de cor (caverna incluída), para o contorno não brilhar no breu.
+                float darkAmount = saturate(_VrDark + _VrCave * 0.3 * (1.0 - saturate(_Neutral / 0.65)));
+                float3 night = lerp(float3(1, 1, 1), lerp(lerp(BentoNight, float3(0.36, 0.35, 0.42), _VrCave),
+                    lerp(BentoWarm, float3(1.32, 1.04, 0.72), _VrCave), BentoGlow(world)), darkAmount);
                 o.color = BentoOutlineColor(v.color.rgb * _Color.rgb) * 0.75 * night;
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z);
                 return o;

@@ -31,6 +31,8 @@ namespace Bento.Core
             public Color Fill;
             /// <summary>Altura do sol, em graus acima do horizonte, e rumo (graus, 0 = norte).</summary>
             public float SunPitch = 40f, SunYaw = 35f;
+            /// <summary>Subsolo (caverna, mina): o shader troca a sombra azul por breu quente e acende as poças de luz.</summary>
+            public bool Underground;
             /// <summary>Cinco cores da paleta, na ordem acima.</summary>
             public Color[] Colors => new[] { Ground, GroundDark, Leaf, Wood, Stone };
         }
@@ -61,6 +63,7 @@ namespace Bento.Core
                 Ground = new Color(0.46f, 0.42f, 0.56f), GroundDark = new Color(0.28f, 0.26f, 0.40f), Leaf = new Color(0.40f, 0.62f, 0.52f),
                 Wood = new Color(0.55f, 0.38f, 0.28f), Stone = new Color(0.50f, 0.48f, 0.62f), Accent = new Color(0.55f, 0.90f, 1.00f),
                 Sun = new Color(0.90f, 0.88f, 1.00f), Shadow = new Color(0.62f, 0.62f, 0.78f), Fill = new Color(0.12f, 0.12f, 0.24f),
+                Underground = true,
             },
         };
 
