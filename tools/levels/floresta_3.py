@@ -4,6 +4,7 @@ torre de cipó e uma tirolesa longa de volta à nave. vinewall, crumble e mud (e
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 L = Level("floresta-3", "Nas Copas", "forest", 60, 40)
 
@@ -76,10 +77,25 @@ L.entity(5, 52, "vinewall", "height=4;yaw=0", y=5)
 L.entity(4, 52, "deck", "w=4;d=4;rail=true;posts=true", y=9)
 L.entity(4, 52, "zipline", zip_to(4, 52, 34, 11) + ";dy=-9;speed=9", y=9)    # de volta à nave
 
+# --- cartão 64A: lampião das copas, cogumelo que quica, vilões ---
+# Lampião na beira oeste da ilha 4: aceso, pedras sobem sobre o vazio até uma laje com baú (cair custa um coração).
+L.entity(5, 48, "lantern", "n=4;step=2.5;rise=0.5", y=5, yaw=270)
+L.entity(5, 41.3, "deck", "w=3;d=3;look=wood;rail=true;posts=true", y=7.3)
+L.entity(4.6, 41, "chest", "kind=nut;amount=12", y=7.3)
+L.entity(5.6, 41.6, "heart", y=7.3)
+# cogumelo de gelatina na ponta oeste da ilha 2: quicando, dá para cair numa tábua com porcas
+L.put(21, 21, "bouncy", "size=2x2;height=4")
+L.entity(21, 18.6, "deck", "w=3;d=3;look=wood", y=3.2)
+for dr in (-0.6, 0.6):
+    L.entity(21 + dr, 18.6, "nut", y=3.5)
+# vilões: o grandão de duas caras na ilha da nave e um pássaro-bomba sobre a ilha 2
+L.put(37, 14, "twins")
+L.put(24, 31, "bomber", "every=4")
+
 # --- missões ---
 L.mission("andar", ("collect:nut", 5, "nut"))
 L.mission("bolha", ("bubble:bunny", 1, "bubble"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("copas", ("checkpoint:*", 6, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun"])

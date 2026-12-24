@@ -9,6 +9,7 @@ Rode: python3 tools/levels/vulcao_1.py
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 
 def skirt(L, base=0):
@@ -91,6 +92,25 @@ x0, z0 = L.xz(4, 11)
 x1, z1 = L.xz(23, 6)
 L.entity(4, 11, "zipline", f"dx={x1 - x0:g};dy=-11;dz={z1 - z0:g};speed=8;rise=3", y=12, yaw=200)
 
+# ---------- cartão 64A: lago de lava do leste, fábrica de robôs, vilões ----------
+# Lago de lava: pilares de basalto levam a uma ilha no meio, com baú. Encostar na lava volta à bandeira (um coração).
+L.put(18, 43, "checkpoint")
+L.put(18, 50, "lava", "size=11x7")             # colunas 45-55, fileiras 15-21
+L.entity(18, 44.6, "stumps", "count=4;gap=2.2;rise=0.5;radius=0.6;h=4;yaw=90", y=0.8)
+L.entity(18, 50, "deck", "w=4;d=4;look=stone;rail=true", y=2.4)
+L.entity(17.6, 49.4, "chest", "kind=nut;amount=12", y=2.4)
+L.entity(18.4, 50.6, "heart", y=2.4)
+# fábrica de robôs no canto nordeste (opcional; dentro, um baú)
+L.entity(6, 51, "factory", "size=small")
+L.entity(6, 51, "chest", "kind=nut;amount=10", y=0)
+L.line(11, 48, 11, 54, "nut", every=3)
+# chamas que acendem em onda na beira da planície (dá para esperar a vez)
+L.entity(27, 38, "flameline", "n=4;spacing=1.6;on=1.5;off=2.4;wave=0.3", yaw=0)
+# vilões: javali de lata na planície, torre que atira cocos de lava perto do lago e sapo-robô no cume
+L.put(23, 42, "charger")
+L.put(25, 52, "tower", "every=4;range=8")
+L.put(3, 14, "hopper")
+
 # ---------- missões (cada meta de um tipo diferente da anterior) ----------
 L.mission("cinzas", ("collect:nut", 3, "nut"))
 L.mission("toupeiras", ("deliver:mole", 2, "paw"))
@@ -99,4 +119,4 @@ L.mission("tesouro", ("collect:gear", 1, "gear"))
 L.mission("botao", ("signal:ponte", 1, "jump"))
 L.mission("nave", ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet", "jetpack", "icegun"])
