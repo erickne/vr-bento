@@ -186,15 +186,15 @@ namespace Bento.Mechanics
                     else Hit(HitStunS, false);
                     break;
                 case IceRayTool.Name:
-                    Moves?.Cancel();
+                    if (!BossRules) Moves?.Cancel();   // o chefão congelado guarda a janela aberta
                     Status().Freeze(ToyStatus.FreezeS * hit.Power);
                     break;
                 case PaintTool.Name:
-                    Moves?.Cancel();
+                    if (!BossRules) Moves?.Cancel();
                     Status().Blind(ToyStatus.BlindS * hit.Power);
                     break;
                 case BlowerTool.Name:
-                    Moves?.Cancel();
+                    if (!BossRules) Moves?.Cancel();
                     Status().Push(hit.Direction * ToyStatus.PushMps * hit.Power);
                     break;
                 case MagnetTool.Name:
