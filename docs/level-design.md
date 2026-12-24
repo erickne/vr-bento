@@ -375,3 +375,38 @@ o chão de lava de `lavariver` e `lavatide`. Quem cria um desafio novo declara o
 | 18 | `montanha-3` | Montanha | mountain | Caverna de gelo no meio da subida, pinguins |
 | 19 | `montanha-4` | Montanha | mountain | Corrida contra o rival até o mirante |
 | 20 | `montanha-5` | Montanha | mountain | Cume: fase longa que usa tudo, e a nave decola |
+
+## As fases 36 a 47 (cartão 64B)
+
+Ficam no fim do `story.json`, depois das 35 de antes (ids, ordem e missões das antigas não mudaram). Mapas de 90 a
+100 colunas por 56 fileiras, 58 a 93 peças, 7 a 10 missões. Cada fase é uma sequência de áreas ligadas por desafios
+de travessia do cartão 67, com bandeira antes de cada um; o lugar grande para explorar é sempre opcional e a
+engrenagem das missões fica do lado de fora dele. Os scripts estão em `tools/levels/<fase>.py` e usam
+`tools/levels/kit64b.py`; `python3 tools/levels/check64b.py` confere as doze sem Unity (formato, nomes, argumentos
+que o código lê, buraco, degrau, alcance na ordem das missões e as 35 antigas intactas).
+
+| # | Id | Tema | Lugar grande | Travessias | Destaques |
+|---|---|---|---|---|---|
+| 36 | `floresta-6` | forest | vila nas árvores, gruta | ponte pênsil, tábuas que caem, pêndulos, ponte que gira | abelhas, castor, macaquinho que pega o item |
+| 37 | `deserto-4` | desert | pirâmide grande | abismo, chão que esquenta, bondinho | tubarão de areia, cavaleiro, urubu, vento de areia |
+| 38 | `lago-6` | lake | navio, farol | tronco que rola, passarões, folhas no vento | gaivota ladra, peixe voador, polvo, névoa da noite |
+| 39 | `gelo-4` | ice | castelo de gelo médio | ponte que derrete, plataformas que sobem | **chefão iéti** (arena de gelo, chão de gelo) |
+| 40 | `pantano-4` | swamp | moinho | vitórias-régias, blocos que cantam, bolhas de sabão | aranha, centopeia, baú que morde, médico, apitador |
+| 41 | `nuvens-4` | clouds | — (céu aberto) | arco-íris, pedras flutuantes, dirigível, redemoinho | baleia das nuvens, balão bravo, nuvem de raio, falcão |
+| 42 | `montanha-6` | mountain | mina | caminho estreito, plataformas que piscam, ponte invisível | golem, gigante, lutador, nevasca |
+| 43 | `caverna-6` | cave | caverna grande | ponte de botão, carrossel, ponte de manivela | **chefão vaga-lume** (arena de cristal escura), corujas |
+| 44 | `floresta-7` | night | castelo escuro médio | marretas, pilares, túnel de vento | fantasma, torre de robôs, palhaço-balão, encapuzado |
+| 45 | `lago-7` | lake | naufrágio grande, gruta do mar | camas elásticas, balões, vento de lado | gansos, grandão de duas caras, pôr do sol |
+| 46 | `deserto-5` | desert | fábrica grande | esteira, serrinhas, escada rolante | cavaleiro, palhaço-balão, arremessadores |
+| 47 | `vulcao-4` | volcano | masmorra | rio de lava, maré de lava, cascata, bolhas que pulam | **rei da lava** (chão de lava, vida 9); a nave decola e vem o fim |
+
+Truques que os testes pedem, usados nessas fases:
+- A altura 9 conta como chão para a criança, mas não para o teste de buraco nem para o de degrau. Por isso as beiras
+  das travessias ficam na altura 9: o vão largo entre duas beiras 9 passa no teste.
+- Um mapa sem `#` e sem letra (alturas 10 ou mais) é lido pelo teste de alcance no formato antigo, em que 9 é parede.
+  Toda fase nova tem pelo menos um trecho na altura 10 ou mais.
+- Canais de água funda são água rasa `~` com um `hazard` por cima; a beira das ilhas sobe direto da água (dois
+  degraus), então só a travessia leva adiante.
+- Desafios de chão (marretas, serrinhas, cascata e bolhas de lava, rio e maré de lava) não fazem piso próprio: ficam
+  numa passarela de terra; os que fazem piso (esteira, escada rolante, túnel de vento, chão que esquenta, pilares,
+  camas elásticas) podem ficar sobre o vazio.
