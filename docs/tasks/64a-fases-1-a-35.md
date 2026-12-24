@@ -1,0 +1,21 @@
+# Cartão 64A: melhorar as 35 fases da Nave do Bipe (dois agentes, metades separadas)
+
+Leia antes: `CLAUDE.md`, `docs/tasks/64-fases-novas.md` (regras do dono e do progresso salvo), `docs/level-design.md` e `docs/guia-de-criacao.md` inteiros (formato de fase, todas as peças e argumentos, inclusive as seções dos cartões 59 a 63: elementos e ventos, vilões com vida, grandes, chefes e `arena`, construções grandes, cavernas, zonas `mood`, cinto de itens, `itempickup`, `ridesaucer`), `tools/levels` (como as fases são geradas/validadas, se for o caso), os testes `ContentLevelsTests`, `ReachabilityTests`, `ContentZiplinesTests`, `GuideContentPlayTests`, e as folhas em `docs/img/` (elementos, inimigos, castelos).
+
+Ordem das fases em `Resources/Stories/nave-do-bipe/story.json`. **Agente A: posições 1 a 18. Agente B: posições 19 a 35.** Cada um só edita os arquivos das suas fases.
+
+## O que o dono pediu (resumo)
+Fases menos repetitivas e com desafios variados; mais cenário e elementos animados; parkour em altura em que cair custa um coração; ventos, fogo, bola gigante, chão que cai, ponte com buraco, objetos de mexer (alavanca, botão, caixa, manivela); muitos tipos de inimigo (saltam, correm, atiram, grandes); construções grandes para explorar e cavernas/lugares que mudam luz e música; armas novas, mochila a jato e disco de pilotar achados nas fases; chefes em arena a partir da posição 30, a cada 3 a 5 fases (sugestão: posições 30 e 34; as fases 31 a 33 e 35 preparam). O filho tem 6 anos, não lê, e está na posição 23 (`caverna-4`, missão `torre`, passo 1).
+
+## Regras que não podem quebrar
+- **Progresso salvo:** não mude id de fase, ordem, ids de missão nem a ordem/quantidade de passos das missões que já existem (o save guarda missão e passo). Pode acrescentar missões novas no fim. Não apague o que é alvo de um passo existente; pode mover.
+- Cada fase precisa continuar passável do começo ao fim com o que a criança tem nela: os testes de alcance e de conteúdo têm de passar. As peças de `Mechanics/Castle` ainda não são conhecidas pelo teste de alcance: alvos de missão ficam fora delas ou na entrada; dentro só coisas opcionais (coletáveis, itens, segredos).
+- Acréscimo, não demolição: mantenha o traçado principal de cada fase reconhecível (ele já jogou 23) e enriqueça. Em cada fase: pelo menos 3 tipos de desafio diferentes dos da fase anterior e da seguinte, 1 momento de parkour em altura, 1 objeto de mexer ou segredo, vilões variados de acordo com o bioma (com `hp` padrão), e cenário/ambiente do tema. Dificuldade sobe devagar: posições 1 a 6 continuam fáceis e sem vilão que atira.
+- Itens novos: distribua os `itempickup` ao longo da história (um item novo a cada 4 a 6 fases, primeiro o jetpack ou o ímã cedo), e use o campo `items` da fase para liberar os já achados. Como ele já passou das primeiras, garanta que da posição 23 em diante cada item apareça de novo como `itempickup` em alguma fase, para ele não ficar sem.
+- Construções grandes e cavernas com `mood`: em pelo menos 1 de cada 3 fases, como lugar opcional com recompensa. O castelo `large` é pesado: no máximo um por fase e só em fases com pouco mais.
+- Custo: alvo é iPad; não passe de umas 250 entidades por fase sem medir.
+- Só Agente B: (1) arena e chefe nas posições 30 e 34 (chefes diferentes, do bioma), com missão nova no fim da fase (as existentes ficam); (2) em `App/GameApp.cs`, ao retomar um save, se não houver chão sob o ponto de volta salvo (raio para baixo, uns 30 m), use o início da fase; teste PlayMode; (3) teste que carrega a cópia do save real mais recente em `.backups/ipad-*/save-0.json` (copie o JSON para dentro do teste como texto, sem nomes de pessoas) e confere que a fase `caverna-4` abre com a missão e o passo certos e o robô em chão firme.
+- Não edite código fora do que está acima (se uma peça tiver defeito, anote no relatório), nem as fases do outro agente, nem a história `espaco`.
+
+## Como terminar
+`tools/check.sh` e `tools/test.sh` verdes (hoje 379 e 497). `tools/shot.sh <fase> <pasta>` de cada fase sua; olhe todas, refaça as fracas, e monte uma folha `docs/img/fases/sheet-fases-<a|b>.jpg`. Tabela curta no relatório: fase, o que entrou, itens, vilões. Commits por lotes de 4 a 6 fases; o último `feat(fases): posições <n> a <m> melhoradas`. Sem push.
