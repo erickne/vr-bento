@@ -45,7 +45,7 @@ Os argumentos de cada peça estão nos cartões em `docs/tasks/` e no topo de ca
 - Básicas: `nut`, `gear`, `collectible`, `chest`, `spring`, `checkpoint`, `zone`, `hazard`, `block`, `prop`, `rocket`.
 - Que se mexem: `platform`, `plate`, `bridge`.
 - Movimentos: `crate`, `cracked`, `heavy`.
-- Estruturas: `deck`, `house`, `tunnel`, `ladder`.
+- Estruturas: `deck`, `house`, `tunnel`, `ladder`. Construções grandes, cavernas e zonas de clima: veja a seção própria abaixo.
 - Arvorismo: `zipline`, `ropebridge`, `stumps`, `swing`.
 - Bichos: `creature`, `pen`. Espécies por mundo: floresta `bunny`, `fox`, `squirrel`, `hedgehog`; caverna `frog`, `bat`, `mole`; lago `bird`, `duck`, `turtle`; montanha `goat`, `penguin`.
 - Itens: `powerup`, `ability`, `workshop`, `secret`.
@@ -78,6 +78,55 @@ Registradas por `BiomeMechanics.Register(Game.Mechanics)`. Temas novos: `desert`
 Como o teste de alcance enxerga cada uma: `lava` é chão que não se pisa; `lilypad` e `crumble` valem como `deck`;
 `cloudbounce`, `geyser` e `updraft` valem como `spring` (leva até `height` menos meio metro); `vinewall` como `ladder`; `drift` como `platform`.
 Ponha sempre uma volta sem a peça perigosa à vista, ou um checkpoint antes dela: ninguém "morre", mas voltar cansa.
+
+## Construções grandes, cavernas e zonas de clima
+
+Registradas por `CastleMechanics` (`Mechanics/Castle/`), achado sozinho como os outros pacotes. Ponha o nome em `mechanics`
+no `story.json`. Tudo fica com a entrada em **-z** (gire com `yaw` no nível). Medidas em metros, a partir do ponto da peça.
+Todas montam por código, com colisores de caixa baratos; o que fica por cima da criança (tetos, andares de cima)
+achata devagar quando ela entra, e a parede entre a câmera e ela também (só na terceira pessoa).
+
+| Peça | O que é | Argumentos (padrão) | Ocupa |
+|---|---|---|---|
+| `castle` | castelo pronto: 4 torres nos cantos, muralhas com passarela, portão com grade, fosso com ponte levadiça, alavanca do lado de fora, pátio. `medium` ganha salão com sacada e estante secreta, elevador e escada na muralha; `large` ganha 2 torres do meio, torre de menagem quadrada de 5 andares, masmorra embaixo do salão e telhado andável | `size=small\|medium\|large`; `look=light\|dark\|wood\|ice\|sand` (gelo põe cone nas torres); `signal=gate`; `spires=0` | small 35 x 43 (x -17..17, z -26..17); medium 42 x 47; large 52 x 57; torres de 3 andares (10,5 m), 4 no grande |
+| `tower` | torre redonda ou quadrada, cada andar andável, escada em caracol (ou escadas de mão), janelas, porta, ameias e bandeira, ou cone | `floors=3` (2 a 5); `shape=round\|square`; `roof=flat\|cone`; `climb=stairs\|ladder`; `door=s` (rumo ou graus); `exits=w2,s2` (portas nos andares); `flag=1`; `look` | 8,2 de diâmetro; 3,5 por andar |
+| `castlewall` | muralha com passarela, ameias por fora e mureta por dentro | `length=12`; `h=7`; `access=none\|stairs\|ladder` (subida pelo lado de dentro, +z); `gaps=x,x` (vãos na mureta de dentro); `look` | length x 3,4 |
+| `gate` | portão na muralha com grade que sobe pelo sinal; bastiões com tochas | `length=8`; `h=7`; `signal=gate`; `open=0`; `moat=0` (põe a ponte e o fosso na frente); `bridge`; `moatlen=14` | length x 3,4 (+ 6,6 de ponte) |
+| `drawbridge` | ponte levadiça que desce pelo sinal, com correntes; com `moat=1`, fosso de água (cair na água volta ao ponto seguro) | `len=6.6`; `w=3.6`; `signal`; `open=0`; `moat=0`; `moatlen=14`; `look=wood` | w x len, para -z |
+| `lever` | alavanca: encostar puxa e publica `Signal` | `signal=gate`; `once=0` | 1 x 1 |
+| `lift` | elevador de plataforma com corda, roda e contrapeso: sobe quando a criança fica 0,7 s em cima e chama de qualquer andar | `h=7`; `w=2.4`; `d=2.4`; `look=wood` | w x d; entra-se embaixo por +z e sai-se em cima por -z |
+| `secretdoor` | pedaço de parede que desliza para o lado quando a criança encosta (ou pelo sinal) | `w=1.8`; `h=2.8`; `span=6` (parede em volta); `signal`; `touch=1` | span x 0,5; passa-se de -z para +z |
+| `bookcase` | estante de livros que gira (passagem secreta) | os do `secretdoor` | idem |
+| `balcony` | sacada com corrimão e vaso | `h=3.5`; `w=3`; `d=1.6` | w x d para +z |
+| `castleroof` | casinha com telhado andável, chaminé com fumaça e escada de mão | `w`, `d`, `h`; `ladder=1`; `base=1` | w x d |
+| `courtyard` | pátio: poço com balde, feno, barris, barraca listrada, boneco de treino, estandartes | `w=20`; `d=20` | w x d |
+| `hall` | salão de 2 andares: mezanino em U, colunas, escada larga, lustre de velas, lareira, mesa; opcional sacada, sala secreta atrás de estante, buraco de escada para a masmorra, telhado andável | `w=16`; `d=12`; `base=0` (altura do chão); `roof=gable\|walk`; `balcony=0`; `secret=0`; `stairdown=0` | 16 x 12 x 7 (+4,4 da sala secreta em -x) |
+| `dungeon` | masmorra: escada descendo, corredor com tochas e correntes, 6 celas com grade que sobe pelo sinal ou pela alavanca do fundo; clima de caverna dentro | `w=16`; `d=12`; `roof=1` (praça por cima); `access=stairs` (escada por fora, no sul); `signal=cells`; `mood=cave` | 16 x 12 x 3,5 |
+| `lighthouse` | farol listrado com escada em caracol, galeria e lanterna que gira e brilha | os da `tower` (`floors` até 6) | 8,2 de diâmetro (+4 de chão em volta) |
+| `windmill` | moinho de madeira com telhado de cone e pás que giram do lado da porta | os da `tower`; `speed=35` (graus/s) | 8,2 de diâmetro; pás 5,2 m na frente |
+| `pyramid` | pirâmide de degraus: escadas em zigue-zague até o templo do alto; dentro, corredor, câmara do sarcófago e sala escondida atrás de parede falsa; clima de tumba | `size=small\|medium\|large` (3, 4 ou 5 degraus); `look=sand`; `mood=cave` | 18, 22 ou 26 de lado; 3,5 por degrau |
+| `ship` | navio pirata (ou naufrágio): prancha a bombordo, convés, alçapão para o porão (com porta de carga), tombadilho com timão, cabine com baú, mastros com velas e cesto da gávea | `size=small\|medium\|large` (18, 22, 26 de comprimento); `wreck=0`; `look=wood` | 7 x comprimento (+5,5 de prancha em -x); convés a 3, cesto a 10 |
+| `treevillage` | vila nas árvores: plataformas de 6 x 6 em alturas diferentes, casinhas, escadas de mão do chão, pontes de tábua com corda | `size=small\|medium\|large` (3, 4 ou 6 árvores); `look=jungle` | small 26 x 9; medium 35 x 10; large 26 x 19 (fora as plataformas); alturas 4 a 9 |
+| `mine` | mina: morro com boca, trilhos com carrinho que vai e volta levando a criança, escoras, lanternas, pepitas, elevador e escada até a galeria com o baú; torre de roldana do lado de fora | `size=small\|medium\|large` (fundo 16, 20, 26); `look=rock` | 14 x fundo (+8 de pátio em -z) |
+| `factory` | fábrica de robôs: esteiras que levam a criança, engrenagens, braços de robô, escada e passarela em U a 4,5 m, elevador de carga, robô gigante; clima de oficina quente | `size=small\|medium\|large` (14 x 12, 18 x 14, 24 x 18); `look=metal`; `mood=volcano` | o tamanho + 3 de chão em volta; 8 de altura |
+| `cave` | caverna pronta, feita de `cavepart`: boca, corredor, salão e salão de cristais (small); + lago subterrâneo (medium); + chaminé que sai lá no alto (large) | `size=small\|medium\|large`; `look=rock` | small x -6..24, z 0..28; medium x -26..24; large até z 41 (chaminé de 12 m) |
+| `cavepart` | um pedaço de caverna com teto que some por dentro e vãos de 3,2 x 3,4 no meio dos lados pedidos | `kind=mouth\|chamber\|tunnel\|lake\|crystal\|chimney\|plain`; `w`, `d`, `h`; `open=s` (lados com vão: `n,e,s,w`); `mood=cave`; `music` | w x d (padrões: túnel 4,2 x 8; lago 14 x 14; salão 12 x 12; chaminé 7 x 7) |
+| `mood` | zona de clima: caixa invisível; com a criança dentro, o visual vira o de outro tema em 1 s e a música e o ambiente trocam; volta ao sair; zonas dentro de zonas: vale a de dentro | `theme=cave`; `w=10`; `h=5`; `d=10` (base em y=0 da peça); `dark` (0 a 1; padrão do tema); `music` (tema da música; `none` mantém); `ambience` (`none` mantém) | w x d x h |
+
+**Sinais.** O castelo abre a grade e baixa a ponte com o `signal` dele (padrão `gate`); a alavanca do lado de fora publica
+esse sinal, e qualquer peça que publica `Signal` serve (`plate`, `lever`, o botão pesado). As celas da masmorra abrem com
+`cells`. Para uma missão "abrir o castelo", ponha um `plate signal=gate` ou deixe a alavanca. Paredes falsas e estantes abrem
+por encostar; dê a elas um `signal` para abrir de longe.
+
+**Onde pôr coletáveis.** No alto das torres (o topo plano fica em `floors x 3,5`), no mezanino e na sala secreta do salão,
+nas celas da masmorra (atrás de grade: bom para "abrir e pegar"), na sala escondida da pirâmide e no templo do alto, no
+cesto da gávea e na cabine do navio, nas casinhas das árvores, na galeria da mina, na passarela da fábrica, na ilha do lago
+e no alto da chaminé da caverna. Ponha sempre um em lugar fácil (pátio, convés, chão) para a criança ver que tem.
+
+**Como o teste de alcance das fases vê isso.** Ainda não vê: o `ReachabilityTests` das fases conhece só as peças da
+seção "Peças". Cada construção daqui anota os próprios pisos e passagens e tem o próprio teste (`CastleLayoutTests`) que
+confere o caminho de fora até o alto e de volta. Numa fase, deixe as missões pedirem coisas fora delas ou na entrada, até o
+teste de alcance aprender estas peças.
 
 ## Regras que o teste confere
 

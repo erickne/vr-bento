@@ -33,8 +33,15 @@ namespace Bento.Core
         public float MusicVolume
         {
             get => _musicVolume;
-            set { _musicVolume = value; if (_music != null) _music.volume = value * DuckLevel; }
+            set { _musicVolume = value; if (_music != null) _music.volume = value * DuckLevel * _musicFade; }
         }
+        /// <summary>Fração da música do nível (0 a 1). Uma zona com música própria abaixa esta enquanto a dela sobe.</summary>
+        public float MusicFade
+        {
+            get => _musicFade;
+            set { _musicFade = Mathf.Clamp01(value); if (_music != null) _music.volume = _musicVolume * DuckLevel * _musicFade; }
+        }
+        private float _musicFade = 1f;
         /// <summary>Volume do ambiente (0 a 1), multiplicado por SfxVolume.</summary>
         public float AmbienceVolume { get; set; } = 0.5f;
         /// <summary>O tema do ambiente que está tocando (null se nenhum).</summary>
@@ -147,7 +154,7 @@ namespace Bento.Core
         {
             _music.loop = _playlist.Length == 1;
             _music.clip = _playlist[_track];
-            _music.volume = _musicVolume * DuckLevel;
+            _music.volume = _musicVolume * DuckLevel * _musicFade;
             _music.Play();
         }
 
@@ -178,7 +185,7 @@ namespace Bento.Core
             float target = _duck ? DuckedLevel : 1f;
             float rate = (1f - DuckedLevel) / (_duck ? DuckDownSeconds : DuckUpSeconds);
             DuckLevel = Mathf.MoveTowards(DuckLevel, target, rate * Time.unscaledDeltaTime);
-            if (_music != null) _music.volume = _musicVolume * DuckLevel;
+            if (_music != null) _music.volume = _musicVolume * DuckLevel * _musicFade;
         }
 
         private void UpdateAmbience()
@@ -210,7 +217,7 @@ namespace Bento.Core
             _playlist = System.Array.Empty<AudioClip>();
             _music.loop = true;
             _music.clip = clip;
-            _music.volume = _musicVolume * DuckLevel;
+            _music.volume = _musicVolume * DuckLevel * _musicFade;
             _music.Play();
         }
 
