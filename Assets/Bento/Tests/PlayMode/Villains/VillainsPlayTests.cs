@@ -108,7 +108,7 @@ namespace Bento.Tests
         public IEnumerator Bolha_encolhe_e_manda_para_a_mochila()
         {
             yield return null;
-            var villain = Spawn<Villain>("chaser", Vector3.zero);
+            var villain = Spawn<Villain>("chaser", Vector3.zero, "hp=1");   // vida de um golpe só: aqui o assunto é a mochila
             PlayerAt(0f, 20f);
             var captured = 0;
             _game.Events.Subscribe<VillainCaptured>(e => captured++);
@@ -127,7 +127,7 @@ namespace Bento.Tests
         public IEnumerator Pisao_na_cabeca_captura_e_da_quique()
         {
             yield return null;
-            var villain = Spawn<Villain>("chaser", Vector3.zero);
+            var villain = Spawn<Villain>("chaser", Vector3.zero, "hp=1");   // vida de um golpe só: aqui o assunto é o pisão
             yield return null;
             // Caindo em cima da cabeça dele.
             _player.Grounded = false;

@@ -130,24 +130,33 @@ namespace Bento.Mechanics
         private float _calm;
         private float _hover;
         private float _fireClock;
-        private int _hits;
+        private Health _health;
+        private HealthView _healthView;
+        private BaddieVoice _voice;
         private float _shrink;
         private Vector3 _shrinkFrom;
         private IDisposable _poundSub;
         private readonly List<Campfire> _fires = new List<Campfire>();
+        // Movimentos novos (cartão 61): só existem se a fase pedir jump, superjump, sprint ou shoot.
+        private MoveKit _moves;
+        private Fairness _fair;
 
         public VillainState State { get; private set; } = VillainState.Idle;
         /// <summary>Índice do ponto da ronda para onde ele anda (0 se não há ronda).</summary>
         public int PatrolTarget => _pathIndex;
         /// <summary>Onde ele mora.</summary>
         public Vector3 Home => _home;
+        /// <summary>Os movimentos especiais pedidos pela fase (null se nenhum: o vilão de sempre).</summary>
+        public MoveKit Kit => _moves;
         /// <summary>Verdadeiro durante o aviso "!" antes de correr.</summary>
         public bool Warning => _warning;
 
         public Vector3 BubbleCenter => transform.position + Vector3.up * BubbleHitCenterM;
         public bool CanBeBubbled => State != VillainState.Captured;
         /// <summary>Golpes (pisão ou bolha) que ainda faltam para ele ir para a mochila.</summary>
-        public int HitsLeft => _hits;
+        public int HitsLeft => _health.Left;
+        /// <summary>Vida e bolinhas de vida (para testes e para quem conta golpes).</summary>
+        public HealthView HealthView => _healthView;
 
         public override bool Answers(string goal) => State != VillainState.Captured && goal == "collect:" + VillainKind;
 
@@ -159,7 +168,8 @@ namespace Bento.Mechanics
             _speed *= Difficulty.VillainSpeed((DifficultyLevel)Mathf.Clamp(Game.Inventory.Get(Difficulty.SaveKind), 0, 2));
             _sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));
             _leash = Mathf.Max(0.5f, args.GetFloat("leash", DefaultLeashM));
-            _hits = Mathf.Max(1, args.GetInt("hp", 1));
+            // Vida: pedido do dono (cartão 61), vários golpes por vilão; "hp=" na fase manda.
+            _health = Health.From(args, BaddieSize.Normal, Game);
             // Antes do raycast: força a pose atual do chão recém-criado.
             Physics.SyncTransforms();
             if (VillainMotion.TryGround(transform.position, transform.position.y, 3f, 1f, null, out var y))
@@ -170,14 +180,36 @@ namespace Bento.Mechanics
 
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
-            _body = VillainLook.Build(_visual, _look);
+            var bodyParent = new GameObject("Body").transform;   // o que pisca no golpe
+            bodyParent.SetParent(_visual, false);
+            var blink = bodyParent;
+            Transform pose = null;
+            if (MoveKit.Wanted(args))
+            {
+                pose = new GameObject("Pose").transform;
+                pose.SetParent(blink, false);
+                bodyParent = pose;
+            }
+            _body = VillainLook.Build(bodyParent, _look);
             _bubble = VillainLook.BuildBubble(_visual, BubbleDiameterM, BubbleCenterM);
             _bubble.SetActive(false);
             BuildMark();
+            _healthView = new HealthView(Game, transform, blink, _health, _body.HeightM, false);
+            _voice = new BaddieVoice(Game, transform, "chaser", false);
             _poundSub = Game.Events.Subscribe<ActionMove>(OnActionMove);
+            if (pose != null)
+            {
+                _fair = new Fairness(Game);
+                _moves = MoveKit.FromArgs(args, Game, transform, pose, _body.HeightM, _fair, _look, () => { if (!Player.Frozen) Catch(); });
+            }
         }
 
-        private void OnDestroy() => _poundSub?.Dispose();
+        private void OnDestroy()
+        {
+            _poundSub?.Dispose();
+            _moves?.Dispose();
+            _fair?.Dispose();
+        }
 
         private void BuildMark()
         {
@@ -209,8 +241,16 @@ namespace Bento.Mechanics
         private void Hit(float stunSeconds)
         {
             if (State == VillainState.Captured) return;
-            _hits--;
-            if (_hits > 0) { Stun(stunSeconds); return; }
+            _moves?.Cancel();
+            if (!_health.Take())
+            {
+                Stun(stunSeconds);
+                _healthView.Hurt(Player.Body.position);
+                _voice.Hit();
+                return;
+            }
+            _healthView.Hide();
+            _voice.Defeat();
             State = VillainState.Captured;
             _shrink = 0f;
             _shrinkFrom = transform.position;
@@ -284,14 +324,27 @@ namespace Bento.Mechanics
             RefreshFires(dt);
             _calm -= dt;
             if (State == VillainState.Captured) { UpdateCaptured(dt); return; }
+            _healthView.Tick(dt, Player.Body);
+            _voice.Tick(dt, State != VillainState.Stunned);
             if (Stomped()) return;
-            switch (State)
+            var busy = false;
+            if (_moves != null && State != VillainState.Stunned)
             {
-                case VillainState.Idle: UpdateIdle(dt); break;
-                case VillainState.Chase: UpdateChase(dt); break;
-                case VillainState.Stunned: UpdateStunned(dt); break;
-                default: UpdateReturn(dt); break;
+                _fair.Tick(dt);
+                _moves.Tick(dt, State == VillainState.Chase);
+                busy = _moves.Busy;
             }
+            if (!busy)
+            {
+                switch (State)
+                {
+                    case VillainState.Idle: UpdateIdle(dt); break;
+                    case VillainState.Chase: UpdateChase(dt); break;
+                    case VillainState.Stunned: UpdateStunned(dt); break;
+                    default: UpdateReturn(dt); break;
+                }
+            }
+            if (_moves != null) _mark.gameObject.SetActive(_warning || (_moves.Warning && State != VillainState.Captured));
             var hoverGoal = State == VillainState.Stunned ? StunHoverM : 0f;
             _hover = Mathf.Lerp(_hover, hoverGoal, 1f - Mathf.Exp(-StunHoverLerp * dt));
             _visual.localPosition = new Vector3(0f, _hover, 0f);
@@ -339,7 +392,7 @@ namespace Bento.Mechanics
                 if (!Player.Frozen) Catch();
                 return;
             }
-            Walk(toPlayer.normalized, _speed, dt);
+            Walk(toPlayer.normalized, _speed * _health.Anger, dt);
         }
 
         private void UpdateStunned(float dt)
@@ -388,6 +441,7 @@ namespace Bento.Mechanics
             _warn = WarnS;
             _mark.gameObject.SetActive(true);
             Game.Audio.Play(Cue.MissionStep, transform.position);   // não há som de perigo em Cue: usa o de aviso mais claro
+            _voice.Warn();
         }
 
         private void CancelWarning()
@@ -404,7 +458,13 @@ namespace Bento.Mechanics
             var next = here + dir * (speed * dt);
             // Nunca entra na luz: para na borda. Quem já está dentro pode sair.
             if (InLight(next) && !InLight(here)) { Face(dir, dt); return; }
-            VillainMotion.TryStep(transform, next, dir, dt, Player?.Body);
+            // Com o pulo ligado (jump=1), parede baixa ou buraco curto viram um pulinho.
+            if (_moves?.Hop != null && BaddieMotion.Blocked(here, dir, speed * dt + 0.4f, Player?.Body, out _))
+            {
+                _moves.TryHop(dir);
+                return;
+            }
+            if (!VillainMotion.TryStep(transform, next, dir, dt, Player?.Body)) _moves?.TryHop(dir);
         }
 
         private void Face(Vector3 dir, float dt)

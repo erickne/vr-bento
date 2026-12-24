@@ -19,7 +19,14 @@ namespace Bento.Tests
             "crate", "cracked", "heavy", "chaser", "patrol", "thief", "secret", "sanctuary", "mirror", "racer",
             "quicksand", "cactus", "sandwind", "lava", "geyser", "crumble", "ice", "icicle", "snowball",
             "mud", "lilypad", "vinewall", "cloudbounce", "updraft", "drift",
-            "lowgravity", "jetpack", "fuelpad", "sticky", "bouncy", "crystal", "firestone", "candy"
+            "lowgravity", "jetpack", "fuelpad", "sticky", "bouncy", "crystal", "firestone", "candy",
+            // Elementos do cartão 60.
+            "boulder", "droptiles", "gapbridge", "flameline", "torch", "brazier", "gust", "sidewind", "whirlwind",
+            "headwind", "tailwind", "lever", "gate", "crank", "button", "pushcrate", "gong", "cannon", "waterwheel",
+            "windmill", "lantern",
+            // Vilões do cartão 61.
+            "hopper", "charger", "spitter", "monkey", "bomber", "crab", "mole", "ghost", "twins", "roller", "snowman", "boss",
+            "giant", "bigroller", "tower", "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "arena"
         };
 
         private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };

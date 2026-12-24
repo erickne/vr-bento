@@ -76,6 +76,60 @@ namespace Bento.Core
                 case Cue.Gong: return Synth.Chord(new[] { 196f, 247f, 294f, 392f }, 1.4f, 0.55f);
                 case Cue.Boom: return Synth.Mix(Synth.Noise(0.6f, 0.7f, 0.06f), Synth.Sweep(120, 40, 0.5f, 0.5f));
                 case Cue.Bloop: return Synth.Sweep(240, 520, 0.09f, 0.4f);
+                // Vilões: o aviso sobe (vem coisa), o pouso é um baque grave, o tonto desce piando.
+                case Cue.VillainCharge: return Synth.Sweep(180, 720, 0.9f, 0.4f);
+                case Cue.VillainLand: return Synth.Mix(Synth.Noise(0.25f, 0.6f, 0.04f), Synth.Sweep(120, 50, 0.25f, 0.5f));
+                case Cue.VillainDash: return Synth.Noise(0.35f, 0.4f, 0.15f);
+                case Cue.VillainShoot: return Synth.Sweep(500, 200, 0.15f, 0.45f);
+                case Cue.ShotSplat: return Synth.Noise(0.12f, 0.45f, 0.1f);
+                case Cue.VillainDizzy: return Synth.Sequence(Note(G6, 0.08f), Note(E6, 0.08f), Note(C6, 0.12f));
+                case Cue.ShellBlock: return Synth.Sequence(Synth.Tone(1400, 0.05f, 0.4f), Synth.Tone(1100, 0.08f, 0.3f));
+                case Cue.MoleDig: return Synth.Noise(0.3f, 0.3f, 0.05f);
+            }
+            return cue.StartsWith(VoicePrefix) ? Voice(cue) : null;
+        }
+
+        // ---------- Vozes dos vilões ----------
+
+        private const string VoicePrefix = "voice_";
+
+        // Tom de cada voz, em Hz (grave = grande), e se ela "coaxa" (dois tons) ou "pia" (desliza).
+        private static readonly Dictionary<string, (float hz, bool croak)> Voices = new Dictionary<string, (float, bool)>
+        {
+            { "chaser", (420f, false) }, { "hopper", (260f, true) }, { "charger", (180f, true) },
+            { "cannon", (520f, false) }, { "monkey", (700f, false) }, { "bomber", (900f, false) },
+            { "crab", (620f, true) }, { "mole", (340f, true) }, { "ghost", (480f, false) },
+            { "twins", (300f, true) }, { "roller", (380f, true) }, { "snowman", (330f, false) },
+            { "giant", (95f, true) }, { "boulder", (120f, true) }, { "tower", (150f, false) },
+            { "boss", (110f, true) }, { "frogking", (130f, true) }, { "bullking", (90f, true) },
+            { "flowerqueen", (260f, false) }, { "armadilloking", (140f, true) }, { "birdqueen", (480f, false) }
+        };
+
+        /// <summary>Voz de desenho animado: voice_tipo_fala. Grandes são graves; nada de grito assustador.</summary>
+        private static float[] Voice(string cue)
+        {
+            var rest = cue.Substring(VoicePrefix.Length);
+            var cut = rest.LastIndexOf('_');
+            if (cut <= 0) return null;
+            if (!Voices.TryGetValue(rest.Substring(0, cut), out var v)) return null;
+            var hz = v.hz;
+            switch (rest.Substring(cut + 1))
+            {
+                case "idle":   // "hum-hum" ou "uiii" curto e baixinho
+                    return v.croak
+                        ? Synth.Sequence(Synth.Tone(hz, 0.09f, 0.3f), Synth.Tone(hz * 0.8f, 0.12f, 0.3f))
+                        : Synth.Sweep(hz, hz * 1.4f, 0.22f, 0.25f);
+                case "warn":   // sobe: lá vem ataque (dobra como aviso)
+                    return v.croak
+                        ? Synth.Sequence(Synth.Tone(hz, 0.08f, 0.45f), Synth.Tone(hz * 1.25f, 0.08f, 0.45f), Synth.Sweep(hz * 1.25f, hz * 2f, 0.25f, 0.45f))
+                        : Synth.Sweep(hz * 0.8f, hz * 2.2f, 0.35f, 0.45f);
+                case "hit":    // "boing!" descendo
+                    return Synth.Mix(Synth.Sweep(hz * 2.5f, hz, 0.18f, 0.5f), Synth.Noise(0.05f, 0.25f, 0.5f));
+                case "defeat": // três notas caindo e um "plop"
+                    return Synth.Sequence(Synth.Tone(hz * 2f, 0.1f, 0.4f), Synth.Tone(hz * 1.5f, 0.1f, 0.4f),
+                        Synth.Sweep(hz * 1.2f, hz * 0.5f, 0.3f, 0.4f), Synth.Noise(0.06f, 0.3f, 0.6f));
+                case "step":   // passo grave que se ouve de longe
+                    return Synth.Mix(Synth.Noise(0.18f, 0.55f, 0.03f), Synth.Sweep(hz * 0.9f, hz * 0.5f, 0.18f, 0.45f));
             }
             return null;
         }

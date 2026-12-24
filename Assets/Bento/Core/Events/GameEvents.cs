@@ -72,4 +72,7 @@ namespace Bento.Core
 
     /// <summary>O jeito de jogar mudou: toque, joystick ou teclado.</summary>
     public struct InputDeviceChanged { public InputDeviceKind Device; }
+
+    /// <summary>Um vilão começou o aviso de um ataque (Move: hop, superjump, sprint, shoot, pop...). Publica: vilões do cartão 61.</summary>
+    public struct VillainWarned { public string Look; public string Move; public Vector3 Position; }
 }
