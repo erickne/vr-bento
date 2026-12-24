@@ -1,105 +1,117 @@
-"""montanha-1 "Pé da Montanha": neve, cabras, primeiros penhascos. Rode: python3 tools/levels/montanha_1.py"""
+"""montanha-1 "Pé da Montanha": ANEL em volta de um maciço de pedra, com seis trechos e uma tirolesa de volta à nave.
+
+Trechos, em ordem (sentido horário a partir da nave, no canto sudoeste):
+  1 campina da nave (plana: porcas, cabras, cercado)     2 lago congelado (gelo, margens largas dos dois lados)
+  3 subida de 8 degraus, cabana e pico de mola           4 platô norte: bola de neve e ponte de corda sobre a vala
+  5 descida leste (escada)  6 terras baixas: túnel com segredo, pinguins, e tirolesa até a nave
+Peças novas, uma por trecho e sozinhas: `ice` (trecho 2) e `snowball` (trecho 4).
+Rode: python3 tools/levels/montanha_1.py
+"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
 
+def moat(L, min_height=7):
+    """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
+    marks = [(r, c) for r in range(L.rows) for c in range(L.cols)
+             if L.h[r][c] != "9" and L.height(r, c) >= min_height]
+    for r, c in marks:
+        for rr in range(r - 1, r + 2):
+            for cc in range(c - 1, c + 2):
+                if 0 <= rr < L.rows and 0 <= cc < L.cols and L.h[rr][cc] == "9":
+                    L.h[rr][cc] = "."
 
-def skirt(L, base=0):
-    """Preenche o que sobrou (buraco) com encostas de 2 em 2 degraus: parede para a criança, sem buraco largo."""
-    D = "0123456789abcdefghijklmnopqrstuvwxyz"
-    free = [(r, c) for r in range(L.rows) for c in range(L.cols) if L.h[r][c] == "."]
-    for r, c in free: L.h[r][c] = D[base]
-    changed = True
-    freeset = set(free)
-    while changed:
-        changed = False
-        for r, c in free:
-            best = base
-            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                rr, cc = r + dr, c + dc
-                if 0 <= rr < L.rows and 0 <= cc < L.cols:
-                    best = max(best, D.index(L.h[rr][cc]) - 2 if L.h[rr][cc] in D else 0)
-            if best > D.index(L.h[r][c]):
-                L.h[r][c] = D[best]; changed = True
 
 L = Level("montanha-1", "Pé da Montanha", "mountain", 60, 40)
 
-# ---------- chão ----------
-L.fill(27, 2, 37, 15, 0)                      # campina onde a nave caiu
-L.fill(25, 16, 37, 31, 1)                     # planície com cabana e lagoa
-L.mark(34, 27, 37, 31, "~")                   # lagoa rasa
-L.stairs(24, 17, 13, 22, 2, 8, along="r")     # rampa da subida: 2 a 8, uma casa por fileira
-L.fill(6, 14, 12, 36, 8)                      # platô alto
-L.fill(2, 24, 5, 26, 13)                      # pico, só se chega de mola
-for col, h in zip(range(37, 43), (7, 6, 5, 5, 6, 7)):
-    L.fill(6, col, 12, col, h)                # vale entre os dois platôs
-L.fill(6, 43, 12, 56, 8)                      # platô do leste
-L.stairs(13, 46, 25, 52, 7, 2, along="r")     # descida para as terras baixas
-L.fill(26, 44, 37, 58, 1)                     # terras baixas
-L.fill(28, 32, 36, 43, 1)                     # corredor de volta para a planície
+# ---------- chão: tudo é rocha (9) menos os caminhos; só há alturas até 8 ----------
+L.fill(0, 0, 39, 59, 9)
+L.fill(29, 2, 37, 14, 0)                       # 1 campina da nave
+L.fill(18, 2, 28, 10, 0)                       # 2 lago congelado (faixa oeste)
+L.stairs(17, 2, 10, 10, 1, 5, along="r")       # 3 subida, um degrau por fileira
+L.fill(2, 2, 9, 32, 5)                         # 3-4 platô norte, parte oeste
+for col, h in zip(range(33, 39), (4, 3, 2, 2, 3, 4)):
+    L.fill(2, col, 10, col, h)                 # vala rasa sob a ponte de corda
+L.fill(2, 39, 10, 57, 5)                       # 4 platô norte, parte leste
+L.fill(2, 3, 4, 5, 8)                          # pico: só se chega de mola
+L.fill(2, 2, 4, 2, 9); L.fill(2, 6, 4, 6, 9)   # rocha ao lado do pico: ele só encosta no platô pelo sul
+L.stairs(11, 49, 14, 57, 4, 1, along="r")      # 5 descida leste
+L.fill(15, 49, 28, 57, 0)                      # 6 faixa leste das terras baixas
+L.fill(29, 25, 37, 57, 0)                      # 6 faixa sul
+L.stairs(29, 20, 37, 24, 4, 0, along="c")      # rampa que sobe até a plataforma da tirolesa
+L.fill(29, 16, 37, 19, 4)                      # plataforma da tirolesa
+L.mark(29, 15, 37, 15, ".")                    # um buraco de 1 célula a separa da campina: ninguém sobe, só desce
+L.fill(26, 31, 28, 38, 0)                      # nicho do coração
+moat(L)
 
-skirt(L)
+# ---------- 1: campina da nave (plana; os primeiros 30 segundos) ----------
+L.spawn(34, 4, yaw=90)
+L.put(35, 6, "checkpoint")
+L.line(34, 7, 34, 12, "nut", every=2)          # 3 porcas à vista: primeira missão
+L.put(31, 12, "zone", "id=nave;w=8;h=4;d=8")
+L.entity(31, 12, "rocket", "tilt=60", yaw=20)
+L.put(32, 5, "creature", "species=goat;behavior=wander;roam=3")
+L.put(36, 9, "creature", "species=goat;behavior=shy;roam=3")
+L.put(36, 13, "pen", "radius=3")
+L.put(33, 4, "nut")
 
-# ---------- começo ----------
-L.spawn(33, 4, yaw=90)
-L.line(33, 6, 33, 12, "nut", every=2)         # 4 porcas à vista: primeira missão
-L.put(29, 11, "zone", "id=nave;w=8;h=4;d=8")
-L.entity(29, 11, "rocket", "tilt=60", yaw=20)
+# ---------- 2: lago congelado (a peça `ice` aparece sozinha, com chão firme em volta) ----------
+L.put(28, 6, "checkpoint")
+L.put(23, 6, "ice", "size=5x7")                # colunas 4-8, fileiras 20-26
+L.line(21, 4, 21, 8, "nut", every=2)           # porcas em cima do gelo
+L.put(19, 3, "nut"); L.put(27, 3, "nut"); L.put(27, 9, "nut")
+L.put(19, 9, "checkpoint")
 
-# ---------- planície: cabana, cabras, cercado ----------
-L.line(28, 18, 28, 22, "nut")
-L.entity(31, 25, "house", "w=6;d=6;h=3;look=cabin;door=s")
-L.put(31, 25, "chest", "kind=nut;amount=8")
-L.put(29, 19, "creature", "species=goat;behavior=wander;roam=3")
-L.put(35, 21, "creature", "species=goat;behavior=shy;roam=3")
-L.put(27, 24, "creature", "species=goat;behavior=jumper;roam=3")
-L.put(33, 29, "creature", "species=penguin;behavior=wander;roam=2")
-L.put(36, 24, "creature", "species=penguin;behavior=shy;roam=2")
-L.put(27, 28, "pen", "radius=3")
-L.put(26, 19, "checkpoint")
+# ---------- 3: subida de 8 degraus, cabana no alto e pico de mola ----------
+L.put(16, 4, "nut"); L.put(14, 8, "nut"); L.put(12, 4, "nut")
+L.put(17, 7, "checkpoint")
+L.put(8, 6, "checkpoint")
+L.entity(5, 16, "house", "w=6;d=6;h=3;look=cabin;door=s")
+L.put(5, 16, "chest", "kind=nut;amount=8")
+L.put(6, 4, "spring", "height=7")              # leva ao pico (altura 13)
+L.put(3, 4, "gear")
+L.put(3, 3, "heart")                           # no pico: pede o desvio da mola
+L.put(6, 10, "zone", "id=mirante;w=6;h=4;d=6")
+L.put(9, 19, "creature", "species=goat;behavior=jumper;roam=3")
 
-# ---------- subida ----------
-L.line(23, 19, 14, 19, "nut", every=3)
-L.put(12, 19, "checkpoint")
+# ---------- 4: bola de neve (sozinha, no platô largo) e ponte de corda ----------
+L.put(7, 22, "checkpoint")
+L.put(8, 27, "snowball", "path=0,12;r=0.8;speed=3")   # rola de sul a norte, entre as fileiras 8 e 3
+L.line(4, 20, 4, 30, "nut", every=2)
+L.put(6, 31, "checkpoint")
+L.entity(6, 33, "ropebridge", "length=11;width=1.6;yaw=90", y=5)
+L.put(6, 41, "checkpoint")
+L.line(8, 42, 8, 55, "nut", every=3)
 
-# ---------- platô alto, pico e ponte ----------
-L.line(8, 16, 8, 30, "nut", every=2)
-L.put(7, 31, "gear")
-L.put(7, 25, "spring", "height=7")
-L.put(3, 25, "gear")
-L.put(3, 24, "nut")
-L.put(3, 26, "nut")
-L.put(4, 25, "nut")
-L.put(9, 33, "creature", "species=goat;behavior=jumper;roam=3")
-L.put(9, 35, "checkpoint")
-L.entity(9, 37, "ropebridge", "length=11;width=1.6;yaw=90", y=8)
+# ---------- 5: descida leste e terras baixas: túnel com segredo ----------
+L.put(7, 52, "heart")                          # no canto do platô, fora da rota
+L.put(16, 53, "checkpoint")
+L.line(17, 51, 17, 56, "nut", every=2)
+L.entity(22.5, 53.5, "tunnel", "w=4;d=8;h=3;yaw=0")
+L.put(22, 53, "chest", "kind=nut;amount=6")
+L.put(23, 54, "secret", "id=montanha_gorro")
 
-# ---------- platô do leste e descida ----------
-L.line(9, 46, 9, 54, "nut", every=2)
-L.put(9, 44, "checkpoint")
-L.line(14, 49, 24, 49, "nut", every=2)
-L.put(26, 48, "checkpoint")
-
-# ---------- terras baixas: túnel com segredo, pinguins, cercado ----------
-L.entity(30.5, 54.5, "tunnel", "w=4;d=8;h=3;yaw=0")
-L.put(30, 54, "chest", "kind=nut;amount=6")
-L.put(31, 55, "secret", "id=montanha_gorro")
-L.put(35, 48, "pen", "radius=3")
-L.put(33, 50, "creature", "species=penguin;behavior=wander;roam=3")
-L.put(36, 53, "creature", "species=penguin;behavior=shy;roam=3")
-L.put(36, 57, "creature", "species=goat;behavior=wander;roam=3")
-L.line(34, 52, 34, 57, "nut", every=2)
-L.put(35, 57, "gear")
-L.line(32, 33, 32, 42, "nut", every=3)
+# ---------- 6: faixa sul: cercado, pinguins, tirolesa até a nave ----------
+L.put(31, 53, "checkpoint")
+L.put(27, 54, "nut")
+L.line(33, 52, 33, 28, "nut", every=4)
+L.put(35, 38, "pen", "radius=3")
+L.put(33, 46, "creature", "species=penguin;behavior=wander;roam=3")
+L.put(36, 42, "creature", "species=penguin;behavior=shy;roam=3")
+L.put(36, 30, "creature", "species=goat;behavior=wander;roam=3")
+L.put(27, 35, "heart")                         # no nicho, fora da rota
+L.put(30, 26, "checkpoint")
+L.put(33, 17, "gear")
+x0, z0 = L.xz(33, 16)
+x1, z1 = L.xz(33, 8)
+L.entity(33, 16, "zipline", f"dx={x1 - x0:g};dy=-4;dz={z1 - z0:g};speed=8", y=4, yaw=-90)
 
 # ---------- missões ----------
 L.mission("neve", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
-L.mission("cabana", ("collect:nut", 8, "nut"))
-L.mission("bandeiras", ("checkpoint:*", 2, "flag"))
-L.mission("subida", ("collect:gear", 1, "gear"))
 L.mission("pico", ("collect:gear", 1, "gear"))
-L.mission("ponte", ("checkpoint:*", 2, "flag"))
+L.mission("mirante", ("zone:mirante", 1, "star"))
+L.mission("ponte", ("checkpoint:*", 3, "flag"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
