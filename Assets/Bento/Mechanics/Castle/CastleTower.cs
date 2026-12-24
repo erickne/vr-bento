@@ -27,6 +27,9 @@ namespace Bento.Mechanics
         private const int Sectors = 16;         // pedaços da parede redonda
         private const float RingWalkRM = 2.8f;  // raio por onde se anda no andar
         private const float GapM = 1.7f;        // vão no corrimão do poço, onde a escada chega
+        private const float PlinthHM = 0.8f;    // altura do embasamento por fora
+        private const float PlinthDM = 0.7f;    // fundo do embasamento
+        private const float PlinthDoorM = 1.9f; // vão do embasamento na porta da torre quadrada
 
         protected int Floors;
         protected bool Round;
@@ -112,13 +115,32 @@ namespace Bento.Mechanics
             Site.Shape(PrimitiveType.Cylinder, Vector3.up * -0.1f, new Vector3(InnerRM * 2.1f, 0.12f, InnerRM * 2.1f), Style.Floor, 0f, Storeys[0]);
             Site.Solid(Vector3.up * -0.13f, new Vector3(InnerRM * 2f, 0.3f, InnerRM * 2f));
             FloorPad(Vector3.up * 0.02f, "tower0");
-            // Embasamento por fora, mais largo e escuro.
+            // Embasamento por fora, mais largo e escuro: sólido (é um degrau de verdade) e aberto na porta do chão.
+            // Antes era só desenho e cobria a porta: a criança atravessava um degrau de 0,8 m para entrar no farol.
             if (Round)
+            {
                 for (var i = 0; i < Sectors; i++)
-                    Site.Cube(At(i * 22.5f, OuterRM + 0.05f, 0.4f), new Vector3(1.75f, 0.8f, 0.7f), Style.Trim, i * 22.5f, Storeys[0]);
+                    if (!HasOpening(i * 22.5f, 0, 11.3f))
+                        Site.Block(At(i * 22.5f, OuterRM + 0.05f, PlinthHM * 0.5f), new Vector3(1.75f, PlinthHM, PlinthDM), Style.Trim, i * 22.5f, Storeys[0]);
+            }
             else
                 for (var j = 0; j < 4; j++)
-                    Site.Cube(At(j * 90f, OuterRM + 0.05f, 0.4f), new Vector3(OuterRM * 2f + 0.8f, 0.8f, 0.7f), Style.Trim, j * 90f, Storeys[0]);
+                {
+                    var yaw = j * 90f;
+                    var n = CastleKit.Dir(yaw);
+                    var t = CastleKit.Dir(yaw + 90f);
+                    var span = OuterRM * 2f + 0.8f;
+                    var c = n * (OuterRM + 0.05f) + Vector3.up * (PlinthHM * 0.5f);
+                    if (!HasOpening(yaw, 0, 1f))
+                    {
+                        Site.Block(c, new Vector3(span, PlinthHM, PlinthDM), Style.Trim, yaw, Storeys[0]);
+                        continue;
+                    }
+                    var piece = (span - PlinthDoorM) * 0.5f;
+                    var shift = (PlinthDoorM + piece) * 0.5f;
+                    Site.Block(c + t * shift, new Vector3(piece, PlinthHM, PlinthDM), Style.Trim, yaw, Storeys[0]);
+                    Site.Block(c - t * shift, new Vector3(piece, PlinthHM, PlinthDM), Style.Trim, yaw, Storeys[0]);
+                }
             var top = Cone ? Floors - 1 : Floors;
             for (var k = 1; k <= Floors; k++)
             {
@@ -334,10 +356,16 @@ namespace Bento.Mechanics
             var y = Floors * CastleKit.StoreyM;
             var g = Storeys[Floors];
             var r = OuterRM + 0.5f;
-            if (Round) Site.Shape(PrimitiveType.Cylinder, Vector3.up * (y + 0.15f), new Vector3(r * 2f, 0.15f, r * 2f), Style.Trim, 0f, g);
-            else Site.Cube(Vector3.up * (y + 0.15f), new Vector3(r * 2f, 0.3f, r * 2f), Style.Trim, 0f, g);
+            if (Round)
+            {
+                Site.Shape(PrimitiveType.Cylinder, Vector3.up * (y + 0.15f), new Vector3(r * 2f, 0.15f, r * 2f), Style.Trim, 0f, g);
+                Site.SolidDisc(Vector3.up * (y + 0.15f), r, 0.3f);
+            }
+            else Site.Block(Vector3.up * (y + 0.15f), new Vector3(r * 2f, 0.3f, r * 2f), Style.Trim, 0f, g);
             var cone = Art.Cone(g, Vector3.up * 0.3f, new Vector3(r * 2f, 5f, r * 2f), Style.Roof);
             if (!Round) cone.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            // Telhado firme: quem chega pulando pousa no cone, não entra nele.
+            Site.Hull(cone);
             var pole = new GameObject("Flag").transform;
             pole.SetParent(Site.Live, false);
             pole.localPosition = Vector3.up * (y + 5f);
