@@ -244,6 +244,18 @@ public IEnumerator ConchaAbreEContaPerola()
 As assinaturas de `TestKit` e `FakePlayer` estão em `Core/Testing/Fakes.cs`; veja um teste parecido (por exemplo
 `Tests/PlayMode/Space/SpacePlayTests.cs`). Depois `tools/test.sh play` e uma foto de uma fase que use a peça.
 
+**Elementos do cartão 60 (exemplos para copiar).** Em `Assets/Bento/Mechanics/Elements/`, registrados por
+`ElementMechanics.Register` (chamado de `BiomeMechanics.Register`); cada um tem teste em `BiomesElementsPlayTests`:
+- `boulder`: bola gigante que rola com aviso e pilastras para se esconder (`Boulder.cs`).
+- `droptiles`: lajotas que caem e voltam (`FallingTiles.cs`).
+- `gapbridge`: ponte com buraco e corrimão de corda (`GapBridge.cs`).
+- `flameline`: fileira de chamas com aviso (`FlameJets.cs`); `torch` e `brazier` (`Torch.cs`, `Brazier.cs`, base `FirePot.cs`).
+- `gust`, `sidewind`, `whirlwind`, `headwind`, `tailwind`: ventos visíveis (`Gust.cs`, `SideWind.cs`, `Whirlwind.cs`, `HeadWind.cs`, `TailWind.cs`).
+- `lever`, `gate`, `crank`, `button`, `pushcrate`, `gong`, `cannon`, `lantern`: objetos de mexer com o botão usar, ligados por `signal` (base `UseObject.cs`).
+- `waterwheel`, `windmill`: rodas com plataformas (`WaterWheel.cs`, `Windmill.cs`, base `Wheel.cs`).
+Fogo reutilizável: `FlameDance.Create(...)`; vento visível: `ElementArt.Streaks(...)` e `WindFlag.Create(...)`.
+Enfeites animados do cenário (sem colisor, só na borda) ficam em `Core/Scenery/DecorProps.cs`, uma lista por tema.
+
 ---
 
 ## (e) Uma fase com o `levelkit`

@@ -21,6 +21,7 @@ namespace Bento.Core
         private const float CloudMaxHeight = 40f;    // m
         private const float CloudSpread = 1.5f;      // vezes o tamanho do nível
         private const int SpawnClearCells = 1;       // células vizinhas do S que ficam vazias
+        private const int DecorOpenNeighbours = 5;   // vizinhas andáveis para pôr enfeite junto da parede (corredor largo)
         private const int BelowCloudCount = 10;      // nuvens embaixo do chão (ilhas no céu)
         private const float BelowMinHeight = -24f;   // m
         private const float BelowMaxHeight = -10f;   // m
@@ -81,7 +82,51 @@ namespace Bento.Core
             if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng, CloudCount, CloudMinHeight, CloudMaxHeight, set.CloudTint);
             if (set.CloudsBelow) info.Clouds += MakeClouds(def, go.transform, rng, BelowCloudCount, BelowMinHeight, BelowMaxHeight, set.CloudTint);
             if (set.Rainbow) MakeRainbow(def, go.transform);
+            // Cartão 60: enfeites animados novos, sem colisor, encostados na borda ou nas paredes de cenário e longe
+            // de qualquer peça: não tapam caminho, coletável nem a seta. Vêm por último para não mudar o sorteio dos outros.
+            var decor = ClearOfPieces(def, hasWalls ? BesideWalls(def, free, used) : edge);
+            info.Small += Scatter(def, go.transform, rng, decor, used, DecorProps.For(def.theme), WantedCount(DecorProps.Per100Cells, total), DecorProps.Size, false, null);
             return go.transform;
+        }
+
+        // Tira as células a uma vizinha ou menos de uma peça do mapa (letra) ou de uma entidade solta (x, z).
+        private static List<Vector2Int> ClearOfPieces(LevelDef def, List<Vector2Int> cells)
+        {
+            var near = new HashSet<Vector2Int>();
+            void Mark(int r0, int c0) { for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) near.Add(new Vector2Int(r0 + dr, c0 + dc)); }
+            for (var r = 0; r < def.things.Length; r++)
+                for (var c = 0; c < def.things[r].Length; c++)
+                    if (def.things[r][c] != '.') Mark(r, c);
+            foreach (var e in def.entities)
+                Mark(Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell), Mathf.RoundToInt(e.x / def.cell + (def.Columns - 1) * 0.5f));
+            var list = new List<Vector2Int>();
+            foreach (var cell in cells) if (!near.Contains(cell)) list.Add(cell);
+            return list;
+        }
+
+        // Células livres coladas numa parede de cenário, num lugar largo (5+ vizinhas andáveis) e sem peça por perto.
+        private static List<Vector2Int> BesideWalls(LevelDef def, List<Vector2Int> free, HashSet<Vector2Int> used)
+        {
+            var list = new List<Vector2Int>();
+            foreach (var cell in free)
+            {
+                if (used.Contains(cell)) continue;
+                int walls = 0, open = 0;
+                var nearThing = false;
+                for (var dr = -1; dr <= 1; dr++)
+                    for (var dc = -1; dc <= 1; dc++)
+                    {
+                        if (dr == 0 && dc == 0) continue;
+                        int r = cell.x + dr, c = cell.y + dc;
+                        if (r < 0 || c < 0 || r >= def.Rows || c >= def.height[r].Length) continue;
+                        var h = def.HeightAt(r, c);
+                        if (h == WallHeight) { if (dr == 0 || dc == 0) walls++; }
+                        else if (h >= 0 && !def.IsWater(r, c)) open++;
+                        if (ThingAt(def, r, c) != '.') nearThing = true;
+                    }
+                if (walls > 0 && open >= DecorOpenNeighbours && !nearThing) list.Add(cell);
+            }
+            return list;
         }
 
         // Enfeite pequeno não disputa atenção com o que se pega: sem contorno e com a cor mais apagada.
@@ -229,7 +274,7 @@ namespace Bento.Core
 
         /// <summary>Verdadeiro se o nome é um enfeite "@" daqui ou um modelo do Kenney que existe.</summary>
         public static bool Exists(string name) =>
-            !string.IsNullOrEmpty(name) && (name.StartsWith("@") ? System.Array.IndexOf(Props, name) >= 0 : Art.HasModel(name));
+            !string.IsNullOrEmpty(name) && (name.StartsWith("@") ? System.Array.IndexOf(Props, name) >= 0 || DecorProps.Has(name) : Art.HasModel(name));
 
         // Enfeite pelo nome com "@"; null (com aviso) se o nome não existe.
         private static GameObject Prop(string name, Transform parent, Vector3 at, float size, float yaw, System.Random rng, bool solid)
@@ -259,6 +304,7 @@ namespace Bento.Core
                 case "@star": Star(t); break;
                 case "@balloon": Balloon(t, rng); solid = false; break; // balão é ar: ninguém tromba nele
                 default:
+                    if (DecorProps.Build(name, t, rng)) { solid = false; break; } // enfeite novo: nunca tem colisor
                     Debug.LogWarning($"Bento: enfeite '{name}' não existe.");
                     UnityEngine.Object.Destroy(root);
                     return null;

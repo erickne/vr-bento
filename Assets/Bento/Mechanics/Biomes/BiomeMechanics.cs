@@ -30,6 +30,8 @@ namespace Bento.Mechanics
             registry.Register("updraft", c => MechanicBehaviour.Create<Updraft>(c, "Updraft"));
             registry.Register("vinewall", VineWall);
             registry.Register("drift", Drift);
+            // Cartão 60: elementos novos (desafios, fogo, vento, objetos de mexer).
+            ElementMechanics.Register(registry);
         }
 
         /// <summary>Parede de cipó: a escada que já existe (rede de subir), pintada de verde e com folhas.</summary>

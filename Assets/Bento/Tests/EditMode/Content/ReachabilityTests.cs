@@ -233,6 +233,22 @@ namespace Bento.Tests
                     case "vinewall":
                         yield return (p.At - Forward(p) * (def.cell * 0.5f), p.At + Forward(p) * def.cell + Vector3.up * a.GetFloat("height", 4f), true);
                         break;
+                    // Cartão 60: ponte com buraco (o vão é um pulo), fileira de lajotas que caem, caminho do lampião
+                    // (depois de aceso) e as rodas que levam plataformas até o alto.
+                    case "gapbridge":
+                        yield return (p.At - Forward(p) * def.cell, p.At + Forward(p) * (a.GetFloat("length", 10f) + def.cell * 0.5f), true);
+                        break;
+                    case "droptiles":
+                        yield return (p.At - Forward(p) * def.cell, p.At + Forward(p) * (a.GetInt("n", 6) * a.GetFloat("w", 2f) + def.cell * 0.5f), true);
+                        break;
+                    case "lantern":
+                        var stones = Mathf.Max(1, a.GetInt("n", 4));
+                        yield return (p.At, p.At + Forward(p) * (stones * a.GetFloat("step", 2.5f)) + Vector3.up * (stones * a.GetFloat("rise", 0.5f)), true);
+                        break;
+                    case "waterwheel":
+                    case "windmill":
+                        yield return (p.At, p.At + Vector3.up * (2f * a.GetFloat("r", 4f)), true);
+                        break;
                     case "drift":
                         var path = a.GetString("path", "6,0,0").Split(',');
                         float Part(int i) => i < path.Length && float.TryParse(path[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
@@ -245,9 +261,9 @@ namespace Bento.Tests
         private static Reached Reach(LevelDef def, List<Piece> pieces, (int r, int c) start, int jump)
         {
             // Mola, nuvem-trampolim, gêiser e coluna de vento lançam para cima do mesmo jeito.
-            var springs = pieces.Where(p => p.Type == "spring" || p.Type == "cloudbounce" || p.Type == "geyser" || p.Type == "updraft" || p.Type == "bouncy")
+            var springs = pieces.Where(p => p.Type == "spring" || p.Type == "cloudbounce" || p.Type == "geyser" || p.Type == "updraft" || p.Type == "bouncy" || p.Type == "whirlwind")
                 .ToDictionary(p => (p.R, p.C), p => p.Type == "bouncy" ? Mathf.Clamp(p.Args.GetFloat("height", ContentStories.BouncyHeight), 3f, 6f)
-                    : p.Args.GetFloat("height", p.Type == "spring" ? 5f : p.Type == "cloudbounce" ? 4.5f : p.Type == "geyser" ? 7f : 8f));
+                    : p.Args.GetFloat("height", p.Type == "spring" ? 5f : p.Type == "cloudbounce" ? 4.5f : p.Type == "geyser" ? 7f : p.Type == "whirlwind" ? 6f : 8f));
             var pads = _pads = Pads(pieces);
             var links = Links(def, pieces).ToList();
             var seen = new Reached();

@@ -12,6 +12,10 @@ namespace Bento.Mechanics
         private const float ShakeMeters = 0.06f;     // m de tremor
         private const float FallGravity = 20f;       // m/s² da queda do visual
         private const float FallSeconds = 1f;        // s de queda antes de sumir
+        private const float RiseSeconds = 0.6f;      // s subindo de volta, com suavidade
+        private const float RiseFrom = 1.5f;         // m abaixo de onde volta subindo
+        private const int CrackCount = 4;            // riscos de rachadura no aviso
+        private static readonly Color Dust = new Color(0.6f, 0.48f, 0.4f, 0.9f);
 
         private float _w = 2.5f;
         private float _d = 2.5f;
@@ -22,6 +26,9 @@ namespace Bento.Mechanics
         private Renderer _strip;
         private float _timer;
         private float _fallSpeed;
+        private GameObject _cracks;
+        private ParticleSystem _crumbs;
+        private float _rise = -1f;                   // s desde que voltou (negativo = parada)
 
         /// <summary>Verdadeiro enquanto treme, antes de cair.</summary>
         public bool Shaking { get; private set; }
@@ -39,6 +46,17 @@ namespace Bento.Mechanics
             Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
             _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.02f, 0f),
                 new Vector3(Mathf.Max(0.1f, _w - 0.4f), 0.04f, Mathf.Max(0.1f, _d - 0.4f)), new Color(0.55f, 0.4f, 0.32f)).GetComponent<Renderer>();
+            // Rachaduras escuras escondidas: aparecem quando treme (aviso antes de cair).
+            _cracks = new GameObject("Cracks");
+            _cracks.transform.SetParent(_visual, false);
+            for (var k = 0; k < CrackCount; k++)
+            {
+                var c = Art.Part(PrimitiveType.Cube, _cracks.transform, new Vector3((k - 1.5f) * _w * 0.18f, 0.005f, (k % 2 - 0.5f) * _d * 0.25f),
+                    new Vector3(_w * 0.45f, 0.015f, 0.06f), new Color(0.2f, 0.14f, 0.12f));
+                c.transform.localRotation = Quaternion.Euler(0f, 20f + k * 47f, 0f);
+            }
+            _cracks.SetActive(false);
+            _crumbs = BiomeArt.Particles(transform, new Vector3(0f, -Thickness, 0f), Dust, 0.12f, 0.8f, 0f, new Vector3(0.4f, -0.5f, 0.4f), Mathf.Min(_w, _d) * 0.45f, 9f, 24);
             _box = gameObject.AddComponent<BoxCollider>();
             _box.center = new Vector3(0f, -Thickness * 0.5f, 0f);
             _box.size = new Vector3(_w, Thickness, _d);
@@ -59,6 +77,12 @@ namespace Bento.Mechanics
                 if (_timer >= _respawn) Restore();
                 return;
             }
+            if (_rise >= 0f)
+            {
+                _rise += dt;
+                _visual.localPosition = Vector3.down * (RiseFrom * (1f - BiomeArt.EaseOut(_rise / RiseSeconds)));
+                if (_rise >= RiseSeconds) { _rise = -1f; _visual.localPosition = Vector3.zero; }
+            }
             if (Shaking)
             {
                 _timer += dt;
@@ -70,7 +94,9 @@ namespace Bento.Mechanics
                 Shaking = true;
                 _timer = 0f;
                 _strip.sharedMaterial = Art.Paint(new Color(1f, 0.45f, 0.1f)); // rachaduras laranja: vai cair
-                Game.Audio.Play(Cue.Land, transform.position, 0.6f);
+                _cracks.SetActive(true);
+                BiomeArt.Rate(_crumbs, 14f);
+                Game.Audio.Play(Cue.Crack, transform.position, 0.6f);
             }
         }
 
@@ -81,13 +107,18 @@ namespace Bento.Mechanics
             _timer = 0f;
             _fallSpeed = 0f;
             _box.enabled = false;
+            BiomeArt.Rate(_crumbs, 0f);
+            BiomeArt.Puff(_crumbs, 12);
+            Game.Audio.Play(Cue.Rumble, transform.position, 0.5f);
         }
 
         private void Restore()
         {
             Fallen = false;
             _timer = 0f;
-            _visual.localPosition = Vector3.zero;
+            _visual.localPosition = Vector3.down * RiseFrom;
+            _rise = 0f;
+            _cracks.SetActive(false);
             _visual.gameObject.SetActive(true);
             _strip.sharedMaterial = Art.Paint(new Color(0.55f, 0.4f, 0.32f));
             _box.enabled = true;
