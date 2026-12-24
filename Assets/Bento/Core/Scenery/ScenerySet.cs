@@ -35,6 +35,18 @@ namespace Bento.Core
         public bool CloudsBelow;
         /// <summary>Arco-íris grande ao fundo.</summary>
         public bool Rainbow;
+        /// <summary>Tons de árvore escolhidos por célula (rgb = cor, a = quanto); vazio = TreeTint para todas.</summary>
+        public Color[] TreeTints = Array.Empty<Color>();
+        /// <summary>Cor das pedras facetadas que cobrem a face das paredes de cenário (altura 9); null = parede lisa.</summary>
+        public Color? WallRock;
+        /// <summary>Plantas e pedras baixas (sem colisor) nas células de borda ou de parede que sobraram: a camada de baixo do mato.</summary>
+        public string[] Under = Array.Empty<string>();
+        /// <summary>Fração das células de borda que sobram que ganham uma planta de baixo (0 a 1).</summary>
+        public float UnderFill = 0.5f;
+        /// <summary>Maior dimensão de uma planta de baixo, em metros.</summary>
+        public float UnderSize = 1.6f;
+        /// <summary>Tom das plantas de baixo (rgb = cor, a = quanto); null = SmallTint.</summary>
+        public Color? UnderTint;
 
         /// <summary>Conjunto do tema (vem do ThemeRegistry); nome desconhecido vira "playground". Cada chamada é uma cópia.</summary>
         public static ScenerySet For(string theme) => ThemeRegistry.Get(theme).Scenery.Clone();
@@ -47,6 +59,8 @@ namespace Bento.Core
             copy.Rocks = (string[])Rocks.Clone();
             copy.Small = (string[])Small.Clone();
             copy.OnWater = (string[])OnWater.Clone();
+            copy.TreeTints = (Color[])TreeTints.Clone();
+            copy.Under = (string[])Under.Clone();
             return copy;
         }
     }

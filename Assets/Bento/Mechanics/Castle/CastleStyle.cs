@@ -44,8 +44,9 @@ namespace Bento.Mechanics
                     s.Wall = C(0.56f, 0.60f, 0.66f); s.Trim = C(0.95f, 0.70f, 0.20f); s.Floor = C(0.44f, 0.46f, 0.50f);
                     s.Roof = C(0.36f, 0.40f, 0.48f); s.Flag = C(0.95f, 0.70f, 0.20f); s.Glow = C(0.55f, 1f, 0.75f); break;
                 case "rock":
-                    s.Wall = C(0.46f, 0.40f, 0.56f); s.Trim = C(0.34f, 0.29f, 0.44f); s.Floor = C(0.40f, 0.35f, 0.46f);
-                    s.Roof = C(0.30f, 0.26f, 0.38f); s.Glow = C(0.55f, 0.95f, 1f); s.Water = C(0.14f, 0.40f, 0.48f); break;
+                    // Cartão 69: cinza-castanho de pedra (o roxo de antes parecia nuvem).
+                    s.Wall = C(0.52f, 0.48f, 0.44f); s.Trim = C(0.38f, 0.35f, 0.33f); s.Floor = C(0.44f, 0.40f, 0.37f);
+                    s.Roof = C(0.32f, 0.30f, 0.29f); s.Glow = C(0.55f, 0.95f, 1f); s.Water = C(0.14f, 0.40f, 0.48f); break;
                 case "jungle":
                     s.Wall = C(0.55f, 0.62f, 0.48f); s.Trim = C(0.38f, 0.48f, 0.34f); s.Floor = C(0.62f, 0.64f, 0.52f);
                     s.Roof = C(0.30f, 0.55f, 0.28f); s.Flag = C(0.95f, 0.75f, 0.20f); break;

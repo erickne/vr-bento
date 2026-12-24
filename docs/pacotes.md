@@ -86,6 +86,15 @@ Nome que não existe (peça, partícula, som, tema) é ignorado com aviso no log
   `crater`, `craterLarge`, `flower_purpleA`, `flower_redA`, `flower_yellowA`, `grass_large`, `log`, `meteorFull`,
   `meteorHalf`, `mushroom_*`, `plant_bush*`, `robot`, `rock_large*`, `rock_small*`, `rock_tall*`, `rocks`,
   `rocksSmall`, `rocksTall`, `satelliteDish`, `stump_old`, `tree_*` (veja a pasta para a lista inteira).
+- Peças novas do cartão 69 (`Assets/Bento/Resources/Kenney`, CC0, licenças em `docs/licenses/`): mais árvores
+  (`tree_detailed*`, `tree_tall*`, `tree_plateau*`, `tree_pineTall*_detailed`...), pedras e paredões (`rock_small*`,
+  `rock_tall*`, `stone_*`, `cliff_*`), plantas, toras e tocos (`plant_bush*`, `grass_leafs*`, `log_stack*`, `stump_*`),
+  acampamento e cerca (`tent_*`, `campfire_*`, `fence_*`, `canoe`, `crop_*`, `statue_*`), e duas subpastas com
+  textura de paleta (o `Art.Model` separa a malha pelas cores): `Town/...` (lanterna, carroça, bandeira, poço...) e
+  `Pirate/...` (barril, caixote, baú, barquinho).
+- Campos novos do `ScenerySet` em C# (cartão 69; ainda sem chave no `themes.json`): `TreeTints` (tons de árvore variando por célula), `Under` (mato baixo,
+  sem colisor, na borda ou em cima das paredes), `UnderFill`, `UnderSize`, e `WallRock` (cor das pedras facetadas
+  que cobrem a face das paredes de cenário). Nenhum deles muda onde as árvores e as nuvens ficam.
 - Partículas: `leaves`, `pollen`, `motes`, `glints`, `snow`, `fireflies`, `sand`, `sparks`, `ash`, `flakes`,
   `glitter`, `swamp-fireflies`, `bubbles`, `sparkles`.
 - Sons de fundo: `forest`, `cave`, `lake`, `mountain`, `night`, `desert`, `volcano`, `ice`, `swamp`, `clouds`.
