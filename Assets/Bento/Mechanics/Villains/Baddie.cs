@@ -276,7 +276,8 @@ namespace Bento.Mechanics
             if (Moves != null) Moves.Heft = Scale;
             _poundSub = Game.Events.Subscribe<ActionMove>(OnActionMove);
             Setup(args);
-            // Visual: passo medido na escala do visual; olhos na criança; anima menos longe da câmera.
+            // Visual: chefão mais pesado; passo medido na escala do visual; olhos na criança; anima menos longe da câmera.
+            if (BossRules) Body.Heavy();
             Body.Pace(Speed / Scale);
             Body.Watch(Player.Body, Game.Camera != null && Game.Camera.Camera != null ? Game.Camera.Camera.transform : null);
             _lastPosition = transform.position;
@@ -478,11 +479,13 @@ namespace Bento.Mechanics
         }
 
         // O passo do visual vem do quanto o vilão andou neste quadro, na escala do visual (o pé não escorrega).
+        // Chefão: a janela de fraqueza aparece no rosto e no corpo.
         private void DriveLook(float dt)
         {
             var moved = MoveMath.Planar(transform.position - _lastPosition).magnitude;
             _lastPosition = transform.position;
             Body.Drive(dt > 0f ? moved / dt / Mathf.Max(0.01f, Scale) : 0f);
+            if (BossRules) Body.SetWeak(State == BaddieState.Active && BossWindow);
         }
 
         // Dancinha perto: para e olha a criança (com teto de tempo). Fica de olhos abertos, sem atacar.

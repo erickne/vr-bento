@@ -49,19 +49,34 @@ Todo personagem vivo (robô, Bipe, bichos, vilões antigos) é montado por códi
   alienígena de três olhos, robô rival). `Warn` no aviso, `SetEyesClosed` fica tonto na bolha, `SetFleeing` no
   ladrão, `LookAt` encara a criança.
 
-## Como o BaddieLook (cartão 61) passaria para o Rig depois
+## Vilões dos cartões 61 e 66 no Rig (cartão 72)
 
-Não mexi no `BaddieLook` nem em `Types/` (são do cartão 61). Para trocar:
+`Mechanics/Villains/BaddieLook*.cs` agora monta todo tipo (primeira e segunda leva e os chefões) dentro de um Rig:
 
-1. Em `BaddieLook.Build`, criar `Rig.Create(parent, jeito, HeightM, perna)` e uma junta `Hips`; montar as peças
-   dentro das juntas em vez de direto no `parent`.
-2. As peças com nome (`Get("Head")`, `"Arm"`, `"Wing"`, `"Shell"`) viram juntas (`RigJoint.Head`, `ArmL/ArmR`,
-   `WingL/WingR`). Quem hoje gira essas peças à mão nos `Types/` passa a chamar `Rig.Play(RigShot.Attack)` no
-   ataque e `Rig.SetMode(RigMode.Dizzy)` no atordoado.
-3. Trocar `Art.Part` por `Shapes.*` para os cantos ficarem redondos.
-4. `SetEyesClosed` passa a ser `Rig.EyesClosed` + `RigMode.Dizzy`, como no `VillainLook`.
+- `Build` cria o Rig com o jeito de andar do tipo (`GaitFor`: pernas = `Biped`, javali e tatu = `Quadruped`,
+  sapo, geleca, magma, boneco de neve, toupeira e baú = `Hopper`, pinguim e caranguejo = `Waddle`, quem voa,
+  nada ou desliza = `Float`), uma junta `Hips` e uma `Torso`, as duas no pé. As peças vão no `Torso` (o corpo
+  inteiro inclina na antecipação); as pernas vão no `Hips`.
+- Pernas de verdade (`LegL/LegR`, e `FrontL/FrontR` nos de quatro patas) no gigante, pernas-de-pau, macaco,
+  chefão, javali, tatu, pinguim, sumô, golem e no corpinho `Kid` (cavaleiro, apito, médico, soprador).
+  A perna nasce na altura do quadril e a peça antiga vai dentro dela no mesmo lugar (`Leg(...)`). O passo usa a
+  velocidade que o `Baddie` mede e divide pela escala (`Drive`), então o pé não escorrega em vilão grande.
+- Os ajudantes `P` e `Cone` trocaram `Art.Part` por `Shapes` do mesmo tamanho: bola, caixa de canto mole,
+  cápsula e cilindro moles (um `Limb` esticado por um suporte) e espinho. Nenhum colisor. `PartLimit` = 80.
+- Olhos: `Rig.AddEye` com pupila (piscam e seguem a criança). Sobrancelha brava é a cara `Angry`; uma
+  sobrancelha assustada (`Scared`) aparece na bolha; dormindo ou tonto, somem.
+- Peças com nome (`Get("Arm")`, `"WingL"`, `"Shell"`...) continuam pivôs comuns: os `Types/` e `Wave2/` giram
+  essas à mão e o Rig nunca escreve nelas. Só as pernas-de-pau da `Tower` viraram juntas (o `Tower.cs` parou de
+  balançar as pernas) e o pé erguido do gigante fica dentro da perna do Rig.
+- Chamadas novas, feitas pelo `Baddie`: `Warn` (aviso: antecipação e bote), `Flinch` (golpe que não acaba com
+  ele), `SetBubble` (preso na bolha: nada no ar assustado; fora dela, tonto), `Watch` (olha a criança e anima menos
+  longe da câmera), `Pace` e `Drive` (passo), `Heavy` (chefões: balanço maior, passada mais lenta) e `SetWeak`
+  (janela de fraqueza do chefão: olhos arregalados, cara tonta e corpo bambo). `SetAsleep` é a coruja de dia.
 
 ## Fotos
 
 `docs/img/personagens/sheet-personagens.jpg`: antes e depois de cada personagem em 3 poses (parado, andando e
 pulo, susto ou atordoado). Nenhum modelo de fora foi usado: tudo é feito por código.
+
+`docs/img/inimigos/sheet-inimigos-rig.jpg` (cartão 72): os vilões do `BaddieLook`, antes e depois (parado,
+andando, aviso, golpe, bolha e janela de fraqueza). As fotos saem de `InimigosFotoPlayTests` com `BENTO_BSHOT`.
