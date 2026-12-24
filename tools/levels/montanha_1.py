@@ -10,6 +10,7 @@ Rode: python3 tools/levels/montanha_1.py
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from levelkit import Level
+import kit64a
 
 def moat(L, min_height=7):
     """Abre um fosso de 1 célula em volta do chão alto: a rocha (9) fica fora do alcance do pulo simples."""
@@ -43,6 +44,11 @@ L.fill(29, 16, 37, 19, 4)                      # plataforma da tirolesa
 L.mark(29, 15, 37, 15, ".")                    # um buraco de 1 célula a separa da campina: ninguém sobe, só desce
 L.fill(26, 31, 28, 38, 0)                      # nicho do coração
 moat(L)
+# cartão 64A: fenda no maciço (fosso com uma beira só, no platô norte) e gruta de gelo atrás do nicho
+kit64a.pit(L, 11, 14, 22, 26)
+kit64a.ledge(L, 10, 20, 5)
+L.fill(18, 31, 24, 38, 0)                      # gruta de gelo
+L.fill(25, 34, 25, 35, 0)                      # porta da gruta (2 células, com grade)
 
 # ---------- 1: campina da nave (plana; os primeiros 30 segundos) ----------
 L.spawn(34, 4, yaw=90)
@@ -106,6 +112,27 @@ x0, z0 = L.xz(33, 16)
 x1, z1 = L.xz(33, 8)
 L.entity(33, 16, "zipline", f"dx={x1 - x0:g};dy=-4;dz={z1 - z0:g};speed=8", y=4, yaw=-90)
 
+# ---------- cartão 64A ----------
+# Fenda: da beira do platô, ponte de corda com tábuas faltando até uma laje; lajotas que caem levam à laje
+# do baú. Cair na fenda volta à bandeira do platô (custa um coração).
+L.entity(11, 20, "ropebridge", "length=9;width=1.4;gaps=4,5,10,11;yaw=180", y=5)
+L.entity(16.4, 20, "deck", "w=4;d=3;look=stone;rail=true", y=5)
+L.entity(16.4, 21.6, "droptiles", "n=3;w=2;delay=0.7;respawn=3", y=5, yaw=90)
+L.entity(16.4, 25, "deck", "w=3;d=4;look=stone;rail=true", y=5.5)
+L.entity(16, 25, "chest", "kind=nut;amount=12", y=5.5)
+L.entity(17.3, 25, "heart", y=5.5)
+# vento de lado na ponte de corda do caminho (o corrimão segura)
+L.entity(6, 33, "gust", "length=12;width=4;force=2;on=2;off=3", yaw=90)
+# Gruta de gelo: empurrar a caixa até o botão abre a grade; dentro, cristais, baú e coração.
+L.entity(21.5, 34.5, "cavepart", "kind=crystal;w=12;d=12;open=s;mood=cave")
+L.entity(25, 34.5, "gate", "w=4;signal=gruta")
+L.put(26, 33, "button", "signal=gruta")
+L.put(26, 35, "pushcrate")
+L.put(20, 34, "chest", "kind=nut;amount=10"); L.put(21, 36, "heart"); L.put(22, 33, "nut")
+# vilões: gigante de pedra na faixa sul larga e sapo-robô no platô norte
+L.put(34, 34, "giant")
+L.put(4, 46, "hopper", "superjump=0")
+
 # ---------- missões ----------
 L.mission("neve", ("collect:nut", 4, "nut"))
 L.mission("cabras", ("deliver:goat", 2, "paw"))
@@ -115,4 +142,4 @@ L.mission("ponte", ("checkpoint:*", 3, "flag"))
 L.mission("pinguins", ("deliver:penguin", 2, "paw"))
 L.mission("nave", ("collect:gear", 1, "gear"), ("zone:nave", 1, "star"))
 
-L.save()
+kit64a.save(L, items=["magnet"])
