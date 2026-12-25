@@ -48,6 +48,8 @@ namespace Bento.Core
                 game.Player.Teleport(level.SpawnPoint, level.SpawnYaw);
                 game.Player.RespawnPoint = level.SpawnPoint;
             }
+            // Gráfico novo (cartão 90): no nível Off não liga nada e o visual é o de antes.
+            Grafico.Apply(game, theme, root, level.Bounds);
             return level;
         }
 

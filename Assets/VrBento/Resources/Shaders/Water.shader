@@ -26,6 +26,7 @@ Shader "VrBento/Water"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             #include "BentoLight.cginc"
@@ -34,6 +35,8 @@ Shader "VrBento/Water"
             float _WaveSpeed, _WaveHeight, _Glint, _Foam, _FoamWidth, _Glow;
             static const float GlowBoost = 1.25;   // lava acesa: um pouco acima da cor pura nas cristas
             static const float GlowFogKeep = 0.5;  // a neblina cobre só metade do brilho
+            static const float FxFloorY = -0.5;    // chão sob a água (TerrainMesher.WaterFloorY)
+            static const float FxShoreRise = 0.34; // m de altura borrada do chão que já é praia
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -105,6 +108,33 @@ Shader "VrBento/Water"
                 albedo = lerp(albedo, _FoamColor.rgb, foam);
 
                 fixed shadow = SHADOW_ATTENUATION(i);
+                #ifdef BENTO_FX
+                // Margem pelo mapa de cima (altura borrada do chão em volta), e não pela borda da célula:
+                // raso claro junto da terra, fundo escuro longe, espuma em linha que ondula e anéis que chegam à praia.
+                float land = BentoFxHeight(i.world.xz + n.xz * 0.5);
+                float shoreK = saturate((land - FxFloorY) / FxShoreRise) * step(0.001, _VrFxAo.x);
+                float crestFx = saturate(w.x * 0.5 + 0.5);
+                fixed3 deepC = _Deep.rgb * 0.82;
+                fixed3 shallowC = lerp(_Shallow.rgb, _Shallow.rgb * 1.12 + fixed3(0.04, 0.10, 0.07), 1.0 - _Glow);
+                albedo = lerp(deepC, shallowC, saturate(0.25 + 0.2 * crestFx + 0.75 * smoothstep(0.0, 0.8, shoreK)));
+                float wobbleFx = fine.x * 0.07 + w.x * 0.04;
+                float foamFx = smoothstep(0.60, 0.72, shoreK + wobbleFx);
+                float ring = smoothstep(0.75, 0.95, sin((shoreK + wobbleFx) * 26.0 + t * 1.4)) * smoothstep(0.18, 0.4, shoreK) * (1.0 - foamFx) * 0.45;
+                foam = saturate(foamFx + ring) * _Foam;
+                albedo = lerp(albedo, _FoamColor.rgb, foam);
+                float3 shadeFx = BentoFxShade(n, shadow, i.world);
+                float3 lit = lerp(albedo * shadeFx, albedo * GlowBoost, _Glow);
+                // Céu refletido: quase nada olhando de cima, quase tudo de lado; ao longe a água some no horizonte.
+                float3 refl = reflect(-view, n);
+                float3 skyFx = lerp(_VrFxHorizon.rgb, _VrFxZenith.rgb, pow(saturate(refl.y), 0.6));
+                float fresFx = 0.03 + 0.97 * pow(1.0 - saturate(dot(n, view)), 5.0);
+                float lightFx = saturate(dot(shadeFx, float3(0.3, 0.59, 0.11)));
+                lit = lerp(lit, skyFx * lerp(0.75, 1.0, shadow) * lerp(1.0, lightFx, _VrDark), fresFx * 0.8 * (1.0 - _Glow) * (1.0 - foam));
+                float3 hFx = normalize(normalize(_VrFxSunDir.xyz) + view);
+                float glintFx = pow(saturate(dot(n, hFx)), 220.0) * _Glint * 2.2 * shadow * (1.0 - _VrDark) * (1.0 - foam);
+                lit += glintFx;
+                return fixed4(lerp(lit, _VrFogColor.rgb, i.fog * (1.0 - _Glow * GlowFogKeep)), 1.0 - saturate(_Glow * 0.5 * crestFx + glintFx * 0.5) * (1.0 - i.fog));
+                #else
                 float3 lit = lerp(albedo * BentoShade(n, shadow, i.world), albedo * GlowBoost, _Glow);
 
                 // Brilho do sol: some na sombra, no escuro e na espuma.
@@ -113,6 +143,7 @@ Shader "VrBento/Water"
                 lit += glint;
 
                 return fixed4(lerp(lit, _VrFogColor.rgb, i.fog * (1.0 - _Glow * GlowFogKeep)), 1);
+                #endif
             }
             ENDCG
         }

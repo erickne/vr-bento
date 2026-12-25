@@ -36,6 +36,7 @@ Shader "VrBento/Terrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             #include "BentoLight.cginc"
@@ -108,7 +109,11 @@ Shader "VrBento/Terrain"
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float sun = saturate(dot(n, BentoSunDir)) * shadow;
                 albedo = lerp(albedo, min(albedo, SnowMax) * lerp(SnowShadow, fixed3(1, 1, 1), sun), _Snow);
+                #ifdef BENTO_FX
+                float3 lit = albedo * BentoFxShade(n, shadow, i.world);
+                #else
                 float3 lit = albedo * BentoShade(n, shadow, i.world);
+                #endif
                 // Gelo: reflexo do sol e o céu na borda. Desligado (_Gloss = 0) não custa nada visível.
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 float spec = pow(saturate(dot(n, normalize(BentoSunDir + view))), GlossPower) * GlossSun * shadow;
@@ -117,6 +122,9 @@ Shader "VrBento/Terrain"
                 // Vulcão: veios quentes nas linhas onde o ruído passa pelo meio.
                 float vein = 1.0 - smoothstep(VeinWidth * 0.4, VeinWidth, abs(Blobs(i.world.xz * VeinScale + 7.0) - 0.5));
                 lit = lerp(lit, _VeinColor.rgb, vein * _Veins * 0.85);
+                #ifdef BENTO_FX
+                return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1.0 - vein * _Veins * 0.6 * (1.0 - i.fog));
+                #endif
                 return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1);
             }
             ENDCG
