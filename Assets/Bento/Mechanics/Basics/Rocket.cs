@@ -77,7 +77,7 @@ namespace Bento.Mechanics
             if (body.direction == 0) body.center = new Vector3(-Mathf.Sign(tilt) * HeightM * 0.5f, RadiusM, 0f);
 
             if (args.GetString("launch", "false") == "true")
-                _sub = Game.Events.Subscribe<LevelCompleted>(_ => _launchTime = 0f);
+                _sub = Game.Events.Subscribe<LevelCompleted>(_ => { _launchTime = 0f; Game.Audio.Play(Cue.Rumble, transform.position, 0.6f); });
         }
 
         // Nave macia: casco e bico de torno (barriga redonda), bocal em sino, escotilha com aro e vidro que pulsa,
@@ -142,6 +142,7 @@ namespace Bento.Mechanics
                 _ship.localPosition = _rest + new Vector3(Mathf.Sin(_launchTime * 70f), 0f, Mathf.Cos(_launchTime * 55f)) * ShakeM;
                 return;
             }
+            if (_speed <= 0f) Game.Audio.Play(Cue.RocketLaunch, transform.position, 0.8f);
             _speed += LiftAccel * dt;
             _ship.localPosition += Vector3.up * _speed * dt;
             if (Climbed > GoneAboveM) _ship.gameObject.SetActive(false);

@@ -22,6 +22,7 @@ namespace Bento.Mechanics
         private bool _opening;
         private IDisposable _sub;
         private string _signal;
+        private float _chain;         // s até o próximo ronco de corrente
 
         /// <summary>A grade terminou de subir.</summary>
         public bool IsOpen => _open >= 1f;
@@ -107,13 +108,19 @@ namespace Bento.Mechanics
 
         private void OnSignal(Signal s)
         {
-            if (string.Equals(s.Name, _signal, StringComparison.OrdinalIgnoreCase)) _opening = true;
+            if (!string.Equals(s.Name, _signal, StringComparison.OrdinalIgnoreCase) || _opening) return;
+            _opening = true;
+            Game.Audio.Play(Cue.Clank, transform.position, 0.8f);
         }
 
         private void Update()
         {
             if (!_opening || _open >= 1f) return;
             _open = Mathf.MoveTowards(_open, 1f, Time.deltaTime / RaiseSeconds);
+            // A grade sobe roncando; no alto, trava com um clanque.
+            _chain -= Time.deltaTime;
+            if (_chain <= 0f && _open < 1f) { _chain = 0.8f; Game.Audio.Play(Cue.Lift, transform.position, 0.6f); }
+            if (_open >= 1f) Game.Audio.Play(Cue.Clank, transform.position, 0.6f);
             Apply();
         }
 

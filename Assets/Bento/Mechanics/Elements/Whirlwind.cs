@@ -31,6 +31,7 @@ namespace Bento.Mechanics
             _height = Mathf.Max(2f, args.GetFloat("height", 6f));
             _rise = Mathf.Max(1f, args.GetFloat("rise", 5f));
             _spin = args.GetFloat("spin", 3f);
+            Game.Audio.Loop("gust", transform, 0.7f);   // o redemoinho assobia de perto
             // Funil de anéis finos, mais largos em cima; cada um gira num ritmo.
             _rings = new Transform[Rings];
             for (var i = 0; i < Rings; i++)

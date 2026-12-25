@@ -17,6 +17,8 @@ namespace Bento.Mechanics
         private Vector2 _extent;                     // m, largura (x) e comprimento (z)
         private float _radius;                       // m; 0 = retângulo
         private float _top;
+        private const float EnterCooldownS = 4f;     // s entre um aviso de entrada e outro
+        private float _enterAt = -10f;
 
         /// <summary>Fração da gravidade pedida dentro da zona.</summary>
         public float Scale { get; private set; } = MoonGravity;
@@ -33,7 +35,13 @@ namespace Bento.Mechanics
 
         private void Update()
         {
-            PlayerInside = Inside();
+            var inside = Inside();
+            if (inside && !PlayerInside && Time.time - _enterAt > EnterCooldownS)
+            {
+                _enterAt = Time.time;
+                Game.Audio.Play(Cue.Float, Player.Body.position, 0.5f);
+            }
+            PlayerInside = inside;
             if (PlayerInside) Player.RequestGravity(Scale);
         }
 

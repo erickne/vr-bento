@@ -46,6 +46,7 @@
       ],
       "ambience": "space",
       "music": [
+        "space",
         "night"
       ]
     },
@@ -94,8 +95,8 @@
       ],
       "ambience": "mars",
       "music": [
-        "volcano",
-        "desert"
+        "mars",
+        "volcano"
       ]
     },
     {
@@ -141,8 +142,8 @@
       ],
       "ambience": "candy",
       "music": [
-        "clouds",
-        "lake"
+        "candy",
+        "clouds"
       ]
     }
   ]

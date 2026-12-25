@@ -36,12 +36,28 @@ namespace Bento.Core
         private const float LoopHearM = 14f;            // fonte de lugar mais longe que isto não toca
         private const float LoopRefreshSeconds = 0.25f; // quanto em quanto tempo escolhe as fontes mais perto
         private const float BossStingCooldownS = 5f;
+        // Mistura (cartão 103).
+        private const int CrowdFreeVoices = 3;          // até aqui, cada som no volume pedido
+        private const float CrowdDuckPerVoice = 0.12f;  // cada voz a mais abaixa o som novo (8 vozes: ~62%)
+        private const float NarrationSfxLevel = 0.75f;  // efeitos do mundo enquanto alguém narra
+        /// <summary>Troca de faixa: uma some enquanto a outra entra, neste tempo (s).</summary>
+        public const float MusicCrossSeconds = 2f;
+        /// <summary>Faltando isto (s) para a faixa gravada acabar, a próxima já entra: nada de emenda seca.</summary>
+        public const float MusicTailSeconds = 2.5f;
+        private const float MusicShortSeconds = 8f;     // faixa mais curta que isto repete em laço simples
 
         private GameContext _game;
         private AudioSource[] _sfx;
         private float[] _sfxPriority;
         private float[] _sfxStarted;
-        private AudioSource _music;
+        private AudioSource _music;                    // a faixa que está entrando (ou tocando sozinha)
+        private AudioSource _musicOld;                 // a faixa que está saindo
+        private float _cross = 1f;                     // 0 = só a antiga, 1 = só a nova
+        private AudioClip _battle;                     // música de luta por cima da do nível (null: não há)
+        private AudioClip _resumeClip;                 // o que tocava antes da luta
+        private float _resumeAt;                       // e em que segundo
+        private int _livesLeft = -1;
+        private readonly Dictionary<string, float> _cueAt = new Dictionary<string, float>();
         private float _musicVolume = 0.35f;
         private AudioClip[] _playlist = System.Array.Empty<AudioClip>();
         private int _track;
@@ -89,6 +105,10 @@ namespace Bento.Core
         private float _musicFade = 1f;
         /// <summary>Volume real da fonte da música agora (para testes e para quem toca música própria).</summary>
         public float MusicLevel => _musicVolume * MusicMix * DuckLevel * _musicFade;
+        /// <summary>Quanto da troca de faixa já passou: 0 começou agora, 1 só a faixa nova toca.</summary>
+        public float MusicCross => _cross;
+        /// <summary>Verdadeiro enquanto a música de luta está por cima da do nível.</summary>
+        public bool BattleMusic => _battle != null;
         /// <summary>Volume do ambiente (0 a 1), multiplicado por SfxVolume.</summary>
         public float AmbienceVolume { get; set; } = 0.5f;
         /// <summary>O som de fundo que está tocando (null se nenhum).</summary>
@@ -140,9 +160,13 @@ namespace Bento.Core
             m.transform.SetParent(transform, false);
             _music = NewSource(m);
             _music.loop = true;
-            ApplyMusic();
             // Raiz própria, fora dos filhos: o teste antigo conta as fontes sob SynthAudio (máx. 9).
             _ambRoot = new GameObject("SynthAudioAmbience");
+            // Segunda fonte de música: a que sai enquanto a nova entra.
+            var m2 = new GameObject("MusicCross");
+            m2.transform.SetParent(_ambRoot.transform, false);
+            _musicOld = NewSource(m2);
+            ApplyMusic();
             _loopSrc = new AudioSource[LoopSources];
             _loopOwner = new int[LoopSources];
             for (int i = 0; i < LoopSources; i++)
@@ -169,6 +193,15 @@ namespace Bento.Core
             _subs.Add(e.Subscribe<CreatureEscaped>(c => { if (c.Creature != null) Play(Cue.CreatureEscape, c.Creature.transform.position, 0.8f); }));
             _subs.Add(e.Subscribe<VillainWarned>(OnVillainWarned));
             _subs.Add(e.Subscribe<ToolRecharge>(OnRecharge));
+            _subs.Add(e.Subscribe<LivesChanged>(OnLives));
+            _subs.Add(e.Subscribe<OutOfLives>(_ => Play(Cue.OutOfHearts, null, 0.8f)));
+        }
+
+        // Perdeu um coração: duas notas descendo, baixinho. O último coração tem o som próprio (OutOfHearts).
+        private void OnLives(LivesChanged l)
+        {
+            if (_livesLeft >= 0 && l.Left < _livesLeft && l.Left > 0) Play(Cue.HeartLost, null, 0.7f);
+            _livesLeft = l.Left;
         }
 
         // Chefão vai atacar: acorde dramático e a música abaixa um pouco (com pausa entre um e outro).
@@ -216,12 +249,18 @@ namespace Bento.Core
             if (resolved == _lastCue && now - _lastCueAt < RepeatGapSeconds && (!at.HasValue || (at.Value - _lastCueWhere).sqrMagnitude < 1f))
             { DroppedCount++; return; }
 
+            // Som que insiste (estalo, bolha, rangido): pausa mínima entre um e outro, venha de onde vier.
+            float gap = MinGap(resolved);
+            if (gap > 0f && _cueAt.TryGetValue(resolved, out var last) && now - last < gap) { DroppedCount++; return; }
+
             float att = at.HasValue ? 1f - Mathf.Clamp01((dist - MinDistance) / (MaxDistance - MinDistance)) : 1f;
             float priority = Mathf.Clamp01(volume) * att * Weight(resolved);
             int slot = PickSource(priority);
             if (slot < 0) { DroppedCount++; return; }
             _lastCue = resolved; _lastCueAt = now; _lastCueWhere = at ?? Vector3.zero;
+            if (gap > 0f) _cueAt[resolved] = now;
             LastResolved = resolved;
+            float mix = MixGain(resolved, slot);
 
             bool repeated = IsRepeated(resolved);
             int count = CueLibrary.VariantCount(resolved);
@@ -234,7 +273,8 @@ namespace Bento.Core
             src.Stop();
             src.clip = CueLibrary.Get(resolved, variant, echo);
             float vj = repeated ? Random.Range(-RepeatVolumeJitter, RepeatVolumeJitter) : 0f;
-            src.volume = Mathf.Clamp01(volume * (1f + vj) * SfxVolume);
+            src.volume = Mathf.Clamp01(volume * (1f + vj) * SfxVolume * mix);
+            LastGain = mix;
             float jitter = repeated ? RepeatPitchJitter : PitchJitter;
             src.pitch = MoodPitch(resolved) * (1f + Random.Range(-jitter, jitter));
             if (at.HasValue)
@@ -250,6 +290,53 @@ namespace Bento.Core
             _sfxPriority[slot] = priority;
             _sfxStarted[slot] = now;
             AutoDuck(resolved);
+        }
+
+        /// <summary>Quanto a mistura abaixou o último som que tocou (1 = nada).</summary>
+        public float LastGain { get; private set; } = 1f;
+
+        // Muita coisa tocando junta soma e estoura: o som novo entra mais baixo quanto mais vozes já tocam.
+        // Com alguém narrando, os efeitos do mundo cedem um pouco. Os sons importantes passam inteiros.
+        private float MixGain(string cue, int slot)
+        {
+            float trim = Trim(cue);
+            if (Weight(cue) >= 3f) return trim;
+            int others = 0;
+            for (int i = 0; i < _sfx.Length; i++) if (i != slot && _sfx[i].isPlaying) others++;
+            float g = trim / (1f + CrowdDuckPerVoice * Mathf.Max(0, others - CrowdFreeVoices + 1));
+            if (_duck && !IsInterface(cue)) g *= NarrationSfxLevel;
+            return g;
+        }
+
+        /// <summary>
+        /// Corte dos sons mais fortes ou mais estridentes da biblioteca (medidos: pico 0,9 ou média acima de 0,27, ou muito
+        /// agudo), para nada assustar uma criança pequena. 1 = sem corte.
+        /// </summary>
+        public static float Trim(string cue)
+        {
+            switch (cue)
+            {
+                case Cue.ConfettiPop: return 0.7f;
+                case Cue.Boom: return 0.75f;
+                case Cue.Slam: case Cue.LandHard: case Cue.VillainLand: case Cue.Hammer: case Cue.Zap: return 0.8f;
+                case Cue.BossSting: case Cue.PaintSplat: case Cue.Crack: case Cue.Sizzle: case Cue.Hiss: return 0.85f;
+            }
+            return 1f;
+        }
+
+        /// <summary>Pausa mínima (s) entre dois toques do mesmo som; 0 = sem pausa.</summary>
+        public static float MinGap(string cue)
+        {
+            switch (cue)
+            {
+                case Cue.Crackle: case Cue.Tweet: case Cue.Creak: case Cue.Gong: return 0.3f;
+                case Cue.Rumble: case Cue.Conveyor: return 0.4f;
+                case Cue.Bloop: case Cue.Hiss: case Cue.Boom: case Cue.Sizzle: return 0.15f;
+                case Cue.Splash: case Cue.Clank: case Cue.Whoosh: case Cue.Crack: return 0.1f;
+            }
+            if (cue.StartsWith("creature_") && cue != Cue.CreatureEscape) return 0.25f;
+            if (cue.StartsWith("voice_")) return 0.1f;
+            return 0f;
         }
 
         /// <summary>Abaixa a música e o fundo até "level" (0 a 1) por "seconds" e depois volta sozinho.</summary>
@@ -271,6 +358,8 @@ namespace Bento.Core
                 case Cue.SecretFound: DuckFor(0.55f, 1f); break;
                 case Cue.BossSting: DuckFor(0.5f, 1.3f); break;
                 case Cue.MissionStep: DuckFor(0.7f, 0.5f); break;
+                case Cue.OutOfHearts: DuckFor(0.5f, 1.2f); break;
+                case Cue.ArenaStart: DuckFor(0.6f, 0.9f); break;
             }
         }
 
@@ -335,7 +424,7 @@ namespace Bento.Core
             switch (cue)
             {
                 case Cue.MissionDone: case Cue.LevelDone: case Cue.MissionStep: case Cue.SecretFound: case Cue.BossSting:
-                case Cue.VillainCaptured: case Cue.Hurt: case Cue.Respawn: case Cue.Checkpoint: return 3f;
+                case Cue.VillainCaptured: case Cue.Hurt: case Cue.Respawn: case Cue.Checkpoint: case Cue.OutOfHearts: case Cue.ArenaStart: return 3f;
                 case Cue.Collect: case Cue.CollectBig: case Cue.BubbleCatch: case Cue.Deliver: case Cue.PowerUp: case Cue.UiTap: return 2f;
             }
             if (cue.StartsWith("step_") || cue == Cue.Climb) return 0.5f;
@@ -347,7 +436,8 @@ namespace Bento.Core
             || cue == Cue.BubblePop || cue == Cue.BubbleShot || cue == Cue.Splash || cue == Cue.Bloop || cue == Cue.Crackle;
 
         private static bool IsInterface(string cue) =>
-            cue.StartsWith("ui_") || cue == Cue.MissionStep || cue == Cue.MissionDone || cue == Cue.LevelDone || cue == Cue.ItemSwitch;
+            cue.StartsWith("ui_") || cue.StartsWith("scene_") || cue == Cue.MissionStep || cue == Cue.MissionDone || cue == Cue.LevelDone
+            || cue == Cue.ItemSwitch || cue == Cue.HeartLost || cue == Cue.OutOfHearts;
 
         private float MoodPitch(string cue)
         {
@@ -359,14 +449,25 @@ namespace Bento.Core
 
         // ---------- Música ----------
 
-        private void ApplyMusic() { if (_music != null) _music.volume = MusicLevel; }
+        // As duas fontes dividem o volume da música: potência igual, para a soma não afundar no meio da troca.
+        private void ApplyMusic()
+        {
+            if (_music == null) return;
+            float level = MusicLevel;
+            _music.volume = level * Mathf.Sin(_cross * Mathf.PI * 0.5f);
+            if (_musicOld != null) _musicOld.volume = level * Mathf.Cos(_cross * Mathf.PI * 0.5f);
+        }
 
         /// <summary>Toca as músicas uma depois da outra, em rodízio, começando por uma sorteada.</summary>
-        public void PlayPlaylist(AudioClip[] clips)
+        public void PlayPlaylist(AudioClip[] clips) => PlayPlaylist(clips, -1);
+
+        /// <summary>Toca as músicas em rodízio começando pela de índice "first" (negativo: sorteia).</summary>
+        public void PlayPlaylist(AudioClip[] clips, int first)
         {
             _playlist = clips ?? System.Array.Empty<AudioClip>();
+            _battle = null;
             if (_playlist.Length == 0 || _music == null) return;
-            _track = Random.Range(0, _playlist.Length);
+            _track = first >= 0 ? first % _playlist.Length : Random.Range(0, _playlist.Length);
             StartTrack();
         }
 
@@ -381,30 +482,85 @@ namespace Bento.Core
             StartTrack();
         }
 
-        private void StartTrack()
+        private void StartTrack() => SwitchTo(_playlist[_track], _playlist.Length == 1, 0f);
+
+        // Entra com a faixa nova enquanto a que tocava sai (sem nada tocando, entra direto).
+        // alone: é a única da lista e vai repetir. Faixa gerada por código emenda sozinha (laço simples); a gravada
+        // repete cruzando o fim com o começo (ver Update).
+        private void SwitchTo(AudioClip clip, bool alone, float atSeconds)
         {
-            _music.loop = _playlist.Length == 1;
-            _music.clip = _playlist[_track];
+            if (_music.isPlaying && _music.clip != null && _musicOld != null)
+            {
+                _musicOld.Stop();
+                var t = _musicOld; _musicOld = _music; _music = t;
+                _cross = 0f;
+            }
+            else
+            {
+                if (_musicOld != null) _musicOld.Stop();
+                _cross = 1f;
+            }
+            _music.clip = clip;
+            _music.loop = alone && (Music.IsGenerated(clip) || clip.length < MusicShortSeconds);
             ApplyMusic();
             _music.Play();
+            if (atSeconds > 0f && atSeconds < clip.length - MusicTailSeconds) _music.time = atSeconds;
         }
 
         /// <summary>Toca a música em loop.</summary>
         public void PlayMusic(AudioClip clip)
         {
             if (_music == null || clip == null) return;
-            _playlist = System.Array.Empty<AudioClip>();
-            _music.loop = true;
-            _music.clip = clip;
-            ApplyMusic();
-            _music.Play();
+            _playlist = new[] { clip };
+            _battle = null;
+            _track = 0;
+            StartTrack();
         }
 
         /// <summary>Para a música.</summary>
         public void StopMusic()
         {
             _playlist = System.Array.Empty<AudioClip>();
+            _battle = null;
             if (_music != null) _music.Stop();
+            if (_musicOld != null) _musicOld.Stop();
+            _cross = 1f;
+        }
+
+        /// <summary>
+        /// Música de luta (arena do chefão) por cima da do nível: entra cruzando; com null, a do nível volta de onde parou.
+        /// </summary>
+        public void SetBattleMusic(AudioClip clip)
+        {
+            if (_music == null || clip == _battle) return;
+            if (clip != null)
+            {
+                if (_battle == null) { _resumeClip = _music.isPlaying ? _music.clip : null; _resumeAt = _music.isPlaying ? _music.time : 0f; }
+                _battle = clip;
+                SwitchTo(clip, true, 0f);
+                return;
+            }
+            _battle = null;
+            if (_playlist.Length > 0) SwitchTo(_playlist[_track], _playlist.Length == 1, _resumeAt);
+            else if (_resumeClip != null) SwitchTo(_resumeClip, true, _resumeAt);
+            else { _music.Stop(); _musicOld.Stop(); _cross = 1f; }
+        }
+
+        private void UpdateMusic()
+        {
+            if (_music == null) return;
+            if (_cross < 1f)
+            {
+                _cross = Mathf.MoveTowards(_cross, 1f, Time.unscaledDeltaTime / MusicCrossSeconds);
+                if (_cross >= 1f && _musicOld != null) _musicOld.Stop();
+                ApplyMusic();
+            }
+            // Com o app em segundo plano o som pausa sozinho; só troca quando a faixa acabou (ou vai acabar) de verdade.
+            if (!Application.isFocused || _music.clip == null || _music.loop) return;
+            bool ending = _music.isPlaying && _music.clip.length >= MusicShortSeconds && _music.time >= _music.clip.length - MusicTailSeconds;
+            if (_music.isPlaying && !ending) return;
+            if (_battle != null) SwitchTo(_battle, true, 0f);
+            else if (_playlist.Length > 0) NextTrack();
         }
 
         // ---------- Fundo ----------
@@ -576,9 +732,7 @@ namespace Bento.Core
             UpdateDuck();
             UpdateAmbience();
             UpdateLoops();
-            // Com o app em segundo plano o som pausa sozinho; só troca quando a faixa acabou de verdade.
-            if (_playlist.Length < 2 || _music == null || _music.isPlaying || !Application.isFocused) return;
-            NextTrack();
+            UpdateMusic();
         }
     }
 }

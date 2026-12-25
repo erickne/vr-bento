@@ -23,6 +23,8 @@ namespace Bento.Mechanics
         private bool _waitingSignal;
         private float _clock;                        // s andados desde o começo (só conta depois do sinal)
         private System.IDisposable _sub;
+        private const float HearM = 12f;             // m: a partida só soa com a criança por perto
+        private int _dir;                            // +1 indo, -1 voltando, 0 parada
 
         /// <summary>Onde está no trajeto: 0 no ponto inicial, 1 no final.</summary>
         public float Progress { get; private set; }
@@ -104,8 +106,13 @@ namespace Bento.Mechanics
             var onTop = PlayerOnTop();
 
             _clock += Time.deltaTime;
+            var was = Progress;
             Progress = Evaluate(_clock);
             var after = Vector3.Lerp(_start, _end, Progress);
+            // Saiu de uma parada (ou virou): um zumbido curto de elevador.
+            var dir = Progress > was ? 1 : Progress < was ? -1 : 0;
+            if (dir != 0 && dir != _dir && PlayerWithin(after, HearM)) Game.Audio.Play(Cue.Lift, after, 0.45f);
+            _dir = dir;
             transform.position = after;
 
             Carrying = onTop;

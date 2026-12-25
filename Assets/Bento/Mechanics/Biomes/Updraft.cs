@@ -27,6 +27,7 @@ namespace Bento.Mechanics
         {
             _height = Mathf.Max(1f, args.GetFloat("height", 8f));
             _radius = Mathf.Max(0.5f, args.GetFloat("radius", 1.5f));
+            Game.Audio.Loop("wind", transform, 0.7f);   // a coluna de vento sopra de perto
             _rings = new Transform[RingCount];
             for (var i = 0; i < RingCount; i++)
             {

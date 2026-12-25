@@ -1,5 +1,9 @@
 # Sons (cartão 85)
 
+> Revisão do cartão 103 em `docs/som-revisao.md`: tabelas de tudo que toca, vozes dos bichos, vinhetas de cena, músicas geradas
+> (Lua, Marte, Doce, chefão), troca de faixa cruzada e as novas regras de mistura. Desde então há 22 sons gravados da Kenney
+> (`Resources/Sfx`, licenças em `docs/licenses/`) e a música de zona do castelo já passa pelo ×0,35.
+
 Todo som do jogo é gerado por código (`Core/Audio/Synth.cs`, `CueLibrary.cs`, `Ambience.cs`). Não entrou nenhum arquivo de som de terceiros
 neste cartão (nada da Kenney), então não há licença nova em `docs/licenses/`. A música continua sendo os arquivos de `Resources/Music`.
 

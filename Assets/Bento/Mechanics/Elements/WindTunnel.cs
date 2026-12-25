@@ -26,11 +26,17 @@ namespace Bento.Mechanics
         protected float GroundPush { get; private set; }
         /// <summary>Fração da velocidade no chão.</summary>
         protected float Slow { get; private set; }
+        private const float WindLoopGain = 0.6f;     // volume do laço de vento do túnel (0 a 1)
 
         protected override void OnInit(Params args)
         {
             _length = Mathf.Max(2f, args.GetFloat("length", 10f));
             _width = Mathf.Max(1.5f, args.GetFloat("width", 3f));
+            // O vento do túnel sopra de verdade: laço de rajada no meio dele (só se ouve de perto).
+            var hum = new GameObject("WindSound").transform;
+            hum.SetParent(transform, false);
+            hum.localPosition = new Vector3(0f, 1f, _length * 0.5f);
+            Game.Audio.Loop("gust", hum, WindLoopGain);
             var force = Mathf.Max(0f, args.GetFloat("force", Tail ? 4f : 1.2f));
             AirPush = Tail ? force : force * 0.8f;
             GroundPush = Tail ? force * 0.25f : force;
