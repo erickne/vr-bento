@@ -28,6 +28,12 @@ namespace Bento.Mechanics
         private const float SeeThroughShade = 0.9f;  // o material transparente não tem luz: escurece um pouco para casar
         private const float CameraReach = 8f;        // m da criança até onde a parede pode estar entre ela e a câmera
         private const int SeeThroughLayer = 2;       // "Ignore Raycast": a câmera não bate no que está transparente
+        private const float GableGapM = 0.1f;        // m da ponta da empena até a cumeeira (fica debaixo das lajes)
+        private const float ChimneyM = 0.55f;        // m de lado da chaminé
+        private const float ChimneySinkM = 0.2f;     // m que o pé da chaminé entra na água do telhado
+        private const float ChimneyOverM = 0.5f;     // m que a chaminé passa da cumeeira
+        private const float ChimneyAlongZ = 0.22f;   // fração do comprimento da casa, do meio até a chaminé (para longe da porta)
+        private const float WholeAlpha = 0.999f;     // opacidade a partir da qual a peça conta como inteira
         private static Shader _clearShader;
 
         /// <summary>Uma peça que pode ficar transparente: o desenho, o colisor e os dois materiais.</summary>
@@ -44,6 +50,10 @@ namespace Bento.Mechanics
 
         private readonly List<Piece> _roofPieces = new List<Piece>();
         private readonly List<Piece> _wallPieces = new List<Piece>();
+        // Enfeite só de desenho (telhas, portas, janelas, placa): some enquanto alguma peça do grupo está transparente.
+        private GameObject _roofTrim;
+        private GameObject _wallTrim;
+        private Vector3 _chimneyTop;
         private Collider _upperFloor;
 
         private Transform _roof;
@@ -77,7 +87,7 @@ namespace Bento.Mechanics
             get
             {
                 var n = 0;
-                foreach (var piece in _wallPieces) if (piece.Alpha < 0.999f) n++;
+                foreach (var piece in _wallPieces) if (piece.Alpha < WholeAlpha) n++;
                 return n;
             }
         }
@@ -95,9 +105,12 @@ namespace Bento.Mechanics
 
             var wallColor = look == "tent" ? new Color(0.9f, 0.55f, 0.3f) : look == "ruin" ? new Color(0.6f, 0.6f, 0.58f) : new Color(0.85f, 0.7f, 0.5f);
             BuildWalls(door, look == "ruin", wallColor);
-            if (_hasRoof) BuildRoof(look);
+            if (_hasRoof) BuildRoof(look, door, wallColor);
             if (floors == 2) BuildUpperFloor(door);
             if (look != "ruin") Dress(door);
+            // Cartão 98: com o gráfico ligado a casa ganha o enfeite; sem ele fica a casa de antes.
+            if (look != "ruin" && Vida.On)
+                _wallTrim = HouseTrim.Walls(transform, _w, _d, _wallHeight, _h, floors, door, look == "tent", WallThickness, DoorWidth, DoorHeight);
         }
 
         // Cartão 69: lanterna ao lado da porta e um barril num canto, por fora e sem colisor (não mudam onde se pisa).
@@ -145,7 +158,7 @@ namespace Bento.Mechanics
             _wallPieces.Add(MakePiece(wall, collider, color));
         }
 
-        private void BuildRoof(string look)
+        private void BuildRoof(string look, string door, Color wallColor)
         {
             _roof = StructureMechanics.Group(transform, "Roof", new Vector3(0f, _wallHeight, 0f));
             if (look == "tent")
@@ -155,6 +168,7 @@ namespace Bento.Mechanics
                 var hull = cone.AddComponent<MeshCollider>();
                 hull.convex = true;
                 _roofPieces.Add(MakePiece(cone, hull, yellow));
+                if (Vida.On) _roofTrim = HouseTrim.Tent(_roof, _h * 0.8f);
                 return;
             }
             var red = new Color(0.7f, 0.25f, 0.2f);
@@ -169,6 +183,41 @@ namespace Bento.Mechanics
                 // Telhado firme: antes não tinha colisor e o robô ficava em cima da parede, dentro do telhado, sumido.
                 _roofPieces.Add(MakePiece(slab, slab.AddComponent<BoxCollider>(), red));
             }
+            if (Objetos.Off) return;   // BENTO_OBJETOS=0 é a casa de antes, sem empena nem chaminé
+            Closings(door, wallColor, half);
+            if (Vida.On)
+                _roofTrim = HouseTrim.Roof(_roof, half, RoofRise, _d + 2f * RoofOverhang, RoofThickness, _chimneyTop, ChimneyM, red, Stone);
+        }
+
+        private static readonly Color Stone = new Color(0.62f, 0.6f, 0.58f);
+
+        // Cartão 98: empenas (o telhado era aberto nas pontas) e chaminé. São firmes como parecem e são peças do
+        // telhado: ficam transparentes com ele e a câmera passa. Valem em todo nível de gráfico, para a colisão
+        // não depender do desenho.
+        private void Closings(string door, Color wallColor, float half)
+        {
+            var gable = RoundMesh.Roof(_w, RoofRise - GableGapM, WallThickness, 0.05f);
+            for (var end = -1; end <= 1; end += 2)
+            {
+                var wall = Art.Soft(gable, _roof, new Vector3(0f, 0f, end * (_d - WallThickness) * 0.5f), wallColor);
+                wall.name = "Gable";
+                var hull = wall.AddComponent<MeshCollider>();
+                hull.sharedMesh = gable;
+                hull.convex = true;
+                _roofPieces.Add(MakePiece(wall, hull, wallColor));
+            }
+            // Chaminé na água da direita, na metade longe da porta; o pé entra no telhado e o topo passa da cumeeira.
+            var x = half * 0.5f;
+            var z = (door == "n" ? -1f : 1f) * _d * ChimneyAlongZ;
+            var foot = RoofRise * 0.5f - ChimneySinkM;
+            var top = RoofRise + ChimneyOverM;
+            var size = new Vector3(ChimneyM, top - foot, ChimneyM);
+            var chimney = Art.Soft(RoundMesh.SoftBox(size, 0.04f, 1), _roof, new Vector3(x, (foot + top) * 0.5f, z), Stone);
+            chimney.name = "Chimney";
+            var box = chimney.AddComponent<BoxCollider>();
+            box.size = size;
+            _roofPieces.Add(MakePiece(chimney, box, Stone));
+            _chimneyTop = new Vector3(x, top, z);
         }
 
         /// <summary>Piso a altura h com um vão junto a uma parede, onde mora a escada que sobe por dentro.</summary>
@@ -211,6 +260,8 @@ namespace Bento.Mechanics
             foreach (var piece in _roofPieces) FadeTo(piece, seeThrough, dt);
             var toCamera = seeThrough && camera.Camera != null ? camera.Camera.transform.position - Player.Center : Vector3.zero;
             foreach (var piece in _wallPieces) FadeTo(piece, seeThrough && Between(piece, toCamera), dt);
+            ShowTrim(_roofTrim, _roofPieces);
+            ShowTrim(_wallTrim, _wallPieces);
 
             if (_floorVisual == null) return;
             // O colisor do piso fica sempre: só o desenho some, e só para quem está embaixo.
@@ -228,6 +279,15 @@ namespace Bento.Mechanics
             return piece.Collider.Raycast(ray, out _, Mathf.Max(CameraReach, toCamera.magnitude));
         }
 
+        // O enfeite não fica transparente: some inteiro enquanto alguma peça firme do grupo não está inteira.
+        private static void ShowTrim(GameObject trim, List<Piece> pieces)
+        {
+            if (trim == null) return;
+            var whole = true;
+            foreach (var piece in pieces) whole &= piece.Alpha >= WholeAlpha;
+            if (trim.activeSelf != whole) trim.SetActive(whole);
+        }
+
         private static Piece MakePiece(GameObject go, Collider collider, Color color)
         {
             var renderer = go.GetComponent<Renderer>();
@@ -242,7 +302,7 @@ namespace Bento.Mechanics
             var target = clear ? SeeThroughAlpha : 1f;
             if (Mathf.Approximately(piece.Alpha, target) && (clear || piece.Renderer.sharedMaterial == piece.Opaque)) return;
             piece.Alpha = Mathf.MoveTowards(piece.Alpha, target, (1f - SeeThroughAlpha) * dt / FadeSeconds);
-            if (piece.Alpha >= 0.999f)
+            if (piece.Alpha >= WholeAlpha)
             {
                 piece.Renderer.sharedMaterial = piece.Opaque;
                 return;

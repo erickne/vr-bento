@@ -139,3 +139,21 @@ colisores dele, e só some do desenho no nível cheio (Médio e Completo), como 
 desenho novo num filho `ObjetosProp` com os materiais das partes de antes. Vida: placa e lanterna penduradas
 balançam (`SceneryMotion`), bandeirola e toldo são pano com onda (`Vida.Kind.Cloth`), cogumelos balançam, e os
 modelos postos pela fase (`prop`: palmeira, árvore, cogumelo) balançam ou respiram pela marca do `Vida`.
+
+### Grupo 1, parte (b): casa e oficina
+
+`House` ganhou duas coisas firmes e um enfeite. Firmes (peças do telhado, com colisor, ficam transparentes com
+ele; valem em todo nível de gráfico e só saem com `BENTO_OBJETOS=0`): as duas empenas, que fecham as pontas do
+telhado, e a chaminé. Os colisores de antes (paredes, lajes, piso de cima) não mudaram. Enfeite (`HouseTrim`, só
+com `Vida.On`, sem colisor): telhas sobre as lajes no mesmo beiral, cumeeira, chapéu e fumaça da chaminé, cantos
+roliços, viga no alto, batentes e verga, porta de duas folhas abertas e encostadas na parede (8 cm), janelas
+acesas e a placa pendurada que balança, com o braço a 2,5 m e a ponta de baixo acima da cabeça do robô (1,2 m).
+O enfeite some inteiro enquanto o telhado ou alguma parede está transparente. A tenda ganha mastro e bandeira de
+pano. A fumaça é do kit de efeitos: só sai perto da câmera do jogo.
+
+`Workshop`: bancada de cantos redondos com gavetas, caixa de ferramentas e martelo (uma malha por cor, dentro do
+mesmo colisor), a seta gira no desenho (`Vida.Kind.SpinBob`; no nível Off continua o giro do script) e a bancada
+amassa (`Balanco`) na troca e quando faltam porcas.
+
+Vídeo com volta em torno do alvo: `BENTO_OBJETOS_ORBITA=150 BENTO_OBJETOS_ANGULO=105 BENTO_OBJETOS_PERTO=1`
+(graus da volta, de onde começa, e a criança vai para perto do alvo para os efeitos saírem).
