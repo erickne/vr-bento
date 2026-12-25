@@ -54,8 +54,8 @@ namespace Bento.Mechanics
                 case "gear": Gear(t, Vector3.up * 0.4f, 0.6f, Gold); break;
                 case "deer": VillainLook.Build(t, "deer"); break;
                 case "hooded": VillainLook.Build(t, "hooded"); break;
-                case "alien": VillainLook.Build(t, "alien"); break;
-                case "alienkid": VillainLook.Build(t, "alien"); t.localScale = Vector3.one * 0.5f; break;
+                case "alien": VillainLook.Build(t, "alien"); Kind(t); break;
+                case "alienkid": VillainLook.Build(t, "alien"); Kind(t); t.localScale = Vector3.one * 0.5f; break;
                 case "frog": Frog(t); break;
                 case "tinfrog":
                     BaddieLook.Build(t, "hopper");
@@ -533,6 +533,20 @@ namespace Bento.Mechanics
         {
             P(PrimitiveType.Sphere, t, new Vector3(0f, 0.1f, 0f), new Vector3(1.4f, 0.7f, 1.2f), new Color(0.45f, 0.32f, 0.2f));
             P(PrimitiveType.Sphere, t, new Vector3(0f, 0.15f, 0.5f), new Vector3(0.5f, 0.4f, 0.3f), new Color(0.1f, 0.07f, 0.05f));
+        }
+    
+        // Ângulo das sobrancelhas bravas do vilão (VillainLook) e o das sobrancelhas de quem está contente, em graus.
+        private const float AngryBrowDeg = 22f;
+        private const float KindBrowDeg = 14f;
+
+        // Nas cenas a família alienígena não é vilã: vira as sobrancelhas bravas (lado de dentro baixo) ao contrário.
+        private static void Kind(Transform t)
+        {
+            foreach (var part in t.GetComponentsInChildren<Transform>())
+            {
+                var z = Mathf.DeltaAngle(0f, part.localEulerAngles.z);
+                if (Mathf.Abs(Mathf.Abs(z) - AngryBrowDeg) < 0.5f) part.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Sign(z) * KindBrowDeg);
+            }
         }
     }
 }

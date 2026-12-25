@@ -22,6 +22,9 @@ namespace Bento.Core
         private const float WaitVoiceMaxSeconds = 8f;     // a fala que já tocava acaba; mais que isso, a cena entra
         private const float VoiceTailSeconds = 0.8f;      // respiro depois da fala antes de acabar
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
+        private const float WallMarginM = 0.4f;           // a câmera para isto antes de uma parede entre ela e o alvo
+        private const float WallMinDistM = 1.2f;          // nem a parede traz a câmera mais perto do alvo que isto
+        private const int WallHits = 16;                  // quantos toques o raio da câmera lê de uma vez
         private const float ShotBlendSeconds = 0.6f;      // de uma tomada para a outra
         /// <summary>Segundos que a câmera leva para voltar para trás da criança no fim.</summary>
         public const float ReturnSeconds = 1.2f;
@@ -79,6 +82,7 @@ namespace Bento.Core
         private bool _savedHeld;
         private bool _wasDown;
         private Transform _props;
+        private readonly RaycastHit[] _wallHits = new RaycastHit[WallHits];
         private readonly Dictionary<string, Transform> _named = new Dictionary<string, Transform>();
         private readonly Dictionary<Transform, Saved> _touched = new Dictionary<Transform, Saved>();
         private Act[] _acts = Array.Empty<Act>();
@@ -484,8 +488,34 @@ namespace Bento.Core
             var pose = _shotFallback
                 ? CutsceneCamera.Hero(u, _hero, _heroForward, BipePoint())
                 : CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
+            pose = Unblock(pose, (_shotFallback ? _hero : _shotPoint) + Vector3.up * CutsceneCamera.TargetLookUpM);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
             if (_shot > 0 && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
+            return pose;
+        }
+
+        // Parede, morro ou telhado entre o alvo e a câmera: a câmera chega para a frente na mesma linha
+        // (a mesma rotação, então o alvo fica no mesmo lugar da tela). A criança, o Bipe e os adereços não contam.
+        private Pose Unblock(Pose pose, Vector3 focus)
+        {
+            var away = pose.position - focus;
+            var dist = away.magnitude;
+            if (dist <= WallMinDistM) return pose;
+            var dir = away / dist;
+            var n = Physics.RaycastNonAlloc(focus, dir, _wallHits, dist, ~0, QueryTriggerInteraction.Ignore);
+            var near = dist;
+            var player = _game.Player?.Body;
+            var bipe = Bipe?.Invoke();
+            for (var i = 0; i < n; i++)
+            {
+                var t = _wallHits[i].transform;
+                if (_wallHits[i].distance >= near) continue;
+                if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe)) || (_props != null && t.IsChildOf(_props))) continue;
+                near = _wallHits[i].distance;
+            }
+            // Bateu logo no alvo (ele está em cima de um telhado, encostado no morro): melhor a vista como era.
+            if (near >= dist || near < WallMinDistM + WallMarginM) return pose;
+            pose.position = focus + dir * Mathf.Max(WallMinDistM, near - WallMarginM);
             return pose;
         }
 

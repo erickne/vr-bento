@@ -17,8 +17,8 @@
      "type": "rise",
      "target": "kind:rocket",
      "seconds": 4,
-     "dist": 8,
-     "lift": 11
+     "dist": 10,
+     "lift": 16
     },
     {
      "type": "look",
@@ -47,7 +47,7 @@
      "target": "hero",
      "name": "brilho1",
      "ground": true,
-     "scale": 1.6,
+     "scale": 2.6,
      "offset": {
       "x": -12,
       "y": 0,
@@ -61,7 +61,7 @@
      "target": "hero",
      "name": "brilho2",
      "ground": true,
-     "scale": 1.6,
+     "scale": 2.6,
      "offset": {
       "x": 7,
       "y": 0,
@@ -75,7 +75,7 @@
      "target": "hero",
      "name": "brilho3",
      "ground": true,
-     "scale": 1.6,
+     "scale": 2.6,
      "offset": {
       "x": 16,
       "y": 0,
@@ -292,8 +292,8 @@
      "type": "closeup",
      "target": "prop:capuz",
      "seconds": 6,
-     "dist": 4,
-     "lift": 1.5
+     "dist": 5,
+     "lift": 5
     },
     {
      "type": "hero",
@@ -1007,6 +1007,13 @@
       "y": 0,
       "z": -0.4
      }
+    },
+    {
+     "at": 2,
+     "act": "lookat",
+     "actor": "prop:alien",
+     "target": "hero",
+     "seconds": 0.3
     },
     {
      "at": 2.2,
@@ -1785,13 +1792,13 @@
      "at": 7,
      "act": "spawn",
      "prop": "smokehand",
-     "target": "hero",
+     "target": "kind:rocket",
      "name": "mao",
      "scale": 1.5,
      "offset": {
-      "x": -6,
-      "y": 4,
-      "z": 30
+      "x": -7,
+      "y": 2,
+      "z": 3
      }
     },
     {
@@ -1807,9 +1814,9 @@
      "target": "kind:rocket",
      "seconds": 1.6,
      "offset": {
-      "x": 0,
-      "y": -6,
-      "z": 2
+      "x": -1.6,
+      "y": 0,
+      "z": 0
      }
     },
     {
