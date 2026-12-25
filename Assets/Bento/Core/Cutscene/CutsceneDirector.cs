@@ -25,7 +25,9 @@ namespace Bento.Core
         private const float WallMarginM = 0.4f;           // a câmera para isto antes de uma parede entre ela e o alvo
         private const float WallMinDistM = 1.2f;          // nem a parede traz a câmera mais perto do alvo que isto
         private const float FrameMaxTargetM = 9f;         // alvo mais alto que isto (fábrica, arena) enquadra como se tivesse isto
-        private const float DefaultFovDeg = 60f;          // sem câmera (teste): campo de visão vertical padrão
+        private const float DefaultFovDeg = 60f;
+        private static readonly float[] TryYawDeg = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };   // giros em volta do alvo
+        private const float TerrainSizeM = 6f;            // peça maior que isto com a câmera dentro é chão/morro, não tampa          // sem câmera (teste): campo de visão vertical padrão
         private const int WallHits = 16;                  // quantos toques o raio da câmera lê de uma vez
         private const float ShotBlendSeconds = 0.6f;      // de uma tomada para a outra
         /// <summary>Segundos que a câmera leva para voltar para trás da criança no fim.</summary>
@@ -70,6 +72,8 @@ namespace Bento.Core
         private bool _shotFallback;
         private Transform _shotTarget;
         private readonly List<Renderer> _shotParts = new List<Renderer>();
+        private readonly List<Renderer> _scenery = new List<Renderer>();
+        private float _shotYaw;
         private Vector3 _shotPoint;
         private Pose _shotFrom;
         private Pose _pose;
@@ -326,7 +330,7 @@ namespace Bento.Core
             _t = 0f;
             _returning = false;
             _wasDown = true;   // o botão que disparou o gatilho não pula
-            _named.Clear();
+            _named.Clear(); _scenery.Clear();
             _touched.Clear();
             _shake = 0f;
             _shakeLeft = 0f;
@@ -473,7 +477,56 @@ namespace Bento.Core
                 _shotTarget = null;
             }
             Parts(_shotFallback ? null : _shotTarget);
+            _shotYaw = 0f;
             if (_firstPerson) PointAt(_shotPoint, true);
+            else if (!_shotFallback && shot != null) _shotYaw = ClearYaw(shot);
+        }
+
+        // Árvores, cactos, vigas e casas não têm colisor: o raio do Unblock passa por elas. Antes da tomada, gira a
+        // câmera em volta do alvo até achar um lado em que nenhuma caixa desenhada fique entre os dois.
+        private float ClearYaw(CutsceneShot shot)
+        {
+            if (shot.type != Cutscene.ShotLook && shot.type != Cutscene.ShotCloseup && shot.type != Cutscene.ShotOrbit) return 0f;
+            if (!TargetBox(out var box)) return 0f;
+            if (_scenery.Count == 0 && _game.LevelRoot != null)
+                foreach (var r in _game.LevelRoot.GetComponentsInChildren<MeshRenderer>()) _scenery.Add(r);
+            var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
+            var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
+            var mid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
+            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov);
+            var best = 0f;
+            var bestHits = int.MaxValue;
+            foreach (var yaw in TryYawDeg)
+            {
+                var cam = box.center + Quaternion.Euler(0f, yaw, 0f) * (mid.position - box.center);
+                var hits = Covers(box.center, cam);
+                if (hits < bestHits) { bestHits = hits; best = yaw; }
+                if (hits == 0) break;
+            }
+            return best;
+        }
+
+        // Quantas peças do cenário tampam a linha do alvo até a câmera.
+        private int Covers(Vector3 focus, Vector3 cam)
+        {
+            var away = cam - focus;
+            var dist = away.magnitude;
+            if (dist < 0.1f) return 0;
+            var ray = new Ray(focus, away / dist);
+            var player = _game.Player?.Body;
+            var bipe = Bipe?.Invoke();
+            var n = 0;
+            foreach (var r in _scenery)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || _shotParts.Contains(r)) continue;
+                var t = r.transform;
+                if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe))) continue;
+                var b = r.bounds;
+                if (b.Contains(focus)) continue;   // o alvo está dentro (chão, sala): não é tampa
+                if (b.Contains(cam)) { if (b.size.x < TerrainSizeM && b.size.z < TerrainSizeM) n++; continue; }
+                if (b.IntersectRay(ray, out var at) && at < dist) n++;
+            }
+            return n;
         }
 
         // As peças que desenham o alvo (sem fumaça nem brilho): delas sai o tamanho para o enquadramento.
@@ -522,6 +575,7 @@ namespace Bento.Core
                 var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
                 pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov);
                 focus = box.center;
+                if (_shotYaw != 0f) pose = CutsceneCamera.Aim(focus + Quaternion.Euler(0f, _shotYaw, 0f) * (pose.position - focus), focus);
             }
             pose = Unblock(pose, focus);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);

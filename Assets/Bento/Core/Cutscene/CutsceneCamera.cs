@@ -184,7 +184,8 @@ namespace Bento.Core
             return new Pose(Vector3.Lerp(a.position, b.position, t), Quaternion.Slerp(a.rotation, b.rotation, t));
         }
 
-        private static Pose Aim(Vector3 pos, Vector3 at) => new Pose(pos, Quaternion.LookRotation(Safe(at - pos, Vector3.forward)));
+        /// <summary>Pose em pos olhando para at.</summary>
+        public static Pose Aim(Vector3 pos, Vector3 at) => new Pose(pos, Quaternion.LookRotation(Safe(at - pos, Vector3.forward)));
 
         private static Vector3 Safe(Vector3 dir, Vector3 fallback) => dir.sqrMagnitude > 1e-6f ? dir : fallback;
     }
