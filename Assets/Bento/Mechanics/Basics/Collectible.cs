@@ -25,6 +25,9 @@ namespace Bento.Mechanics
         private bool _taken;
         private bool _soft;          // forma macia: o giro e o sobe e desce são do shader (Vida)
         private float _pop = 1f;
+        private TrailRenderer _trail;
+        private static readonly Color TrailRed = new Color(0.95f, 0.3f, 0.35f, 0.9f);
+        private static readonly Color TrailBlue = new Color(0.3f, 0.5f, 1f, 0f);
 
         /// <summary>Tipo fixo dos atalhos (nut, gear). Nulo = vem do argumento kind.</summary>
         protected virtual string FixedKind => null;
@@ -124,7 +127,10 @@ namespace Bento.Mechanics
             {
                 var pull = MagnetRadius * Player.Abilities.Multiplier(Stat.Magnet);
                 if (PlayerWithin(pull))
+                {
                     transform.position = Vector3.MoveTowards(transform.position, Player.Center, MagnetSpeed * Time.deltaTime);
+                    if (pull > MagnetRadius * 1.5f) EnsureTrail();   // só com o ímã forte: rastro vermelho e azul
+                }
             }
 
             if (_taken || !PlayerWithin(_radius)) return;
@@ -134,6 +140,25 @@ namespace Bento.Mechanics
             Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
             Game.Audio.Play(big ? Cue.CollectBig : Cue.Collect, transform.position);
             Destroy(gameObject);
+        }
+
+        /// <summary>O ímã com este multiplicador puxaria esta peça de from? (A engrenagem não é puxada.)</summary>
+        public bool PullableBy(Vector3 from, float multiplier) =>
+            !_taken && _kind != "gear" && (transform.position - from).sqrMagnitude <= MagnetRadius * multiplier * MagnetRadius * multiplier;
+
+        // Rastro curto atrás da peça puxada, para ver o fio de coisas vindo.
+        private void EnsureTrail()
+        {
+            if (_trail != null) { _trail.emitting = true; return; }
+            _trail = gameObject.AddComponent<TrailRenderer>();
+            _trail.sharedMaterial = Ambient.ParticleMaterial();
+            _trail.time = 0.3f;
+            _trail.startWidth = 0.22f;
+            _trail.endWidth = 0f;
+            _trail.startColor = TrailRed;
+            _trail.endColor = TrailBlue;
+            _trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _trail.receiveShadows = false;
         }
 
         // Com a criança perto a peça cresce um pouco (e volta quando ela se afasta). Parada, não escreve nada.

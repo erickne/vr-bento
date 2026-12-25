@@ -45,6 +45,9 @@ namespace Bento.Mechanics
             return tool;
         }
 
+        /// <summary>Encurta a recarga (o "nada aqui" do ímã deixa tentar de novo logo).</summary>
+        protected void CutRecharge(float seconds) => _cooldown = Mathf.Min(_cooldown, seconds);
+
         /// <summary>Segura a recarga por mais um tempo (o bumerangue só recarrega depois de voltar).</summary>
         protected void HoldRecharge(float seconds) => _cooldown = Mathf.Max(_cooldown, seconds);
 

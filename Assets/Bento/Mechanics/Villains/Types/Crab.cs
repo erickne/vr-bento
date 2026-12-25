@@ -34,6 +34,7 @@ namespace Bento.Mechanics
         protected override float BodyRadius => 0.6f * Reach;   // largo de garra a garra
         protected override bool BubbleWorks => Open || MoveMath.Behind(transform.position, transform.forward, Player.Body.position);
         protected override bool HasGuard => true;   // o ímã arranca o casco por uns segundos
+        protected override bool FlipsWhenDisarmed => true;   // sem casco, cai de costas com as perninhas para cima
         protected override bool WeakNow => Open || PlayerDistance < HintM;
         protected override Vector3 WeakSpot => Open ? Vector3.up * (HeightM + 0.9f) : new Vector3(0f, HeightM + 0.5f, -0.9f);
 

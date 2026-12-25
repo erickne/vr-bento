@@ -83,6 +83,9 @@ namespace Bento.Mechanics
         private float _overrideT;
         private float _sinceProgress;
         private float _spinT = -1f;
+        private string[] _lesson;       // sequência de ícones do balão (cartão 111)
+        private float _lessonT;
+        private const float LessonStepS = 1.8f;
 
         /// <summary>Nome do ícone no balão agora; vazio quando escondido.</summary>
         public string BalloonIcon { get; private set; } = "";
@@ -244,6 +247,7 @@ namespace Bento.Mechanics
             _subs.Add(events.Subscribe<Signal>(e =>
             {
                 if (e.Name == "workshop_need") ShowOverride("nut");
+                else if (e.Name == MagnetTool.LessonSignal) { _lesson = MagnetTool.LessonIcons; _lessonT = LessonStepS * _lesson.Length; _rig.Play(RigShot.Hop); Refresh(); }
                 // Cartão 106: a criança chegou perto de um item do cinto. O Bipe mostra o ícone dele e comemora.
                 else if (e.Name != null && e.Name.StartsWith(ItemPickup.HintSignalPrefix, StringComparison.Ordinal))
                 {
@@ -341,6 +345,7 @@ namespace Bento.Mechanics
         {
             if (_stepShowT > 0f) _stepShowT -= dt;
             if (_overrideT > 0f) _overrideT -= dt;
+            if (_lessonT > 0f) _lessonT -= dt;
             if (_cheerT > 0f) _cheerT -= dt;
             _rig.SetMode(_cheerT > 0f ? RigMode.Cheer : RigMode.Normal);
             _sinceProgress += dt;
@@ -358,7 +363,14 @@ namespace Bento.Mechanics
         {
             string icon = "";
             var withDots = false;
-            if (_overrideT > 0f) icon = _override;
+            if (_lessonT > 0f && _lesson != null)
+            {
+                // Sequência sem texto: cada ícone um tempo, com um pio na troca.
+                var step = Mathf.Min(_lesson.Length - 1, (int)((LessonStepS * _lesson.Length - _lessonT) / LessonStepS));
+                icon = _lesson[step];
+                if (icon != BalloonIcon) _game.Audio?.Play(Cue.BipeChirp, transform.position, 0.5f);
+            }
+            else if (_overrideT > 0f) icon = _override;
             else if (_stepShowT > 0f && _stepIcon.Length > 0) { icon = _stepIcon; withDots = _count > 1; }
 
             var changed = icon != BalloonIcon;

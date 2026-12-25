@@ -37,7 +37,8 @@ namespace Bento.Mechanics
         private const string VillainKind = "villain";
         // Armas de brinquedo, rasteira e mergulho (cartão 71)
         public const float ToyDazeS = 1.2f;              // tontura do bumerangue no último ponto e do ímã em quem não tem guarda
-        public const float DisarmS = 4f;                 // sem escudo/casco depois do ímã (forte = x1.6)
+        public const float DisarmS = 5f;                 // s sem escudo/casco depois do ímã (forte = x1.6: 8 s); no difícil encurta (DisarmHardScale)
+        public const float DisarmHardScale = 0.7f;
         public const float SlideRadiusM = 1.6f;          // a rasteira derruba quem está a essa distância
         public const float SlideHeightM = 1f;            // e quase na mesma altura (voando, não)
         public const float SlideStunS = 1.6f;            // tempo caído
@@ -59,6 +60,7 @@ namespace Bento.Mechanics
         private bool _wasWeak;   // som quando o ponto fraco abre e fecha
         private ToyStatus _toy;
         private float _disarm;
+        private DisarmFx _disarmFx;
         private bool _toyWindowUsed;
         private float _sinceStomp = 99f;
         private readonly DanceWatch _dance = new DanceWatch();
@@ -167,6 +169,14 @@ namespace Bento.Mechanics
         public virtual string ToyKind => Type;
         /// <summary>O ímã arrancou o escudo/casco: a bolha e o pisão contam por um tempo, de qualquer lado.</summary>
         public bool Disarmed => _disarm > 0f;
+        /// <summary>Segundos que faltam do casco/escudo fora (para o anel de tempo e o casco voltar).</summary>
+        public float DisarmLeft => _disarm;
+        /// <summary>Tem guarda e ela ainda está no lugar: o ímã tem o que arrancar aqui.</summary>
+        public bool MagnetCanStrip => HasGuard && !Disarmed && State != BaddieState.Captured;
+        /// <summary>A peça (casco, escudo) que voa para o ímã; nulo se o tipo não tem uma peça com nome.</summary>
+        protected virtual Transform GuardPiece => Body != null ? (Body.Get("Shell") ?? Body.Get("Shield")) : null;
+        /// <summary>Vira de barriga para cima quando o casco sai (caranguejo); os outros só balançam tontos.</summary>
+        protected virtual bool FlipsWhenDisarmed => false;
         /// <summary>Parado olhando a criança dançar.</summary>
         public bool Distracted => _dance.Watching;
         /// <summary>Gelo, tinta ou sopro de agora (nulo se nunca levou).</summary>
@@ -232,9 +242,14 @@ namespace Bento.Mechanics
                     if (Strip()) break;
                     if (HasGuard)
                     {
-                        _disarm = Mathf.Max(_disarm, DisarmS * hit.Power);
-                        Burst.Play(transform.parent, ToyCenter, DisarmColor, 10, 3f, 0.6f, 0.16f, 6f);
+                        var seconds = DisarmS * hit.Power * (Health.Level(Game) == DifficultyLevel.Hard ? DisarmHardScale : 1f);
+                        _disarm = Mathf.Max(_disarm, seconds);
+                        Burst.Play(transform.parent, ToyCenter, DisarmColor, 14, 4f, 0.7f, 0.18f, 6f);
                         Game.Audio.Play(Cue.Clank, transform.position);
+                        Stun(seconds, false);   // tonto e parado enquanto o casco está fora: dá para chegar com calma
+                        if (_disarmFx == null) _disarmFx = gameObject.AddComponent<DisarmFx>();
+                        _disarmFx.Begin(this, Game, Pose, GuardPiece, HeightM, FlipsWhenDisarmed);
+                        if (Game.Inventory.Get(MagnetTool.TipUsed) == 0) Game.Inventory.Add(MagnetTool.TipUsed, 1);   // já aprendeu: a lição não volta
                         break;
                     }
                     Stun(ToyDazeS * hit.Power, false);

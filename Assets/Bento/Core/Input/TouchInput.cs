@@ -112,6 +112,8 @@ namespace Bento.Core
                 if (e.Tool == FuelTool) touch._fuelLeft = Mathf.Clamp01(e.Left);
                 else touch._rechargeLeft = Mathf.Clamp01(e.Left);
             });
+            // Sinal de uma mecânica (ímã com bicho de casco ao alcance): o botão de usar pulsa.
+            touch._pulseSub = game.Events.Subscribe<Signal>(e => { if (e.Name == "usepulse:1") touch._usePulse = true; else if (e.Name == "usepulse:0") touch._usePulse = false; });
             touch._grantSub = game.Events.Subscribe<ItemGranted>(e => { touch._newItem = e.Item; touch._newItemHintLeft = NewItemHintSeconds; });
             // O botão de disparo mostra o item na mão (a bolha fica com o anel de sempre).
             touch._beltSub = game.Events.Subscribe<BeltChanged>(e =>
@@ -174,10 +176,14 @@ namespace Bento.Core
         private void OnEnable() => EnhancedTouchSupport.Enable();
         private System.IDisposable _beltSub;
         private System.IDisposable _grantSub;
+        private System.IDisposable _pulseSub;
+        private bool _usePulse;
+        /// <summary>O botão de usar está pulsando porque tem um alvo bom ao alcance (ímã).</summary>
+        public bool UsePulseShowing => _usePulse;
         private float _fuelLeft;            // parte vazia do tanque da mochila (0 = cheio)
         private string _newItem;
         private float _newItemHintLeft;
-        private void OnDestroy() { _rechargeSub?.Dispose(); _beltSub?.Dispose(); _hintSub?.Dispose(); _grantSub?.Dispose(); }
+        private void OnDestroy() { _rechargeSub?.Dispose(); _beltSub?.Dispose(); _hintSub?.Dispose(); _grantSub?.Dispose(); _pulseSub?.Dispose(); }
 
         /// <summary>O botão de usar está piscando: item novo na mão que a criança ainda não usou.</summary>
         public bool NewItemHintShowing { get; private set; }
@@ -347,6 +353,11 @@ namespace Bento.Core
             var active = _game?.Items != null && _newItem != null && _game.Items.IsActive(_newItem);
             if (active && (frame.UseHeld || frame.UsePressed)) _newItemHintLeft = 0f;
             NewItemHintShowing = active && _newItemHintLeft > 0f;
+            // Alvo bom ao alcance: o botão cresce e pisca no ritmo da batida.
+            var beat = _usePulse && active ? 1f + 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : 1f;
+            if (_use.Root.localScale.x != beat) _use.Root.localScale = Vector3.one * beat;
+            if (_usePulse && active && !NewItemHintShowing)
+                _use.Back.color = Color.Lerp(_use.Back.color, ComboHintColor, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f));
             if (!NewItemHintShowing) return;
             _newItemHintLeft -= Time.unscaledDeltaTime;
             var k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * NewItemHintHz * Mathf.PI * 2f);
