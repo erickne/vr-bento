@@ -29,6 +29,10 @@ namespace Bento.Mechanics
         // Balão
         private const float BalloonSizeM = 0.5f;
         private const float BalloonAboveHeadM = 0.55f;
+        // Faixa da tela onde o balão pode ficar: fora da fila de cima do HUD (contadores, vidas, pausa) e dos botões do polegar.
+        private const float BalloonMaxViewY = 0.74f;
+        private const float BalloonMinViewX = 0.10f;
+        private const float BalloonMaxViewX = 0.78f;
         private const float IconSizeM = 0.3f;
         private const float DotSizeM = 0.06f;
         private const float DotSpacingM = 0.09f;
@@ -381,6 +385,17 @@ namespace Bento.Mechanics
         {
             var cam = _game.Camera?.Camera;
             if (cam == null || _balloon == null || !_balloon.gameObject.activeSelf) return;
+            _balloon.localPosition = new Vector3(0f, 0.3f + BalloonAboveHeadM, 0f);
+            // Em tela (câmera de 3ª pessoa) o balão é preso à faixa livre do HUD: puxa pelo plano da câmera, na mesma distância.
+            if (_game.Camera is not FirstPersonCamera)
+            {
+                var view = cam.WorldToViewportPoint(_balloon.position);
+                if (view.z > 0f)
+                {
+                    var clamped = new Vector3(Mathf.Clamp(view.x, BalloonMinViewX, BalloonMaxViewX), Mathf.Min(view.y, BalloonMaxViewY), view.z);
+                    _balloon.position = cam.ViewportToWorldPoint(clamped);
+                }
+            }
             var away = _balloon.position - cam.transform.position;
             if (away.sqrMagnitude > 0.0001f) _balloon.rotation = Quaternion.LookRotation(away);
         }

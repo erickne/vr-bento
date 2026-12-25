@@ -79,7 +79,7 @@ namespace Bento.Core
             for (var i = 0; i < 3; i++)
             {
                 var x = (i - 1) * (ButtonPx + GapPx);
-                var ring = UiKit.Panel("Chosen" + i, transform, Yellow, center, center, new Vector2(x, 0f), new Vector2(ButtonPx + 36f, ButtonPx + 36f));
+                var ring = MenuKit.Toy("Chosen" + i, transform, Yellow, center, center, new Vector2(x, 0f), new Vector2(ButtonPx + 36f, ButtonPx + 36f));
                 _rings[i] = ring;
                 var card = MenuKit.Toy("Button" + i, transform, Backs[i], center, center, new Vector2(x, 0f), new Vector2(ButtonPx, ButtonPx));
                 card.raycastTarget = true;

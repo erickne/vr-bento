@@ -19,7 +19,7 @@ namespace Bento.Core
         private const float CounterWidthPx = 164f, CounterIconPx = 62f;
         private const float MissionCardWidthPx = 400f, MissionCardHeightPx = 92f;
         private const float MissionIconPx = 66f, MissionBarWidthPx = 190f;
-        private const float BossCardWidthPx = 520f, BossCardHeightPx = 84f, BossBarWidthPx = 340f;
+        private const float BossCardWidthPx = MissionCardWidthPx, BossCardHeightPx = 84f, BossBarWidthPx = 230f;
         private const float RightColumnTopPx = 112f;
         private const float EffectWidthPx = 112f, EffectHeightPx = 124f;
 
