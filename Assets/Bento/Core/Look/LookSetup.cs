@@ -20,7 +20,10 @@ namespace Bento.Core
             Shader.SetGlobalVector("_VrFogRange", new Vector4(NoFogStartM, NoFogEndM, 0f, 0f));
         }
 
-        private const float NightReach = 1.35f;   // × alcance das luzes de fogo na noite (só noite; caverna e dia ficam)
+        private const float NightReach = 1.35f;
+        private static readonly Color MoonSky = new Color(0.78f, 0.86f, 1.12f);    // luz de cima à noite (lua)
+        private static readonly Color MoonGround = new Color(0.50f, 0.58f, 0.86f); // luz de baixo à noite (chão ao luar)
+        private const float MoonFill = 0.6f;      // quanto do luar entra nos tons de hemisfério   // × alcance das luzes de fogo na noite (só noite; caverna e dia ficam)
         private const float NoFogStartM = 100000f;
         private const float NoFogEndM = 200000f;
 
@@ -62,6 +65,12 @@ namespace Bento.Core
             ground = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
             ground.b = Mathf.Min(1f, ground.b * 1.1f + 0.04f);
             ground *= theme.LightTint;
+            if (theme.Hour == SkyHour.Night)
+            {
+                // Luar: o céu e o chão puxam para um azul claro, e paredão, árvores e campo longe viram forma, não massa escura.
+                sky = Color.Lerp(sky, MoonSky, MoonFill);
+                ground = Color.Lerp(ground, MoonGround, MoonFill);
+            }
             ground.a = 1f;
             sky.a = 1f;
         }

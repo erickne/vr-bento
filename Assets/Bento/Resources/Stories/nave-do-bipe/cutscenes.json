@@ -284,16 +284,18 @@
    "mission": "motor",
    "shots": [
     {
-     "type": "look",
-     "target": "kind:house",
-     "seconds": 2
+     "type": "closeup",
+     "target": "prop:capuz",
+     "seconds": 2,
+     "dist": 6,
+     "lift": 2.5
     },
     {
-     "type": "closeup",
+     "type": "orbit",
      "target": "prop:capuz",
      "seconds": 6,
      "dist": 5,
-     "lift": 5
+     "lift": 1.5
     },
     {
      "type": "hero",
@@ -412,11 +414,11 @@
      "dist": 2.4
     },
     {
-     "type": "closeup",
+     "type": "orbit",
      "target": "prop:coroa",
      "seconds": 4,
-     "dist": 2.2,
-     "lift": 2
+     "dist": 3,
+     "lift": 1.2
     },
     {
      "type": "pan",
@@ -721,14 +723,14 @@
     {
      "type": "look",
      "target": "kind:factory",
-     "seconds": 3
+     "seconds": 4
     },
     {
-     "type": "orbit",
-     "target": "kind:factory",
-     "seconds": 6,
-     "dist": 9,
-     "lift": 4
+     "type": "closeup",
+     "target": "prop:javali",
+     "seconds": 5,
+     "dist": 4,
+     "lift": 1.2
     },
     {
      "type": "closeup",
@@ -863,14 +865,18 @@
      "seconds": 3
     },
     {
-     "type": "sky",
+     "type": "closeup",
      "target": "prop:rainha",
-     "seconds": 4
+     "seconds": 4,
+     "dist": 5,
+     "lift": 1.5
     },
     {
-     "type": "rise",
+     "type": "orbit",
      "target": "prop:rainha",
-     "seconds": 2
+     "seconds": 2,
+     "dist": 7,
+     "lift": 2
     }
    ],
    "actions": [
@@ -1090,11 +1096,9 @@
      "seconds": 4
     },
     {
-     "type": "closeup",
+     "type": "look",
      "target": "prop:planeta",
-     "seconds": 6,
-     "dist": 2.4,
-     "lift": 0.5
+     "seconds": 6
     },
     {
      "type": "sky",
@@ -1525,11 +1529,11 @@
      "seconds": 2
     },
     {
-     "type": "rise",
+     "type": "descend",
      "target": "prop:mundo",
      "seconds": 6,
-     "dist": 12,
-     "lift": 18
+     "dist": 14,
+     "lift": 10
     },
     {
      "type": "look",
@@ -1569,8 +1573,9 @@
     },
     {
      "type": "look",
-     "target": "kind:arena",
-     "seconds": 4
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "lift": 2.5
     },
     {
      "type": "closeup",
@@ -2631,8 +2636,10 @@
    "shots": [
     {
      "type": "look",
-     "target": "kind:arena",
-     "seconds": 4
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 5,
+     "lift": 2
     },
     {
      "type": "pan",
@@ -2645,8 +2652,8 @@
      "seconds": 4
     },
     {
-     "type": "look",
-     "target": "kind:arena",
+     "type": "sky",
+     "target": "prop:disco",
      "seconds": 3
     }
    ],

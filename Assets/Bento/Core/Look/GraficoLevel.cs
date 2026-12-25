@@ -13,6 +13,8 @@ namespace Bento.Core
         private const float TexelM = 0.33f;          // m por ponto do mapa
         private const int MaxSide = 384, MinSide = 32;
         private const float MarginM = 5f;            // m além do chão da fase (pega o pé do paredão)
+        private const float NightExposure = 0.12f;   // exposição a mais na noite de lua
+        private const float NightContrast = 0.04f;   // contraste a mais na noite (formas separadas do fundo)
         private const float SkyAboveM = 60f;         // m acima do chão mais alto de onde os raios descem
         private const float BakeDelayS = 0.5f;       // espera para ver o que se mexe (plataformas) antes de medir
         private const float BakeBudgetMs = 3f;       // ms de raios por quadro: a medição se espalha, sem engasgo
@@ -127,7 +129,9 @@ namespace Bento.Core
                 case SkyHour.Cold:
                     look.ShadowTint = new Color(0.95f, 0.98f, 1.06f); look.LightTint = new Color(1.00f, 1.01f, 1.03f); look.Saturation = 1.10f; break;
                 case SkyHour.Night:
-                    look.ShadowTint = new Color(0.94f, 0.97f, 1.08f); look.LightTint = new Color(1.03f, 1.01f, 0.98f); break;
+                    // Noite clara de desenho: um tico mais de exposição e de contraste, para o caminho aparecer sem lanterna.
+                    look.ShadowTint = new Color(0.94f, 0.97f, 1.08f); look.LightTint = new Color(1.03f, 1.01f, 0.98f);
+                    look.Exposure += NightExposure; look.Contrast += NightContrast; break;
                 case SkyHour.Underground:
                     look.ShadowTint = new Color(0.97f, 0.96f, 1.04f); look.LightTint = new Color(1.07f, 1.00f, 0.92f); break;
             }
