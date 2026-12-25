@@ -24,8 +24,10 @@ namespace Bento.Core
         private const float VisualPx = 130f;                              // botão do visual (brilho de três raios)
         private static readonly Vector2 VisualAtPx = new Vector2(455f, 200f); // à direita dos volumes
 
-        private static readonly Color DeleteColor = new Color(0.35f, 0.3f, 0.5f);
-        private static readonly Color ConfirmColor = new Color(0.85f, 0.3f, 0.3f);
+        private static readonly Color DeleteColor = MenuKit.Slate;
+        private static readonly Color ConfirmColor = MenuKit.Red;
+        private static readonly Color DividerColor = new Color(1f, 1f, 1f, 0.12f);
+        private static readonly float[] DividerY = { 392f, 8f };
 
         private ISaveStore _store;
         private GameObject _panel;
@@ -116,8 +118,11 @@ namespace Bento.Core
             dimImage.color = new Color(0.05f, 0.03f, 0.1f, 0.8f);
 
             var center = new Vector2(0.5f, 0.5f);
-            UiKit.Panel("Card", _panel.transform, new Color(0.14f, 0.12f, 0.24f, 0.98f), center, center, Vector2.zero,
-                new Vector2(PanelWidthPx, PanelHeightPx));
+            var card = MenuKit.Toy("Card", _panel.transform, MenuKit.PanelDark, center, center, Vector2.zero,
+                new Vector2(PanelWidthPx, PanelHeightPx), false);
+            // Faixas finas separam os três blocos: tempo, sons e perfis.
+            foreach (var y in DividerY)
+                UiKit.Panel("Divider", _panel.transform, DividerColor, center, center, new Vector2(0f, y), new Vector2(RowWidthPx, 4f));
 
             BuildClockRow();
 
@@ -147,7 +152,7 @@ namespace Bento.Core
                 _delete[slot].onClick.AddListener(() => OnDeleteClicked(captured));
             }
 
-            CloseButton = MakeButton("CloseButton", "Fechar", -430f, new Color(0.3f, 0.7f, 0.4f), out _);
+            CloseButton = MakeButton("CloseButton", "Fechar", -430f, MenuKit.Green, out _);
             CloseButton.onClick.AddListener(Close);
             _panel.SetActive(false);
         }
@@ -181,14 +186,13 @@ namespace Bento.Core
         private Button MakeStepButton(string name, string text, float x)
         {
             var center = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Panel(name, _panel.transform, DeleteColor, center, center, new Vector2(x, ClockRowY),
-                new Vector2(StepButtonPx, StepButtonPx));
-            back.raycastTarget = true;
+            var back = MenuKit.Orb(name, _panel.transform, center, new Vector2(x, ClockRowY), StepButtonPx, DeleteColor);
             var label = UiKit.Label("Text", back.transform, center, center, Vector2.zero,
                 new Vector2(StepButtonPx, StepButtonPx), TextAnchor.MiddleCenter, 60);
             label.text = text;
             var button = back.gameObject.AddComponent<Button>();
             button.targetGraphic = back;
+            button.transition = Selectable.Transition.None;
             return button;
         }
 
@@ -253,14 +257,11 @@ namespace Bento.Core
         private Button MakeButton(string name, string text, float y, Color color, out Text label)
         {
             var center = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Panel(name, _panel.transform, color, center, center, new Vector2(0f, y),
+            var button = MenuKit.ToyButton(name, _panel.transform, color, center, center, new Vector2(0f, y),
                 new Vector2(RowWidthPx, RowHeightPx));
-            back.raycastTarget = true;
-            label = UiKit.Label("Text", back.transform, center, center, Vector2.zero,
+            label = UiKit.Label("Text", button.transform, center, center, Vector2.zero,
                 new Vector2(RowWidthPx, RowHeightPx), TextAnchor.MiddleCenter, 44);
             label.text = text;
-            var button = back.gameObject.AddComponent<Button>();
-            button.targetGraphic = back;
             return button;
         }
 

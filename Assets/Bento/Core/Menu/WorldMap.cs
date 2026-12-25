@@ -11,14 +11,14 @@ namespace Bento.Core
         private const float NodePx = 210f;
         private const float RingPx = 275f;
         /// <summary>Largura útil do canvas num iPad 4:3 (altura de referência 1080).</summary>
-        private const float UsableWidthPx = 1440f;
-        private const float EdgeMarginPx = 170f;
-        private const float MaxSpacingPx = 320f;
-        private const float ZigzagPx = 95f;
+        /// <summary>Do nó da ponta até a borda da tela: folga para o anel, a beirada e o dedo.</summary>
+        private const float EdgeMarginPx = 190f;
+        private const float MaxSpacingPx = 430f;
+        private const float ZigzagPx = 120f;
         private const float TrailDotPx = 16f;
         private const int TrailDots = 4;
         private const float NumberDownPx = 165f;
-        private const float BackPx = 120f;
+        private const float BackPx = MenuKit.OrbPx;
         private const int StarCount = 30;
         private const int StarSeed = 19;
         /// <summary>O nó atual pulsa de escala 1 até 1 + PulseAmount, PulseHz vezes por segundo.</summary>
@@ -30,9 +30,8 @@ namespace Bento.Core
         private const float AxisPush = 0.5f;
         private const float AxisRelease = 0.3f;
 
-        private static readonly Color Night = new Color(0.07f, 0.1f, 0.28f);
-        private static readonly Color Green = new Color(0.3f, 0.8f, 0.4f);
-        private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
+        private static readonly Color Green = MenuKit.Green;
+        private static readonly Color Yellow = MenuKit.Yellow;
         private static readonly Color Grey = new Color(0.55f, 0.57f, 0.65f);
         private static readonly Color DarkGrey = new Color(0.3f, 0.32f, 0.4f);
         private static readonly Color SecretYellow = new Color(0.93f, 0.84f, 0.5f);
@@ -42,6 +41,9 @@ namespace Bento.Core
         private Canvas _canvas;
         private GameObject _eventSystem;
         private RectTransform _nodes;
+        private RectTransform _safe;
+        private RectTransform _planets;
+        private string[] _themes = new string[0];
         private string[] _levels = new string[0];
         private bool[] _isOpen = new bool[0];
         private Button[] _buttons = new Button[0];
@@ -55,7 +57,7 @@ namespace Bento.Core
         private int _numberOffset;
         private readonly List<Image> _pageDots = new List<Image>();
         private const float PageDotPx = 26f;
-        private const float ArrowPx = 150f;
+        private const float ArrowPx = 140f;
         private bool _axisArmed = true;
         private bool _jumpWasDown, _interactWasDown;
 
@@ -168,6 +170,16 @@ namespace Bento.Core
             SecretButton.targetGraphic.color = done ? Green : SecretYellow;
         }
 
+        /// <summary>
+        /// Diz o bioma de cada fase do mundo mostrado (o id do tema de cada uma, na ordem). O fundo ganha um planeta por bioma,
+        /// com as cores do tema. Chame antes de Show; sem chamar, os planetas ficam com cores neutras.
+        /// </summary>
+        public void SetWorld(string[] themes)
+        {
+            _themes = themes ?? new string[0];
+            BuildPlanets();
+        }
+
         /// <summary>Esconde o mapa.</summary>
         public void Hide() => _canvas.gameObject.SetActive(false);
 
@@ -177,118 +189,95 @@ namespace Bento.Core
             _canvas = canvas;
             _eventSystem = MenuKit.EnsureEventSystem(transform);
 
-            var bg = MenuKit.Stretch("Night", transform).gameObject.AddComponent<Image>();
-            bg.color = Night;
-            bg.raycastTarget = true;
-            BuildStars();
+            MenuKit.NightSky(transform, StarSeed, StarCount * 2);
+            _planets = MenuKit.Stretch("Planets", transform);
+            BuildPlanets();
+            _safe = MenuKit.SafeArea("Safe", transform);
             BuildBack();
             BuildAlbum();
-            PrevButton = BuildArrow("PrevButton", 0f, 100f, 180f, -1);
-            NextButton = BuildArrow("NextButton", 1f, -100f, 0f, 1);
+            PrevButton = BuildArrow("PrevButton", 0f, 180f, -1);
+            NextButton = BuildArrow("NextButton", 1f, 0f, 1);
             PrevButton.gameObject.SetActive(false);
             NextButton.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
         }
 
-        private void BuildStars()
+        // Planetas de desenho no fundo: um por bioma do mundo (cores do tema), o maior com anel; sem temas, três neutros.
+        private static readonly (Vector2 at, float size, bool ring)[] PlanetSlots =
         {
-            var rng = new System.Random(StarSeed);
-            var holder = MenuKit.Stretch("Stars", transform);
-            for (var i = 0; i < StarCount; i++)
+            (new Vector2(0.36f, 0.93f), 330f, true), (new Vector2(0.95f, 0.17f), 290f, false), (new Vector2(0.62f, 0.97f), 170f, false),
+            (new Vector2(0.04f, 0.3f), 200f, false), (new Vector2(0.7f, 0.6f), 120f, false),
+        };
+
+        private void BuildPlanets()
+        {
+            if (_planets == null) return;
+            for (var i = _planets.childCount - 1; i >= 0; i--) UiKit.Kill(_planets.GetChild(i).gameObject);
+            var seen = new List<string>();
+            foreach (var theme in _themes)
+                if (!string.IsNullOrEmpty(theme) && !seen.Contains(theme)) seen.Add(theme);
+            var colors = new List<(Color body, Color ring)>();
+            foreach (var theme in seen)
             {
-                var anchor = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
-                var size = 4f + (float)rng.NextDouble() * 10f;
-                var dot = UiKit.Picture("Star" + i, holder, Icons.Get("circle"), anchor, new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(size, size));
-                dot.color = new Color(1f, 1f, 1f, 0.5f + (float)rng.NextDouble() * 0.5f);
+                var look = ThemeRegistry.Get(theme.ToLowerInvariant()).Look;
+                colors.Add((Color.Lerp(look.Top, Color.white, 0.12f), Color.Lerp(look.Sky, Color.white, 0.35f)));
+            }
+            if (colors.Count == 0) colors.Add((MenuKit.Green, MenuKit.Yellow));
+            // Poucos biomes: os planetas que sobram repetem as cores deles, mais escuras, como luas.
+            var count = Mathf.Max(3, Mathf.Min(PlanetSlots.Length, colors.Count + 2));
+            for (var i = 0; i < count; i++)
+            {
+                var pair = colors[i % colors.Count];
+                var body = i < colors.Count ? pair.body : Color.Lerp(pair.body, MenuKit.Ink, 0.35f);
+                var slot = PlanetSlots[i];
+                MenuKit.Planet("Planet" + i, _planets, slot.at, slot.size, body, slot.ring, pair.ring);
             }
         }
 
         private void BuildBack()
         {
-            var c = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Picture("BackButton", transform, Icons.Get("circle"), new Vector2(0f, 1f), c,
-                new Vector2(110f, -110f), new Vector2(BackPx, BackPx));
-            back.color = new Color(1f, 1f, 1f, 0.35f);
-            back.raycastTarget = true;
-            var icon = UiKit.Picture("Icon", back.transform, Icons.Get("play"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.6f, BackPx * 0.6f));
-            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
-            icon.color = new Color(0.1f, 0.12f, 0.3f);
-            BackButton = back.gameObject.AddComponent<Button>();
-            BackButton.targetGraphic = back;
+            BackButton = MenuKit.BackButton("BackButton", _safe);
             BackButton.onClick.AddListener(() => { Sfx(Cue.UiClose); BackRequested?.Invoke(); });
+        }
+
+        private Button TopButton(string name, int slot, string icon, Color face, Color? ink = null)
+        {
+            var at = new Vector2(-MenuKit.MarginPx - BackPx * 0.5f - slot * (BackPx + MenuKit.GapPx), -MenuKit.MarginPx - BackPx * 0.5f);
+            return MenuKit.OrbButton(name, _safe, new Vector2(1f, 1f), at, BackPx, face, icon, 0f, ink);
         }
 
         private void BuildAlbum()
         {
-            var c = new Vector2(0.5f, 0.5f);
-            var album = UiKit.Picture("AlbumButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
-                new Vector2(-110f, -110f), new Vector2(BackPx, BackPx));
-            album.color = new Color(1f, 1f, 1f, 0.9f);
-            album.raycastTarget = true;
-            var icon = UiKit.Picture("Icon", album.transform, Icons.Get("paw-mono"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
-            icon.color = new Color(0.55f, 0.3f, 0.12f);
-            AlbumButton = album.gameObject.AddComponent<Button>();
-            AlbumButton.targetGraphic = album;
+            var brown = new Color(0.55f, 0.3f, 0.12f);
+            AlbumButton = TopButton("AlbumButton", 0, "paw-mono", MenuKit.White, brown);
             AlbumButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); AlbumRequested?.Invoke(); });
 
-            var wardrobe = UiKit.Picture("WardrobeButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
-                new Vector2(-110f - BackPx * 1.2f, -110f), new Vector2(BackPx, BackPx));
-            wardrobe.color = new Color(1f, 1f, 1f, 0.9f);
-            wardrobe.raycastTarget = true;
-            var star = UiKit.Picture("Icon", wardrobe.transform, Icons.Get("hanger"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
-            WardrobeButton = wardrobe.gameObject.AddComponent<Button>();
-            WardrobeButton.targetGraphic = wardrobe;
+            WardrobeButton = TopButton("WardrobeButton", 1, "hanger", MenuKit.White);
             WardrobeButton.onClick.AddListener(() => WardrobeRequested?.Invoke());
 
-            var hub = UiKit.Picture("HubButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
-                new Vector2(-110f - BackPx * 2.4f, -110f), new Vector2(BackPx, BackPx));
-            hub.color = new Color(1f, 1f, 1f, 0.9f);
-            hub.raycastTarget = true;
-            var house = UiKit.Picture("Icon", hub.transform, Icons.Get("ship"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.62f, BackPx * 0.62f));
-            HubButton = hub.gameObject.AddComponent<Button>();
-            HubButton.targetGraphic = hub;
+            HubButton = TopButton("HubButton", 2, "ship", MenuKit.White);
             HubButton.onClick.AddListener(() => { Sfx(Cue.UiTap); HubRequested?.Invoke(); });
 
-            var friends = UiKit.Picture("FriendsButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
-                new Vector2(-110f - BackPx * 3.6f, -110f), new Vector2(BackPx, BackPx));
-            friends.color = new Color(1f, 1f, 1f, 0.9f);
-            friends.raycastTarget = true;
-            UiKit.Picture("Icon", friends.transform, Icons.Get("friends"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.7f, BackPx * 0.7f));
-            FriendsButton = friends.gameObject.AddComponent<Button>();
-            FriendsButton.targetGraphic = friends;
+            FriendsButton = TopButton("FriendsButton", 3, "friends", MenuKit.White);
             FriendsButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); FriendsRequested?.Invoke(); });
 
             // Fase escondida: só o desenho de uma porta, no canto de baixo à esquerda; nasce escondida.
-            var secret = UiKit.Picture("SecretButton", transform, Icons.Get("circle"), new Vector2(0f, 0f), c,
-                new Vector2(120f, 120f), new Vector2(SecretPx, SecretPx));
-            secret.color = SecretYellow;
-            secret.raycastTarget = true;
-            UiKit.Picture("Icon", secret.transform, Icons.Get("door"), c, c, Vector2.zero, new Vector2(SecretPx * 0.6f, SecretPx * 0.6f));
+            var secret = MenuKit.Orb("SecretButton", _safe, new Vector2(0f, 0f),
+                new Vector2(MenuKit.MarginPx + SecretPx * 0.5f, MenuKit.MarginPx + SecretPx * 0.5f), SecretPx, SecretYellow, "door");
             SecretButton = secret.gameObject.AddComponent<Button>();
             SecretButton.targetGraphic = secret;
+            SecretButton.transition = Selectable.Transition.None;
             SecretButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); SecretRequested?.Invoke(); });
             secret.gameObject.SetActive(false);
         }
 
-        private Button BuildArrow(string name, float anchorX, float x, float turn, int delta)
+        // Setas de trocar de mundo: nos cantos de baixo, longe dos nós (que usam a largura toda).
+        private Button BuildArrow(string name, float anchorX, float turn, int delta)
         {
-            var c = new Vector2(0.5f, 0.5f);
-            var face = UiKit.Picture(name, transform, Icons.Get("circle"), new Vector2(anchorX, 0.5f), c,
-                new Vector2(x, 0f), new Vector2(ArrowPx, ArrowPx));
-            face.color = new Color(1f, 1f, 1f, 0.9f);
-            face.raycastTarget = true;
-            var icon = UiKit.Picture("Icon", face.transform, Icons.Get("play"), c, c, Vector2.zero,
-                new Vector2(ArrowPx * 0.55f, ArrowPx * 0.55f));
-            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, turn);
-            icon.color = new Color(0.1f, 0.12f, 0.3f);
-            var button = face.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
+            var dir = anchorX < 0.5f ? 1f : -1f;
+            var at = new Vector2(dir * (MenuKit.MarginPx + ArrowPx * 0.5f), MenuKit.MarginPx + ArrowPx * 0.5f);
+            if (delta < 0) at.x += SecretPx + MenuKit.GapPx;   // a porta escondida mora no mesmo canto
+            var button = MenuKit.OrbButton(name, _safe, new Vector2(anchorX, 0f), at, ArrowPx, MenuKit.Yellow, "play", turn, MenuKit.Ink);
             button.onClick.AddListener(() => { Sfx(Cue.UiTap); PageRequested?.Invoke(delta); });
             return button;
         }
@@ -324,7 +313,7 @@ namespace Bento.Core
             for (var i = 0; i < n; i++) _isOpen[i] = done[i] || i == firstOpen || i == _current;
             Selected = _current;
 
-            var spacing = n > 1 ? Mathf.Min(MaxSpacingPx, (UsableWidthPx - 2f * EdgeMarginPx) / (n - 1)) : 0f;
+            var spacing = n > 1 ? Mathf.Min(MaxSpacingPx, (MenuKit.CanvasSize().x - 2f * EdgeMarginPx) / (n - 1)) : 0f;
             for (var i = 0; i < n; i++)
                 _basePos[i] = new Vector2((i - (n - 1) / 2f) * spacing, i % 2 == 0 ? ZigzagPx : -ZigzagPx);
 

@@ -20,10 +20,10 @@ namespace Bento.Core
         private const float FacePx = 190f;
         private const float StarPx = 76f;
         private const float StarGapPx = 78f;
-        private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
+        private static readonly Color Yellow = MenuKit.Yellow;
         private static readonly Color[] Backs =
         {
-            new Color(0.45f, 0.82f, 0.5f), new Color(1f, 0.74f, 0.28f), new Color(0.95f, 0.42f, 0.35f),
+            new Color(0.45f, 0.82f, 0.5f), new Color(1f, 0.74f, 0.28f), MenuKit.Red,
         };
 
         private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
@@ -81,8 +81,9 @@ namespace Bento.Core
                 var x = (i - 1) * (ButtonPx + GapPx);
                 var ring = UiKit.Panel("Chosen" + i, transform, Yellow, center, center, new Vector2(x, 0f), new Vector2(ButtonPx + 36f, ButtonPx + 36f));
                 _rings[i] = ring;
-                var card = UiKit.Card("Button" + i, transform, Backs[i], center, center, new Vector2(x, 0f), new Vector2(ButtonPx, ButtonPx));
+                var card = MenuKit.Toy("Button" + i, transform, Backs[i], center, center, new Vector2(x, 0f), new Vector2(ButtonPx, ButtonPx));
                 card.raycastTarget = true;
+                card.gameObject.AddComponent<MenuPress>();
                 _cards[i] = card;
                 Buttons[i] = card.gameObject.AddComponent<Button>();
                 Buttons[i].targetGraphic = card;

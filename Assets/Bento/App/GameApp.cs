@@ -493,6 +493,9 @@ namespace Bento.App
             // O mundo seguinte abre com este terminado, ou se a criança já chegou mais longe (fases novas entraram no meio depois).
             var reached = System.Array.TrueForAll(world, _done.Contains) || Frontier() >= from + count
                 || System.Array.IndexOf(_levels, _lastLevel) >= from + count;
+            var themes = new string[count];
+            for (var i = 0; i < count; i++) themes[i] = LevelLoader.Load(_story, world[i])?.theme;
+            _map.SetWorld(themes);
             _map.SetPaging(_page, pages, reached, from);
             _map.Show(world, _done.ToArray(), current);
         }

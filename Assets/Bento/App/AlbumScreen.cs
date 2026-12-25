@@ -13,17 +13,16 @@ namespace Bento.App
     public sealed class AlbumScreen : MonoBehaviour
     {
         private const int SortingOrder = 150;            // acima do mapa (140)
-        private const int MaxColumns = 4;
+        private const float MaxScale = 1.35f;           // quanto os quadrinhos podem crescer em tela larga
         private const float TilePx = 260f;
         private const float GapPx = 36f;
         /// <summary>Entradas do álbum que são vilões começam assim ("villain:deer").</summary>
         public const string VillainPrefix = "villain:";
         private const float PortraitPx = 224f;
         private const float BadgePx = 84f;
-        private const float BackPx = 120f;
         private const float HeaderTopPx = 40f;           // distância do topo ao cabeçalho
         private const float HeaderHeightPx = 150f;
-        private const float BottomMarginPx = 40f;
+        private const float BottomMarginPx = 56f;
         private const float ReferenceHeightPx = 1080f;
         // Retrato
         private const int PortraitTexels = 256;
@@ -47,6 +46,7 @@ namespace Bento.App
 
         private Canvas _canvas;
         private RectTransform _content;
+        private RectTransform _safe;
         private readonly List<RawImage> _portraits = new List<RawImage>();
         private readonly List<RenderTexture> _textures = new List<RenderTexture>();
         private readonly List<string> _species = new List<string>();
@@ -125,50 +125,42 @@ namespace Bento.App
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 es.transform.SetParent(transform, false);
             }
-            var bg = Stretch("Night", transform).gameObject.AddComponent<Image>();
-            bg.color = Night;
-            bg.raycastTarget = true;
+            MenuKit.NightSky(transform, 11, 70);
+            _safe = MenuKit.SafeArea("Safe", transform);
             BuildBack();
             canvas.gameObject.SetActive(false);
         }
 
         private void BuildBack()
         {
-            var c = new Vector2(0.5f, 0.5f);
-            var back = Picture("BackButton", transform, Icons.Get("circle"), new Vector2(0f, 1f), c,
-                new Vector2(110f, -110f), new Vector2(BackPx, BackPx));
-            back.color = new Color(1f, 1f, 1f, 0.35f);
-            back.raycastTarget = true;
-            var icon = Picture("Icon", back.transform, Icons.Get("play"), c, c, Vector2.zero,
-                new Vector2(BackPx * 0.6f, BackPx * 0.6f));
-            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
-            icon.color = new Color(0.1f, 0.12f, 0.3f);
-            BackButton = back.gameObject.AddComponent<Button>();
-            BackButton.targetGraphic = back;
+            BackButton = MenuKit.BackButton("BackButton", _safe);
             BackButton.onClick.AddListener(() => BackRequested?.Invoke());
         }
 
         private void BuildHeader()
         {
+            // Placa de contagem no topo: pata dourada e quantos bichos já vieram.
             var top = new Vector2(0.5f, 1f);
-            var pivot = new Vector2(0.5f, 1f);
-            var y = -HeaderTopPx;
-            var paw = Picture("Paw", _content, Icons.Get("paw-mono"), top, pivot, new Vector2(-150f, y), new Vector2(110f, 110f));
+            var plate = MenuKit.Toy("Progress", _content, MenuKit.PanelDark, top, top, new Vector2(0f, -HeaderTopPx), new Vector2(460f, 120f), false);
+            var paw = Picture("Paw", plate.transform, Icons.Get("paw-mono"), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(80f, 0f), new Vector2(84f, 84f));
             paw.color = Gold;
-            var label = Label("Progress", _content, top, new Vector2(0f, 1f), new Vector2(-80f, y + 8f), new Vector2(400f, 110f), 96);
+            var label = Label("Count", plate.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), new Vector2(-10f, 0f), new Vector2(300f, 100f), 80);
             label.text = _done.Count + " / " + _species.Count;
+            MenuKit.Pop(plate.gameObject);
         }
 
         private void BuildGrid(string[] species, IReadOnlyDictionary<string, int> captured, RenderTexture[] photos)
         {
             var n = species.Length;
             if (n == 0) return;
-            var columns = Mathf.Min(MaxColumns, n);
+            var canvas = MenuKit.CanvasSize();
+            var availW = canvas.x - 2f * MenuKit.MarginPx;
+            var availH = ReferenceHeightPx - HeaderTopPx - HeaderHeightPx - BottomMarginPx;
+            // Escolhe a quantidade de colunas que deixa os quadrinhos maiores: tela larga usa mais colunas, tela alta usa mais linhas.
+            var columns = ColumnsFor(n, availW, availH, out var scale);
             var rows = (n + columns - 1) / columns;
             var width = columns * TilePx + (columns - 1) * GapPx;
             var height = rows * TilePx + (rows - 1) * GapPx;
-            var available = ReferenceHeightPx - HeaderTopPx - HeaderHeightPx - BottomMarginPx;
-            var scale = Mathf.Min(1f, available / height);
 
             var c = new Vector2(0.5f, 0.5f);
             var grid = Anchored("Grid", _content, c, c, new Vector2(0f, -(HeaderTopPx + HeaderHeightPx - BottomMarginPx) / 2f),
@@ -184,15 +176,32 @@ namespace Bento.App
                 var rowWidth = inRow * TilePx + (inRow - 1) * GapPx;
                 var x = -rowWidth / 2f + col * (TilePx + GapPx) + TilePx / 2f;
                 var py = height / 2f - row * (TilePx + GapPx) - TilePx / 2f;
-                BuildTile(grid, species[i], Count(captured, species[i]), photos[i], new Vector2(x, py));
+                BuildTile(grid, species[i], Count(captured, species[i]), photos[i], new Vector2(x, py), i);
             }
         }
 
-        private void BuildTile(Transform parent, string species, int count, RenderTexture photo, Vector2 position)
+        /// <summary>Quantas colunas deixam os quadrinhos maiores numa área availW x availH (px de referência); scale sai com o aumento (até MaxScale).</summary>
+        public static int ColumnsFor(int n, float availW, float availH, out float scale)
+        {
+            var best = 1;
+            scale = 0f;
+            for (var columns = 1; columns <= n; columns++)
+            {
+                var rows = (n + columns - 1) / columns;
+                var w = columns * TilePx + (columns - 1) * GapPx;
+                var h = rows * TilePx + (rows - 1) * GapPx;
+                var fit = Mathf.Min(MaxScale, Mathf.Min(availW / w, availH / h));
+                if (fit > scale + 0.001f) { scale = fit; best = columns; }
+            }
+            return best;
+        }
+
+        private void BuildTile(Transform parent, string species, int count, RenderTexture photo, Vector2 position, int index)
         {
             var c = new Vector2(0.5f, 0.5f);
             var done = count > 0;
-            var tile = Panel("Tile_" + species, parent, done ? TileDone : TileMissing, c, c, position, new Vector2(TilePx, TilePx));
+            var tile = MenuKit.Toy("Tile_" + species, parent, done ? TileDone : TileMissing, c, c, position, new Vector2(TilePx, TilePx), false);
+            MenuKit.Pop(tile.gameObject, 0.04f * index);
 
             var raw = Anchored("Portrait", tile.transform, c, c, Vector2.zero, new Vector2(PortraitPx, PortraitPx))
                 .gameObject.AddComponent<RawImage>();
