@@ -25,6 +25,13 @@ namespace Bento.Core
         private const float WallMarginM = 0.4f;           // a câmera para isto antes de uma parede entre ela e o alvo
         private const float WallMinDistM = 1.2f;          // nem a parede traz a câmera mais perto do alvo que isto
         private const float FrameMaxTargetM = 9f;         // alvo mais alto que isto (fábrica, arena) enquadra como se tivesse isto
+        private const float PanAnchorUpM = 0.5f;          // de onde, acima do meio da criança, a panorâmica mede a parede
+        private const float HeadFraction = 0.8f;          // o "alto do alvo": esta fração da meia altura acima do meio dele
+        private const float CrowdClearM = 0.7f;           // a criança, o Bipe ou outro ator mais perto que isto da linha da câmera tampa
+        private const float CrowdLensM = 2.4f;            // ...mas só perto da lente; perto do alvo ele faz parte da cena
+        private const float CrowdUpM = 0.6f;              // meio do corpo de um ator, acima do pé dele
+        private const float CrowdMaxBodyM = 1.5f;         // meia largura máxima contada de um ator grande
+        private const float CornerFraction = 0.7f;        // os cantos de cima do alvo: esta fração da meia largura para cada lado
         private const float DefaultFovDeg = 60f;
         private static readonly float[] TryYawDeg = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };   // giros em volta do alvo
         private const float TerrainSizeM = 6f;
@@ -495,24 +502,121 @@ namespace Bento.Core
             var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
             var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
             var mid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
-            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov);
+            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov, shot.fill);
+            // A volta (orbit) passa por vários lados: a criança e o Bipe não podem ficar na frente em nenhum deles.
+            var sweep = shot.type == Cutscene.ShotOrbit ? OrbitSamples : MidSample;
+            var head = Head(box);
+            // O alvo que anda na tomada (o javali corre até o Ferrugem) é conferido também onde ele vai parar.
+            var travel = Travel();
             var best = 0f;
             var bestHits = int.MaxValue;
             foreach (var yaw in TryYawDeg)
             {
-                var cam = box.center + Quaternion.Euler(0f, yaw, 0f) * (mid.position - box.center);
-                var hits = Covers(box.center, cam);
+                var turn = Quaternion.Euler(0f, yaw, 0f);
+                var cam = box.center + turn * (mid.position - box.center);
+                var hits = Covers(box.center, cam) + Covers(head, cam);
+                if (travel != Vector3.zero) hits += Covers(box.center + travel, cam + travel) + Covers(head + travel, cam + travel);
+                // Só perto do alvo (closeup e volta): no look a câmera fica no ombro da criança de propósito.
+                if (shot.type != Cutscene.ShotLook) foreach (var u in sweep)
+                {
+                    var at = u == 0.5f ? mid : CutsceneCamera.Frame(
+                        CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift), shot.type, box.center, height, fov, shot.fill);
+                    var eye = box.center + turn * (at.position - box.center);
+                    hits += Crowd(box.center, eye);
+                    if (travel != Vector3.zero) hits += Crowd(box.center + travel, eye + travel);
+                }
                 if (hits < bestHits) { bestHits = hits; best = yaw; }
                 if (hits == 0) break;
             }
             return best;
         }
 
+        // Quanto o alvo da tomada ainda anda até ela acabar (ação "move" que já começou ou começa durante a tomada).
+        private Vector3 Travel()
+        {
+            if (_shotTarget == null || _def?.actions == null || _shot < 0 || _shot >= _shotStart.Length) return Vector3.zero;
+            var ends = _shotStart[_shot] + _shotLength[_shot];
+            for (var i = 0; i < _def.actions.Length; i++)
+            {
+                var a = _def.actions[i];
+                if (a == null || a.act != Cutscene.ActMove || a.at >= ends) continue;
+                if (i < _acts.Length && _acts[i].Started)
+                {
+                    if (!_acts[i].Done && _acts[i].Actor == _shotTarget) return _acts[i].To - _shotTarget.position;
+                    continue;
+                }
+                if (a.actor == "bipe" || !Resolve(a.actor, out _, out var actor) || actor != _shotTarget) continue;
+                if (Resolve(a.target, out var dest, out _)) return dest + Offset(a.offset, _sceneForward) - _shotTarget.position;
+            }
+            return Vector3.zero;
+        }
+
+        private static readonly float[] MidSample = { 0.5f };
+        private static readonly float[] OrbitSamples = { 0f, 0.5f, 1f };
+
+        // O alto do alvo: o que tampa a cabeça dele (viga, ponte, galho) também tampa a cena.
+        private static Vector3 Head(Bounds box) => box.center + Vector3.up * (box.extents.y * HeadFraction);
+
+        // Quantos atores (a criança, o Bipe, outro adereço da cena) ficam colados na lente, na linha até o alvo.
+        private int Crowd(Vector3 focus, Vector3 cam)
+        {
+            var n = 0;
+            var player = _game.Player?.Body;
+            if (player != null && _shotTarget != player && InFront(_hero, 0f, focus, cam)) n++;
+            var bipe = Bipe?.Invoke();
+            if (bipe != null && _shotTarget != bipe && InFront(bipe.position, 0f, focus, cam)) n++;
+            foreach (var actor in _named.Values)
+            {
+                if (actor == null || actor == _shotTarget || !actor.gameObject.activeInHierarchy) continue;
+                // Ator grande (o Ferrugem) tampa de mais longe: conta a meia largura do desenho dele.
+                var body = ActorBox(actor);
+                if (InFront(body.center, Mathf.Min(CrowdMaxBodyM, Mathf.Max(body.extents.x, body.extents.z)), focus, cam)) n++;
+            }
+            return n;
+        }
+
+        // Caixa do desenho de um ator da cena (sem desenho, um ponto no meio do corpo).
+        private static Bounds ActorBox(Transform actor)
+        {
+            var box = new Bounds(actor.position + Vector3.up * CrowdUpM, Vector3.zero);
+            var any = false;
+            foreach (var r in actor.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
+                if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
+            }
+            return box;
+        }
+
+        // O ponto (com a folga do corpo dele) está perto da linha do alvo até a câmera, do lado da câmera.
+        private static bool InFront(Vector3 point, float body, Vector3 focus, Vector3 cam)
+        {
+            var line = focus - cam;
+            var length = line.magnitude;
+            if (length < 0.1f) return false;
+            var along = Vector3.Dot(point - cam, line / length);
+            if (along < -body || along > Mathf.Min(length, CrowdLensM + body)) return false;
+            return (point - (cam + line / length * along)).magnitude < CrowdClearM + body;
+        }
+
         // O que ainda tampa o alvo nesta pose (telhado, viga, parede de casa, árvore) some só enquanto tampa.
-        private void Reveal(Vector3 focus, Vector3 cam)
+        private void Reveal(Vector3 focus, Vector3 cam, Vector3 head, float halfWidth = 0f)
         {
             _covering.Clear();
             Covers(focus, cam, _covering);
+            if (head != focus) Covers(head, cam, _covering);
+            if (halfWidth > 0f)
+            {
+                // Viga ou ponte atravessada na frente do alto do alvo: tampa os cantos de cima sem tampar o meio.
+                var across = Vector3.Cross(Vector3.up, focus - cam);
+                across.y = 0f;
+                if (across.sqrMagnitude > 1e-4f)
+                {
+                    across = across.normalized * (halfWidth * CornerFraction);
+                    Covers(head + across, cam, _covering);
+                    Covers(head - across, cam, _covering);
+                }
+            }
             for (var i = _hidden.Count - 1; i >= 0; i--)
             {
                 var r = _hidden[i];
@@ -556,6 +660,7 @@ namespace Bento.Core
                 if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe))) continue;
                 var b = r.bounds;
                 if (b.Contains(focus)) continue;   // o alvo está dentro (chão, sala): não é tampa
+                if (found != null && found.Contains(r)) continue;   // já contada pela outra linha (meio e alto do alvo)
                 if (b.Contains(cam)) { if (b.size.x < TerrainSizeM && b.size.z < TerrainSizeM) { n++; found?.Add(r); } continue; }
                 if (b.IntersectRay(ray, out var at) && at < dist) { n++; found?.Add(r); }
             }
@@ -602,16 +707,23 @@ namespace Bento.Core
                 ? CutsceneCamera.Hero(u, _hero, _heroForward, BipePoint())
                 : CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
             var focus = (_shotFallback ? _hero : _shotPoint) + Vector3.up * CutsceneCamera.TargetLookUpM;
+            var head = focus;
+            var halfWidth = 0f;
             if (!_shotFallback && shot != null && TargetBox(out var box))
             {
                 var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
                 var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
-                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov);
+                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov, shot.fill);
                 focus = box.center;
+                head = Head(box);
+                halfWidth = Mathf.Max(box.extents.x, box.extents.z);
                 if (_shotYaw != 0f) pose = CutsceneCamera.Aim(focus + Quaternion.Euler(0f, _shotYaw, 0f) * (pose.position - focus), focus);
             }
-            pose = Unblock(pose, focus);
-            Reveal(focus, pose.position);
+            // A panorâmica fica parada ao lado da criança e só gira: a parede que conta é a que está entre as duas.
+            // (Do alvo, que pode estar longe e atrás de um morro, a câmera ia parar encostada no morro.)
+            var pan = !_shotFallback && shot != null && shot.type == Cutscene.ShotPan;
+            pose = Unblock(pose, pan ? _hero + Vector3.up * PanAnchorUpM : focus);
+            Reveal(focus, pose.position, head, halfWidth);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
             if (_shot > 0 && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
             return pose;

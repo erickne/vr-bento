@@ -721,9 +721,12 @@
    "mission": "bandeiras",
    "shots": [
     {
-     "type": "look",
-     "target": "kind:factory",
-     "seconds": 4
+     "type": "closeup",
+     "target": "prop:engrenagem",
+     "seconds": 4,
+     "dist": 3.5,
+     "lift": 1.8,
+     "fill": 0.26
     },
     {
      "type": "closeup",
@@ -869,14 +872,16 @@
      "target": "prop:rainha",
      "seconds": 4,
      "dist": 5,
-     "lift": 1.5
+     "lift": 1.5,
+     "fill": 0.72
     },
     {
      "type": "orbit",
      "target": "prop:rainha",
      "seconds": 2,
      "dist": 7,
-     "lift": 2
+     "lift": 2,
+     "fill": 0.7
     }
    ],
    "actions": [

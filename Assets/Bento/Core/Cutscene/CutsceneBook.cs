@@ -92,6 +92,8 @@ namespace Bento.Core
         public float dist;
         /// <summary>Altura da câmera, em metros (0 = a do tipo). Não se chama "height": é a marca dos JSON de nível.</summary>
         public float lift;
+        /// <summary>Fração da altura da tela que o alvo ocupa em look, closeup e orbit (0 = a do tipo). Bicho largo e fino pede mais.</summary>
+        public float fill;
     }
 
     /// <summary>Uma ação sobre um ator, num instante da cena.</summary>
