@@ -1,0 +1,260 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Bento.App;
+using Bento.Core;
+using Bento.Core.Testing;
+using Bento.Mechanics;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Bento.Tests
+{
+    /// <summary>
+    /// Fotos de antes e depois dos efeitos (cartão 97) e a medida da cena cheia de efeitos. Só roda com
+    /// BENTO_EFEITOS=pasta (precisa de placa de vídeo, sem -nographics); BENTO_EFEITOS_TAG nomeia a rodada.
+    /// A câmera sai do lugar do efeito e do começo da fase: a rodada de depois fotografa do mesmo ponto.
+    /// </summary>
+    public class EfeitosFotoPlayTests
+    {
+        private const int Width = 800, Height = 600;   // px de cada foto (duas lado a lado = 1600)
+        private const int Samples = 4;
+        private const int TimedFrames = 20;
+        private const string Story = "nave-do-bipe";
+
+        private static string Dir => System.Environment.GetEnvironmentVariable("BENTO_EFEITOS");
+        private static string Tag => System.Environment.GetEnvironmentVariable("BENTO_EFEITOS_TAG") ?? "x";
+
+        [UnityTest]
+        public IEnumerator Efeitos_fotos()
+        {
+            if (string.IsNullOrEmpty(Dir)) yield break;
+            Directory.CreateDirectory(Dir);
+            GameApp app = null;
+
+            // Fumaça da casinha (floresta-1): o emissor "Smoke" mais perto do começo.
+            yield return Open("floresta-1", a => app = a);
+            var smoke = Nearest<ParticleSystem>(app, p => p.name == "Smoke");
+            if (smoke != null) { yield return new WaitForSeconds(2f); Near(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine"); }
+            else Debug.Log("EFEITOS sem fumaça de casinha em floresta-1");
+            // Poeira de pouso, poof de captura e comemoração, perto da criança.
+            var feet = app.Game.Player.Body.position;
+            app.Game.Player.Frozen = true;
+            app.Game.Events.Publish(new PlayerLanded { FallSpeed = 9f, Position = feet });
+            yield return new WaitForSeconds(0.12f);
+            Near(app, feet + Vector3.up * 0.3f, 2.6f, 0.7f, "pouso");
+            yield return new WaitForSeconds(1f);
+            app.Game.Events.Publish(new CreatureBubbled { Creature = null });
+            app.Game.Events.Publish(new VillainCaptured { Look = "crow", Position = feet + Vector3.forward * 0.5f });
+            yield return new WaitForSeconds(0.25f);
+            Near(app, app.Game.Player.Center, 3.2f, 0.8f, "captura");
+            yield return new WaitForSeconds(1.5f);
+            app.Game.Events.Publish(new MissionCompleted { Mission = "foto" });
+            yield return new WaitForSeconds(0.35f);
+            Near(app, app.Game.Player.Center, 4f, 1.2f, "festa");
+            Close(app);
+            yield return null;
+
+            // Fogueira de noite (floresta-4).
+            yield return Open("floresta-4", a => app = a);
+            var fire = Nearest<Campfire>(app, _ => true);
+            if (fire != null) { yield return new WaitForSeconds(1.5f); Near(app, fire.transform.position + Vector3.up * 0.8f, 3.4f, 1f, "fogueira"); }
+            Close(app);
+            yield return null;
+
+            // Tochas na caverna (caverna-4).
+            yield return Open("caverna-4", a => app = a);
+            var torch = Nearest<Torch>(app, _ => true);
+            if (torch != null) Near(app, torch.transform.position, 3f, 0.2f, "tocha");
+            else Debug.Log("EFEITOS sem tocha em caverna-4");
+            Shoot(app.Game.Camera.Camera, null, "caverna4-jogo");
+            Close(app);
+            yield return null;
+
+            // Gêiser e vulcão (vulcao-1): o gêiser fotografado no meio do jato.
+            yield return Open("vulcao-1", a => app = a);
+            Shoot(app.Game.Camera.Camera, null, "vulcao-jogo");
+            var geyser = Nearest<Geyser>(app, _ => true);
+            if (geyser != null)
+            {
+                for (var t = 0f; t < 8f && !geyser.Erupting; t += Time.deltaTime) yield return null;
+                yield return new WaitForSeconds(0.35f);
+                Near(app, geyser.transform.position + Vector3.up * 2.5f, 7f, 0.5f, "geiser");
+            }
+            var lava = Nearest<Lava>(app, _ => true);
+            if (lava != null) Near(app, lava.transform.position + Vector3.up * 0.5f, 5f, 2f, "lava");
+            Close(app);
+            yield return null;
+
+            // Neve (gelo-1), na vista do jogo.
+            yield return Open("gelo-1", a => app = a);
+            yield return new WaitForSeconds(2f);
+            Shoot(app.Game.Camera.Camera, null, "neve-jogo");
+            Close(app);
+            yield return null;
+        }
+
+        /// <summary>Cena cheia: 12 fogueiras, 8 fumaças, 3 gêiseres e a chuva do pântano. Mede partículas, peças e tempo.</summary>
+        [UnityTest]
+        public IEnumerator Efeitos_custo_cena_cheia()
+        {
+            if (string.IsNullOrEmpty(Dir)) yield break;
+            Directory.CreateDirectory(Dir);
+            GameApp app = null;
+            yield return Open("pantano-1", a => app = a);
+            var game = app.Game;
+            var cam = game.Camera.Camera;
+            game.Player.Frozen = true;
+            var start = game.Player.Body.position;
+            var forward = game.Camera.PlanarForward;
+            var side = Vector3.Cross(Vector3.up, forward);
+            var made = new List<GameObject>();
+            for (var i = 0; i < 12; i++)
+                made.Add(game.Mechanics.Spawn("bonfire", TestKit.At(game, start + forward * (5f + (i / 4) * 3f) + side * ((i % 4) - 1.5f) * 3f)));
+            for (var i = 0; i < 8; i++)
+            {
+                var s = new GameObject("Chimney");
+                s.transform.SetParent(game.LevelRoot, false);
+                s.transform.position = start + forward * (8f + (i / 4) * 4f) + side * ((i % 4) - 1.5f) * 3.5f + Vector3.up * 2f;
+                s.AddComponent<CastleSmoke>().Build(new Color(0.85f, 0.85f, 0.88f));
+                made.Add(s);
+            }
+            for (var i = 0; i < 3; i++)
+                made.Add(game.Mechanics.Spawn("geyser", TestKit.At(game, start + forward * 11f + side * (i - 1) * 5f, "period=2;on=1.2")));
+            yield return new WaitForSeconds(3f);
+            var eye = start - forward * 3f + Vector3.up * 4f;
+            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(start + forward * 10f - eye));
+            var alive = 0;
+            var systems = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None);
+            foreach (var ps in systems) alive += ps.particleCount;
+            var one = GpuMs(cam, 1);
+            var two = GpuMs(cam, 2);
+            var meter = StyleMeter.Measure(game.LevelRoot, cam, 20);
+            Debug.Log($"EFEITOS custo {Tag}: emissores={systems.Length} vivas={alive} {meter} umavista={one:0.00}ms duasvistas={two:0.00}ms");
+            File.AppendAllText(Path.Combine(Dir, "custo.txt"),
+                $"{Tag}: emissores={systems.Length} vivas={alive} {meter} umavista={one:0.00}ms duasvistas={two:0.00}ms\n");
+            Shoot(cam, null, "cena-cheia");
+            foreach (var go in made) if (go != null) Object.Destroy(go);
+            Close(app);
+            yield return null;
+        }
+
+        private static IEnumerator Open(string level, System.Action<GameApp> got)
+        {
+            var app = GameApp.Create(new MemorySaveStore(), Story, LevelLoader.Levels(Story));
+            yield return null;
+            app.Play(0, ViewMode.Screen);
+            app.Enter(level);
+            app.Story.Advance(999f);
+            yield return new WaitForSeconds(2f);
+            got(app);
+        }
+
+        private static void Close(GameApp app)
+        {
+            if (app != null) Object.Destroy(app.gameObject);
+        }
+
+        // O componente mais perto do começo da criança (no nível ou solto na cena).
+        private static T Nearest<T>(GameApp app, System.Predicate<T> ok) where T : Component
+        {
+            var from = app.Game.Player.Body.position;
+            T best = null;
+            var bestD = float.MaxValue;
+            foreach (var c in Object.FindObjectsByType<T>(FindObjectsSortMode.None))
+            {
+                if (!ok(c)) continue;
+                var d = (c.transform.position - from).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            return best;
+        }
+
+        // Foto de perto: a câmera fica do lado de onde a criança começou, a dist metros, um pouco acima.
+        private static void Near(GameApp app, Vector3 target, float dist, float up, string name)
+        {
+            var from = app.Game.Player.Body.position - target;
+            from.y = 0f;
+            if (from.sqrMagnitude < 0.5f) from = -app.Game.Camera.PlanarForward;
+            from.Normalize();
+            var side = Vector3.Cross(Vector3.up, from);
+            var eye = target + from * dist + side * dist * 0.35f + Vector3.up * (up + dist * 0.15f);
+            if (Physics.Linecast(target, eye, out var wall, ~0, QueryTriggerInteraction.Ignore)) eye = Vector3.Lerp(target, wall.point, 0.85f);
+            Shoot(app.Game.Camera.Camera, (eye, target), name);
+        }
+
+        // Tempo de quadro com espera da placa de vídeo; views = 1 (tela) ou 2 (óculos: duas vistas por quadro).
+        private static float GpuMs(Camera camera, int views)
+        {
+            var target = new RenderTexture(Width * 2, Height, 24) { antiAliasing = Samples };
+            var keep = camera.targetTexture;
+            var keepRect = camera.rect;
+            camera.targetTexture = target;
+            var probe = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            camera.Render();
+            RenderTexture.active = target;
+            probe.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < TimedFrames; i++)
+            {
+                for (var v = 0; v < views; v++)
+                {
+                    camera.rect = views == 2 ? new Rect(v * 0.5f, 0f, 0.5f, 1f) : new Rect(0f, 0f, 1f, 1f);
+                    camera.Render();
+                }
+                RenderTexture.active = target;
+                probe.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+            }
+            var ms = (float)watch.Elapsed.TotalMilliseconds / TimedFrames;
+            RenderTexture.active = null;
+            camera.rect = keepRect;
+            camera.targetTexture = keep;
+            Object.Destroy(probe);
+            target.Release();
+            Object.Destroy(target);
+            return ms;
+        }
+
+        /// <summary>Grava a foto (PPM) de camera em view (null = onde a câmera está), nome-tag.ppm na pasta.</summary>
+        public static void Shoot(Camera camera, (Vector3 eye, Vector3 at)? view, string name)
+        {
+            var t = camera.transform;
+            var keepPos = t.position; var keepRot = t.rotation;
+            if (view.HasValue)
+            {
+                t.position = view.Value.eye;
+                t.rotation = Quaternion.LookRotation(view.Value.at - view.Value.eye);
+            }
+            var target = new RenderTexture(Width, Height, 24) { antiAliasing = Samples };
+            camera.targetTexture = target;
+            camera.aspect = Width / (float)Height;
+            camera.Render();
+            RenderTexture.active = target;
+            var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            camera.targetTexture = null;
+            camera.ResetAspect();
+            RenderTexture.active = null;
+            var pixels = image.GetPixels32();
+            using (var file = new FileStream(Path.Combine(Dir, $"{name}-{Tag}.ppm"), FileMode.Create))
+            {
+                var header = System.Text.Encoding.ASCII.GetBytes($"P6\n{Width} {Height}\n255\n");
+                file.Write(header, 0, header.Length);
+                var row = new byte[Width * 3];
+                for (var y = Height - 1; y >= 0; y--)
+                {
+                    for (var x = 0; x < Width; x++)
+                    {
+                        var c = pixels[y * Width + x];
+                        row[x * 3] = c.r; row[x * 3 + 1] = c.g; row[x * 3 + 2] = c.b;
+                    }
+                    file.Write(row, 0, row.Length);
+                }
+            }
+            Object.Destroy(image);
+            target.Release();
+            Object.Destroy(target);
+            t.SetPositionAndRotation(keepPos, keepRot);
+        }
+    }
+}
