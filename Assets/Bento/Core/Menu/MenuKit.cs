@@ -10,14 +10,14 @@ namespace Bento.Core
     public static class MenuKit
     {
         // ===== Identidade das telas fora do jogo: cores, medidas e peças, num lugar só =====
-        // (o cartão 109 cria Estilo.cs; quando existir, é só apontar estas constantes para lá.)
+        // Cores, cantos, brilho e aperto vêm do Estilo (cartão 109): a mesma língua do HUD e da pausa.
 
         /// <summary>Altura da tela de referência (px). A largura vem do aparelho: 1440 no iPad 4:3 até 2340 no 21:9.</summary>
         public const float ReferenceHeightPx = 1080f;
         /// <summary>Folga entre a borda da tela (área segura) e os botões de canto.</summary>
         public const float MarginPx = 56f;
         /// <summary>Espaço comum entre botões e quadrinhos.</summary>
-        public const float GapPx = 28f;
+        public const float GapPx = Estilo.Space5;
         /// <summary>Botão redondo comum (toque mínimo é 88 px).</summary>
         public const float OrbPx = 120f;
         /// <summary>Botão redondo importante.</summary>
@@ -25,25 +25,25 @@ namespace Bento.Core
         /// <summary>Quanto do botão o desenho de dentro ocupa.</summary>
         public const float IconFill = 0.6f;
         /// <summary>Menor lado de qualquer coisa tocável.</summary>
-        public const float TouchMinPx = 88f;
+        public const float TouchMinPx = Estilo.TouchMin;
         /// <summary>Quanto da altura do botão a sombra de baixo mostra.</summary>
         public const float DepthPx = 9f;
 
-        public static readonly Color Ink = new Color(0.16f, 0.1f, 0.3f);
-        public static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
-        public static readonly Color Green = new Color(0.3f, 0.8f, 0.4f);
-        public static readonly Color Blue = new Color(0.3f, 0.55f, 0.95f);
-        public static readonly Color Purple = new Color(0.55f, 0.4f, 0.85f);
-        public static readonly Color Red = new Color(0.95f, 0.42f, 0.35f);
-        public static readonly Color Orange = new Color(1f, 0.6f, 0.2f);
-        public static readonly Color Cream = new Color(1f, 0.96f, 0.84f);
-        public static readonly Color Slate = new Color(0.36f, 0.4f, 0.55f);
+        public static readonly Color Ink = Estilo.Ink;
+        public static readonly Color Yellow = Estilo.Accent;
+        public static readonly Color Green = Estilo.Good;
+        public static readonly Color Blue = Estilo.Primary;
+        public static readonly Color Purple = Estilo.Lighter(Estilo.Surface, 0.3f);
+        public static readonly Color Red = Estilo.Bad;
+        public static readonly Color Orange = Estilo.Warn;
+        public static readonly Color Cream = Estilo.Cream;
+        public static readonly Color Slate = Estilo.Locked;
         public static readonly Color White = new Color(1f, 1f, 1f, 0.92f);
-        /// <summary>Fundo das telas: degradê da noite de cima (escuro) para a de baixo (violeta).</summary>
-        public static readonly Color NightTop = new Color(0.04f, 0.06f, 0.2f);
-        public static readonly Color NightBottom = new Color(0.17f, 0.13f, 0.42f);
+        /// <summary>Fundo das telas: degradê da noite de cima (escuro) para a de baixo (ameixa do Estilo).</summary>
+        public static readonly Color NightTop = Estilo.Darker(Estilo.WellColor, 0.4f);
+        public static readonly Color NightBottom = Estilo.Darker(Estilo.Surface, 0.15f);
         /// <summary>Painel escuro (área dos pais, quadros).</summary>
-        public static readonly Color PanelDark = new Color(0.14f, 0.12f, 0.26f, 0.98f);
+        public static readonly Color PanelDark = Estilo.WithAlpha(Estilo.Surface, 0.98f);
 
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Dictionary<(Color, Color), Texture2D> Gradients = new Dictionary<(Color, Color), Texture2D>();
@@ -66,23 +66,16 @@ namespace Bento.Core
             return rt;
         }
 
-        /// <summary>Botão redondo de brinquedo: cara colorida, sombra de baixo, brilho e amassadinho ao apertar. Devolve a cara (ponha o Button nela).</summary>
+        /// <summary>Botão redondo de brinquedo (disco do Estilo: contorno, brilho, sombra; amassa ao apertar). Devolve a cara (ponha o Button nela). A cor tinge um disco branco, então quem muda Image.color depois continua certo.</summary>
         public static Image Orb(string name, Transform parent, Vector2 anchor, Vector2 position, float size, Color face, string icon = null,
             float turn = 0f, Color? iconColor = null)
         {
-            var image = UiKit.Picture(name, parent, Icons.Get("circle"), anchor, Center, position, new Vector2(size, size));
+            var image = UiKit.Picture(name, parent, Estilo.SpriteDisc(Color.white), anchor, Center, position, new Vector2(size, size));
             image.color = face;
             image.raycastTarget = true;
-            var shadow = image.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.55f);
-            shadow.effectDistance = new Vector2(0f, -DepthPx);
-            var shine = UiKit.Picture("Shine", image.transform, Icons.Get("circle"), Center, Center, new Vector2(-size * 0.17f, size * 0.2f),
-                new Vector2(size * 0.42f, size * 0.26f));
-            shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 35f);
-            shine.color = new Color(1f, 1f, 1f, 0.38f);
             if (!string.IsNullOrEmpty(icon))
             {
-                var picture = UiKit.Picture("Icon", image.transform, Icons.Get(icon), Center, Center, Vector2.zero,
+                var picture = UiKit.Picture("Icon", image.transform, Icons.Get(icon), Center, Center, new Vector2(0f, size * 0.025f),
                     new Vector2(size * IconFill, size * IconFill));
                 picture.rectTransform.localRotation = Quaternion.Euler(0f, 0f, turn);
                 if (iconColor.HasValue) picture.color = iconColor.Value;
@@ -106,22 +99,18 @@ namespace Bento.Core
         public static Button BackButton(string name, Transform safe) =>
             OrbButton(name, safe, new Vector2(0f, 1f), new Vector2(MarginPx + OrbPx * 0.5f, -MarginPx - OrbPx * 0.5f), OrbPx, White, "play", 180f, Ink);
 
-        /// <summary>Quadro de brinquedo: carta arredondada com borda clara, sombra e um brilho no alto (cor dada).</summary>
+        /// <summary>Quadro de brinquedo: painel do Estilo (cantos redondos, contorno, brilho, sombra) tingido pela cor dada.</summary>
         public static Image Toy(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, bool gloss = true)
         {
-            var card = UiKit.Card(name, parent, color, anchor, pivot, position, size);
-            if (!gloss) return card;
-            var shine = UiKit.Panel("Gloss", card.transform, new Color(1f, 1f, 1f, 0.2f), Center, Center, Vector2.zero, Vector2.zero);
-            shine.rectTransform.anchorMin = new Vector2(0.1f, 0.56f);
-            shine.rectTransform.anchorMax = new Vector2(0.9f, 0.9f);
-            shine.rectTransform.offsetMin = Vector2.zero;
-            shine.rectTransform.offsetMax = Vector2.zero;
+            var card = UiKit.Picture(name, parent, Estilo.SpritePanel(Color.white), anchor, pivot, position, size);
+            card.type = Image.Type.Sliced;
+            card.color = color;
             return card;
         }
 
-        /// <summary>Retângulo arredondado liso (sem borda nem brilho), para fundos de painel.</summary>
+        /// <summary>Fundo de painel: o mesmo painel do Estilo.</summary>
         public static Image Plate(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size) =>
-            UiKit.Panel(name, parent, color, anchor, pivot, position, size);
+            Toy(name, parent, color, anchor, pivot, position, size);
 
         /// <summary>Quadro de brinquedo apertável (botão): faz Toy, liga o Button e o amassadinho.</summary>
         public static Button ToyButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)

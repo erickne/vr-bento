@@ -19,6 +19,7 @@ namespace Bento.Core
         private const float CounterWidthPx = 164f, CounterIconPx = 62f;
         private const float MissionCardWidthPx = 400f, MissionCardHeightPx = 92f;
         private const float MissionIconPx = 66f, MissionBarWidthPx = 190f;
+        private const float BossCardWidthPx = 520f, BossCardHeightPx = 84f, BossBarWidthPx = 340f;
         private const float RightColumnTopPx = 112f;
         private const float EffectWidthPx = 112f, EffectHeightPx = 124f;
 
@@ -66,6 +67,9 @@ namespace Bento.Core
         private Estilo.Bar _cardBar;
         private Text _countText;
         private RectTransform _safe;
+        private GameObject _bossCard;
+        private Estilo.Bar _bossBar;
+        private Text _bossCount;
         private float _cardTimer;
         private GameObject _levelStars;
         private float _levelTimer;
@@ -131,6 +135,11 @@ namespace Bento.Core
         private Image _rechargeIcon, _rechargeRing;
         private Estilo.Bar _staminaBar;
         private bool _sawRecharge, _staminaWasTired;
+
+        /// <summary>A barra de vida do chefão aparece (só durante a luta).</summary>
+        public bool BossBarShown => _bossCard != null && _bossCard.activeSelf;
+        /// <summary>Quanto da vida do chefão resta, 0 a 1 (alvo da barra).</summary>
+        public float BossFraction => _bossBar != null ? _bossBar.Target : 0f;
 
         /// <summary>A fileira de ícones do cinto de itens.</summary>
         public ItemBar ItemBar { get; private set; }
@@ -200,9 +209,11 @@ namespace Bento.Core
             BuildLevelStars();
             BuildRightColumn();
             BuildHearts();
+            BuildBossBar();
             BuildStatus();
             ItemBar = ItemBar.Create(game, _safe);
             _subs.Add(game.Events.Subscribe<BeltChanged>(e => ShowActiveItem(e.Active)));
+            _subs.Add(game.Events.Subscribe<BossHealthChanged>(OnBoss));
             _checklist = UiKit.Anchored("Checklist", _safe, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -(TopRowPx + Estilo.Space4)), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));
@@ -314,6 +325,32 @@ namespace Bento.Core
             _countText = Estilo.Number(body, "DoneOfCount", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 4f), new Vector2(96f, 70f), Estilo.NumberSmall, TextAnchor.MiddleRight);
             _cardStar = UiKit.Picture("BigStar", _card.transform, Icons.Get("star"), mid, mid, new Vector2(0f, 2f), new Vector2(84f, 84f));
             _card.SetActive(false);
+        }
+
+        // Vida do chefão: logo abaixo do cartão da missão; a barra de itens desce enquanto ela está na tela.
+        private void BuildBossBar()
+        {
+            var top = new Vector2(0.5f, 1f);
+            var mid = new Vector2(0.5f, 0.5f);
+            var left = new Vector2(0f, 0.5f);
+            var bg = Estilo.Panel(_safe, "BossCard", Estilo.Surface, top, top, new Vector2(0f, -(MissionCardHeightPx + Estilo.Space3)), new Vector2(BossCardWidthPx, BossCardHeightPx), 0.94f);
+            _bossCard = bg.gameObject;
+            var chip = UiKit.Picture("Crown", _bossCard.transform, Estilo.SpriteDisc(Estilo.Bad), left, left, new Vector2(14f, 3f), Vector2.one * 58f);
+            UiKit.Picture("Glyph", chip.transform, Icons.Get("villain"), mid, mid, new Vector2(0f, 2f), Vector2.one * 42f);
+            _bossBar = Estilo.ProgressBar(_bossCard.transform, "Bar", Estilo.Bad, left, left, new Vector2(84f, 4f), new Vector2(BossBarWidthPx, 30f));
+            _bossCount = Estilo.Number(_bossCard.transform, "Count", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 4f), new Vector2(80f, 60f), Estilo.NumberSmall, TextAnchor.MiddleRight);
+            _bossCard.SetActive(false);
+        }
+
+        private void OnBoss(BossHealthChanged e)
+        {
+            var show = e.Visible && e.Max > 0;
+            if (show && !_bossCard.activeSelf) _bossBar.Set((float)e.Current / e.Max, true);
+            _bossCard.SetActive(show);
+            ItemBar?.Lower(show ? BossCardHeightPx + Estilo.Space3 : 0f);
+            if (!show) return;
+            _bossBar.Set((float)e.Current / e.Max);
+            _bossCount.text = e.Current + "/" + e.Max;
         }
 
         private void BuildLevelStars()
@@ -554,6 +591,7 @@ namespace Bento.Core
             UpdateHearts(dt);
             UpdateStatus();
             _cardBar.Tick(dt);
+            _bossBar.Tick(dt);
 
             if (_cardTimer > 0f)
             {

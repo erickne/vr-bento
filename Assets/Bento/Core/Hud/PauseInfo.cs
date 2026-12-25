@@ -13,7 +13,7 @@ namespace Bento.Core
         // Palco 1400x920 (coordenadas a partir do centro).
         private const float TopY = 405f;
         private const float BodyY = 95f, BodyH = 480f;
-        private const float LeftX = -470f, CenterX = 0f, RightX = 470f, CardW = 420f, CenterW = 440f;
+        private const float CenterX = 0f, MinCardW = 420f, CenterW = 440f, CardGap = 40f, StageMargin = 20f;
         private const float TaskRowMax = 88f, TaskIcon = 64f, TaskBarW = 170f, TaskBarH = 22f;
         private const float CountRow = 72f, CountIcon = 60f, CountBarW = 130f;
         private const float StripH = 84f, StripGap = 14f, SlotMax = 78f, SlotIcon = 62f;
@@ -23,6 +23,7 @@ namespace Bento.Core
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
 
         private readonly LevelBrief _brief;
+        private readonly float _stageW, _cardW, _sideX;
         private readonly GameContext _game;
         private readonly List<Estilo.Bar> _bars = new List<Estilo.Bar>();
         private readonly List<System.Action<bool>> _updaters = new List<System.Action<bool>>();
@@ -36,8 +37,14 @@ namespace Bento.Core
         /// <summary>Quantas barras de progresso existem (tarefas e achados), para testes.</summary>
         public int BarCount => _bars.Count;
 
-        public PauseInfo(GameContext game, LevelBrief brief, Transform parent)
+        private float Ex => _cardW - MinCardW;
+
+        public PauseInfo(GameContext game, LevelBrief brief, Transform parent, float stageWidth)
         {
+            // Telas largas: os painéis dos lados crescem para ocupar a largura, o mapa do meio fica do mesmo tamanho.
+            _stageW = stageWidth;
+            _cardW = Mathf.Max(MinCardW, (stageWidth - CenterW - CardGap * 2f - StageMargin * 2f) * 0.5f);
+            _sideX = CenterW * 0.5f + CardGap + _cardW * 0.5f;
             _game = game;
             _brief = brief;
             Root = UiKit.Anchored("Info", parent, Mid, Mid, Vector2.zero, Vector2.zero);
@@ -70,10 +77,10 @@ namespace Bento.Core
 
         private void BuildTop()
         {
-            var biome = UiKit.Picture("Biome", Root, Estilo.SpriteDisc(Estilo.BiomeColor(_brief.Theme)), Mid, Mid, new Vector2(-620f, TopY), Vector2.one * 104f);
+            var biome = UiKit.Picture("Biome", Root, Estilo.SpriteDisc(Estilo.BiomeColor(_brief.Theme)), Mid, Mid, new Vector2(-_sideX - _cardW * 0.5f + 52f, TopY), Vector2.one * 104f);
             UiKit.Picture("Glyph", biome.transform, Estilo.Glyph(Estilo.BiomeGlyph(_brief.Theme)), Mid, Mid, new Vector2(0f, 3f), Vector2.one * 72f).raycastTarget = false;
             if (_brief.Number > 0)
-                Estilo.NumberBadge(Root, "Level", Estilo.Primary, Mid, Mid, new Vector2(-515f, TopY - 4f), 80f, _brief.Number);
+                Estilo.NumberBadge(Root, "Level", Estilo.Primary, Mid, Mid, new Vector2(-_sideX - _cardW * 0.5f + 157f, TopY - 4f), 80f, _brief.Number);
 
             // Corações e dificuldade juntos numa pílula.
             Estilo.Pill(Root, "HeartsPill", Estilo.Surface, Mid, Mid, new Vector2(15f, TopY), new Vector2(560f, 92f));
@@ -104,16 +111,16 @@ namespace Bento.Core
             }
 
             // Tempo.
-            Estilo.Pill(Root, "TimePill", Estilo.Surface, Mid, Mid, new Vector2(560f, TopY), new Vector2(250f, 92f));
-            UiKit.Picture("Clock", Root, Icons.Get("clock"), Mid, Mid, new Vector2(495f, TopY + 2f), Vector2.one * 60f).raycastTarget = false;
-            _time = Estilo.Number(Root, "Time", Mid, Mid, new Vector2(590f, TopY), new Vector2(130f, 80f), Estilo.NumberMid);
+            Estilo.Pill(Root, "TimePill", Estilo.Surface, Mid, Mid, new Vector2(_sideX + _cardW * 0.5f - 125f, TopY), new Vector2(250f, 92f));
+            UiKit.Picture("Clock", Root, Icons.Get("clock"), Mid, Mid, new Vector2(_sideX + _cardW * 0.5f - 190f, TopY + 2f), Vector2.one * 60f).raycastTarget = false;
+            _time = Estilo.Number(Root, "Time", Mid, Mid, new Vector2(_sideX + _cardW * 0.5f - 95f, TopY), new Vector2(130f, 80f), Estilo.NumberMid);
         }
 
         // ---- tarefas ----
 
         private void BuildTasks()
         {
-            var card = Estilo.Panel(Root, "TasksCard", Estilo.Surface, Mid, Mid, new Vector2(LeftX, BodyY), new Vector2(CardW, BodyH));
+            var card = Estilo.Panel(Root, "TasksCard", Estilo.Surface, Mid, Mid, new Vector2(-_sideX, BodyY), new Vector2(_cardW, BodyH));
             var tasks = _brief.Tasks;
             if (tasks.Count == 0) return;
             var rowH = Mathf.Min(TaskRowMax, (BodyH - 48f) / tasks.Count);
@@ -122,12 +129,12 @@ namespace Bento.Core
             {
                 var index = i;
                 var y = top - rowH * (i + 0.5f);
-                var row = Estilo.Pill(card.transform, "Task" + i, Estilo.Accent, Mid, Mid, new Vector2(0f, y), new Vector2(CardW - 30f, rowH - 8f), 0.32f);
-                var chip = UiKit.Picture("Icon", card.transform, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, new Vector2(-140f, y + 2f), Vector2.one * TaskIcon);
+                var row = Estilo.Pill(card.transform, "Task" + i, Estilo.Accent, Mid, Mid, new Vector2(0f, y), new Vector2(_cardW - 30f, rowH - 8f), 0.32f);
+                var chip = UiKit.Picture("Icon", card.transform, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, new Vector2(-140f - Ex * 0.5f, y + 2f), Vector2.one * TaskIcon);
                 var icon = UiKit.Picture("Glyph", chip.transform, Estilo.Glyph(tasks[i].Icon), Mid, Mid, new Vector2(0f, 2f), Vector2.one * TaskIcon * 0.7f);
-                var bar = Estilo.ProgressBar(card.transform, "Bar", Estilo.Primary, Mid, Mid, new Vector2(-10f, y), new Vector2(TaskBarW, TaskBarH));
-                var tick = UiKit.Picture("Tick", card.transform, Estilo.Glyph("tick"), Mid, Mid, new Vector2(150f, y), Vector2.one * 56f);
-                var count = Estilo.Number(card.transform, "Count", Mid, Mid, new Vector2(150f, y), new Vector2(90f, 60f), Estilo.NumberSmall);
+                var bar = Estilo.ProgressBar(card.transform, "Bar", Estilo.Primary, Mid, Mid, new Vector2(-10f, y), new Vector2(TaskBarW + Ex, TaskBarH));
+                var tick = UiKit.Picture("Tick", card.transform, Estilo.Glyph("tick"), Mid, Mid, new Vector2(150f + Ex * 0.5f, y), Vector2.one * 56f);
+                var count = Estilo.Number(card.transform, "Count", Mid, Mid, new Vector2(150f + Ex * 0.5f, y), new Vector2(90f, 60f), Estilo.NumberSmall);
                 _bars.Add(bar);
                 _updaters.Add(instant =>
                 {
@@ -163,7 +170,7 @@ namespace Bento.Core
 
         private void BuildFinds()
         {
-            var card = Estilo.Panel(Root, "FindsCard", Estilo.Surface, Mid, Mid, new Vector2(RightX, BodyY), new Vector2(CardW, BodyH));
+            var card = Estilo.Panel(Root, "FindsCard", Estilo.Surface, Mid, Mid, new Vector2(_sideX, BodyY), new Vector2(_cardW, BodyH));
             var y = BodyH * 0.5f - 24f;
 
             CountRow_(card.transform, "nut", () => _brief.NutsFound, () => _brief.NutsTotal, Estilo.Accent, ref y);
@@ -174,9 +181,9 @@ namespace Bento.Core
             {
                 y -= StripGap;
                 var cy = y - StripH * 0.5f;
-                Estilo.Well(card.transform, "Secrets", Mid, Mid, new Vector2(0f, cy), new Vector2(CardW - 40f, StripH));
+                Estilo.Well(card.transform, "Secrets", Mid, Mid, new Vector2(0f, cy), new Vector2(_cardW - 40f, StripH));
                 var n = _brief.Secrets.Count;
-                var step = Mathf.Min(SlotMax, (CardW - 80f) / n);
+                var step = Mathf.Min(SlotMax, (_cardW - 80f) / n);
                 for (var i = 0; i < n; i++)
                 {
                     var x = (i - (n - 1) * 0.5f) * step;
@@ -199,9 +206,9 @@ namespace Bento.Core
             {
                 y -= StripGap;
                 var cy = y - StripH * 0.5f;
-                Estilo.Well(card.transform, "Items", Mid, Mid, new Vector2(0f, cy), new Vector2(CardW - 40f, StripH));
+                Estilo.Well(card.transform, "Items", Mid, Mid, new Vector2(0f, cy), new Vector2(_cardW - 40f, StripH));
                 var n = _brief.Items.Count;
-                var step = Mathf.Min(SlotMax, (CardW - 80f) / n);
+                var step = Mathf.Min(SlotMax, (_cardW - 80f) / n);
                 for (var i = 0; i < n; i++)
                 {
                     var x = (i - (n - 1) * 0.5f) * step;
@@ -226,10 +233,10 @@ namespace Bento.Core
         {
             if (total() <= 0 && found() <= 0) return;
             var cy = y - CountRow * 0.5f;
-            var chip = UiKit.Picture("Icon", card, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, new Vector2(-148f, cy + 2f), Vector2.one * CountIcon);
+            var chip = UiKit.Picture("Icon", card, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, new Vector2(-148f - Ex * 0.5f, cy + 2f), Vector2.one * CountIcon);
             UiKit.Picture("Glyph", chip.transform, Icons.Get(icon), Mid, Mid, new Vector2(0f, 2f), Vector2.one * CountIcon * 0.72f).raycastTarget = false;
-            var bar = Estilo.ProgressBar(card, "Bar", color, Mid, Mid, new Vector2(-48f, cy), new Vector2(CountBarW, TaskBarH));
-            var text = Estilo.Number(card, "Count", Mid, Mid, new Vector2(135f, cy), new Vector2(130f, 60f), Estilo.NumberSmall);
+            var bar = Estilo.ProgressBar(card, "Bar", color, Mid, Mid, new Vector2(-48f, cy), new Vector2(CountBarW + Ex, TaskBarH));
+            var text = Estilo.Number(card, "Count", Mid, Mid, new Vector2(135f + Ex * 0.5f, cy), new Vector2(130f, 60f), Estilo.NumberSmall);
             _bars.Add(bar);
             _updaters.Add(instant =>
             {

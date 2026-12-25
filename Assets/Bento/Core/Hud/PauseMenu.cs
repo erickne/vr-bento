@@ -13,7 +13,8 @@ namespace Bento.Core
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
-        private static readonly Vector2 StagePx = new Vector2(1400f, 920f);
+        private const float StageW = 1400f, StageH = 920f, StageMaxW = 2300f, StageMargin = 40f;
+        private static Vector2 StagePx => new Vector2(StageW, StageH);
         private const float ActionY = -325f, ActionPx = 150f, PlayPx = 196f;
         private const float StickDeadzone = 0.6f;
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
@@ -24,6 +25,8 @@ namespace Bento.Core
         private RectTransform _infoHost;
         private PauseInfo _info;
         private LevelBrief _brief;
+        private float _stageW = StageW;
+        private readonly List<(RectTransform Rect, float X)> _actionSpots = new List<(RectTransform, float)>();
         private GameObject _eventSystem;
         private bool _pauseWasDown, _jumpWasDown, _interactWasDown, _stickHeld;
         private Estilo.Btn _exit, _restart, _help, _play, _sound, _music, _cancel, _confirm, _helpClose;
@@ -104,7 +107,7 @@ namespace Bento.Core
         {
             _brief = brief;
             if (_info != null) { _info.Dispose(); UiKit.Kill(_info.Root.gameObject); _info = null; }
-            if (brief != null) _info = new PauseInfo(_game, brief, _infoHost);
+            if (brief != null) _info = new PauseInfo(_game, brief, _infoHost, _stageW);
         }
 
         public void Open()
@@ -112,6 +115,7 @@ namespace Bento.Core
             if (IsOpen) return;
             IsOpen = true;
             _panel.SetActive(true);
+            FitStage();
             HideOverlays();
             ViewButton.Show(CurrentView);
             SetFocus(_focusButtons.IndexOf(PlayButton));
@@ -167,6 +171,8 @@ namespace Bento.Core
             _music = Estilo.Button(_stage, "MusicButton", Estilo.Primary, "music", Mid, Mid, new Vector2(405f, ActionY), ActionPx);
             ViewButton = ViewButton.Create("ViewButton", _stage, Mid, new Vector2(585f, ActionY), Vector2.one * ActionPx);
             PlayButton = _play.Button;
+            _actionSpots.Add((_exit.Root, -585f)); _actionSpots.Add((_restart.Root, -405f)); _actionSpots.Add((_help.Root, -225f));
+            _actionSpots.Add((_sound.Root, 225f)); _actionSpots.Add((_music.Root, 405f)); _actionSpots.Add((ViewButton.Rect, 585f));
 
             _play.Button.onClick.AddListener(Close);
             _exit.Button.onClick.AddListener(() => { Tap(); ShowConfirm(); });
@@ -202,6 +208,20 @@ namespace Bento.Core
         private void Tap() => _game.Audio?.Play(Cue.UiTap);
 
         // Pergunta de sair: casa ao lado de um "não" vermelho e um "sim" verde. O foco começa no "não".
+        // Telas largas (21:9): o palco ocupa a largura da área segura e os painéis dos lados crescem; os botões se afastam um pouco.
+        private void FitStage()
+        {
+            var safe = Screen.width > 0 ? Screen.safeArea.width / Screen.width : 1f;
+            var wanted = Mathf.Clamp(MenuKit.CanvasSize().x * safe - StageMargin, StageW, StageMaxW);
+            if (Mathf.Abs(wanted - _stageW) < 1f) return;
+            _stageW = wanted;
+            _stage.GetComponent<StageFit>().Set(new Vector2(_stageW, StageH));
+            _infoHost.sizeDelta = new Vector2(_stageW, StageH);
+            var k = Mathf.Min(1.3f, _stageW / StageW);
+            foreach (var spot in _actionSpots) spot.Rect.anchoredPosition = new Vector2(spot.X * k, spot.Rect.anchoredPosition.y);
+            if (_brief != null) Bind(_brief);
+        }
+
         private void BuildConfirm()
         {
             _confirmPanel = new GameObject("Confirm", typeof(RectTransform), typeof(Image));

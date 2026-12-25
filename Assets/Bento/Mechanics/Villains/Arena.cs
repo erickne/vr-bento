@@ -68,6 +68,7 @@ namespace Bento.Mechanics
         private Transform _gate;
         private float _gateT;
         private Transform _bar;
+        private int _sentLeft = -1, _sentMax;
         private readonly List<Transform> _pips = new List<Transform>();
         private GameObject _boss;
         private Vector3 _oldRespawn;
@@ -400,6 +401,8 @@ namespace Bento.Mechanics
             var max = BossHits(out var _);
             RebuildPips(Mathf.Max(1, max));
             _bar.gameObject.SetActive(true);
+            _sentLeft = -1;
+            Announce(Mathf.Max(1, max), Mathf.Max(1, max), true);
             Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
             Game.Audio.Play(Cue.ArenaStart, null, 0.8f);
             Game.Audio.Battle(true);
@@ -461,11 +464,19 @@ namespace Bento.Mechanics
             return 0;
         }
 
+        // Avisa o HUD da vida do chefão (a barra grande de cima).
+        private void Announce(int left, int max, bool visible)
+        {
+            _sentLeft = left;
+            Game.Events.Publish(new BossHealthChanged { Id = name, Current = left, Max = max, Visible = visible });
+        }
+
         private void UpdateBar()
         {
             BossHits(out var left);
             if (_boss == null) left = 0;
             BarFull = left;
+            if (left != _sentLeft) Announce(left, _barMax, true);
             for (var i = 0; i < _pips.Count; i++)
                 _pips[i].localScale = Vector3.one * (BarPipM * (i < left ? 1f : 0.45f));
             if (Game.Camera != null && Game.Camera.PlanarForward.sqrMagnitude > 0.0001f)
@@ -477,6 +488,7 @@ namespace Bento.Mechanics
             State = ArenaState.Won;
             BarFull = 0;
             _bar.gameObject.SetActive(false);
+            Announce(0, _barMax, false);
             Game.Audio.Play(Cue.MissionDone, transform.position, 1f);
             Game.Events.Publish(new Signal { Name = _signal });
             StartParty();
@@ -494,6 +506,7 @@ namespace Bento.Mechanics
             if (_boss != null) Destroy(_boss);
             _boss = null;
             _bar.gameObject.SetActive(false);
+            Announce(0, _barMax, false);
             Player.RespawnPoint = _oldRespawn;
             Game.Audio.Battle(false);
             _director.SetDrama(this, false);

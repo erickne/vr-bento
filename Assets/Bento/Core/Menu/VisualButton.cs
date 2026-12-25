@@ -31,7 +31,7 @@ namespace Bento.Core
         public static VisualButton Create(Transform parent, Vector2 position, float sidePx)
         {
             var c = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Card("VisualButton", parent, Back, c, c, position, new Vector2(sidePx, sidePx));
+            var back = MenuKit.Toy("VisualButton", parent, Back, c, c, position, new Vector2(sidePx, sidePx));
             back.raycastTarget = true;
             var view = new VisualButton();
             // Três raios em volta do miolo, um para cima e dois para baixo (120 graus entre eles).

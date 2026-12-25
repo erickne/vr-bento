@@ -23,18 +23,15 @@ namespace Bento.Core
         private const float TaskPx = 84f;              // tarefa atual
         private const float SmallTaskPx = 64f;         // feitas e próximas
         private const float TaskGapPx = 14f;
-        private const float BarPx = 12f;
+        private const float BarPx = 18f;
         private const float RechargePx = 76f;          // bolha com anel de recarga, canto de baixo à direita
         private const float StaminaWidthPx = 300f;     // barra de fôlego, no meio à direita
         private const float StaminaHeightPx = 20f;
-        private static readonly Color StaminaColor = new Color(0.35f, 0.9f, 0.4f, 1f);
-        private static readonly Color StaminaTiredColor = new Color(0.95f, 0.35f, 0.3f, 1f);
-        private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.72f);
-        private static readonly Color EmptyHeart = new Color(0.2f, 0.16f, 0.26f, 0.6f);
+        // Cores do Estilo. No óculos tudo é grande, de contorno escuro e alto contraste: cada olho vê uma imagem pequena.
+        private static readonly Color EmptyHeart = new Color(0.3f, 0.24f, 0.4f, 0.9f);
         // Desenha por cima da seta dos pés do guia (fila 4000, sem profundidade) e de parede perto; a vinheta vem depois.
         private const int PanelQueue = 4001;
         private static Material _panelMaterial;
-        private static readonly Color DoneBack = new Color(0.2f, 0.62f, 0.3f, 0.9f);
 
         private Hud _source;
         private Canvas _canvas;
@@ -43,7 +40,9 @@ namespace Bento.Core
         private readonly List<GameObject> _drawnHearts = new List<GameObject>();
         private readonly List<GameObject> _drawnTasks = new List<GameObject>();
         private string _heartsKey, _tasksKey;
-        private Image _rechargeIcon, _rechargeRing, _staminaFill;
+        private Image _rechargeIcon, _rechargeRing;
+        private Estilo.Bar _staminaBar;
+        private bool _staminaWasTired;
         private GameObject _staminaRoot;
 
         /// <summary>Porcas mostradas.</summary>
@@ -90,30 +89,24 @@ namespace Bento.Core
         private void Build()
         {
             var center = new Vector2(0.5f, 0.5f);
-            var back = UiKit.Panel("Back", transform, Glass, center, center, Vector2.zero, new Vector2(PanelPx, PanelHighPx));
+            var back = Estilo.Panel(transform, "Back", Estilo.Surface, center, center, Vector2.zero, new Vector2(PanelPx, PanelHighPx), 0.94f);
             var topLeft = new Vector2(0f, 1f);
-            UiKit.Picture("NutIcon", back.transform, Icons.Get("nut"), topLeft, topLeft, new Vector2(PadPx, -PadPx), new Vector2(NutIconPx, NutIconPx));
-            _nutText = UiKit.Label("NutCount", back.transform, topLeft, topLeft, new Vector2(PadPx + NutIconPx + 12f, -PadPx), new Vector2(200f, NutIconPx), TextAnchor.MiddleLeft, 64);
+            var chip = UiKit.Picture("NutChip", back.transform, Estilo.SpriteDisc(Estilo.Cream), topLeft, topLeft, new Vector2(PadPx, -PadPx), new Vector2(NutIconPx, NutIconPx));
+            UiKit.Picture("NutIcon", chip.transform, Icons.Get("nut"), center, center, new Vector2(0f, 3f), Vector2.one * NutIconPx * 0.74f);
+            _nutText = Estilo.Number(back.transform, "NutCount", topLeft, topLeft, new Vector2(PadPx + NutIconPx + 14f, -PadPx), new Vector2(200f, NutIconPx), 72, TextAnchor.MiddleLeft);
             var topRight = new Vector2(1f, 1f);
             _hearts = UiKit.Anchored("Hearts", back.transform, topRight, topRight, new Vector2(-PadPx, -PadPx - (NutIconPx - HeartPx) * 0.5f), new Vector2(400f, HeartPx));
             var bottomLeft = new Vector2(0f, 0f);
             _tasks = UiKit.Anchored("Tasks", back.transform, bottomLeft, bottomLeft, new Vector2(PadPx, PadPx), new Vector2(PanelPx - PadPx * 2f, TaskPx + BarPx + 6f));
 
             var bottomRight = new Vector2(1f, 0f);
-            var middle = new Vector2(0.5f, 0.5f);
             var recharge = UiKit.Anchored("Recharge", back.transform, bottomRight, bottomRight, new Vector2(-PadPx, PadPx), Vector2.one * RechargePx);
-            _rechargeIcon = UiKit.Picture("Bubble", recharge, Icons.Get("bubble"), middle, middle, Vector2.zero, Vector2.one * RechargePx * 0.7f);
-            _rechargeRing = UiKit.Picture("Ring", recharge, TouchSprites.Rim, middle, middle, Vector2.zero, Vector2.one * RechargePx);
-            _rechargeRing.color = new Color(1f, 0.85f, 0.2f, 1f);
-            _rechargeRing.type = Image.Type.Filled;
-            _rechargeRing.fillMethod = Image.FillMethod.Radial360;
-            _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
+            _rechargeIcon = UiKit.Picture("Bubble", recharge, Icons.Get("bubble"), center, center, Vector2.zero, Vector2.one * RechargePx * 0.62f);
+            _rechargeRing = Estilo.RingGauge(recharge, "Ring", Estilo.Accent, center, center, Vector2.zero, RechargePx).Fill;
 
             var right = new Vector2(1f, 0.5f);
-            _staminaRoot = UiKit.Panel("Stamina", back.transform, new Color(0f, 0f, 0f, 0.45f), right, right, new Vector2(-PadPx, 0f),
-                new Vector2(StaminaWidthPx + 8f, StaminaHeightPx + 8f)).gameObject;
-            _staminaFill = UiKit.Panel("Fill", _staminaRoot.transform, StaminaColor, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(4f, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx));
+            _staminaBar = Estilo.ProgressBar(back.transform, "Stamina", Estilo.Good, right, right, new Vector2(-PadPx, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx + 8f));
+            _staminaRoot = _staminaBar.Root.gameObject;
         }
 
         private void LateUpdate() => Refresh();
@@ -158,8 +151,12 @@ namespace Bento.Core
             icon.a = ShownRecharge < 1f ? 0.35f : 1f;
             _rechargeIcon.color = icon;
             if (_staminaRoot.activeSelf != _source.StaminaShown) _staminaRoot.SetActive(_source.StaminaShown);
-            _staminaFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(StaminaHeightPx, StaminaWidthPx * _source.ShownStamina), StaminaHeightPx);
-            _staminaFill.color = _source.ShownExhausted ? StaminaTiredColor : StaminaColor;
+            if (_source.ShownExhausted != _staminaWasTired || _staminaBar.Fill.sprite == null)
+            {
+                _staminaWasTired = _source.ShownExhausted;
+                _staminaBar.Fill.sprite = Estilo.SpritePill(_staminaWasTired ? Estilo.Bad : Estilo.Good);
+            }
+            _staminaBar.Set(_source.ShownStamina, true);
 
             var heartsKey = _source.ShownHearts + "/" + _source.ShownHeartSlots;
             if (heartsKey != _heartsKey)
@@ -211,18 +208,16 @@ namespace Bento.Core
                 var current = i == done;
                 var isDone = i < done;
                 var size = current ? TaskPx : SmallTaskPx;
-                var back = current ? new Color(1f, 1f, 1f, 0.96f) : isDone ? DoneBack : Glass;
-                var chip = UiKit.Panel("Task" + i, _tasks, back, bottomLeft, bottomLeft, new Vector2(x, BarPx + 6f), new Vector2(size, size));
-                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(icons[i]), middle, middle, Vector2.zero, Vector2.one * size * 0.7f);
+                var back = current ? Estilo.Accent : isDone ? Estilo.Good : Estilo.Locked;
+                var chip = UiKit.Picture("Task" + i, _tasks, Estilo.SpriteDisc(back), bottomLeft, bottomLeft, new Vector2(x, BarPx + 6f), new Vector2(size, size));
+                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(icons[i]), middle, middle, new Vector2(0f, size * 0.03f), Vector2.one * size * 0.66f);
                 if (!current && !isDone) icon.color = new Color(1f, 1f, 1f, 0.45f);
                 if (isDone)
-                    UiKit.Picture("Check", chip.transform, Icons.Get("check"), new Vector2(1f, 0f), middle, new Vector2(-6f, 6f), new Vector2(34f, 34f));
+                    UiKit.Picture("Check", chip.transform, Estilo.Glyph("tick"), new Vector2(1f, 0f), middle, new Vector2(-6f, 6f), new Vector2(34f, 34f));
                 _drawnTasks.Add(chip.gameObject);
-                var track = UiKit.Panel("Bar" + i, _tasks, new Color(0f, 0f, 0f, 0.45f), bottomLeft, bottomLeft, new Vector2(x, 0f), new Vector2(size, BarPx));
-                var part = isDone ? 1f : current ? fraction : 0f;
-                if (part > 0f)
-                    UiKit.Panel("Fill", track.transform, new Color(0.35f, 0.9f, 0.4f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(Mathf.Max(6f, (size - 4f) * part), BarPx - 4f));
-                _drawnTasks.Add(track.gameObject);
+                var bar = Estilo.ProgressBar(_tasks, "Bar" + i, current ? Estilo.Accent : Estilo.Good, bottomLeft, bottomLeft, new Vector2(x, 0f), new Vector2(size, BarPx + 6f));
+                bar.Set(isDone ? 1f : current ? fraction : 0f, true);
+                _drawnTasks.Add(bar.Root.gameObject);
                 ChecklistBars = i + 1;
                 x += size + TaskGapPx;
             }

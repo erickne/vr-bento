@@ -23,6 +23,7 @@ namespace Bento.Core
         private Image _back;
         private readonly List<(string Item, RectTransform Chip)> _chips = new List<(string, RectTransform)>();
         private string _key;
+        private float _lowered;
         private System.IDisposable _sub;
 
         /// <summary>Verdadeiro enquanto a fileira aparece (mais de um item na fase).</summary>
@@ -45,6 +46,13 @@ namespace Bento.Core
             game.Items.ScreenTap = bar.Tap;
             bar.Redraw();
             return bar;
+        }
+
+        /// <summary>Desce a fileira por px (a barra do chefão ocupa o lugar de baixo do cartão da missão).</summary>
+        public void Lower(float px)
+        {
+            _lowered = px;
+            if (_row != null) _row.anchoredPosition = new Vector2(0f, -(BelowTopPx + px));
         }
 
         private void OnDestroy()

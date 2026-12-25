@@ -371,7 +371,7 @@ namespace Bento.Core
                 hit.raycastTarget = true;
                 _hit[i] = hit.rectTransform;
 
-                var badge = UiKit.Card("Badge", hit.transform, Color.white, c, c, new Vector2(0f, -BadgeDownPx), BadgePx);
+                var badge = MenuKit.Toy("Badge", hit.transform, Color.white, c, c, new Vector2(0f, -BadgeDownPx), BadgePx);
                 _badge[i] = badge;
                 var star = UiKit.Picture("Star", badge.transform, Icons.Get("star"), c, c, new Vector2(-40f, 4f), new Vector2(62f, 62f));
                 _star[i] = star;
@@ -399,7 +399,7 @@ namespace Bento.Core
             var anchor = new Vector2(1f, 0f);
             var pivot = new Vector2(0.5f, 0.5f);
             var pos = CornerAtPx;
-            _gogglesRing = UiKit.Card("GogglesOn", _safe, Yellow, anchor, pivot, pos,
+            _gogglesRing = MenuKit.Toy("GogglesOn", _safe, Yellow, anchor, pivot, pos,
                 new Vector2(GogglesWidthPx + 36f, GogglesHeightPx + 36f));
             _gogglesRing.enabled = false;
             _gogglesBack = MenuKit.Toy("GogglesButton", _safe, new Color(0.36f, 0.3f, 0.62f), anchor, pivot, pos,

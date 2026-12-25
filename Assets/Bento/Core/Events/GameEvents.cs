@@ -36,6 +36,9 @@ namespace Bento.Core
     /// <summary>Os corações da criança mudaram (perdeu, achou ou encheu de novo). Max 0 = corações infinitos (fácil). Publicado por Lives.</summary>
     public struct LivesChanged { public int Left; public int Max; }
 
+    /// <summary>A vida do chefão mudou (Visible falso quando a luta acaba ou recomeça). Publicado pela arena; o HUD desenha a barra.</summary>
+    public struct BossHealthChanged { public string Id; public int Current; public int Max; public bool Visible; }
+
     /// <summary>Acabaram os corações: o app recomeça a fase. Ninguém morre. Publicado uma vez só por Lives, até o Reset.</summary>
     public struct OutOfLives { public int Max; }
 
