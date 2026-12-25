@@ -19,6 +19,7 @@ namespace Bento.Mechanics
         private static readonly Color Stripe = new Color(1f, 0.9f, 0.55f);
 
         private float _dx, _dy = 2f, _dz = 14f, _arc = 2f, _seconds = 8f, _wait = 3f, _clock;
+        private const float BalloonBreathe = 0.02f;  // fração que o balão incha e desincha
         private Transform _ship, _prop;
         private bool _wasMoving;
 
@@ -51,9 +52,17 @@ namespace Bento.Mechanics
                 for (var e = -1; e <= 1; e += 2)
                     ChallengeArt.Line(_ship, new Vector3(s * DeckWidth * 0.45f, 0.6f, e * DeckLength * 0.4f), new Vector3(s * 0.9f, BalloonAbove - 1f, e * DeckLength * 0.35f), 0.03f, ChallengeArt.Rope);
             }
-            var balloon = Art.Part(PrimitiveType.Sphere, _ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.6f, 2.2f, 5.4f), Envelope).transform;
+            // Balão em bola leve que respira devagar (com a vida ligada); a esfera pronta custava 768 triângulos cada.
+            var balloon = (Vida.On
+                ? PecaMesh.BallPart(_ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.6f, 2.2f, 5.4f), Envelope, 16, 8)
+                : Art.Part(PrimitiveType.Sphere, _ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.6f, 2.2f, 5.4f), Envelope)).transform;
             BiomeArt.NoShadow(balloon.gameObject);
-            Art.Part(PrimitiveType.Sphere, _ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.65f, 0.4f, 5.45f), Stripe);
+            if (Vida.On)
+            {
+                Vida.Mark(balloon.gameObject, Vida.Kind.Breathe, BalloonBreathe, 0.5f);
+                Vida.Mark(PecaMesh.BallPart(_ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.65f, 0.4f, 5.45f), Stripe, 16, 6), Vida.Kind.Breathe, BalloonBreathe, 0.5f);
+            }
+            else Art.Part(PrimitiveType.Sphere, _ship, new Vector3(0f, BalloonAbove, 0f), new Vector3(2.65f, 0.4f, 5.45f), Stripe);
             for (var s = -1; s <= 1; s += 2) // lemes na traseira
                 Art.Part(PrimitiveType.Cube, _ship, new Vector3(s * 0.7f, BalloonAbove + 0.3f, -2.6f), new Vector3(0.6f, 0.06f, 0.9f), Stripe).transform.localRotation = Quaternion.Euler(0f, 0f, s * 30f);
             _prop = new GameObject("Prop").transform;

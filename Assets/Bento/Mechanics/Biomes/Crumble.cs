@@ -54,7 +54,7 @@ namespace Bento.Mechanics
                 // Laje de quatro blocos de pedra encostados (lê como "vai soltar"); na queda cada um tomba para o seu lado.
                 _chunks = new Transform[4];
                 _chunkRest = new Vector3[4];
-                var block = RoundMesh.SoftBox(new Vector3(_w * 0.5f, Thickness, _d * 0.5f), ChunkBevelM);
+                var block = RoundMesh.SoftBox(new Vector3(_w * 0.5f, Thickness, _d * 0.5f), ChunkBevelM, 1);   // pedra lascada: um corte só na quina, menos triângulos
                 for (var k = 0; k < 4; k++)
                 {
                     _chunkRest[k] = new Vector3((k % 2 == 0 ? -1f : 1f) * _w * 0.25f, -Thickness * 0.5f, (k < 2 ? -1f : 1f) * _d * 0.25f);

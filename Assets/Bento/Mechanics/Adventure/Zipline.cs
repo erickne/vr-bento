@@ -27,6 +27,17 @@ namespace Bento.Mechanics
         private const float BodyTop = 1.1f;          // m acima dos pés
         private const float ClearFromEnds = 0.8f;    // m do começo e do fim do cabo em que não se confere (postes, chão)
 
+        private const float HandleDropM = 0.22f;     // m da barra de segurar até a roldana, junto dos postes
+        private const float SagPerM = 0.02f;         // m de barriga do cabo por metro de vão
+        private const float SagMinM = 0.12f, SagMaxM = 0.35f; // m: limites da barriga
+        private const float PostAboveM = 0.1f;       // m de poste acima de onde o cabo prende
+        private const float PostBackM = 0.2f;        // m que cada poste recua da ponta do cabo
+        private const float GripHalfM = 0.22f;       // m: meia largura da barra de segurar
+        private const float SwingDeg = 7f;           // graus que a barra balança parada
+        private const float SwingHz = 0.45f;         // balanços por segundo
+
+        private Transform _carriage, _hanger, _grip; // roldana, haste e barra (só com a vida ligada)
+        private float _sag, _swing, _phase;
         private Vector3 _start;
         private Vector3 _startTop;
         private Vector3 _endTop;
@@ -68,6 +79,7 @@ namespace Bento.Mechanics
             _dir = (_endTop - _startTop) / _length;
 
             var wood = new Color(0.45f, 0.3f, 0.15f);
+            if (Vida.On) { BuildSoft(end, startPole, endPole, wood); return; }
             var startPost = Art.Part(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.2f, startPole * 0.5f, 0.2f), wood);
             startPost.transform.position = _start + Vector3.up * startPole * 0.5f;
             var endPost = Art.Part(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(0.2f, endPole * 0.5f, 0.2f), wood);
@@ -76,6 +88,60 @@ namespace Bento.Mechanics
             cable.transform.SetPositionAndRotation((_startTop + _endTop) * 0.5f, Quaternion.FromToRotation(Vector3.up, _dir));
             _trolley = Art.Part(PrimitiveType.Sphere, transform, Vector3.zero, new Vector3(0.3f, 0.3f, 0.3f), new Color(1f, 0.85f, 0.15f)).transform;
             _trolley.position = _startTop;
+        }
+
+        // Tirolesa macia: postes de torno com bola no topo, cabo com barriga (preso mais alto nos postes) e, no lugar
+        // da bola, uma roldana no cabo com a barra de segurar pendurada. A barra fica sempre no ponto das mãos.
+        private void BuildSoft(Vector3 end, float startPole, float endPole, Color wood)
+        {
+            _sag = Mathf.Clamp(_length * SagPerM, SagMinM, SagMaxM);
+            var above = HandleDropM + _sag;
+            // Os postes recuam um palmo para trás de cada ponta: a barra de segurar fica na frente do poste, à vista.
+            var flat = new Vector3(_dir.x, 0f, _dir.z);
+            var back = flat.sqrMagnitude > 1e-6f ? flat.normalized * PostBackM : Vector3.zero;
+            Art.Soft(PecaMesh.Rod(0.1f, startPole + above + PostAboveM, 8, 0.13f), transform, Vector3.zero, wood).transform.position = _start - back;
+            Art.Soft(PecaMesh.Rod(0.1f, endPole + above + PostAboveM, 8, 0.13f), transform, Vector3.zero, wood).transform.position = end + back;
+            var along = Quaternion.LookRotation(_dir, flat.sqrMagnitude > 1e-6f ? Vector3.up : Vector3.forward);
+            var span = _length + PostBackM * 2f;                               // o cabo vai de poste a poste
+            var rounded = Mathf.Max(0.1f, Mathf.Round(span * 10f) / 10f);      // o comprimento que a malha da corda usa
+            var cable = PecaMesh.Rope(transform, Vector3.zero, span, _sag, new Color(0.2f, 0.2f, 0.2f), CableThickness * 0.5f).transform;
+            cable.SetPositionAndRotation(_startTop - _dir * PostBackM + along * Vector3.up * above, along);
+            cable.localScale = new Vector3(PecaMesh.ThinScale, 1f, span / rounded);
+
+            var yellow = new Color(1f, 0.85f, 0.15f);
+            var iron = new Color(0.36f, 0.38f, 0.42f);
+            _trolley = new GameObject("Trolley").transform;
+            _trolley.SetParent(transform, false);
+            _trolley.SetPositionAndRotation(_startTop, along);
+            _carriage = new GameObject("Carriage").transform;
+            _carriage.SetParent(_trolley, false);
+            Art.Soft(RoundMesh.Torus(0.1f, 0.045f, 10, 5), _carriage, Vector3.zero, yellow).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            _hanger = PecaMesh.Stick(_carriage, Vector3.zero, 0.018f, 1f, iron, 0f, 5, Vector3.down).transform;
+            _grip = new GameObject("Grip").transform;
+            _grip.SetParent(_carriage, false);
+            PecaMesh.Stick(_grip, new Vector3(-GripHalfM, 0f, 0f), 0.035f, GripHalfM * 2f, yellow, 0f, 6, Vector3.right);
+            foreach (var side in new[] { -1f, 1f })
+                PecaMesh.BallPart(_grip, new Vector3(side * GripHalfM, 0f, 0f), Vector3.one * 0.11f, yellow, 8, 4);
+            _phase = Mathf.Repeat(_start.x * 0.37f + _start.z * 0.61f, 1f) * Mathf.PI * 2f;
+            PlaceHandle();
+        }
+
+        // Põe a roldana na altura do cabo ali (a barriga some perto dos postes) e balança a barra quando ninguém segura.
+        private void PlaceHandle()
+        {
+            // Posição no cabo de poste a poste (0 a 1): a barriga é maior no meio do vão.
+            var v = (PostBackM + Progress * _length) / (_length + PostBackM * 2f);
+            var drop = HandleDropM + _sag * (1f - 4f * v * (1f - v));
+            _carriage.localPosition = new Vector3(0f, drop, 0f);
+            _hanger.localScale = new Vector3(PecaMesh.ThinScale, drop, PecaMesh.ThinScale);
+            _grip.localPosition = new Vector3(0f, -drop, 0f);
+            _swing = Mathf.MoveTowards(_swing, Riding ? 0f : 1f, Time.deltaTime * 2f);
+            _carriage.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * SwingHz * Mathf.PI * 2f + _phase) * SwingDeg * _swing);
+        }
+
+        private void LateUpdate()
+        {
+            if (_carriage != null) PlaceHandle();
         }
 
         private void Update()

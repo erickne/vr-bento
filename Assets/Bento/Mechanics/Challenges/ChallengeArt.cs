@@ -23,6 +23,9 @@ namespace Bento.Mechanics
         public static readonly Color LavaCrust = new Color(0.22f, 0.1f, 0.08f);
         public static readonly Color Ember = new Color(1f, 0.7f, 0.25f, 0.9f);
 
+        private const float SoftBevelM = 0.05f;      // m: raio máximo da quina da tábua macia
+        private const float SoftThickM = 0.14f;      // m: tábua mais grossa que isto ganha quina redonda de verdade
+
         private static MaterialPropertyBlock _block;
 
         /// <summary>Tábua com veios: uma caixa de madeira e duas listras mais escuras por cima.</summary>
@@ -31,7 +34,9 @@ namespace Bento.Mechanics
             var root = new GameObject("Plank");
             root.transform.SetParent(parent, false);
             root.transform.localPosition = top;
-            Art.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, -size.y * 0.5f, 0f), size, color);
+            // Macia: mesma caixa com as quinas redondas (as finas ganham só um chanfro, para não custar mais).
+            if (Vida.On) Art.Soft(RoundMesh.SoftBox(size, Mathf.Min(SoftBevelM, size.y * 0.4f), size.y >= SoftThickM ? 2 : 1), root.transform, new Vector3(0f, -size.y * 0.5f, 0f), color);
+            else Art.Part(PrimitiveType.Cube, root.transform, new Vector3(0f, -size.y * 0.5f, 0f), size, color);
             var dark = Color.Lerp(color, WoodDark, 0.6f);
             for (var k = -1; k <= 1; k += 2)
                 Art.Part(PrimitiveType.Cube, root.transform, new Vector3(k * size.x * 0.22f, 0.004f, 0f), new Vector3(0.04f, 0.01f, size.z * 0.8f), dark);
@@ -60,6 +65,12 @@ namespace Bento.Mechanics
         /// <summary>Poste de madeira com bolinha no topo.</summary>
         public static void Post(Transform parent, Vector3 foot, float height, Color color)
         {
+            if (Vida.On)
+            {
+                // Poste de torno com a bola no topo numa peça só.
+                Art.Soft(PecaMesh.Rod(0.11f, height + 0.15f, 8, 0.15f), parent, foot, color);
+                return;
+            }
             Art.Part(PrimitiveType.Cylinder, parent, foot + Vector3.up * height * 0.5f, new Vector3(0.22f, height * 0.5f, 0.22f), color);
             Art.Part(PrimitiveType.Sphere, parent, foot + Vector3.up * height, Vector3.one * 0.3f, Color.Lerp(color, Color.white, 0.25f));
         }
@@ -75,6 +86,21 @@ namespace Bento.Mechanics
         /// <summary>Pedra flutuante: topo de grama, corpo de pedra afinando para baixo, com o topo em (0,0,0) do pai.</summary>
         public static void FloatingRock(Transform parent, float radius, Color top)
         {
+            if (Vida.On)
+            {
+                // Tampo de grama de beira redonda e a pedra afinando numa peça de torno só.
+                Art.Soft(RoundMesh.Lathe(new[]
+                {
+                    new Vector2(0f, -0.16f), new Vector2(radius * 0.92f, -0.16f), new Vector2(radius, -0.1f),
+                    new Vector2(radius, -0.035f), new Vector2(radius - 0.035f, 0f), new Vector2(0f, 0f),
+                }), parent, Vector3.zero, top);
+                Art.Soft(RoundMesh.Lathe(new[]
+                {
+                    new Vector2(0f, -0.5f - radius * 1.3f), new Vector2(radius * 0.3f, -0.5f - radius * 0.95f), new Vector2(radius * 0.72f, -0.62f),
+                    new Vector2(radius * 0.93f, -0.4f), new Vector2(radius * 0.9f, -0.15f), new Vector2(0f, -0.15f),
+                }), parent, Vector3.zero, Stone);
+                return;
+            }
             Art.Part(PrimitiveType.Cylinder, parent, new Vector3(0f, -0.08f, 0f), new Vector3(radius * 2f, 0.08f, radius * 2f), top);
             Art.Part(PrimitiveType.Cylinder, parent, new Vector3(0f, -0.35f, 0f), new Vector3(radius * 1.9f, 0.2f, radius * 1.9f), Stone);
             var tip = Art.Cone(parent, new Vector3(0f, -0.5f, 0f), new Vector3(radius * 1.7f, radius * 1.3f, radius * 1.7f), StoneDark);

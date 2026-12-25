@@ -50,6 +50,10 @@ namespace Bento.Mechanics
             {
                 var leg = Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (PlatformW * 0.5f + 0.6f), _spin.localPosition.y * 0.5f, 0f), new Vector3(0.35f, _spin.localPosition.y, 0.5f), ElementArt.StoneDark);
                 leg.AddComponent<BoxCollider>();
+                if (!Vida.On) continue;
+                // Perna macia: o colisor fica na peça de antes (sem desenho) e a pedra de quina redonda entra ao lado.
+                PecaMesh.Bare(leg);
+                Art.Soft(RoundMesh.SoftBox(new Vector3(0.35f, _spin.localPosition.y, 0.5f), 0.09f), transform, leg.transform.localPosition, ElementArt.StoneDark);
             }
             Decorate();
             _platforms = new Transform[n];
@@ -57,8 +61,20 @@ namespace Bento.Mechanics
             {
                 var p = new GameObject("Platform" + i).transform;
                 p.SetParent(transform, false);
-                Art.Part(PrimitiveType.Cube, p, new Vector3(0f, -PlatformT * 0.5f, 0f), new Vector3(PlatformW, PlatformT, PlatformD), PlatformColor);
-                Art.Part(PrimitiveType.Cube, p, new Vector3(0f, -PlatformT - 0.05f, 0f), new Vector3(PlatformW * 0.3f, 0.1f, 0.3f), ElementArt.Iron);
+                if (Vida.On)
+                {
+                    // Plataforma de quina redonda que afunda um tiquinho quando a criança pisa (só o desenho).
+                    var visual = new GameObject("Visual").transform;
+                    visual.SetParent(p, false);
+                    Art.Soft(RoundMesh.SoftBox(new Vector3(PlatformW, PlatformT, PlatformD), 0.08f), visual, new Vector3(0f, -PlatformT * 0.5f, 0f), PlatformColor);
+                    Art.Soft(RoundMesh.SoftBox(new Vector3(PlatformW * 0.3f, 0.1f, 0.3f), 0.04f, 1), visual, new Vector3(0f, -PlatformT - 0.05f, 0f), ElementArt.Iron);
+                    Pisada.Watch(visual, Game, Vector3.zero, new Vector2(PlatformW * 0.5f, PlatformD * 0.5f));
+                }
+                else
+                {
+                    Art.Part(PrimitiveType.Cube, p, new Vector3(0f, -PlatformT * 0.5f, 0f), new Vector3(PlatformW, PlatformT, PlatformD), PlatformColor);
+                    Art.Part(PrimitiveType.Cube, p, new Vector3(0f, -PlatformT - 0.05f, 0f), new Vector3(PlatformW * 0.3f, 0.1f, 0.3f), ElementArt.Iron);
+                }
                 var box = p.gameObject.AddComponent<BoxCollider>();
                 box.center = new Vector3(0f, -PlatformT * 0.5f, 0f);
                 box.size = new Vector3(PlatformW, PlatformT, PlatformD);
@@ -80,13 +96,13 @@ namespace Bento.Mechanics
         {
             _speed = Mathf.MoveTowards(_speed, Turning ? 1f : 0f, Time.deltaTime / StartSeconds);
             if (_speed <= 0f) return;
-            var before = new Vector3[_platforms.Length];
-            for (var i = 0; i < _platforms.Length; i++) before[i] = _platforms[i].position;
+            // Só a plataforma de quem está em cima importa: guarda onde ela estava, sem criar lista a cada quadro.
             var rider = Riding();
+            var before = rider >= 0 ? _platforms[rider].position : Vector3.zero;
             _angle += _rpm * 6f * _speed * Time.deltaTime; // 1 rpm = 6 graus por segundo
             Place();
             if (rider < 0) return;
-            Player.Body.position += _platforms[rider].position - before[rider];
+            Player.Body.position += _platforms[rider].position - before;
             Physics.SyncTransforms(); // o CharacterController lê a posição do transform
         }
 

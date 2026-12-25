@@ -72,8 +72,10 @@ namespace Bento.Mechanics
             {
                 var a = i * Mathf.PI * 2f / 7f + 0.4f;
                 var s = 0.28f + 0.12f * Mathf.Repeat(i * 0.37f, 1f);
-                Art.Part(PrimitiveType.Sphere, _crater, new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a)) * (CraterSize * 0.56f),
-                    new Vector3(s * 1.3f, s * 0.7f, s), i % 2 == 0 ? Rock : RockDark);
+                var at = new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a)) * (CraterSize * 0.56f);
+                // Pedrinha em bola leve: a esfera pronta custava 768 triângulos cada.
+                if (Vida.On) PecaMesh.BallPart(_crater, at, new Vector3(s * 1.3f, s * 0.7f, s), i % 2 == 0 ? Rock : RockDark, 8, 4).transform.localRotation = Quaternion.Euler(0f, i * 53f, 0f);
+                else Art.Part(PrimitiveType.Sphere, _crater, at, new Vector3(s * 1.3f, s * 0.7f, s), i % 2 == 0 ? Rock : RockDark);
             }
             _pool = Art.Part(PrimitiveType.Cylinder, _crater, new Vector3(0f, 0.12f, 0f), new Vector3(CraterSize * 0.62f, 0.02f, CraterSize * 0.62f), Water).transform;
             // Anel quente: acende no aviso e no jato (lê bem de cima e de lado).
