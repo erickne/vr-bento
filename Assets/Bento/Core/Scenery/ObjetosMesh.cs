@@ -25,13 +25,13 @@ namespace Bento.Core
 
         /// <summary>
         /// A malha com volume de source; leafMask tem um bit ligado por sub-malha de folha. Com folha, só a copa é
-        /// subdividida (o tronco fica): uma volta, ou duas com fine. Sem folha (pedra, toco), a malha inteira, uma
-        /// volta. Devolve source se ela não dá para ler, é grande demais ou não tem triângulos.
+        /// subdividida (o tronco fica); sem folha (pedra, toco), a malha inteira. Uma volta, ou duas com fine.
+        /// Devolve source se ela não dá para ler, é grande demais ou não tem triângulos.
         /// </summary>
         public static Mesh Volume(Mesh source, int leafMask, bool fine = false)
         {
             if (source == null || !source.isReadable) return source;
-            var key = (source, leafMask, fine && leafMask != 0);
+            var key = (source, leafMask, fine);
             if (Done.TryGetValue(key, out var done) && done != null) return done;
             var made = Build(source, leafMask, key.Item3);
             Done[key] = made;
@@ -103,7 +103,7 @@ namespace Bento.Core
             for (var s = 0; s < subs.Length; s++)
             {
                 var isLeaf = s < 31 && (leafMask & (1 << s)) != 0;
-                rounds[s] = subs[s].Count == 0 ? 0 : !hasLeaf ? 1 : isLeaf ? (fine ? 2 : 1) : 0;
+                rounds[s] = subs[s].Count == 0 ? 0 : !hasLeaf || isLeaf ? (fine ? 2 : 1) : 0;
                 most = Mathf.Max(most, rounds[s]);
             }
             if (most == 0) return source;
@@ -159,6 +159,7 @@ namespace Bento.Core
             mesh.subMeshCount = subs.Length;
             for (var s = 0; s < subs.Length; s++) mesh.SetTriangles(subs[s], s, false);
             mesh.RecalculateBounds();
+            ObjetosEstilo.Mark(mesh);
             return mesh;
         }
 
@@ -272,6 +273,9 @@ namespace Bento.Core
             }
             return normals;
         }
+
+        /// <summary>Ruído de valor em 3D, de 0 a 1, igual em toda execução.</summary>
+        public static float Noise(Vector3 p) => Noise3(p);
 
         // Ruído de valor em 3D, de 0 a 1, igual em toda execução.
         private static float Noise3(Vector3 p)

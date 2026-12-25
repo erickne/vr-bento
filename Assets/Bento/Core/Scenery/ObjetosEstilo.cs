@@ -11,12 +11,12 @@ namespace Bento.Core
     {
         private static readonly int BaseId = Shader.PropertyToID("_ObBase"), AId = Shader.PropertyToID("_ObA"), BId = Shader.PropertyToID("_ObB");
         private static readonly int TintId = Shader.PropertyToID("_ObTint"), SizeId = Shader.PropertyToID("_ObSize");
-        private static readonly int GroundId = Shader.PropertyToID("_ObGround"), SceneryId = Shader.PropertyToID("_Scenery");
+        private static readonly int GroundId = Shader.PropertyToID("_ObGround");
         private static readonly int EmitId = Shader.PropertyToID("_Emit"), NoFogId = Shader.PropertyToID("_NoFog");
         private static readonly Color IceDeep = new Color(0.20f, 0.46f, 0.88f);     // fundo de cada bloco de gelo
         private static readonly Color CloudShade = new Color(0.80f, 0.82f, 1.00f);  // sombra entre os gomos da nuvem
 
-        private static readonly Dictionary<Material, Material> Sceneries = new Dictionary<Material, Material>();
+        private static readonly Dictionary<(Mesh, int), Mesh> Marked = new Dictionary<(Mesh, int), Mesh>();
         private static readonly HashSet<string> Styled = new HashSet<string>();
 
         /// <summary>Qual desenho de parede o tema pede.</summary>
@@ -68,13 +68,13 @@ namespace Bento.Core
                     tint = IceDeep; floor = new Vector4(0.55f, 0f, 1f, 0f);
                     break;
                 case Wall.Wet:
-                    @base = new Vector4(0.8f, 0.5f, 1.0f, 1f); a.w = 1f; floor = new Vector4(0.8f, 0f, 0f, 1f);
+                    @base = new Vector4(0.18f, 0.25f, 0.55f, 1f); a.w = 1f; size.w = 0.5f;   // quase sem rachadura: as camadas finas são do shader floor = new Vector4(0.8f, 0f, 0f, 1f);
                     break;
                 case Wall.Sandstone:
                     @base = new Vector4(0.3f, 0.2f, 0.7f, 1f); a.y = 1f; tint = def.Border.Band; floor = new Vector4(0.8f, 1f, 0f, 0f);
                     break;
                 case Wall.Roots:
-                    @base = new Vector4(0.5f, 0.35f, 0.8f, 1f); b.y = 1f; b.w = 0.5f; tint = def.Border.Trunk * 0.85f; floor = new Vector4(1f, 0f, 0f, 0.8f);
+                    @base = new Vector4(0.10f, 0.25f, 0.28f, 1f); b.y = 1f; size.w = 0.35f; b.w = 0.5f; tint = def.Border.Trunk * 1.5f; floor = new Vector4(1f, 0f, 0f, 0.8f);
                     break;
                 case Wall.Granite:
                     @base = new Vector4(0.28f, 0.18f, 1.0f, 1f); b.z = 1f; size = new Vector4(3.4f, 2.4f, 0.9f, 0.8f); floor = new Vector4(0.55f, 0f, 1f, 0f);
@@ -89,20 +89,42 @@ namespace Bento.Core
             ground.SetVector(GroundId, floor);
         }
 
+        /// <summary>Verdadeiro se o material é do estilo e ganha a cor de cenário (não brilha sozinho, entra na névoa).</summary>
+        public static bool Paints(Material source) =>
+            source != null && source.shader != null && source.shader.name == "Bento/Toy"
+            && source.GetFloat(EmitId) < 0.5f && source.GetFloat(NoFogId) < 0.5f;
+
+        /// <summary>Canal de UV da marca de cenário (o quarto: TEXCOORD3 no shader).</summary>
+        public const int MarkChannel = 3;
+
         /// <summary>
-        /// O material de cenário de um material do estilo: igual, com o tom por lugar, a copa e o vento ligados.
-        /// Um por material de origem, em cache. Devolve o próprio source se ele não é do estilo ou brilha sozinho.
+        /// Cópia da malha marcada como cenário (quarto UV, x = 1) nos vértices das sub-malhas de submeshMask. O shader
+        /// lê a marca; o material fica o mesmo (nenhum material novo). Em cache; devolve source se não dá para ler.
         /// </summary>
-        public static Material Scenery(Material source)
+        public static Mesh Scenery(Mesh source, int submeshMask)
         {
-            if (source == null || source.shader == null || source.shader.name != "Bento/Toy") return source;
-            if (source.GetFloat(EmitId) > 0.5f || source.GetFloat(NoFogId) > 0.5f || source.GetFloat(SceneryId) > 0.5f) return source;
-            if (Sceneries.TryGetValue(source, out var made) && made != null) return made;
-            made = new Material(source) { name = source.name + ":cenario" };
-            made.SetFloat(SceneryId, 1f);
-            made.SetShaderPassEnabled("Always", source.GetShaderPassEnabled("Always"));
-            Sceneries[source] = made;
+            if (source == null || !source.isReadable || submeshMask == 0) return source;
+            if (Marked.TryGetValue((source, submeshMask), out var made) && made != null) return made;
+            made = Object.Instantiate(source);
+            made.name = "cenario_" + source.name;
+            made.hideFlags = HideFlags.HideAndDontSave;
+            var marks = new Vector2[made.vertexCount];
+            for (var sub = 0; sub < made.subMeshCount && sub < 31; sub++)
+            {
+                if ((submeshMask & (1 << sub)) == 0) continue;
+                foreach (var index in made.GetTriangles(sub)) marks[index] = Vector2.right;
+            }
+            made.SetUVs(MarkChannel, marks);
+            Marked[(source, submeshMask)] = made;
             return made;
+        }
+
+        /// <summary>Marca como cenário, no lugar, uma malha feita por este cartão (copa, pedra redonda).</summary>
+        public static void Mark(Mesh mesh)
+        {
+            var marks = new Vector2[mesh.vertexCount];
+            for (var i = 0; i < marks.Length; i++) marks[i] = Vector2.right;
+            mesh.SetUVs(MarkChannel, marks);
         }
     }
 }

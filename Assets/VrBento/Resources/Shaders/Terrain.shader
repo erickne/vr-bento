@@ -64,6 +64,12 @@ Shader "VrBento/Terrain"
             // Cartão 98: o chão de andar deixa de ser um tapete liso. Tudo de baixo contraste: nada parece coisa de pegar.
             float4 _ObGround;
             float _VrFxObjetos;
+            // Segunda volta: mapa da fase visto de cima (vermelho = trilha batida, verde = sombra macia das árvores).
+            sampler2D _ObMap;
+            float4 _ObMapST, _ObMapAmount;
+            static const fixed3 PathTint = fixed3(1.20, 1.13, 0.84);   // grama gasta: mais clara e amarelada
+            static const float PathGain = 0.85;
+            static const fixed3 ShadeTint = fixed3(0.70, 0.76, 0.84);  // sombra macia: mais escura e fria
             static const float WideTone = 0.15;      // claro e escuro das manchas de uns 40 m
             static const float MidTone = 0.07;       // e das de uns 5 m
             static const float RippleTone = 0.04;    // ondas de areia
@@ -128,6 +134,15 @@ Shader "VrBento/Terrain"
                 float damp = 0.0;
                 #ifdef BENTO_FX
                 float4 og = _ObGround * (step(0.5, _VrFxObjetos) * saturate(n.y * 2.0 - 1.0));
+                float2 mapAmount = _ObMapAmount.xy * (step(1.5, _VrFxObjetos) * saturate(n.y * 2.0 - 1.0));
+                if (mapAmount.x + mapAmount.y > 0.001)
+                {
+                    fixed2 map = tex2D(_ObMap, i.world.xz * _ObMapST.xy + _ObMapST.zw).rg;
+                    // A trilha é gasta aos pedaços, não uma faixa pintada.
+                    float worn = map.r * (0.55 + 0.45 * Blobs(i.world.xz * 6.1 + 2.0)) * PathGain * mapAmount.x;
+                    albedo = lerp(albedo, albedo * PathTint, worn);
+                    albedo = lerp(albedo, albedo * ShadeTint, map.g * mapAmount.y);
+                }
                 if (og.x + og.y + og.z + og.w > 0.001)
                 {
                     float wide = Blobs(i.world.xz * 0.37 + 11.0);

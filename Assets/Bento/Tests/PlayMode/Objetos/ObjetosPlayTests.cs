@@ -190,17 +190,28 @@ namespace Bento.Tests
             Assert.Greater(objetos.Volumes, 0, "floresta: há árvores para arredondar");
             var scenery = level.Root.Find("Scenery");
             int volumes = 0, sceneries = 0;
+            var materialsBefore = new HashSet<Material>();
+            foreach (var renderer in level.Root.GetComponentsInChildren<MeshRenderer>(true))
+                foreach (var material in renderer.sharedMaterials) materialsBefore.Add(material);
             foreach (var renderer in scenery.GetComponentsInChildren<MeshRenderer>())
             {
                 var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-                if (mesh != null && mesh.name.StartsWith("volume_"))
+                if (mesh != null && (mesh.name.StartsWith("volume_") || mesh.name.StartsWith("copa_")))
                 {
                     volumes++;
                     foreach (var n in mesh.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
                     Assert.AreEqual(mesh.vertexCount, mesh.colors32.Length);
                 }
-                foreach (var material in renderer.sharedMaterials)
-                    if (material != null && material.HasProperty("_Scenery") && material.GetFloat("_Scenery") > 0.5f) sceneries++;
+                // Cenário é marcado na malha (quarto UV), não no material: nenhum material novo por causa da cor.
+                if (mesh != null && mesh.isReadable)
+                {
+                    var marks = new List<Vector2>();
+                    mesh.GetUVs(ObjetosEstilo.MarkChannel, marks);
+                    if (marks.Count == mesh.vertexCount && marks.Exists(m => m.x > 0.5f)) sceneries++;
+                }
+                if (renderer.name != "ObjetosProp")
+                    foreach (var material in renderer.sharedMaterials)
+                        Assert.IsTrue(material == null || materialsBefore.Contains(material), renderer.name + ": o material é o de antes");
             }
             Assert.AreEqual(objetos.Volumes, volumes);
             Assert.Greater(sceneries, 0);
@@ -383,10 +394,100 @@ namespace Bento.Tests
                 for (var i = 0; i < triangles.Length; i += 3)
                 {
                     float a = vertices[triangles[i]].y, b = vertices[triangles[i + 1]].y, c = vertices[triangles[i + 2]].y;
-                    Assert.LessOrEqual(Mathf.Max(a, b, c) - Mathf.Min(a, b, c), ObjetosDetail.TuftMaxM + 0.06f, id + ": tudo rente ao chão");
+                    Assert.LessOrEqual(Mathf.Max(a, b, c) - Mathf.Min(a, b, c), ObjetosDetail.WallTuftMaxM + 0.06f, id + ": tudo rente ao chão");
                 }
                 Object.Destroy(mesh);
             }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Objetos_trilha_liga_o_nascimento_aos_alvos_e_o_mapa_e_macio()
+        {
+            // Fase de teste: nasce à esquerda, o marco fica à direita, com uma parede no meio que a trilha contorna.
+            var level = new LevelDef
+            {
+                id = "teste", theme = "forest", cell = 2f,
+                height = new[] { "00000", "00900", "00900", "00000" },
+                things = new[] { ".....", "S...c", ".....", "....." },
+                legend = new[] { new LegendDef { key = "c", type = "checkpoint" } },
+            };
+            var route = ObjetosChao.Route(level);
+            Assert.Contains(new Vector2Int(1, 0), route, "a trilha sai de onde a criança nasce");
+            Assert.Contains(new Vector2Int(1, 4), route, "e chega ao marco");
+            foreach (var cell in route) Assert.AreNotEqual(9, level.HeightAt(cell.x, cell.y), "nunca por cima de parede");
+            Assert.AreEqual(7, route.Count, "o caminho mais curto que contorna a parede");
+            Assert.AreEqual(0, ObjetosChao.Route(new LevelDef { height = new[] { "00" }, things = new[] { ".." } }).Count, "sem nascimento não há trilha");
+
+            var map = ObjetosChao.Build(level, new[] { new Vector3(-4f, 1.5f, -3f) });
+            Assert.IsNotNull(map);
+            Assert.AreEqual(5 * ObjetosChao.PixelsPerCell, map.width);
+            Assert.AreEqual(4 * ObjetosChao.PixelsPerCell, map.height);
+            var st = ObjetosChao.Mapping(level, Vector3.zero);
+            Color At(Vector3 world) => map.GetPixelBilinear(world.x * st.x + st.z, world.z * st.y + st.w);
+            Assert.Greater(At(level.CellCenter(1, 0)).r, 0.5f, "trilha onde nasce");
+            Assert.Less(At(level.CellCenter(1, 2)).r, 0.05f, "nada em cima da parede");
+            Assert.Less(At(level.CellCenter(3, 2)).r, 0.05f, "nem fora do caminho");
+            Assert.Greater(At(new Vector3(-4f, 0f, -3f)).g, 0.9f, "sombra embaixo da árvore");
+            Assert.Less(At(new Vector3(4f, 0f, 3f)).g, 0.05f, "e só ali");
+            // Macio: nenhum salto grande entre pontos vizinhos da textura.
+            var pixels = map.GetPixels32();
+            for (var y = 0; y < map.height; y++)
+                for (var x = 1; x < map.width; x++)
+                    Assert.Less(Mathf.Abs(pixels[y * map.width + x].g - pixels[y * map.width + x - 1].g), 200, "borda da sombra é macia");
+            Object.Destroy(map);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Objetos_copa_de_bolas_cabe_na_arvore_de_antes()
+        {
+            // Árvore de teste: um cubo de tronco (sub-malha 0) e um cubo de copa em cima (sub-malha 1).
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _extra.Add(cube);
+            var box = cube.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = new List<Vector3>();
+            foreach (var v in box.vertices) vertices.Add(new Vector3(v.x * 0.3f, v.y + 0.5f, v.z * 0.3f));
+            foreach (var v in box.vertices) vertices.Add(new Vector3(v.x * 2f, v.y * 2f + 2f, v.z * 2f));
+            var crown = new List<int>();
+            foreach (var i in box.triangles) crown.Add(i + box.vertexCount);
+            var source = new Mesh { name = "tree_teste" };
+            source.SetVertices(vertices);
+            source.subMeshCount = 2;
+            source.SetTriangles(box.triangles, 0);
+            source.SetTriangles(crown, 1);
+            source.RecalculateBounds();
+
+            foreach (var pine in new[] { false, true })
+                foreach (var fine in new[] { false, true })
+                {
+                    var tree = ObjetosCopa.Tree(source, 1 << 1, pine, fine, 0);
+                    Assert.AreNotSame(source, tree);
+                    Assert.AreSame(tree, ObjetosCopa.Tree(source, 1 << 1, pine, fine, 0), "em cache");
+                    Assert.AreEqual(2, tree.subMeshCount, "os mesmos materiais de antes");
+                    Assert.Greater(tree.GetIndexCount(0), 0u);
+                    Assert.Greater(tree.GetIndexCount(1), 0u);
+                    var grown = source.bounds;
+                    grown.Expand(0.25f);   // o pé do tronco abre um pouco (raiz)
+                    Assert.IsTrue(grown.Contains(tree.bounds.min) && grown.Contains(tree.bounds.max), "a árvore nova cabe na de antes");
+                    Assert.AreEqual(source.bounds.min.y, tree.bounds.min.y, 0.01f, "o pé continua no chão");
+                    Assert.Greater(tree.bounds.max.y, source.bounds.max.y - 0.5f, "a copa continua da mesma altura");
+                    foreach (var n in tree.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
+                    Assert.AreEqual(tree.vertexCount, tree.colors32.Length);
+                    Assert.Less(Triangles(tree), fine ? 520 : 260, "poucos triângulos por árvore");
+                }
+            Assert.AreSame(source, ObjetosCopa.Tree(source, 0, false, false, 0), "sem folha não é árvore de bolas");
+            foreach (var name in ObjetosCopa.PropNames)
+            {
+                var prop = ObjetosCopa.Prop(name, 0);
+                Assert.IsNotNull(prop, name);
+                Assert.AreEqual(ObjetosCopa.PropParts(name), prop.subMeshCount, name);
+                Assert.Less(prop.bounds.size.y, 1.2f, name + ": do tamanho do enfeite de antes");
+                Assert.AreEqual(0f, prop.bounds.min.y, 0.02f, name + ": pé no chão");
+                foreach (var n in prop.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
+            }
+            Assert.IsNull(ObjetosCopa.Prop("igloo", 0));
+            Object.Destroy(source);
             yield return null;
         }
 
