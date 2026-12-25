@@ -107,6 +107,56 @@ namespace Bento.Tests
             Assert.IsEmpty(problems, "\n" + string.Join("\n", problems));
         }
 
+        /// <summary>Fases com arena do rei da lava (que começa mergulhado, de propósito, SunkM vezes o tamanho embaixo do chão).</summary>
+        public static IEnumerable<TestCaseData> MagmaLevels() =>
+            All().Where(e =>
+            {
+                var slash = e.IndexOf('/');
+                var def = LevelLoader.Load(e.Substring(0, slash), e.Substring(slash + 1));
+                return def != null && def.entities.Any(x => x.type == "arena" && x.args.Contains("boss=boss_magma"));
+            }).Select(e => new TestCaseData(e).Returns(null).SetName($"Chefes_rei_da_lava_sobe_no_chao({e})"));
+
+        // O rei da lava some na lava ao nascer: com a criança no meio do anel ele tem que subir até o chão da arena.
+        [UnityTest, TestCaseSource(nameof(MagmaLevels))]
+        public IEnumerator Chefes_rei_da_lava_sobe_no_chao(string entry)
+        {
+            LogAssert.ignoreFailingMessages = true;
+            var slash = entry.IndexOf('/');
+            var def = LevelLoader.Load(entry.Substring(0, slash), entry.Substring(slash + 1));
+            var game = TestKit.Game(out var fake, out _);
+            MechanicPacks.RegisterAll(game.Mechanics, typeof(BasicMechanics).Assembly);
+            var scratch = game.LevelRoot.gameObject;
+            var level = LevelBuilder.Build(game, def, null);
+            try
+            {
+                fake.Teleport(Far, 0f);
+                yield return null;
+                var arena = level.Root.GetComponentsInChildren<Arena>().First(a => a.Boss == null);
+                var t = arena.transform;
+                fake.Teleport(t.position + t.forward * (arena.Radius - 3f), Yaw(-t.forward));
+                yield return null;
+                var king = arena.Boss != null ? arena.Boss.GetComponent<MagmaKing>() : null;
+                Assert.IsNotNull(king, "o rei da lava não nasceu");
+                Assert.AreEqual(t.position.y, king.StartPoint.y, FeetSlackM, "casa do rei no chão da arena");
+                // A criança anda para o meio (fora da zona segura do portão) e espera.
+                fake.Teleport(t.position, Yaw(-t.forward));
+                var rose = false;
+                for (var clock = 0f; clock < 7f && !rose; clock += Time.deltaTime)
+                {
+                    yield return null;
+                    rose = !king.Hidden && king.transform.position.y >= king.StartPoint.y - FeetSlackM;
+                }
+                Assert.IsTrue(rose, $"o rei ficou embaixo do chão: y={king.transform.position.y:0.00}, chão {king.StartPoint.y:0.00}");
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                LevelBuilder.Unload(game, level);
+                Object.Destroy(scratch);
+                Object.Destroy(fake.Body.gameObject);
+            }
+        }
+
         private static readonly Vector3 Far = new Vector3(5000f, 0f, 5000f);
 
         // ---------- Quem conferir ----------
