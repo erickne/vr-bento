@@ -299,12 +299,29 @@ namespace Bento.Core
         // Com alguém narrando, os efeitos do mundo cedem um pouco. Os sons importantes passam inteiros.
         private float MixGain(string cue, int slot)
         {
-            if (Weight(cue) >= 3f) return 1f;
+            float trim = Trim(cue);
+            if (Weight(cue) >= 3f) return trim;
             int others = 0;
             for (int i = 0; i < _sfx.Length; i++) if (i != slot && _sfx[i].isPlaying) others++;
-            float g = 1f / (1f + CrowdDuckPerVoice * Mathf.Max(0, others - CrowdFreeVoices + 1));
+            float g = trim / (1f + CrowdDuckPerVoice * Mathf.Max(0, others - CrowdFreeVoices + 1));
             if (_duck && !IsInterface(cue)) g *= NarrationSfxLevel;
             return g;
+        }
+
+        /// <summary>
+        /// Corte dos sons mais fortes ou mais estridentes da biblioteca (medidos: pico 0,9 ou média acima de 0,27, ou muito
+        /// agudo), para nada assustar uma criança pequena. 1 = sem corte.
+        /// </summary>
+        public static float Trim(string cue)
+        {
+            switch (cue)
+            {
+                case Cue.ConfettiPop: return 0.7f;
+                case Cue.Boom: return 0.75f;
+                case Cue.Slam: case Cue.LandHard: case Cue.VillainLand: case Cue.Hammer: case Cue.Zap: return 0.8f;
+                case Cue.BossSting: case Cue.PaintSplat: case Cue.Crack: case Cue.Sizzle: case Cue.Hiss: return 0.85f;
+            }
+            return 1f;
         }
 
         /// <summary>Pausa mínima (s) entre dois toques do mesmo som; 0 = sem pausa.</summary>
