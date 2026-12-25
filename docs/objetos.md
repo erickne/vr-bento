@@ -130,3 +130,12 @@ BENTO_OBJETOS_VIDEO=<pasta> BENTO_OBJETOS_FASES=floresta-1 BENTO_OBJETOS_ALVO=Ho
 `BENTO_OBJETOS_ALVO` enquadra o primeiro objeto da fase cujo nome contém o texto; `_ANDA=1` faz a criança andar;
 `_SEGUNDOS` muda a duração; `_AMOSTRA=1` filma uma fileira com todas as formas e tipos de vida. O "antes" é
 `Objetos.Off` (igual a `BENTO_OBJETOS=0`). Apague os quadros `.ppm` depois de juntar (quase 1 GB por fase).
+
+### Grupo 1, parte (a): enfeites do tema
+
+`DecorSoft` redesenha os enfeites de primitivos do `DecorProps` (cerca, placa, bandeirola, casinha, barraca,
+lampião, pote, estátua, anel de cogumelos, cogumelo que brilha). O enfeite de antes continua montado, com os
+colisores dele, e só some do desenho no nível cheio (Médio e Completo), como as árvores: `Objetos.Redraw` monta o
+desenho novo num filho `ObjetosProp` com os materiais das partes de antes. Vida: placa e lanterna penduradas
+balançam (`SceneryMotion`), bandeirola e toldo são pano com onda (`Vida.Kind.Cloth`), cogumelos balançam, e os
+modelos postos pela fase (`prop`: palmeira, árvore, cogumelo) balançam ou respiram pela marca do `Vida`.

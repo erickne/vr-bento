@@ -93,8 +93,8 @@ namespace Bento.Tests
         /// <summary>
         /// Vídeo de antes e depois (terceira volta: foto não mostra movimento). Só roda com BENTO_OBJETOS_VIDEO=pasta;
         /// grava os quadros em pasta/fase-antes e pasta/fase-depois (o script video.sh junta os dois lado a lado).
-        /// BENTO_OBJETOS_FASES: fases (padrão floresta-1). BENTO_OBJETOS_ALVO=texto: enquadra o primeiro objeto da fase
-        /// cujo nome contém o texto. BENTO_OBJETOS_VISTA=0..4: uma das vistas das fotos (padrão 0, a câmera do jogo).
+        /// BENTO_OBJETOS_FASES: fases (padrão floresta-1). BENTO_OBJETOS_ALVO=a,b: um vídeo por alvo, enquadrando o
+        /// objeto com esse nome mais perto da criança (pastas fase-alvo-antes e fase-alvo-depois). BENTO_OBJETOS_VISTA=0..4: uma das vistas das fotos (padrão 0, a câmera do jogo).
         /// BENTO_OBJETOS_ANDA=1: a criança anda para a frente (com a vista 0). BENTO_OBJETOS_SEGUNDOS: duração (padrão 10).
         /// BENTO_OBJETOS_AMOSTRA=1: monta e filma uma fileira com as formas macias e os tipos de vida.
         /// </summary>
@@ -137,33 +137,47 @@ namespace Bento.Tests
                     var p = game.Player.Center;
                     var view = Views(game)[Mathf.Clamp(viewIndex, 0, 4)];
                     Balanco squash = null;
-                    if (sample)
+                    // Um vídeo por alvo (BENTO_OBJETOS_ALVO=hut,fence): pastas fase-alvo-antes e fase-alvo-depois.
+                    var targets = string.IsNullOrEmpty(targetName) || sample ? new[] { "" } : targetName.Split(',');
+                    foreach (var wanted in targets)
                     {
-                        var row = Sample(game, cam, out squash);
-                        view = Frame(Box(row), row.position - Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized * 4f);
-                    }
-                    else if (!string.IsNullOrEmpty(targetName))
-                    {
-                        Transform target = null;
-                        foreach (var t in game.LevelRoot.GetComponentsInChildren<Transform>())
-                            if (t != game.LevelRoot && t.name.IndexOf(targetName, System.StringComparison.OrdinalIgnoreCase) >= 0 && t.GetComponentInChildren<Renderer>() != null) { target = t; break; }
-                        Assert.IsNotNull(target, $"nenhum objeto com '{targetName}' no nome em {level}");
-                        view = Frame(Box(target), p);
-                    }
-                    var folder = Path.Combine(dir, $"{level}-{tag}");
-                    Directory.CreateDirectory(folder);
-                    // Passo fixo: as duas gravações têm os mesmos instantes, quadro a quadro.
-                    Time.captureFramerate = VideoFps;
-                    var frames = Mathf.RoundToInt(seconds * VideoFps);
-                    var squashEvery = Mathf.RoundToInt(SampleSquashS * VideoFps);
-                    for (var f = 0; f < frames; f++)
-                    {
-                        if (walk) input.Held = new InputFrame { Move = new Vector2(0f, 0.55f) };
-                        if (squash != null && f % squashEvery == squashEvery / 2) squash.Squash();
-                        yield return null;
-                        var shot = walk && viewIndex == 0 && !sample && string.IsNullOrEmpty(targetName)
-                            ? (cam.transform.position, cam.transform.position + cam.transform.forward) : view;
-                        Shoot(cam, shot, Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
+                        var name = wanted.Trim();
+                        if (sample)
+                        {
+                            var row = Sample(game, cam, out squash);
+                            view = Frame(Box(row), row.position - Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized * 4f);
+                        }
+                        else if (name.Length > 0)
+                        {
+                            // O objeto com esse nome exato mais perto da criança; se não há, o primeiro que contém o texto.
+                            Transform target = null; var best = float.MaxValue;
+                            foreach (var t in game.LevelRoot.GetComponentsInChildren<Transform>())
+                            {
+                                if (t == game.LevelRoot || t.GetComponentInChildren<Renderer>() == null) continue;
+                                var exact = string.Equals(t.name, name, System.StringComparison.OrdinalIgnoreCase);
+                                if (!exact && t.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                                var d = (t.position - p).sqrMagnitude + (exact ? 0f : 1e6f);
+                                if (d < best) { best = d; target = t; }
+                            }
+                            if (target == null) { Debug.LogWarning($"OBJETOS video: nenhum objeto com '{name}' no nome em {level}"); continue; }
+                            view = Frame(Box(target), p);
+                        }
+                        var folder = Path.Combine(dir, name.Length > 0 ? $"{level}-{name}-{tag}" : $"{level}-{tag}");
+                        Directory.CreateDirectory(folder);
+                        // Passo fixo: as duas gravações têm os mesmos instantes, quadro a quadro.
+                        Time.captureFramerate = VideoFps;
+                        var frames = Mathf.RoundToInt(seconds * VideoFps);
+                        var squashEvery = Mathf.RoundToInt(SampleSquashS * VideoFps);
+                        for (var f = 0; f < frames; f++)
+                        {
+                            if (walk) input.Held = new InputFrame { Move = new Vector2(0f, 0.55f) };
+                            if (squash != null && f % squashEvery == squashEvery / 2) squash.Squash();
+                            yield return null;
+                            var shot = walk && viewIndex == 0 && !sample && name.Length == 0
+                                ? (cam.transform.position, cam.transform.position + cam.transform.forward) : view;
+                            Shoot(cam, shot, Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
+                        }
+                        Time.captureFramerate = 0;
                     }
                     Time.captureFramerate = 0;
                     game.Player.Frozen = false;
@@ -248,13 +262,26 @@ namespace Bento.Tests
             return b;
         }
 
-        // Vista de perto de uma caixa, do lado de quem está em p.
+        // Vista de perto de uma caixa, do lado de quem está em p; se desse lado há parede na frente, roda em volta
+        // até achar um lado livre.
         private static (Vector3 eye, Vector3 at) Frame(Bounds box, Vector3 p)
         {
             var from = Vector3.ProjectOnPlane(p - box.center, Vector3.up);
             from = from.sqrMagnitude < 0.01f ? Vector3.back : from.normalized;
             var size = Mathf.Max(box.size.y, box.size.x, box.size.z);
-            var eye = box.center + from * Mathf.Max(2.2f, size * 0.85f) + Vector3.up * Mathf.Max(0.6f, size * 0.2f);
+            var far = Mathf.Max(2.6f, size * 1.5f);
+            var eye = box.center + from * far + Vector3.up * Mathf.Max(0.7f, size * 0.35f);
+            for (var k = 0; k < 12; k++)
+            {
+                // 0, +30, -30, +60, -60... graus em volta do objeto.
+                var turn = Quaternion.Euler(0f, (k + 1) / 2 * 30f * (k % 2 == 0 ? -1f : 1f), 0f);
+                var tried = box.center + turn * from * far + Vector3.up * Mathf.Max(0.7f, size * 0.35f);
+                var toward = box.center - tried;
+                if (Physics.Raycast(tried, toward.normalized, toward.magnitude - size * 0.8f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (Physics.CheckSphere(tried, 0.3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                eye = tried;
+                break;
+            }
             return (eye, box.center);
         }
 

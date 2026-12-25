@@ -19,6 +19,21 @@ namespace Bento.Mechanics
                 ScenerySolid.Off && args.GetBool("solid", false));
             HasModel = model != null;
             if (HasModel && solid) ScenerySolid.Model(name, model);
+            if (HasModel) Life(name, model);
+        }
+
+        private const float PalmSwayM = 0.16f;     // m que o alto da palmeira vai com o vento
+        private const float TreeSwayM = 0.08f;
+        private const float ShroomBreath = 0.03f;  // fração que o cogumelo incha e desincha
+
+        // Vida (cartão 98): só desenho, pela marca na malha; o colisor do tronco não mexe.
+        private static void Life(string name, GameObject model)
+        {
+            var kind = name.Contains("palm") || name.StartsWith("tree_") ? Vida.Kind.Sway : name.Contains("mushroom") ? Vida.Kind.Breathe : Vida.Kind.None;
+            if (kind == Vida.Kind.None || !Vida.On) return;
+            var amount = kind == Vida.Kind.Breathe ? ShroomBreath : name.Contains("palm") ? PalmSwayM : TreeSwayM;
+            foreach (var filter in model.GetComponentsInChildren<MeshFilter>())
+                Vida.Mark(filter.gameObject, kind, amount, kind == Vida.Kind.Breathe ? 0.6f : 1f);
         }
     }
 }

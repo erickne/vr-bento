@@ -32,7 +32,8 @@ namespace Bento.Core
         private const float PathOnGrass = 1f, PathElsewhere = 0.4f;   // força da trilha batida: na grama e nos outros chãos
         private const float ShadeAmount = 1f;                         // força da sombra macia embaixo das árvores
         private const float ShadeReach = 1.25f;                       // raio da sombra, em raios da copa
-        private const string PropName = "ObjetosProp";   // filho com a malha nova de um enfeite de primitivos
+        /// <summary>Nome do filho com o desenho novo de um enfeite de primitivos.</summary>
+        public const string PropName = "ObjetosProp";
         private const int WallHeight = 9;   // degraus: parede de cenário, ninguém anda em cima
         // Enfeites de cenário que não são coisa do chão: ficam como estão.
         private static readonly string[] Skip = { "Cloud", "Rainbow" };
@@ -175,7 +176,7 @@ namespace Bento.Core
             var replaced = Remake();
             foreach (var renderer in _scenery.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (Skipped(renderer.transform) || renderer.name == PropName) continue;
+                if (Skipped(renderer.transform) || UnderProp(renderer.transform)) continue;
                 var filter = renderer.GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null) continue;
                 var materials = renderer.sharedMaterials;
@@ -265,7 +266,57 @@ namespace Bento.Core
                 if (root.name != "burnt") Shade(root, mesh.bounds);
                 _pieces.Add(new Piece { Renderer = made, OnlyAtFull = true });
             }
+            Redraw(replaced);
             return replaced;
+        }
+
+        // Terceira volta: enfeites do DecorProps (cerca, placa, casinha, barraca...) ganham o desenho macio do DecorSoft
+        // num filho; as partes de antes ficam (o colisor é delas) e só somem do desenho no nível cheio.
+        private void Redraw(HashSet<MeshRenderer> replaced)
+        {
+            var roots = new List<Transform>();
+            foreach (var t in _scenery.GetComponentsInChildren<Transform>(true))
+                if (DecorSoft.Has(t.name) && !Skipped(t) && !UnderProp(t)) roots.Add(t);
+            var parts = new List<MeshRenderer>();
+            foreach (var root in roots)
+            {
+                parts.Clear();
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
+                    if (renderer.enabled && ObjetosEstilo.Paints(renderer.sharedMaterial) && renderer.GetComponent<MeshFilter>() != null) parts.Add(renderer);
+                var into = new GameObject(PropName).transform;
+                into.SetParent(root, false);
+                if (!DecorSoft.Build(root.name, into, parts, Variant(root.position)))
+                {
+                    Destroy(into.gameObject);
+                    continue;
+                }
+                var old = 0;
+                foreach (var part in parts)
+                {
+                    replaced.Add(part);
+                    old += Count(part.GetComponent<MeshFilter>().sharedMesh);
+                }
+                var made = 0;
+                foreach (var renderer in into.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    // Marca de cenário (tom por peça e degradê), guardando a marca de vida que a malha já tem.
+                    if (ObjetosEstilo.Paints(renderer.sharedMaterial)) filter.sharedMesh = ObjetosEstilo.Scenery(filter.sharedMesh, 1);
+                    made += Count(filter.sharedMesh);
+                    renderer.enabled = false;
+                    _pieces.Add(new Piece { Renderer = renderer, OnlyAtFull = true });
+                }
+                MeshTriangles += made - old;
+                Volumes++;
+            }
+        }
+
+        // Peça do desenho novo de um enfeite (filho de um objeto chamado PropName, em qualquer fundura).
+        private bool UnderProp(Transform piece)
+        {
+            for (var t = piece; t != null && t != _scenery; t = t.parent)
+                if (t.name == PropName) return true;
+            return false;
         }
 
         // Quais partes de antes a malha nova cobre (pela ordem em que SceneryBuilder as cria); cipó e bolinha ficam.
