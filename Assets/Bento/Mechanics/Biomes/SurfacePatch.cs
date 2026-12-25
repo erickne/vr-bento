@@ -16,7 +16,7 @@ namespace Bento.Mechanics
         private readonly List<Bubble> _bubbles = new List<Bubble>();
 
         /// <summary>Largura (x) e comprimento (z) da mancha, em metros.</summary>
-        protected Vector2 Extent { get; private set; }
+        public Vector2 Extent { get; private set; }
         /// <summary>Verdadeiro se os pés da criança estão sobre a mancha neste quadro.</summary>
         public bool PlayerOn { get; private set; }
 
