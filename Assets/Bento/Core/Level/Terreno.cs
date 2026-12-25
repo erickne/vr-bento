@@ -6,6 +6,7 @@ namespace Bento.Core
     /// <summary>
     /// Terreno novo de uma fase (cartão 96), na raiz dela: troca a malha de desenho do chão, das laterais e do paredão
     /// da borda pelas arredondadas e de rocha, conforme o nível do gráfico. No nível Off devolve tudo ao que era.
+    /// A água (cartão 95) acompanha: a faixa da margem segue a beirada nova e a parede do abismo vira rocha.
     /// Colisores não mudam nunca: continuam nas malhas de antes.
     /// </summary>
     public sealed class Terreno : MonoBehaviour
@@ -26,10 +27,10 @@ namespace Bento.Core
 
         private GameContext _game;
         private LevelDef _def;
-        private MeshFilter _tops, _sides, _border;
-        private MeshRenderer _sidesRenderer, _borderRenderer, _wallRocks, _detail;
-        private Mesh _oldTops, _oldSides, _oldBorder, _newTops, _newSides, _newBorder, _detailMesh;
-        private Material _oldSidesMaterial, _oldBorderMaterial;
+        private MeshFilter _tops, _sides, _border, _water;
+        private MeshRenderer _sidesRenderer, _borderRenderer, _wallRocks, _detail, _abyssWalls;
+        private Mesh _oldTops, _oldSides, _oldBorder, _newTops, _newSides, _newBorder, _detailMesh, _oldWater, _newWater;
+        private Material _oldSidesMaterial, _oldBorderMaterial, _oldAbyssMaterial;
         private bool _built, _on, _detailOn, _started;
 
         /// <summary>O terreno novo está desenhado agora.</summary>
@@ -69,7 +70,12 @@ namespace Bento.Core
                 if (child.name == "Tops") _tops = child.GetComponent<MeshFilter>();
                 else if (child.name == "Sides") { _sides = child.GetComponent<MeshFilter>(); _sidesRenderer = child.GetComponent<MeshRenderer>(); }
                 else if (child.name == "Border") { _border = child.GetComponent<MeshFilter>(); _borderRenderer = child.GetComponent<MeshRenderer>(); }
+                // Água de verdade (a da lava fica com a malha antiga, que não tem faixa na terra).
+                else if (child.name == "Water" && child.GetComponent<WaterMirror>() != null) _water = child.GetComponent<MeshFilter>();
+                else if (child.name == "AbyssWalls") _abyssWalls = child.GetComponent<MeshRenderer>();
             }
+            if (_water != null) _oldWater = _water.sharedMesh;
+            if (_abyssWalls != null) _oldAbyssMaterial = _abyssWalls.sharedMaterial;
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
                 if (filter.sharedMesh != null && filter.sharedMesh.name == "WallRocks") _wallRocks = filter.GetComponent<MeshRenderer>();
             if (_tops != null) _oldTops = _tops.sharedMesh;
@@ -105,6 +111,8 @@ namespace Bento.Core
                 _border.sharedMesh = on ? _newBorder : _oldBorder;
                 _borderRenderer.sharedMaterial = on ? TerrenoRock.Material(_def.theme) : _oldBorderMaterial;
             }
+            if (_water != null) _water.sharedMesh = on ? _newWater : _oldWater;
+            if (_abyssWalls != null) _abyssWalls.sharedMaterial = on ? TerrenoRock.Material(_def.theme) : _oldAbyssMaterial;
             // As pedras coladas na parede saem: a parede nova já é de rocha.
             if (_wallRocks != null) _wallRocks.enabled = !on;
             if (_detail != null) _detail.enabled = detail;
@@ -118,6 +126,7 @@ namespace Bento.Core
             _newTops = meshes[0];
             _newSides = meshes[1];
             if (_border != null) _newBorder = TerrenoBorder.Build(_def, _def.theme);
+            if (_water != null) _newWater = WaterMesher.Build(_def, true);
             _detailMesh = TerrenoDetail.Build(_def);
             if (_detailMesh != null)
             {
@@ -138,6 +147,7 @@ namespace Bento.Core
             if (_newSides != null) Destroy(_newSides);
             if (_newBorder != null) Destroy(_newBorder);
             if (_detailMesh != null) Destroy(_detailMesh);
+            if (_newWater != null) Destroy(_newWater);
             if (_current != this) return;
             _current = null;
             Shader.SetGlobalFloat(FlagId, 0f);

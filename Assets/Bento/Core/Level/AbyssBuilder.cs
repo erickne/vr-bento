@@ -28,6 +28,15 @@ namespace Bento.Core
         public const int CellsPerMote = 3, MaxMotes = 260;
         /// <summary>Lado do pontinho, em metros.</summary>
         public const float MoteSize = 0.09f;
+        /// <summary>Onde a parede do abismo começa, em metros: um pouco acima do pé do barranco, escondida atrás dele.</summary>
+        public const float WallTopY = TerrainMesher.BottomY + 0.1f;
+        /// <summary>
+        /// Quanto a parede do abismo fica para dentro da terra, em metros: atrás da parede do barranco (a antiga acaba
+        /// em BottomY, a do terreno novo afunda TerrenoMesher.Sink a mais) e sem brigar com ela no mesmo plano.
+        /// </summary>
+        public const float WallSetback = 0.03f;
+        /// <summary>Quanto o topo da parede escurece a lateral do tema, em fração (casa com o pé das duas paredes de cima).</summary>
+        public const float WallTopDarken = 0.25f;
 
         /// <summary>Cria as malhas sob parent; nada se a fase não tem buraco.</summary>
         public static void Build(LevelDef def, LevelTheme theme, string themeName, Transform parent)
@@ -52,28 +61,49 @@ namespace Bento.Core
             var col = new List<Color32>();
             var tri = new List<int>();
             var half = def.cell * 0.5f;
-            var top = (Color32)Color.Lerp(theme.Side, Color.black, TerrainMesher.SideBaseDarken);
-            var bottom = (Color32)deep;
+            // Alfa zero: no paredão de rocha (Bento/Cliff) o alfa é bruma de montanha longe.
+            var topColor = Color.Lerp(theme.Side, Color.black, WallTopDarken); topColor.a = 0f;
+            var deepColor = deep; deepColor.a = 0f;
+            var top = (Color32)topColor;
+            var bottom = (Color32)deepColor;
+            var uv0 = new List<Vector2>();
+            var uv1 = new List<Vector4>();
             for (var r = 0; r < def.Rows; r++)
             for (var c = 0; c < def.Columns; c++)
             {
                 var p = def.CellCenter(r, c);
                 if (def.HeightAt(r, c) < 0)
                 {
+                    var i0 = v.Count;
                     Quad(v, col, tri, new Vector3(p.x - half, FloorY, p.z - half), new Vector3(p.x - half, FloorY, p.z + half),
                         new Vector3(p.x + half, FloorY, p.z + half), new Vector3(p.x + half, FloorY, p.z - half), Vector3.up, bottom, bottom, false);
+                    Uvs(uv0, uv1, v, i0, 0f, Color.black);
                     continue;
                 }
                 // Lado que dá em buraco (dentro do mapa): a parede continua para baixo.
-                if (r - 1 >= 0 && def.HeightAt(r - 1, c) < 0) Face(v, col, tri, new Vector3(p.x + half, 0, p.z + half), new Vector3(p.x - half, 0, p.z + half), Vector3.forward, top, bottom);
-                if (r + 1 < def.Rows && def.HeightAt(r + 1, c) < 0) Face(v, col, tri, new Vector3(p.x - half, 0, p.z - half), new Vector3(p.x + half, 0, p.z - half), Vector3.back, top, bottom);
-                if (c - 1 >= 0 && def.HeightAt(r, c - 1) < 0) Face(v, col, tri, new Vector3(p.x - half, 0, p.z + half), new Vector3(p.x - half, 0, p.z - half), Vector3.left, top, bottom);
-                if (c + 1 < def.Columns && def.HeightAt(r, c + 1) < 0) Face(v, col, tri, new Vector3(p.x + half, 0, p.z - half), new Vector3(p.x + half, 0, p.z + half), Vector3.right, top, bottom);
+                var landTop = TerrainMesher.TopY(def, r, c);
+                var lip = (Color)theme.Side;
+                for (var e = 0; e < 4; e++)
+                {
+                    var (dr, dc) = Sides[e];
+                    var nr = r + dr; var nc = c + dc;
+                    if (nr < 0 || nr >= def.Rows || nc < 0 || nc >= def.Columns || def.HeightAt(nr, nc) >= 0) continue;
+                    var outward = new Vector3(dc, 0f, -dr);
+                    var along = new Vector3(-outward.z, 0f, outward.x);
+                    // Aresta da célula, recuada para dentro da terra e esticada nas pontas (sem fresta nos cantos).
+                    var mid = p + outward * (half - WallSetback);
+                    var reach = half + WallSetback;
+                    var i0 = v.Count;
+                    Face(v, col, tri, mid - along * reach, mid + along * reach, outward, top, bottom);
+                    Uvs(uv0, uv1, v, i0, landTop, lip);
+                }
             }
             var mesh = new Mesh { name = "AbyssWalls" };
             if (v.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(v);
             mesh.SetColors(col);
+            mesh.SetUVs(0, uv0);
+            mesh.SetUVs(1, uv1);
             mesh.SetTriangles(tri, 0);
             mesh.RecalculateNormals();
             var go = new GameObject("AbyssWalls", typeof(MeshFilter), typeof(MeshRenderer));
@@ -84,10 +114,23 @@ namespace Bento.Core
             renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        // Face vertical da borda a-b, virada para outward (o buraco), do pé do barranco até o fundo.
+        // Vizinhas: norte, sul, oeste, leste (linha cresce para o sul).
+        private static readonly (int dr, int dc)[] Sides = { (-1, 0), (1, 0), (0, -1), (0, 1) };
+
+        // Dados que o paredão de rocha (Bento/Cliff) lê: uv0 = (m abaixo do topo da terra, m acima do pé), uv1 = beirada.
+        private static void Uvs(List<Vector2> uv0, List<Vector4> uv1, List<Vector3> v, int from, float landTop, Color lip)
+        {
+            for (var k = from; k < v.Count; k++)
+            {
+                uv0.Add(new Vector2(landTop - v[k].y, v[k].y - WallBottomY));
+                uv1.Add(new Vector4(lip.r, lip.g, lip.b, 1f));
+            }
+        }
+
+        // Face vertical da borda a-b, virada para outward (o buraco), de logo acima do pé do barranco até o fundo.
         private static void Face(List<Vector3> v, List<Color32> col, List<int> tri, Vector3 a, Vector3 b, Vector3 outward, Color32 top, Color32 bottom)
         {
-            var y0 = TerrainMesher.BottomY;
+            var y0 = WallTopY;
             Quad(v, col, tri, new Vector3(a.x, y0, a.z), new Vector3(b.x, y0, b.z), new Vector3(b.x, WallBottomY, b.z), new Vector3(a.x, WallBottomY, a.z),
                 outward, top, bottom, true);
         }

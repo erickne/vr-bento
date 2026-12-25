@@ -5,19 +5,20 @@ namespace Bento.Core
     /// <summary>
     /// Espelho barato da água (cartão 95): uma câmera de reflexo desenha a fase de ponta-cabeça numa imagem pequena,
     /// só de tantos em tantos quadros, e o shader Bento/Lake mistura essa imagem no reflexo. Toda a água da grade fica
-    /// na mesma altura, então um espelho só serve para todos os lagos. No óculos (dois olhos) ele desliga e a água
-    /// fica com o reflexo de céu e margens, que é só conta de pixel.
+    /// na mesma altura, então um espelho só serve para todos os lagos. A qualidade segue o nível do gráfico
+    /// (Grafico.Effective): no Off e no Leve (que é o teto do óculos) ele desliga e a água fica com o reflexo de céu
+    /// e margens, que é só conta de pixel.
     /// </summary>
     public sealed class WaterMirror : MonoBehaviour
     {
         /// <summary>Qualidade do reflexo.</summary>
         public enum Tier
         {
-            /// <summary>Sem espelho: céu em degradê e margens escuras (óculos, aparelho sem placa de vídeo).</summary>
+            /// <summary>Sem espelho: céu em degradê e margens escuras (gráfico Off ou Leve, óculos, sem placa de vídeo).</summary>
             Sky,
-            /// <summary>Espelho a um quarto da tela, a cada 4 quadros (aparelhos fracos).</summary>
+            /// <summary>Espelho a um quarto da tela, a cada 4 quadros (gráfico Médio, aparelhos fracos).</summary>
             Low,
-            /// <summary>Espelho a meia tela, a cada 3 quadros.</summary>
+            /// <summary>Espelho a meia tela, a cada 3 quadros (gráfico Completo).</summary>
             High,
         }
 
@@ -60,11 +61,14 @@ namespace Bento.Core
             Shader.SetGlobalFloat(MirrorOnId, 0f);
         }
 
-        /// <summary>Qualidade para o aparelho: sem espelho no óculos ou sem placa de vídeo; menor em aparelho fraco.</summary>
-        public static Tier Choose(bool goggles)
+        /// <summary>
+        /// Qualidade para o nível do gráfico em uso (Grafico.Effective, que já baixa o óculos para Leve): sem espelho
+        /// no Off, no Leve e sem placa de vídeo; o menor no Médio e em aparelho fraco.
+        /// </summary>
+        public static Tier Choose(Grafico.Level level)
         {
-            if (goggles || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return Tier.Sky;
-            return SystemInfo.systemMemorySize < LowMemoryMB ? Tier.Low : Tier.High;
+            if (level <= Grafico.Level.Leve || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return Tier.Sky;
+            return level == Grafico.Level.Medio || SystemInfo.systemMemorySize < LowMemoryMB ? Tier.Low : Tier.High;
         }
 
         // Chamado uma vez por câmera que vai desenhar a água: é a hora de atualizar o espelho dela.
@@ -73,7 +77,7 @@ namespace Bento.Core
             if (_rendering || _game == null) return;
             var main = _game.Camera?.Camera;
             if (main == null || Camera.current != main) return;
-            Current = Choose(_game.Camera.Goggles);
+            Current = Choose(Grafico.Effective(_game));
             if (Current == Tier.Sky || !Near(main.transform.position)) { Shader.SetGlobalFloat(MirrorOnId, 0f); return; }
             var every = Current == Tier.High ? HighEvery : LowEvery;
             if (_image != null && Time.frameCount - _lastFrame < every) return;

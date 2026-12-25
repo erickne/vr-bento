@@ -13,6 +13,11 @@ namespace Bento.Core
     {
         /// <summary>Altura da faixa sobre a terra, acima do chão, em metros (fica por cima sem brigar com ele).</summary>
         public const float LandLift = 0.02f;
+        /// <summary>
+        /// Com o terreno novo (beirada que desce TerrenoMesher.Drop), a faixa na beirada fica nesta folga acima da
+        /// água, em metros: encosta na superfície sem degrau e sem fresta por baixo.
+        /// </summary>
+        public const float BevelAboveWater = 0.01f;
         /// <summary>Até onde a distância até a terra é procurada, em metros (depois disso é "sem fundo" de qualquer jeito).</summary>
         public const float MaxDepthM = 14f;
 
@@ -21,8 +26,11 @@ namespace Bento.Core
         private static readonly (int dr, int dc)[] Around =
             { (0, -1), (0, 1), (1, 0), (-1, 0), (1, -1), (1, 1), (-1, -1), (-1, 1) };
 
-        /// <summary>Monta a malha (vazia se a fase não tem água).</summary>
-        public static Mesh Build(LevelDef def)
+        /// <summary>
+        /// Monta a malha (vazia se a fase não tem água). bevel = terreno novo ligado: a faixa sobre a terra vira uma
+        /// grade 4 x 4 que acompanha a beirada arredondada do TerrenoMesher e desce até a água na borda.
+        /// </summary>
+        public static Mesh Build(LevelDef def, bool bevel = false)
         {
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -45,6 +53,11 @@ namespace Bento.Core
                 var center = def.CellCenter(r, c);
                 var y = water ? TerrainMesher.WaterSurfaceY : LandLift;
                 var color = new Color32((byte)mask, water ? (byte)255 : (byte)0, water && HighBank(def, r, c) ? (byte)255 : (byte)0, 255);
+                if (bevel && !water)
+                {
+                    BevelStrip(def, r, c, center, color, vertices, uvs, depths, colors, triangles);
+                    continue;
+                }
                 var i = vertices.Count;
                 // Cantos: sudoeste, noroeste, nordeste, sudeste (vista de cima, sentido horário).
                 foreach (var (u, v) in new[] { (0f, 0f), (0f, 1f), (1f, 1f), (1f, 0f) })
@@ -123,6 +136,43 @@ namespace Bento.Core
             mesh.SetNormals(Enumerable(vertices.Count, Vector3.up));
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        // Faixa de terra com o terreno novo: grade 4 x 4 nos mesmos pontos da beirada do TerrenoMesher. Dentro fica
+        // LandLift acima do chão; o anel de fora, onde o chão desce para uma vizinha mais baixa, encosta na água.
+        private static void BevelStrip(LevelDef def, int r, int c, Vector3 center, Color32 color, List<Vector3> vertices,
+            List<Vector2> uvs, List<Vector2> depths, List<Color32> colors, List<int> triangles)
+        {
+            var half = def.cell * 0.5f;
+            var top = TerrainMesher.TopY(def, r, c);
+            var low = Mathf.Max(top - TerrenoMesher.Drop + LandLift, TerrainMesher.WaterSurfaceY + BevelAboveWater);
+            var at = new[] { 0f, TerrenoMesher.Inset, def.cell - TerrenoMesher.Inset, def.cell };
+            // Linha cresce para o sul: z maior é a linha de cima (r - 1).
+            bool Lower(int dr, int dc) => TerrainMesher.TopY(def, r + dr, c + dc) < top;
+            var start = vertices.Count;
+            for (var j = 0; j < 4; j++)
+            for (var i = 0; i < 4; i++)
+            {
+                var sx = i == 0 ? -1 : i == 3 ? 1 : 0;
+                var sz = j == 0 ? -1 : j == 3 ? 1 : 0;
+                bool dropped;
+                if (sx != 0 && sz != 0) dropped = Lower(0, sx) || Lower(-sz, 0) || Lower(-sz, sx);
+                else if (sx != 0) dropped = Lower(0, sx);
+                else if (sz != 0) dropped = Lower(-sz, 0);
+                else dropped = false;
+                var p = new Vector3(center.x - half + at[i], dropped ? low : top + LandLift, center.z - half + at[j]);
+                vertices.Add(p);
+                uvs.Add(new Vector2(at[i], at[j]));
+                depths.Add(Vector2.zero);
+                colors.Add(color);
+            }
+            for (var j = 0; j < 3; j++)
+            for (var i = 0; i < 3; i++)
+            {
+                int a = start + j * 4 + i, b = a + 1, d = a + 4, e = d + 1;
+                triangles.Add(a); triangles.Add(d); triangles.Add(e);
+                triangles.Add(a); triangles.Add(e); triangles.Add(b);
+            }
         }
 
         // Água encostada em terra mais alta que o nível 0 (barranco): ali não há faixa sobre a terra.

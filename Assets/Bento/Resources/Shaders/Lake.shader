@@ -7,7 +7,8 @@
 //  - reflexo: céu em degradê (horizonte = neblina, alto = céu) e as margens escuras perto da terra; com o espelho
 //    ligado (WaterMirror) o reflexo de verdade da fase, em baixa resolução;
 //  - ondinhas, brilho do sol e das tochas que andam com a onda, e espuma que vai e volta na margem.
-// Luz, neblina, escuro e as 8 luzes de ponto vêm do BentoLight, como no resto do jogo.
+// Luz, neblina, escuro e as 8 luzes de ponto vêm do BentoLight, como no resto do jogo; com o gráfico novo
+// (BENTO_FX) a luz é a dele, com o mesmo contraste e a sombra de contato do chão.
 // Vértice: uv = posição dentro da célula em metros (0..cell); cor.r = vizinhas do outro tipo (8 bits: O L S N SO SE NO NE),
 // cor.g = 1 na água e 0 na faixa de terra; uv2.x = distância do vértice até a terra, em metros.
 Shader "Bento/Lake"
@@ -34,7 +35,7 @@ Shader "Bento/Lake"
         _BankM ("Dark bank reflection reach (m)", Float) = 3
         _Glint ("Sun glint", Range(0,1)) = 0.5
         _Caustics ("Caustics", Range(0,1)) = 0.16
-        _BankOut ("Beach at the foot of a high bank (m)", Float) = 0.32
+        _BankOut ("Beach at the foot of a high bank (m)", Float) = 0.45
         _MirrorFrom ("Mirror starts this far from land (m)", Float) = 0.8
         _MirrorFull ("Mirror full this far from land (m)", Float) = 2.6
         _MirrorWarp ("Mirror ripple", Float) = 0.05
@@ -50,6 +51,7 @@ Shader "Bento/Lake"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
@@ -59,10 +61,19 @@ Shader "Bento/Lake"
             float _Reflect, _BankM, _Glint, _Caustics, _MirrorWarp, _BankOut, _MirrorFrom, _MirrorFull;
             // Espelho (WaterMirror): imagem da fase refletida, do tamanho da tela; _BentoMirrorOn = 0 sem ele.
             sampler2D _BentoMirror;
+            float4 _BentoMirror_TexelSize;
             float _BentoMirrorOn;
 
             static const float CornerSoft = 0.7;   // m: cantos de dentro arredondados (união macia das bordas)
-            static const float ReflectMin = 0.22;  // reflexo olhando de cima (desenho: a água nunca some)
+            static const float ReflectMin = 0.2;   // reflexo olhando de cima (desenho: a água nunca some)
+            static const float ReflectMax = 0.72;  // reflexo rasante: nunca vira vidro, a cor da água sempre aparece
+            static const float ShallowKeep = 0.45; // na beira clara o reflexo cai até esta fração: vê-se o fundo
+            static const float MirrorMax = 0.8;    // o espelho nunca é cheio: mistura com o céu desenhado, sem recorte duro
+            static const float MirrorBlur = 1.6;   // texels do espelho de raio do borrão (4 amostras)
+            static const float SkyKeep = 0.88;     // o céu refletido é um pouco mais escuro que o céu
+            static const float ShadowKeep = 0.5;   // a sombra na água pega pela metade (a luz entra e espalha): sem recorte duro
+            static const float FoamPatchMin = 0.45; // espuma mais fraca entre as manchas, em fração
+            static const float SunKeep = 0.8;      // o sol clareia o corpo da água menos que o chão (beira não estoura)
             static const float GlintPower = 140.0;
             static const float TorchPower = 48.0;
 
@@ -108,6 +119,23 @@ Shader "Bento/Lake"
             }
 
             inline float Bit(float mask, float value) { return fmod(floor(mask / value), 2.0); }
+
+            inline float3 Shade(float3 n, fixed shadow, float3 world)
+            {
+            #ifdef BENTO_FX
+                return BentoFxShade(n, shadow, world);
+            #else
+                return BentoShade(n, shadow, world);
+            #endif
+            }
+
+            // Espelho borrado: quatro amostras em X em volta do ponto (a beirada do reflexo fica macia, sem degrau).
+            inline float3 Mirror(float2 uv)
+            {
+                float2 o = _BentoMirror_TexelSize.xy * MirrorBlur;
+                return (tex2D(_BentoMirror, uv + float2(o.x, o.y)).rgb + tex2D(_BentoMirror, uv + float2(-o.x, o.y)).rgb
+                      + tex2D(_BentoMirror, uv + float2(o.x, -o.y)).rgb + tex2D(_BentoMirror, uv - o).rgb) * 0.25;
+            }
 
             inline float SoftMin(float a, float b)
             {
@@ -162,7 +190,7 @@ Shader "Bento/Lake"
                 float3 fine = Waves(p.yx * 2.7 + 11.0, t * 1.6);
                 float3 n = normalize(float3(-(w.y * 0.10 + fine.z * 0.05), 1.0, -(w.z * 0.10 + fine.y * 0.05)));
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
-                fixed shadow = SHADOW_ATTENUATION(i);
+                fixed shadow = lerp(ShadowKeep, 1.0, SHADOW_ATTENUATION(i));
 
                 // Profundidade: exata perto da margem, a do vértice no miolo.
                 float depth = max(min(max(shore, 0.0), 2.0), i.info.z);
@@ -173,19 +201,21 @@ Shader "Bento/Lake"
                 float caustic = abs(sin(p.x * 3.1 + w.x * 1.5 + t * 0.9) + sin(p.y * 2.7 - w.x * 1.3 + t * 0.7));
                 caustic = pow(saturate(1.0 - caustic * 0.75), 3.0) * _Caustics;
                 water = lerp(water, _Bottom.rgb, clear * 0.55) + caustic * (clear * 0.8 + 0.2 * (1.0 - smoothstep(0.0, _DeepM, depth)));
-                float3 lit = water * BentoShade(n, shadow, i.world);
+                float3 lit = water * lerp(Shade(n, 0.0, i.world), Shade(n, shadow, i.world), SunKeep);
 
                 // Reflexo: céu em degradê, margens escuras perto da terra e, com espelho, a fase de verdade.
                 float3 r = reflect(-view, n);
                 float3 sky = lerp(_VrFogColor.rgb, _VrSkyTint.rgb * 1.1 + 0.06, saturate(r.y * 1.6));
-                sky *= (1.0 - 0.55 * _VrDark) * (1.0 - 0.5 * _VrCave);
+                sky *= SkyKeep * (1.0 - 0.55 * _VrDark) * (1.0 - 0.5 * _VrCave);
                 float bank = saturate(1.0 - depth / _BankM);
                 sky = lerp(sky, _VrGroundTint.rgb * 0.5 * (1.0 - 0.5 * _VrDark), bank * 0.55);
                 float2 suv = i.screen.xy / i.screen.w + n.xz * _MirrorWarp;
-                float3 mirror = tex2D(_BentoMirror, suv).rgb;
+                float3 mirror = Mirror(suv) * SkyKeep;
                 // Perto da terra o espelho mostraria o barranco em degraus da grade: ali fica o reflexo desenhado.
-                float3 refl = lerp(sky, mirror, saturate(_BentoMirrorOn) * smoothstep(_MirrorFrom, _MirrorFull, depth));
-                float fresnel = ReflectMin + (1.0 - ReflectMin) * pow(1.0 - saturate(dot(n, view)), 3.0);
+                float3 refl = lerp(sky, mirror, saturate(_BentoMirrorOn) * MirrorMax * smoothstep(_MirrorFrom, _MirrorFull, depth));
+                float fresnel = ReflectMin + (ReflectMax - ReflectMin) * pow(1.0 - saturate(dot(n, view)), 4.0);
+                // Na beira clara a água mostra mais o fundo que o céu (não fica um vidro claro).
+                fresnel *= lerp(1.0, ShallowKeep, clear);
                 lit = lerp(lit, refl, fresnel * _Reflect);
 
                 // Brilho do sol e das tochas na onda (some na sombra e no escuro).
@@ -207,13 +237,15 @@ Shader "Bento/Lake"
                 float foam = 1.0 - smoothstep(edge * 0.55, edge, shore);
                 float ringAt = _FoamWidth * 1.6 + 0.35 * frac(t * 0.22 + Wobble(p * 0.5) * 0.6);
                 float ring = (1.0 - smoothstep(0.0, 0.07, abs(shore - ringAt))) * (1.0 - frac(t * 0.22 + Wobble(p * 0.5) * 0.6)) * 0.45;
-                foam = saturate(max(foam, ring)) * _Foam * step(0.0, shore);
-                float3 foamLit = _FoamColor.rgb * BentoShade(float3(0, 1, 0), shadow, i.world);
+                // A faixa quebra em manchas que andam devagar: nunca uma fita branca lisa.
+                float patches = lerp(FoamPatchMin, 1.0, Wobble(p * 4.3 + float2(t * 0.13, -t * 0.09)));
+                foam = saturate(max(foam * patches, ring)) * _Foam * step(0.0, shore);
+                float3 foamLit = _FoamColor.rgb * Shade(float3(0, 1, 0), shadow, i.world);
                 lit = lerp(lit, foamLit, foam);
 
                 // Areia molhada onde a terra entra na água (só na água: na faixa de terra o pixel já sumiu).
                 float sand = (1.0 - step(0.0, shore)) * isWater;
-                lit = lerp(lit, _Sand.rgb * BentoShade(float3(0, 1, 0), shadow, i.world), sand);
+                lit = lerp(lit, _Sand.rgb * Shade(float3(0, 1, 0), shadow, i.world), sand);
 
                 return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1);
             }

@@ -15,14 +15,12 @@ namespace Bento.Core
         public const float SinkSeconds = 0.55f;
         /// <summary>Quanto o robô afunda nesse tempo, em metros.</summary>
         public const float SinkMeters = 1.1f;
-        /// <summary>Pedaços de água do espirro.</summary>
-        private const int SplashPieces = 18;
-        /// <summary>Velocidade do espirro, em m/s.</summary>
-        private const float SplashSpeed = 3.6f;
+        /// <summary>Tamanho do espirro do kit de efeitos (1 = criança inteira caindo).</summary>
+        private const float SplashSize = 1f;
         /// <summary>Volume do "tchibum".</summary>
         private const float SplashVolume = 1f;
 
-        private static readonly Color SplashColor = new Color(0.82f, 0.93f, 1f);
+        private static readonly Color SplashColor = new Color(0.82f, 0.93f, 1f, 0.95f);
 
         private GameContext _game;
         private LevelDef _def;
@@ -80,8 +78,7 @@ namespace Bento.Core
             var surface = transform.TransformPoint(new Vector3(0f, TerrainMesher.WaterSurfaceY, 0f)).y;
             var top = new Vector3(at.x, surface + 0.05f, at.z);
             _game.Audio.Play(Cue.Splash, top, SplashVolume);
-            Burst.Play(transform, top, SplashColor, SplashPieces, SplashSpeed, 0.7f, 0.16f, 9f);
-            Burst.Play(transform, top, SplashColor, 10, SplashSpeed * 0.6f, 0.9f, 0.22f, 0f, true); // anel na superfície
+            Fx.Splash(transform, top, SplashSize, SplashColor); // gotas, dois anéis na superfície e vapor
             _wasFrozen = player.Frozen;
             _wasHeld = player.Held;
             player.Frozen = true;

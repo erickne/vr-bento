@@ -14,10 +14,21 @@ namespace Bento.Tests
         private FakePlayer _player;
         private LevelInstance _level;
         private GameObject _testRoot;
+        private Grafico.Level _keepTier;
+        private bool _keepLock, _keepOff;
+
+        [SetUp]
+        public void Keep()
+        {
+            _keepTier = Grafico.Tier; _keepLock = Grafico.Locked; _keepOff = Terreno.Off;
+            Grafico.Locked = true;
+            Terreno.Off = false;
+        }
 
         [TearDown]
         public void Cleanup()
         {
+            Grafico.Tier = _keepTier; Grafico.Locked = _keepLock; Terreno.Off = _keepOff;
             if (_level != null) LevelBuilder.Unload(_game, _level);
             if (_testRoot != null) Object.Destroy(_testRoot);
             if (_player != null) Object.Destroy(_player.Body.gameObject);
@@ -77,8 +88,8 @@ namespace Bento.Tests
             }
         }
 
-        [UnityTest]
-        public IEnumerator Water_faixa_sobre_a_terra_baixa_e_fundo_longe_da_margem()
+        // Lago de 7 x 3 cercado de terra no nível 0 (a faixa da margem aparece nas 24 células de terra).
+        private Transform BuildLake()
         {
             _game = TestKit.Game(out _player, out _, new Vector3(0, 50, 0));
             _testRoot = _game.LevelRoot.gameObject;
@@ -87,8 +98,16 @@ namespace Bento.Tests
             _level = LevelBuilder.Build(_game, def, null);
             Transform water = null;
             foreach (Transform child in _level.Root) if (child.name == "Water") water = child;
-            var mesh = water.GetComponent<MeshFilter>().sharedMesh;
+            return water;
+        }
+
+        [UnityTest]
+        public IEnumerator Water_faixa_sobre_a_terra_baixa_e_fundo_longe_da_margem()
+        {
+            Grafico.Tier = Grafico.Level.Off;
+            var water = BuildLake();
             yield return null;
+            var mesh = water.GetComponent<MeshFilter>().sharedMesh;
             // 21 células de água e as 24 de terra em volta (todas no nível 0).
             Assert.AreEqual((21 + 24) * 4, mesh.vertexCount);
             var colors = mesh.colors32;
@@ -106,10 +125,77 @@ namespace Bento.Tests
             Assert.IsNotNull(water.GetComponent<WaterMirror>());
         }
 
-        [Test]
-        public void Water_espelho_desliga_no_oculos()
+        [UnityTest]
+        public IEnumerator Water_faixa_segue_a_beirada_do_terreno_novo_e_volta_no_off()
         {
-            Assert.AreEqual(WaterMirror.Tier.Sky, WaterMirror.Choose(true));
+            Grafico.Tier = Grafico.Level.Completo;
+            var water = BuildLake();
+            yield return null;
+            var terreno = _level.Root.GetComponent<Terreno>();
+            Assert.IsTrue(terreno.On, "terreno novo ligado");
+            var mesh = water.GetComponent<MeshFilter>().sharedMesh;
+            // Água: 4 pontos por célula; faixa da terra: grade 4 x 4 nos pontos da beirada.
+            Assert.AreEqual(21 * 4 + 24 * 16, mesh.vertexCount);
+            var colors = mesh.colors32;
+            var vertices = mesh.vertices;
+            var edge = TerrainMesher.WaterSurfaceY + WaterMesher.BevelAboveWater;
+            int low = 0, high = 0;
+            for (var k = 0; k < vertices.Length; k++)
+            {
+                if (colors[k].g != 0) continue;
+                // Cada ponto da faixa fica rente à água (anel de fora, onde a beirada desce) ou colado no chão plano.
+                if (Mathf.Abs(vertices[k].y - edge) < 0.001f) low++;
+                else { Assert.AreEqual(WaterMesher.LandLift, vertices[k].y, 0.001f, "miolo colado no chão"); high++; }
+                // Nunca abaixo do chão novo: a beirada desce TerrenoMesher.Drop ao longo de TerrenoMesher.Inset.
+                Assert.GreaterOrEqual(vertices[k].y, -TerrenoMesher.Drop + 0.02f, "por cima da beirada");
+            }
+            Assert.Greater(low, 0, "o anel encosta na água: sem degrau entre a faixa e a superfície");
+            Assert.Greater(high, 0);
+            Grafico.Tier = Grafico.Level.Off;
+            yield return null;
+            Assert.IsFalse(terreno.On);
+            Assert.AreEqual((21 + 24) * 4, water.GetComponent<MeshFilter>().sharedMesh.vertexCount, "Off volta à faixa plana");
+        }
+
+        [UnityTest]
+        public IEnumerator Water_parede_do_abismo_vira_rocha_com_o_terreno_novo()
+        {
+            Grafico.Tier = Grafico.Level.Completo;
+            _game = TestKit.Game(out _player, out _, new Vector3(0, 50, 0));
+            _testRoot = _game.LevelRoot.gameObject;
+            var def = new LevelDef { id = "fosso", theme = "forest", cell = 2f, step = 1f,
+                height = new[] { "00000", "00.00", "00000" }, things = new[] { "S....", ".....", "....." } };
+            _level = LevelBuilder.Build(_game, def, null);
+            MeshRenderer walls = null;
+            foreach (Transform child in _level.Root) if (child.name == "AbyssWalls") walls = child.GetComponent<MeshRenderer>();
+            yield return null;
+            Assert.IsNotNull(walls);
+            Assert.AreEqual("Bento/Cliff", walls.sharedMaterial.shader.name, "rocha como a parede do barranco");
+            // A parede começa atrás e acima do pé das duas paredes de cima: sem fresta e sem briga no mesmo plano.
+            var mesh = walls.GetComponent<MeshFilter>().sharedMesh;
+            var top = float.MinValue;
+            foreach (var v in mesh.vertices) top = Mathf.Max(top, v.y);
+            Assert.Greater(top, TerrainMesher.BottomY, "sobe acima do pé da parede antiga");
+            foreach (var v in mesh.vertices)
+            {
+                if (v.y < AbyssBuilder.FloorY + 0.01f) continue;
+                var inX = Mathf.Abs(Mathf.Abs(v.x) - 1f); var inZ = Mathf.Abs(Mathf.Abs(v.z) - 1f);
+                Assert.Greater(Mathf.Max(inX, inZ), AbyssBuilder.WallSetback * 0.5f, "recuada da aresta da célula");
+            }
+            Grafico.Tier = Grafico.Level.Off;
+            yield return null;
+            Assert.AreNotEqual("Bento/Cliff", walls.sharedMaterial.shader.name, "Off volta ao material de antes");
+        }
+
+        [Test]
+        public void Water_espelho_segue_o_nivel_do_grafico()
+        {
+            Assert.AreEqual(WaterMirror.Tier.Sky, WaterMirror.Choose(Grafico.Level.Off));
+            Assert.AreEqual(WaterMirror.Tier.Sky, WaterMirror.Choose(Grafico.Level.Leve), "Leve é o teto do óculos");
+            // Em lote sem placa de vídeo (-nographics) tudo é céu; com placa, Médio é o espelho pequeno.
+            var gpu = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            Assert.AreEqual(gpu ? WaterMirror.Tier.Low : WaterMirror.Tier.Sky, WaterMirror.Choose(Grafico.Level.Medio));
+            Assert.AreNotEqual(gpu ? WaterMirror.Tier.Sky : WaterMirror.Tier.Low, WaterMirror.Choose(Grafico.Level.Completo));
         }
 
         [UnityTest]

@@ -84,6 +84,8 @@ namespace Bento.Core
         public const float LakeDeepDarken = 0.6f;
         /// <summary>Quanto sobra da cor no lago sem fundo, em fração, e quanto ela puxa para a neblina do tema.</summary>
         public const float LakeAbyssKeep = 0.22f, LakeAbyssFog = 0.15f;
+        /// <summary>Quanto a beira clara do lago clareia a cor de água do tema, em fração (pouco: senão vira vidro).</summary>
+        public const float LakeShallowLighten = 0.04f;
         /// <summary>Quanto a beirada molhada escurece a lateral do chão, em fração.</summary>
         public const float WetShoreDarken = 0.25f;
 
@@ -103,7 +105,7 @@ namespace Bento.Core
             var abyss = Color.Lerp(Color.Lerp(shallow, Color.black, 1f - LakeAbyssKeep), theme.Fog, LakeAbyssFog);
             var sand = Color.Lerp(theme.Side, Color.black, WetShoreDarken);
             var mesh = WaterMesher.Build(def);
-            var surface = AddSurface(root, "Water", mesh, Art.Lake(Color.Lerp(shallow, Color.white, 0.12f), lakeDeep, abyss, sand), false);
+            var surface = AddSurface(root, "Water", mesh, Art.Lake(Color.Lerp(shallow, Color.white, LakeShallowLighten), lakeDeep, abyss, sand), false);
             if (mesh.vertexCount > 0) surface.AddComponent<WaterMirror>().Init(game);
         }
 
