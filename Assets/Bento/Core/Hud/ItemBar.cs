@@ -13,13 +13,10 @@ namespace Bento.Core
         private const float IconPx = 84f;            // ícone na mão
         private const float SmallIconPx = 64f;       // os outros
         private const float GapPx = 14f;
-        private const float BelowTopPx = 140f;       // abaixo do cartão da missão; embaixo ficam os botões do polegar
-        private const float PadPx = 10f;
+        private const float BelowTopPx = 108f;       // abaixo do cartão da missão (92 px) com um vão; embaixo ficam os botões do polegar
+        private const float PadPx = 14f;
         private const float MaxRowPx = 780f;         // fileira mais larga que isto encolhe os ícones (cinto cheio, cartão 105)
         private const float TapSlackPx = 12f;        // folga do toque em volta de cada ícone (pixels de referência)
-        private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
-        private static readonly Color ActiveBack = new Color(1f, 0.85f, 0.2f, 0.95f);
-        private static readonly Color IdleBack = new Color(0.2f, 0.18f, 0.3f, 0.75f);
 
         private GameContext _game;
         private RectTransform _row;
@@ -43,7 +40,7 @@ namespace Bento.Core
             var bar = row.gameObject.AddComponent<ItemBar>();
             bar._game = game;
             bar._row = row;
-            bar._back = UiKit.Panel("Back", row, Glass, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, row.sizeDelta);
+            bar._back = Estilo.Pill(row, "Back", Estilo.Surface, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, row.sizeDelta, 0.94f);
             bar._sub = game.Events.Subscribe<BeltChanged>(_ => bar.Redraw());
             game.Items.ScreenTap = bar.Tap;
             bar.Redraw();
@@ -121,9 +118,11 @@ namespace Bento.Core
             {
                 var active = belt.IsActive(item);
                 var size = (active ? IconPx : SmallIconPx) * fit;
-                var chip = UiKit.Panel("Item_" + item, _row, active ? ActiveBack : IdleBack, middle, left, new Vector2(x, 0f), Vector2.one * size);
-                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(belt.IconOf(item)), middle, middle, Vector2.zero, Vector2.one * size * 0.8f);
-                if (!active) icon.color = new Color(1f, 1f, 1f, 0.7f);
+                // O item na mão é um disco amarelo grande; os outros, discos creme menores e mais fracos.
+                var chip = UiKit.Picture("Item_" + item, _row, Estilo.SpriteDisc(active ? Estilo.Accent : Estilo.Cream), middle, left, new Vector2(x, 2f), Vector2.one * size);
+                chip.color = active ? Color.white : new Color(1f, 1f, 1f, 0.8f);
+                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(belt.IconOf(item)), middle, middle, new Vector2(0f, size * 0.03f), Vector2.one * size * 0.72f);
+                if (!active) icon.color = new Color(1f, 1f, 1f, 0.85f);
                 _chips.Add((item, chip.rectTransform));
                 x += size + GapPx * fit;
             }
