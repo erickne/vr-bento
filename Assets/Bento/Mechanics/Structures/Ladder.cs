@@ -66,6 +66,7 @@ namespace Bento.Mechanics
         {
             var wood = new Color(0.62f, 0.42f, 0.2f);
             var rope = new Color(0.85f, 0.75f, 0.5f);
+            if (Vida.On) { BuildSoft(look, wood, rope); return; }
             switch (look)
             {
                 case "net":
@@ -84,6 +85,35 @@ namespace Bento.Mechanics
                         Art.Part(PrimitiveType.Cube, transform, new Vector3(side * 0.3f, _height * 0.5f, 0f), new Vector3(0.08f, _height, 0.08f), wood);
                     for (var i = 1; i <= Mathf.FloorToInt(_height / 0.4f); i++)
                         Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, i * 0.4f - 0.2f, 0f), new Vector3(0.6f, 0.06f, 0.06f), wood);
+                    break;
+            }
+        }
+
+        // As mesmas barras, roliças: pernas e degraus de torno, corda com nós redondos, rede de cordas.
+        private void BuildSoft(string look, Color wood, Color rope)
+        {
+            switch (look)
+            {
+                case "net":
+                    for (var i = 0; i <= Mathf.RoundToInt(_height / 0.4f); i++)
+                        PecaMesh.Stick(transform, new Vector3(-0.6f, i * 0.4f, 0f), 0.025f, 1.2f, rope, 0f, 5, Vector3.right);
+                    for (var i = -2; i <= 2; i++)
+                        PecaMesh.Stick(transform, new Vector3(i * 0.3f, 0f, 0f), 0.025f, _height, rope, 0f, 5);
+                    break;
+                case "rope":
+                    PecaMesh.Stick(transform, Vector3.zero, 0.06f, _height, rope);
+                    var knot = RoundMesh.Lathe(new[]
+                    {
+                        new Vector2(0f, -0.09f), new Vector2(0.08f, -0.06f), new Vector2(0.11f, 0f), new Vector2(0.08f, 0.06f), new Vector2(0f, 0.09f),
+                    }, 6);
+                    for (var i = 1; i < Mathf.FloorToInt(_height / 0.5f); i++)
+                        Art.Soft(knot, transform, new Vector3(0f, i * 0.5f, 0f), wood);
+                    break;
+                default:
+                    for (var side = -1; side <= 1; side += 2)
+                        PecaMesh.Stick(transform, new Vector3(side * 0.3f, 0f, 0f), 0.04f, _height, wood);
+                    for (var i = 1; i <= Mathf.FloorToInt(_height / 0.4f); i++)
+                        PecaMesh.Stick(transform, new Vector3(-0.3f, i * 0.4f - 0.2f, 0f), 0.03f, 0.6f, wood, 0f, 5, Vector3.right);
                     break;
             }
         }
@@ -315,8 +345,10 @@ namespace Bento.Mechanics
             for (var i = 0; i < count; i++)
             {
                 var shade = i % 2 == 0 ? wood : Color.Lerp(wood, Color.black, 0.12f);
-                Art.Part(PrimitiveType.Cube, ledge.transform, new Vector3(0f, 0f, -depth * 0.5f + depth * (i + 0.5f) / count),
-                    new Vector3(half * 2f, LedgeThick, depth / count - 0.02f), shade);
+                var at = new Vector3(0f, 0f, -depth * 0.5f + depth * (i + 0.5f) / count);
+                var size = new Vector3(half * 2f, LedgeThick, depth / count - 0.02f);
+                if (Vida.On) PecaMesh.Plank(ledge.transform, at, size, shade, i, 1);
+                else Art.Part(PrimitiveType.Cube, ledge.transform, at, size, shade);
             }
             if (!posts) return;
             // Duas estacas nos cantos de fora até o chão, para o patamar não boiar.

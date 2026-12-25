@@ -23,6 +23,7 @@ namespace Bento.Tests
         private const float StepM = 1.2f;        // m entre uma peça e outra no caminho
         private const float SideStepM = 2f;      // m entre uma peça e outra das que ficam ao lado do caminho
         private const float RowM = 12f;          // m de fileira que as fotos cobrem
+        private const float RowBM = 19f;         // m da fileira do bloco B
         private const int Photos = 3;
         private const float FirstM = 3f;         // m da criança até a primeira peça
 
@@ -40,7 +41,19 @@ namespace Bento.Tests
                 ("checkpoint", "id=foto", 1.3f), ("secret", "id=lua_botas", -1.9f), ("powerup", "stat=speed", 3.3f),
                 ("powerup", "stat=jump", -1.9f), ("powerup", "stat=magnet", 3.3f), ("ability", "id=foto", -1.9f), ("itempickup", "id=icegun", 3.3f),
             },
+            // Bloco B: as de pisar ficam no caminho (lado 0), na ordem em que a criança passa; as outras, dos lados.
+            ["b"] = new[]
+            {
+                ("deck", "w=2.4;d=3", 0f), ("bridge", "signal=foto;length=3;width=2", 0f), ("ropebridge", "length=4;width=1.6", 0f),
+                ("crumble", "", 0f), ("plate", "signal=nada", 0f), ("spring", "", 0f),
+                ("chest", "", -2.7f), ("crate", "", -2.2f), ("lilypad", "", -2.4f), ("stumps", "count=3;h=1;gap=1.6", -2.6f), ("platform", "dx=0;dz=2.5;w=2;d=2", -3.2f),
+                ("ladder", "h=3", 2.6f), ("deck", "w=2;d=3;rail=1;posts=1", 3.4f), ("ladder", "h=3;look=net", 2.6f), ("ladder", "h=3;look=rope", 2.6f),
+            },
         };
+
+        // Bloco B: metros adiante de cada peça (na mesma ordem da fileira) e quanto ela sobe do chão.
+        private static readonly float[] AlongB = { 4.5f, 6.3f, 9.6f, 15.2f, 17.6f, 19.6f, 3.5f, 6f, 8.5f, 11f, 16f, 3.5f, 8f, 12.5f, 15f };
+        private static readonly float[] LiftB = { 0.12f, 0.12f, 0.12f, 0.12f, 0f, 0f, 0f, 0f, 0.2f, 1f, 0.8f, 0f, 1.3f, 0f, 0f };
 
         [UnityTest]
         [Timeout(3600000)]
@@ -79,9 +92,10 @@ namespace Bento.Tests
                 int onPath = 0, beside = 0;
                 for (var i = 0; i < row.Length; i++)
                 {
-                    var along = row[i].side == Lane ? FirstM + onPath++ * StepM : FirstM + beside++ * SideStepM;
+                    var along = block == "b" ? AlongB[i] : row[i].side == Lane ? FirstM + onPath++ * StepM : FirstM + beside++ * SideStepM;
                     var p = start + forward * along + side * row[i].side;
                     if (Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out var hit, 14f, ~0, QueryTriggerInteraction.Ignore)) p = hit.point;
+                    if (block == "b") p += Vector3.up * LiftB[i];
                     var piece = game.Mechanics.Spawn(row[i].type, new SpawnContext
                     {
                         Game = game, Parent = game.LevelRoot, Position = p, Yaw = Quaternion.LookRotation(forward).eulerAngles.y, Args = new Params(row[i].args),
@@ -94,13 +108,15 @@ namespace Bento.Tests
                     Debug.Log($"PECAS100 {block} {tag} {row[i].type} {row[i].args}: triangulos={count} pecas={piece.GetComponentsInChildren<MeshRenderer>().Length} colisores={piece.GetComponentsInChildren<Collider>().Length}");
                 }
                 Debug.Log($"PECAS100 {block} {tag} total: triangulos={triangles}");
-                yield return new WaitForSeconds(0.5f);
+                game.Events.Publish(new Signal { Name = "foto" });   // a ponte do bloco B aparece
+                var rowM = block == "b" ? RowBM : RowM;
+                yield return new WaitForSeconds(block == "b" ? 1.5f : 0.5f);
                 // Fotos de perto, de lado, cada uma com um trecho da fileira.
                 for (var shot = 0; shot < Photos; shot++)
                 {
-                    var mid = start + forward * (FirstM + RowM * (shot + 0.5f) / Photos - 0.5f);
+                    var mid = start + forward * (FirstM + rowM * (shot + 0.5f) / Photos - 0.5f);
                     if (Physics.Raycast(mid + Vector3.up * 4f, Vector3.down, out var ground, 14f, ~0, QueryTriggerInteraction.Ignore)) mid = ground.point;
-                    Shoot(cam, (mid - side * 4.6f + Vector3.up * 1.9f, mid + Vector3.up * 0.8f), Path.Combine(dir, $"{block}-{tag}-foto{shot}.ppm"), Width, Height);
+                    Shoot(cam, block == "b" ? (mid - side * 7.5f + Vector3.up * 3.2f, mid + Vector3.up * 0.7f) : (mid - side * 4.6f + Vector3.up * 1.9f, mid + Vector3.up * 0.8f), Path.Combine(dir, $"{block}-{tag}-foto{shot}.ppm"), Width, Height);
                 }
                 var folder = Path.Combine(dir, $"{block}-{tag}");
                 Directory.CreateDirectory(folder);
@@ -110,7 +126,9 @@ namespace Bento.Tests
                 for (var f = 0; f < frames; f++)
                 {
                     input.Held = new InputFrame { Move = new Vector2(0f, 0.6f) };
+                    game.Player.Frozen = false;   // ceninha da fase não para a caminhada do vídeo
                     yield return null;
+                    if (f % 60 == 0) Debug.Log($"PECAS100 {block} {tag} quadro {f}: crianca a {Vector3.Dot(game.Player.Body.position - start, forward):0.0} m");
                     Shoot(cam, (cam.transform.position, cam.transform.position + cam.transform.forward), Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
                 }
                 Time.captureFramerate = 0;

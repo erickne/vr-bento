@@ -17,6 +17,7 @@ namespace Bento.Tests
     public class Pecas100PlayTests
     {
         private const float SameM = 0.0005f;   // m: colisor no mesmo lugar
+        private const float DrawnSlackM = 0.03f;   // m que o desenho novo pode passar da caixa do desenho de antes
 
         // Todas as peças mexidas pelo grupo 2 (mecânica, argumentos). Cada bloco acrescenta as suas.
         private static readonly (string type, string args)[] Pieces =
@@ -24,6 +25,14 @@ namespace Bento.Tests
             ("nut", ""), ("gear", ""), ("heart", ""), ("collectible", "kind=wood"), ("crystal", ""), ("firestone", ""), ("candy", ""),
             ("checkpoint", "id=a"), ("secret", "id=lua_botas"), ("powerup", "stat=speed"), ("powerup", "stat=jump"), ("powerup", "stat=magnet"),
             ("ability", "id=teste100"), ("itempickup", "id=icegun"),
+        };
+
+        // Bloco B: peças de pisar e de usar. A plataforma anda devagar para o colisor estar no mesmo lugar nas duas medidas.
+        private static readonly (string type, string args)[] PiecesB =
+        {
+            ("deck", "w=4;d=4;rail=1;posts=1"), ("bridge", "signal=s100;length=3"), ("ropebridge", "length=4"), ("crumble", ""),
+            ("platform", "dx=3;seconds=100000"), ("spring", ""), ("plate", "signal=p100"), ("stumps", "count=3;h=2"), ("lilypad", ""),
+            ("chest", ""), ("crate", ""), ("ladder", "h=3"), ("ladder", "h=3;look=net"), ("ladder", "h=3;look=rope"),
         };
 
         private GameContext _game;
@@ -42,6 +51,10 @@ namespace Bento.Tests
             BasicMechanics.Register(_game.Mechanics);
             ItemMechanics.Register(_game.Mechanics);
             SpaceMechanics.Register(_game.Mechanics);
+            StructureMechanics.Register(_game.Mechanics);
+            BiomeMechanics.Register(_game.Mechanics);
+            AdventureMechanics.Register(_game.Mechanics);
+            MoveMechanics.Register(_game.Mechanics);
         }
 
         [TearDown]
@@ -240,13 +253,199 @@ namespace Bento.Tests
             Assert.AreEqual(Vector3.one, cloth.parent.localScale);
         }
 
+        // ---------- Bloco B ----------
+
+        private static Bounds Drawn(GameObject go)
+        {
+            var any = false;
+            var box = new Bounds();
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!r.enabled) continue;
+                if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
+            }
+            Assert.IsTrue(any, go.name + ": sem desenho");
+            return box;
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_bloco_b_desligado_monta_a_peca_de_antes()
+        {
+            // Número de peças de desenho de antes do cartão 100, por mecânica (a ponte de cordas tem lanternas de modelo: fica fora).
+            var counts = new[] { 8, 6, 0, 6, 2, 2, 1, 6, 20, 3, 3, 9, 14, 6 };
+            Assert.AreEqual(PiecesB.Length, counts.Length);
+            for (var i = 0; i < PiecesB.Length; i++)
+            {
+                var name = $"{PiecesB[i].type} {PiecesB[i].args}";
+                var go = Spawn(PiecesB[i].type, new Vector3(i * 12f, 0f, 0f), PiecesB[i].args, false);
+                var meshes = 0;
+                foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    meshes++;
+                    var mesh = filter.sharedMesh.name;
+                    Assert.IsFalse(mesh.StartsWith("vida_") || mesh.StartsWith("peca") || mesh.StartsWith("soft"), $"{name}: malha nova {mesh}");
+                }
+                if (PiecesB[i].type != "ropebridge") Assert.AreEqual(counts[i], meshes, name + ": peças de desenho");
+                Assert.IsNull(go.GetComponentInChildren<Pisada>(true), name + ": Pisada");
+                Assert.IsNull(go.GetComponentInChildren<Balanco>(true), name + ": Balanco");
+                if (PiecesB[i].type != "crumble") Assert.IsNull(go.transform.Find("Visual"), name + ": filho Visual");
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_bloco_b_colisores_iguais_e_desenho_dentro_do_de_antes()
+        {
+            // Um quadro para cada jeito: corrimão do deque e patamar da escada nascem no Start.
+            var floor = TestKit.Floor();
+            var before = new List<List<(string kind, bool trigger, Bounds box)>>();
+            var drawn = new List<Bounds>();
+            var old = new List<GameObject>();
+            for (var i = 0; i < PiecesB.Length; i++) old.Add(Spawn(PiecesB[i].type, new Vector3(i * 12f, 3f, 0f), PiecesB[i].args, false));
+            yield return null;
+            _game.Events.Publish(new Signal { Name = "s100" });
+            yield return new WaitForSeconds(1f);
+            foreach (var go in old) { before.Add(Colliders(go)); drawn.Add(Drawn(go)); }
+            foreach (var go in old) Object.DestroyImmediate(go);
+            var soft = new List<GameObject>();
+            for (var i = 0; i < PiecesB.Length; i++) soft.Add(Spawn(PiecesB[i].type, new Vector3(i * 12f, 3f, 0f), PiecesB[i].args, true));
+            yield return null;
+            _game.Events.Publish(new Signal { Name = "s100" });
+            yield return new WaitForSeconds(1f);
+            for (var i = 0; i < PiecesB.Length; i++)
+            {
+                var name = $"{PiecesB[i].type} {PiecesB[i].args}";
+                var after = Colliders(soft[i]);
+                Assert.AreEqual(before[i].Count, after.Count, name + ": número de colisores");
+                for (var k = 0; k < after.Count; k++)
+                {
+                    Assert.AreEqual(before[i][k].kind, after[k].kind, $"{name}: tipo do colisor {k}");
+                    Assert.AreEqual(before[i][k].trigger, after[k].trigger, $"{name}: gatilho do colisor {k}");
+                    Assert.Less((before[i][k].box.center - after[k].box.center).magnitude, SameM, $"{name}: centro do colisor {k}");
+                    Assert.Less((before[i][k].box.size - after[k].box.size).magnitude, SameM, $"{name}: tamanho do colisor {k}");
+                }
+                // O desenho novo cabe na caixa do desenho de antes (folga de 3 cm: bola da estaca, tremor da vida).
+                var box = drawn[i];
+                box.Expand(DrawnSlackM * 2f);
+                var now = Drawn(soft[i]);
+                Assert.IsTrue(box.Contains(now.min) && box.Contains(now.max), $"{name}: desenho {now} passa do de antes {drawn[i]}");
+            }
+            Object.Destroy(floor);
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_bloco_b_cabe_no_teto_de_triangulos()
+        {
+            // Teto por peça macia (com folga pequena sobre o medido na foto do bloco B).
+            var caps = new[] { 1500, 800, 0, 700, 200, 500, 260, 700, 400, 400, 400, 500, 700, 500 };
+            Assert.AreEqual(PiecesB.Length, caps.Length);
+            for (var i = 0; i < PiecesB.Length; i++)
+            {
+                var go = Spawn(PiecesB[i].type, new Vector3(i * 12f, 0f, 0f), PiecesB[i].args, true);
+                if (PiecesB[i].type == "ropebridge") continue;   // as lanternas são modelo pronto
+                Assert.LessOrEqual(Triangles(go), caps[i], $"{PiecesB[i].type} {PiecesB[i].args}");
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_deque_afunda_so_o_desenho_ao_pisar()
+        {
+            var deck = Spawn("deck", new Vector3(0f, 2f, 0f), "w=4;d=4", true);
+            var visual = deck.transform.Find("Visual");
+            Assert.IsNotNull(visual, "filho só de desenho");
+            var box = deck.GetComponent<BoxCollider>().bounds;
+            _player.Teleport(new Vector3(40f, 2f, 0f), 0f);
+            yield return null; yield return null;
+            Assert.AreEqual(0f, visual.localPosition.y, 1e-5f, "parado sem ninguém em cima");
+            _player.Teleport(new Vector3(0.5f, 2f, 0.5f), 0f);
+            var lowest = 0f;
+            for (var i = 0; i < 12; i++) { yield return null; lowest = Mathf.Min(lowest, visual.localPosition.y); }
+            Assert.Less(lowest, -0.005f, "afundou");
+            Assert.Greater(lowest, -Pisada.DipM - 0.001f, "nunca mais que DipM");
+            Assert.AreEqual(box, deck.GetComponent<BoxCollider>().bounds, "o colisor não mexe");
+            yield return new WaitForSeconds(Pisada.SettleS + 0.2f);
+            Assert.AreEqual(0f, visual.localPosition.y, 1e-5f, "voltou");
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_botao_macio_afunda_fica_verde_e_sossega()
+        {
+            Signal? seen = null;
+            _game.Events.Subscribe<Signal>(e => seen = e);
+            var plate = Spawn("plate", Vector3.zero, "signal=p100", true);
+            var button = default(MeshFilter);
+            foreach (var filter in plate.GetComponentsInChildren<MeshFilter>())
+                if (filter.sharedMesh.name.StartsWith("vida_")) button = filter;
+            Assert.IsNotNull(button, "botão que respira");
+            var red = button.GetComponent<MeshRenderer>().sharedMaterial;
+            _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
+            yield return null;
+            Assert.IsFalse(seen.HasValue);
+            _player.Teleport(Vector3.zero, 0f);
+            yield return null; yield return null;
+            Assert.IsTrue(seen.HasValue && seen.Value.Name == "p100");
+            Assert.Less(button.transform.localPosition.y, -0.05f, "afundou");
+            Assert.AreNotSame(red, button.GetComponent<MeshRenderer>().sharedMaterial, "ficou verde");
+            Assert.IsFalse(button.sharedMesh.name.StartsWith("vida_"), "apertado não respira mais");
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_mola_macia_estica_a_espiral_e_volta()
+        {
+            var spring = Spawn("spring", Vector3.zero, "", true);
+            var coil = default(Transform);
+            foreach (var filter in spring.GetComponentsInChildren<MeshFilter>())
+                if (filter.sharedMesh.name.Contains("pecaCoil")) coil = filter.transform;
+            Assert.IsNotNull(coil, "espiral");
+            _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
+            yield return null;
+            _player.Teleport(new Vector3(0f, 0.4f, 0f), 0f);
+            yield return null;
+            Assert.Greater(_player.LastLaunch.y, 5f, "lançou");
+            _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
+            var tallest = 1f;
+            for (var i = 0; i < 8; i++) { yield return null; tallest = Mathf.Max(tallest, coil.localScale.y); }
+            Assert.Greater(tallest, 1.3f, "a espiral esticou com o tampo");
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(1f, coil.localScale.y, 0.001f, "voltou");
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_malhas_do_bloco_b_sao_sas()
+        {
+            // Normais de tamanho 1 e triângulos virados para fora nas malhas feitas à mão.
+            var bark = new Color(0.6f, 0.5f, 0.5f);
+            var meshes = new[]
+            {
+                PecaMesh.Coil(0.26f, 0.2f, 3, 0.045f), PecaMesh.Log(0.6f, 2f, bark), PecaMesh.Pad(1.2f, 0.15f, bark, bark), PecaMesh.Flower(),
+                PecaMesh.Lid(0.9f, 0.6f, 0.16f, 0.15f, bark), PecaMesh.Rod(0.04f, 2f), PecaMesh.Rod(0.04f, 0.6f, 6, 0.06f),
+            };
+            foreach (var mesh in meshes)
+            {
+                var verts = mesh.vertices; var norms = mesh.normals; var tris = mesh.triangles;
+                Assert.Greater(tris.Length, 0, mesh.name);
+                foreach (var n in norms) Assert.AreEqual(1f, n.magnitude, 0.01f, mesh.name + ": normal");
+                for (var t = 0; t < tris.Length; t += 3)
+                {
+                    var face = Vector3.Cross(verts[tris[t + 1]] - verts[tris[t]], verts[tris[t + 2]] - verts[tris[t]]);
+                    Assert.GreaterOrEqual(Vector3.Dot(face, norms[tris[t]] + norms[tris[t + 1]] + norms[tris[t + 2]]), 0f, mesh.name + ": triângulo do avesso");
+                }
+            }
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator Pecas100_nao_aloca_por_quadro()
         {
             var ticks = new List<System.Action>();
-            for (var i = 0; i < Pieces.Length; i++)
+            var all = new List<(string type, string args)>(Pieces);
+            all.AddRange(PiecesB);
+            for (var i = 0; i < all.Count; i++)
             {
-                var go = Spawn(Pieces[i].type, new Vector3(i * 6f, 0f, 0f), Pieces[i].args, true);
+                var go = Spawn(all[i].type, new Vector3(i * 12f, 0f, 0f), all[i].args, true);
+                foreach (var step in go.GetComponentsInChildren<Pisada>())
+                    ticks.Add((System.Action)System.Delegate.CreateDelegate(typeof(System.Action), step, typeof(Pisada).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic)));
                 var piece = go.GetComponent<MechanicBehaviour>();
                 var update = piece.GetType().GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
                     ?? piece.GetType().BaseType.GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);

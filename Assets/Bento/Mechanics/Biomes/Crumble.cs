@@ -16,6 +16,12 @@ namespace Bento.Mechanics
         private const float RiseFrom = 1.5f;         // m abaixo de onde volta subindo
         private const int CrackCount = 4;            // riscos de rachadura no aviso
         private static readonly Color Dust = new Color(0.6f, 0.48f, 0.4f, 0.9f);
+        private const float ChunkBevelM = 0.09f;     // m da quina dos quatro blocos da laje macia
+        private const float ChunkTiltDeg = 50f;      // graus por segundo que cada bloco tomba enquanto cai
+        private const float ChunkSpreadM = 0.5f;     // m/s que cada bloco se afasta do meio enquanto cai
+
+        private Transform[] _chunks;                 // os quatro blocos (só com a vida ligada)
+        private Vector3[] _chunkRest;
 
         private float _w = 2.5f;
         private float _d = 2.5f;
@@ -43,8 +49,22 @@ namespace Bento.Mechanics
             _respawn = Mathf.Max(0.5f, args.GetFloat("respawn", 4f));
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
-            Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
-            _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.02f, 0f),
+            if (Vida.On)
+            {
+                // Laje de quatro blocos de pedra encostados (lê como "vai soltar"); na queda cada um tomba para o seu lado.
+                _chunks = new Transform[4];
+                _chunkRest = new Vector3[4];
+                var block = RoundMesh.SoftBox(new Vector3(_w * 0.5f, Thickness, _d * 0.5f), ChunkBevelM);
+                for (var k = 0; k < 4; k++)
+                {
+                    _chunkRest[k] = new Vector3((k % 2 == 0 ? -1f : 1f) * _w * 0.25f, -Thickness * 0.5f, (k < 2 ? -1f : 1f) * _d * 0.25f);
+                    var tone = k == 0 || k == 3 ? new Color(0.36f, 0.26f, 0.24f) : new Color(0.4f, 0.3f, 0.27f);
+                    _chunks[k] = Art.Soft(block, _visual, _chunkRest[k], tone).transform;
+                }
+            }
+            else Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
+            // Com os blocos macios a faixa sobe meio centímetro: o topo dela não fica colado no topo dos blocos.
+            _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, _chunks != null ? -0.015f : -0.02f, 0f),
                 new Vector3(Mathf.Max(0.1f, _w - 0.4f), 0.04f, Mathf.Max(0.1f, _d - 0.4f)), new Color(0.55f, 0.4f, 0.32f)).GetComponent<Renderer>();
             // Rachaduras escuras escondidas: aparecem quando treme (aviso antes de cair).
             _cracks = new GameObject("Cracks");
@@ -72,6 +92,13 @@ namespace Bento.Mechanics
                 {
                     _fallSpeed += FallGravity * dt;
                     _visual.localPosition += Vector3.down * (_fallSpeed * dt);
+                    if (_chunks != null)
+                        for (var k = 0; k < _chunks.Length; k++)
+                        {
+                            var away = new Vector3(_chunkRest[k].x, 0f, _chunkRest[k].z).normalized;
+                            _chunks[k].localPosition = _chunkRest[k] + away * (ChunkSpreadM * _timer);
+                            _chunks[k].localRotation = Quaternion.AngleAxis(ChunkTiltDeg * _timer, Vector3.Cross(Vector3.up, away));
+                        }
                 }
                 else if (_visual.gameObject.activeSelf) _visual.gameObject.SetActive(false);
                 if (_timer >= _respawn) Restore();
@@ -121,6 +148,8 @@ namespace Bento.Mechanics
             _rise = 0f;
             _cracks.SetActive(false);
             _visual.gameObject.SetActive(true);
+            if (_chunks != null)
+                for (var k = 0; k < _chunks.Length; k++) _chunks[k].SetLocalPositionAndRotation(_chunkRest[k], Quaternion.identity);
             _strip.sharedMaterial = Art.Paint(new Color(0.55f, 0.4f, 0.32f));
             // O chão só volta a segurar quando a laje termina de subir.
         }

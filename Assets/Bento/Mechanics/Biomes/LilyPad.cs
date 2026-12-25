@@ -25,6 +25,9 @@ namespace Bento.Mechanics
         private bool _wasOn;
         private const int Veins = 8;                 // nervuras desenhadas na folha
         private const int Petals = 8;                // pétalas da flor
+        private const float LandSquash = 0.5f;       // força do amassão da folha quando a criança pousa
+
+        private Balanco _wiggle;                     // balanço da folha macia (só com a vida ligada)
 
         /// <summary>Quanto já afundou: 0 em cima, 1 no fundo.</summary>
         public float Sunk => _sunk;
@@ -37,6 +40,35 @@ namespace Bento.Mechanics
             _sink = Mathf.Max(0.3f, args.GetFloat("sink", 3f));
             _baseY = transform.position.y;
             var green = new Color(0.25f, 0.65f, 0.3f);
+            if (Vida.On) BuildSoft(green);
+            else BuildOld(green);
+            _ripples = BiomeArt.Particles(transform, new Vector3(0f, 0.02f, 0f), new Color(0.85f, 0.95f, 1f, 0.7f), 0.18f, 0.9f, 0f, new Vector3(0.6f, 0.05f, 0.6f), _radius, 0f, 20);
+            var side = _radius * 1.5f;
+            _box = gameObject.AddComponent<BoxCollider>();
+            _box.center = new Vector3(0f, -PadThickness * 0.5f, 0f);
+            _box.size = new Vector3(side, PadThickness, side);
+            gameObject.AddComponent<Rigidbody>().isKinematic = true; // collider que se mexe
+        }
+
+        // Folha numa malha só (borda levantada, nervuras em estrela) e flor numa malha só: dez vezes menos triângulos
+        // que os cilindros e as nove bolas de antes. A folha fica num filho só de desenho, que amassa quando pisam.
+        private void BuildSoft(Color green)
+        {
+            var light = new Color(0.45f, 0.82f, 0.4f);
+            var rim = new Color(0.2f, 0.52f, 0.26f);
+            var pad = Art.Soft(PecaMesh.Pad(_radius, PadThickness, Fraction(green, light), Fraction(rim, light)), transform, Vector3.zero, light);
+            pad.name = "Pad";
+            _wiggle = Balanco.On(pad.transform);
+            _flower = new GameObject("Flower").transform;
+            _flower.SetParent(transform, false);
+            _flower.localPosition = new Vector3(_radius * 0.15f, 0f, _radius * 0.1f);
+            Art.Soft(PecaMesh.Flower(), _flower, Vector3.zero, new Color(1f, 0.8f, 0.9f));
+        }
+
+        private static Color Fraction(Color color, Color of) => new Color(color.r / of.r, color.g / of.g, color.b / of.b);
+
+        private void BuildOld(Color green)
+        {
             Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, -PadThickness * 0.5f, 0f), new Vector3(_radius * 2f, PadThickness * 0.5f, _radius * 2f), green);
             Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, -0.01f, 0f), new Vector3(_radius * 1.6f, 0.01f, _radius * 1.6f), new Color(0.45f, 0.82f, 0.4f));
             // Borda levantada (vitória-régia de verdade), nervuras e uma flor grande: lê de longe como "pise aqui".
@@ -57,12 +89,6 @@ namespace Bento.Mechanics
                 petal.transform.localRotation = Quaternion.Euler(-30f, i * 360f / Petals, 0f);
             }
             Art.Part(PrimitiveType.Sphere, _flower, new Vector3(0f, 0.16f, 0f), Vector3.one * 0.14f, new Color(1f, 0.88f, 0.35f));
-            _ripples = BiomeArt.Particles(transform, new Vector3(0f, 0.02f, 0f), new Color(0.85f, 0.95f, 1f, 0.7f), 0.18f, 0.9f, 0f, new Vector3(0.6f, 0.05f, 0.6f), _radius, 0f, 20);
-            var side = _radius * 1.5f;
-            _box = gameObject.AddComponent<BoxCollider>();
-            _box.center = new Vector3(0f, -PadThickness * 0.5f, 0f);
-            _box.size = new Vector3(side, PadThickness, side);
-            gameObject.AddComponent<Rigidbody>().isKinematic = true; // collider que se mexe
         }
 
         private void Update()
@@ -70,7 +96,12 @@ namespace Bento.Mechanics
             var on = PlayerOnTop();
             var dt = Time.deltaTime;
             // Pisou: espirra água e borbulha enquanto afunda; a flor balança devagar sempre.
-            if (on && !_wasOn) { Game.Audio.Play(Cue.Splash, transform.position, 0.35f); BiomeArt.Puff(_ripples, 8); }
+            if (on && !_wasOn)
+            {
+                Game.Audio.Play(Cue.Splash, transform.position, 0.35f);
+                BiomeArt.Puff(_ripples, 8);
+                if (_wiggle != null) _wiggle.Squash(LandSquash);
+            }
             BiomeArt.Rate(_ripples, on ? 6f : 0f);
             _wasOn = on;
             _flower.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.3f) * 5f, Time.time * 8f, Mathf.Cos(Time.time * 1.1f) * 5f);

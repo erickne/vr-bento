@@ -11,6 +11,10 @@ namespace Bento.Mechanics
         private const float PlankThickness = 0.15f;  // m
         private const float DeckThickness = 0.3f;    // m, espessura do colisor
         private const float BuildSeconds = 0.8f;     // s para aparecerem todas
+        private const float PopStrength = 0.8f;      // força do quique de cada tábua ao aparecer
+        private const float StepDip = 1.2f;          // fração da afundadinha de cada tábua ao ser pisada
+
+        private bool _soft;                          // tábuas macias, com quique e afundadinha (vida ligada)
 
         private GameObject[] _planks;
         private BoxCollider _collider;
@@ -30,12 +34,20 @@ namespace Bento.Mechanics
             var count = Mathf.CeilToInt(length / PlankStep);
             var plankLength = length / count;
             _planks = new GameObject[count];
+            _soft = Vida.On;
             var brown = new Color(0.55f, 0.35f, 0.18f);
             for (var i = 0; i < count; i++)
             {
                 var z = plankLength * (i + 0.5f);
-                var plank = Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -PlankThickness * 0.5f, z),
-                    new Vector3(width, PlankThickness, Mathf.Max(0.05f, plankLength - PlankGap)), brown);
+                var at = new Vector3(0f, -PlankThickness * 0.5f, z);
+                var size = new Vector3(width, PlankThickness, Mathf.Max(0.05f, plankLength - PlankGap));
+                GameObject plank;
+                if (_soft)
+                {
+                    plank = PecaMesh.Plank(transform, at, size, i % 2 == 0 ? brown : Color.Lerp(brown, Color.black, 0.1f), i);
+                    Pisada.Watch(plank.transform, Game, new Vector3(0f, 0f, z), new Vector2(width * 0.5f, plankLength * 0.5f), StepDip);
+                }
+                else plank = Art.Part(PrimitiveType.Cube, transform, at, size, brown);
                 plank.SetActive(false);
                 _planks[i] = plank;
             }
@@ -61,7 +73,12 @@ namespace Bento.Mechanics
             if (_buildClock < 0f) return;
             _buildClock += Time.deltaTime;
             var shown = Mathf.Min(_planks.Length, Mathf.CeilToInt(_buildClock / BuildSeconds * _planks.Length));
-            for (var i = 0; i < shown; i++) if (!_planks[i].activeSelf) _planks[i].SetActive(true);
+            for (var i = 0; i < shown; i++)
+            {
+                if (_planks[i].activeSelf) continue;
+                _planks[i].SetActive(true);
+                if (_soft) Balanco.On(_planks[i].transform).Squash(PopStrength);
+            }
             if (shown >= _planks.Length) _buildClock = -1f; // terminou: nada mais a fazer
         }
 
