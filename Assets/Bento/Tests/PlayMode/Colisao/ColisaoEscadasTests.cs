@@ -16,6 +16,14 @@ namespace Bento.Tests
     {
         private const float UpS = 4.5f;            // s de jogo para subir uma passagem
         private const float DownS = 3.5f;          // s para descer
+        private const float DownMps = 3f;          // m/s descendo (a escada da muralha do castelo médio tem 12,5 m)
+
+        // Escada comprida: 3,5 s não davam para descer 12,5 m; o corpo era parado ainda andando a 3,5 m/s, a 0,5 m do pé.
+        private static float DownTime(CastleLink link)
+        {
+            var flat = link.To - link.From; flat.y = 0f;
+            return Mathf.Max(DownS, flat.magnitude / DownMps + 1f);
+        }
         private const float RouteS = 9f;           // s para o caminho de exemplo inteiro
         private const float ArriveYM = 0.45f;
         private const float LadderMps = 2.2f;      // m/s que a escada de mão sobe (Ladder.ClimbSpeed)      // m de diferença de altura que ainda conta como chegou
@@ -105,7 +113,7 @@ namespace Bento.Tests
                     if (near && Mathf.Abs(p.y - goal.y) < ArriveYM && leg.Rig.Motor.Grounded)
                     {
                         leg.Rig.Stop();
-                        if (leg.Phase == 0 && leg.Link.Kind == "stairs" && leg.Link.Both) { leg.Phase = 1; leg.Until = Time.time + DownS; }
+                        if (leg.Phase == 0 && leg.Link.Kind == "stairs" && leg.Link.Both) { leg.Phase = 1; leg.Until = Time.time + DownTime(leg.Link); }
                         else leg.Phase = 2;
                     }
                     else if (Time.time > leg.Until)
