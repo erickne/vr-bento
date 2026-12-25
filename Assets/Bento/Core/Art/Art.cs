@@ -401,6 +401,7 @@ namespace Bento.Core
         // ---- Chão por tema e água (cartão 39) ----
         private static readonly Dictionary<string, Material> GroundsByTheme = new Dictionary<string, Material>();
         private static readonly Dictionary<(Color, Color), Material> Waters = new Dictionary<(Color, Color), Material>();
+        private static readonly Dictionary<(Color, Color, Color, Color), Material> Lakes = new Dictionary<(Color, Color, Color, Color), Material>();
 
         /// <summary>
         /// Material do chão ajustado ao tema: a grama fica com cor e manchas (floresta);
@@ -474,6 +475,32 @@ namespace Bento.Core
                 material.SetFloat("_Glint", style.WaterGlint);
             }
             Waters[(shallow, deep)] = material;
+            return material;
+        }
+
+        private static Material _mist;
+
+        /// <summary>Material da bruma e da poeira dos abismos (cartão 95, shader Bento/Mist).</summary>
+        public static Material Mist()
+        {
+            if (_mist == null) _mist = new Material(Resources.Load<Shader>("Shaders/Mist")) { name = "AbyssMist" };
+            return _mist;
+        }
+
+        /// <summary>
+        /// Material da água de verdade (cartão 95, shader Bento/Lake): beira clara, meio escuro, sem fundo longe da
+        /// terra, reflexo e espuma na margem. Lava, lama e areia continuam com Water.
+        /// </summary>
+        public static Material Lake(Color shallow, Color deep, Color abyss, Color sand)
+        {
+            if (Lakes.TryGetValue((shallow, deep, abyss, sand), out var material) && material != null) return material;
+            material = new Material(Resources.Load<Shader>("Shaders/Lake"));
+            material.SetColor("_Shallow", shallow);
+            material.SetColor("_Deep", deep);
+            material.SetColor("_Abyss", abyss);
+            material.SetColor("_Sand", sand);
+            material.SetColor("_Bottom", Color.Lerp(sand, Color.white, 0.35f));
+            Lakes[(shallow, deep, abyss, sand)] = material;
             return material;
         }
     }

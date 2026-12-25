@@ -21,6 +21,12 @@ namespace Bento.Mechanics
         public const float RockM = 1f;
         private const float LumpEveryM = 1.4f;
         private const float WaterFeetM = 0.12f;   // pé abaixo disto, dentro do lago, é água
+        private const float LakeTopY = 0.07f;     // m da superfície do lago (o chão da gruta fica em 0,02)
+        private const float LakeCellM = 2f;       // m de cada célula da malha do lago
+        private const float LakeDeepM = 1.6f;     // m da margem até a cor funda
+        private const float LakeAbyssM = 4f;      // m da margem até o lago sem fundo
+        private const float LakeDeepDarken = 0.3f, LakeAbyssDarken = 0.62f;   // fração de escuro no fundo e no sem fundo
+        private Material _lakeMaterial;
         private const float ChimneyM = 12f;      // altura da chaminé
         private const float RockFill = 0.9f;    // fração do tamanho da pedra que vira caixa firme
         private const float StrataM = 1.5f;      // altura de cada faixa de cor (estrato) da parede
@@ -256,7 +262,7 @@ namespace Bento.Mechanics
             _lake = new Rect(-lw * 0.5f, -ld * 0.5f, lw, ld);
             _hasLake = true;
             var g = Site.Art;
-            Site.Cube(new Vector3(0f, 0.04f, 0f), new Vector3(lw, 0.04f, ld), Style.Water, 0f, g);
+            LakeWater(lw, ld, g);
             var inner = _w * 0.5f - RockM * 0.5f;
             var innerD = _d * 0.5f - RockM * 0.5f;
             var band = shore - RockM * 0.5f;
@@ -303,6 +309,30 @@ namespace Bento.Mechanics
                 m.Mode = CastleMotion.Kind.Bob; m.Axis = Vector3.up; m.Speed = 0.5f + i * 0.1f; m.Amount = _h * 0.45f;
             }
             Mushrooms(4, new Color(0.6f, 0.8f, 1f));
+        }
+
+        // Água do lago com o shader de lago (cartão 95): beira clara, miolo sem fundo, espuma e reflexo das tochas.
+        private void LakeWater(float lw, float ld, Transform parent)
+        {
+            var mesh = WaterMesher.Rect(lw, ld, LakeTopY, LakeCellM, out var cell);
+            var go = new GameObject("LakeWater", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var deep = Color.Lerp(Style.Water, Color.black, LakeDeepDarken);
+            var abyss = Color.Lerp(Style.Water, Color.black, LakeAbyssDarken);
+            _lakeMaterial = new Material(Art.Lake(Style.Water, deep, abyss, Color.Lerp(Style.Trim, Color.black, 0.3f))) { name = "CaveLake" };
+            _lakeMaterial.SetFloat("_Cell", cell);
+            _lakeMaterial.SetFloat("_ShoreIn", 0f);       // a margem é o chão da gruta: a água não sobe nela
+            _lakeMaterial.SetFloat("_DeepM", LakeDeepM);
+            _lakeMaterial.SetFloat("_AbyssM", LakeAbyssM);
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = _lakeMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private void OnDestroy()
+        {
+            if (_lakeMaterial != null) Destroy(_lakeMaterial);
         }
 
         private void Crystals()

@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Malha da água para o shader Bento/Lake (cartão 95): um quadrado por célula de água e, em volta, um quadrado
+    /// colado no chão de cada célula de terra baixa vizinha, onde a margem orgânica pode entrar. Cada vértice leva
+    /// quais vizinhas são do outro tipo e a distância até a terra; o desenho da margem é feito no pixel.
+    /// </summary>
+    public static class WaterMesher
+    {
+        /// <summary>Altura da faixa sobre a terra, acima do chão, em metros (fica por cima sem brigar com ele).</summary>
+        public const float LandLift = 0.02f;
+        /// <summary>Até onde a distância até a terra é procurada, em metros (depois disso é "sem fundo" de qualquer jeito).</summary>
+        public const float MaxDepthM = 14f;
+
+        // Vizinhas na ordem dos bits do shader: oeste, leste, sul, norte, sudoeste, sudeste, noroeste, nordeste.
+        // Linha cresce para o sul (z menor), coluna para o leste.
+        private static readonly (int dr, int dc)[] Around =
+            { (0, -1), (0, 1), (1, 0), (-1, 0), (1, -1), (1, 1), (-1, -1), (-1, 1) };
+
+        /// <summary>Monta a malha (vazia se a fase não tem água).</summary>
+        public static Mesh Build(LevelDef def)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var depths = new List<Vector2>();
+            var colors = new List<Color32>();
+            var triangles = new List<int>();
+            var half = def.cell * 0.5f;
+            var reach = Mathf.CeilToInt(MaxDepthM / def.cell);
+            for (var r = 0; r < def.Rows; r++)
+            for (var c = 0; c < def.height[r].Length; c++)
+            {
+                var water = def.IsWater(r, c);
+                if (!water && !LowLandByWater(def, r, c)) continue;
+                var mask = 0;
+                for (var k = 0; k < Around.Length; k++)
+                {
+                    var (nr, nc) = (r + Around[k].dr, c + Around[k].dc);
+                    if (def.IsWater(nr, nc) != water) mask |= 1 << k;
+                }
+                var center = def.CellCenter(r, c);
+                var y = water ? TerrainMesher.WaterSurfaceY : LandLift;
+                var color = new Color32((byte)mask, water ? (byte)255 : (byte)0, water && HighBank(def, r, c) ? (byte)255 : (byte)0, 255);
+                var i = vertices.Count;
+                // Cantos: sudoeste, noroeste, nordeste, sudeste (vista de cima, sentido horário).
+                foreach (var (u, v) in new[] { (0f, 0f), (0f, 1f), (1f, 1f), (1f, 0f) })
+                {
+                    var at = new Vector3(center.x - half + u * def.cell, y, center.z - half + v * def.cell);
+                    vertices.Add(at);
+                    uvs.Add(new Vector2(u * def.cell, v * def.cell));
+                    depths.Add(new Vector2(water ? LandDistance(def, at, r, c, reach) : 0f, 0f));
+                    colors.Add(color);
+                }
+                triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+                triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 3);
+            }
+            var mesh = new Mesh { name = "Water" };
+            if (vertices.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetUVs(1, depths);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            mesh.SetNormals(Enumerable(vertices.Count, Vector3.up));
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Malha de um lago retangular solto (gruta, fosso), centrada na origem, na altura y: grade de células de
+        /// lado perto de cell, com a margem em volta toda. cellUsed é o lado de verdade (vai no _Cell do material).
+        /// </summary>
+        public static Mesh Rect(float width, float depth, float y, float cell, out float cellUsed)
+        {
+            var nx = Mathf.Max(1, Mathf.RoundToInt(width / cell));
+            var nz = Mathf.Max(1, Mathf.RoundToInt(depth / cell));
+            // Células quadradas: o lado menor manda, o outro lado estica o retângulo por igual.
+            cellUsed = Mathf.Min(width / nx, depth / nz);
+            nx = Mathf.Max(1, Mathf.RoundToInt(width / cellUsed));
+            nz = Mathf.Max(1, Mathf.RoundToInt(depth / cellUsed));
+            float sx = width / nx, sz = depth / nz;
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var depths = new List<Vector2>();
+            var colors = new List<Color32>();
+            var triangles = new List<int>();
+            for (var i = 0; i < nx; i++)
+            for (var k = 0; k < nz; k++)
+            {
+                var mask = 0;
+                // Linha cresce para o sul: aqui k cresce para o norte, então sul é k - 1.
+                for (var b = 0; b < Around.Length; b++)
+                {
+                    var (dr, dc) = Around[b];
+                    var ni = i + dc; var nk = k - dr;
+                    if (ni < 0 || ni >= nx || nk < 0 || nk >= nz) mask |= 1 << b;
+                }
+                var color = new Color32((byte)mask, 255, 0, 255);
+                var start = vertices.Count;
+                foreach (var (u, v) in new[] { (0f, 0f), (0f, 1f), (1f, 1f), (1f, 0f) })
+                {
+                    var x = -width * 0.5f + (i + u) * sx;
+                    var z = -depth * 0.5f + (k + v) * sz;
+                    vertices.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u * cellUsed, v * cellUsed));
+                    var edge = Mathf.Min(Mathf.Min(x + width * 0.5f, width * 0.5f - x), Mathf.Min(z + depth * 0.5f, depth * 0.5f - z));
+                    depths.Add(new Vector2(Mathf.Max(0f, edge), 0f));
+                    colors.Add(color);
+                }
+                triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
+                triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 3);
+            }
+            var mesh = new Mesh { name = "LakeRect" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetUVs(1, depths);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            mesh.SetNormals(Enumerable(vertices.Count, Vector3.up));
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // Água encostada em terra mais alta que o nível 0 (barranco): ali não há faixa sobre a terra.
+        private static bool HighBank(LevelDef def, int r, int c)
+        {
+            foreach (var (dr, dc) in Around)
+            {
+                var h = def.HeightAt(r + dr, c + dc);
+                if (h > 0 && !def.IsWater(r + dr, c + dc)) return true;
+            }
+            return false;
+        }
+
+        // Terra no nível da água (topo em 0) encostada em água: só ali a faixa aparece; mais alta, ela ficaria
+        // escondida dentro do barranco.
+        private static bool LowLandByWater(LevelDef def, int r, int c)
+        {
+            if (def.HeightAt(r, c) != 0 || def.IsWater(r, c)) return false;
+            foreach (var (dr, dc) in Around) if (def.IsWater(r + dr, c + dc)) return true;
+            return false;
+        }
+
+        // Distância no plano de um canto até a célula de terra mais perto (qualquer célula que não é água), em metros.
+        private static float LandDistance(LevelDef def, Vector3 at, int r0, int c0, int reach)
+        {
+            var best = MaxDepthM;
+            var half = def.cell * 0.5f;
+            for (var r = r0 - reach; r <= r0 + reach; r++)
+            for (var c = c0 - reach; c <= c0 + reach; c++)
+            {
+                if (def.IsWater(r, c)) continue;
+                var p = def.CellCenter(r, c);
+                var dx = Mathf.Max(Mathf.Abs(at.x - p.x) - half, 0f);
+                var dz = Mathf.Max(Mathf.Abs(at.z - p.z) - half, 0f);
+                best = Mathf.Min(best, Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            return best;
+        }
+
+        private static List<Vector3> Enumerable(int count, Vector3 value)
+        {
+            var list = new List<Vector3>(count);
+            for (var i = 0; i < count; i++) list.Add(value);
+            return list;
+        }
+    }
+}

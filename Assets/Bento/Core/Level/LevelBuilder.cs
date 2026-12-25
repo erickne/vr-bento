@@ -20,8 +20,8 @@ namespace Bento.Core
             var ground = Art.Ground(def.theme);
             AddSurface(root, "Tops", meshes[0], ground, true); // cor vem dos vértices
             AddSurface(root, "Sides", meshes[1], ground, true);
-            MarkShores(def, meshes[2]);
-            AddSurface(root, "Water", meshes[2], WaterMaterial(def.theme, theme), false);
+            AddWater(game, def, theme, root, meshes[2]);
+            AbyssBuilder.Build(def, theme, def.theme, root);
             SceneryBuilder.Build(def, root, SceneryBuilder.StableSeed(def.id));
             Border.Build(def, def.theme, root);
 
@@ -60,13 +60,14 @@ namespace Bento.Core
             game.LevelRoot = null;
         }
 
-        private static void AddSurface(Transform root, string name, Mesh mesh, Material material, bool collide)
+        private static GameObject AddSurface(Transform root, string name, Mesh mesh, Material material, bool collide)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             if (collide) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            return go;
         }
 
         /// <summary>Cor da água da caverna: verde-escuro de gruta, no lugar do azul do tema.</summary>
@@ -74,11 +75,31 @@ namespace Bento.Core
         /// <summary>Quanto o vale da onda escurece a cor da água, em fração.</summary>
         public const float WaterDeepDarken = 0.45f;
 
-        private static Material WaterMaterial(string themeName, LevelTheme theme)
+        /// <summary>Quanto o meio do lago escurece a cor da beira, em fração (cartão 95).</summary>
+        public const float LakeDeepDarken = 0.6f;
+        /// <summary>Quanto sobra da cor no lago sem fundo, em fração, e quanto ela puxa para a neblina do tema.</summary>
+        public const float LakeAbyssKeep = 0.22f, LakeAbyssFog = 0.15f;
+        /// <summary>Quanto a beirada molhada escurece a lateral do chão, em fração.</summary>
+        public const float WetShoreDarken = 0.25f;
+
+        // Lava (tema que brilha) fica com a malha e o shader antigos; água de verdade usa WaterMesher e Bento/Lake,
+        // com o espelho de reflexo.
+        private static void AddWater(GameContext game, LevelDef def, LevelTheme theme, Transform root, Mesh cells)
         {
-            var shallow = ThemeRegistry.Get(themeName).Water ?? theme.Water;
-            var deep = new Color(shallow.r * (1f - WaterDeepDarken), shallow.g * (1f - WaterDeepDarken), shallow.b * (1f - WaterDeepDarken), 1f);
-            return Art.Water(shallow, deep);
+            var shallow = ThemeRegistry.Get(def.theme).Water ?? theme.Water;
+            if (theme.WaterGlow > 0.5f)
+            {
+                var deep = new Color(shallow.r * (1f - WaterDeepDarken), shallow.g * (1f - WaterDeepDarken), shallow.b * (1f - WaterDeepDarken), 1f);
+                MarkShores(def, cells);
+                AddSurface(root, "Water", cells, Art.Water(shallow, deep), false);
+                return;
+            }
+            var lakeDeep = Color.Lerp(shallow, Color.black, LakeDeepDarken);
+            var abyss = Color.Lerp(Color.Lerp(shallow, Color.black, 1f - LakeAbyssKeep), theme.Fog, LakeAbyssFog);
+            var sand = Color.Lerp(theme.Side, Color.black, WetShoreDarken);
+            var mesh = WaterMesher.Build(def);
+            var surface = AddSurface(root, "Water", mesh, Art.Lake(Color.Lerp(shallow, Color.white, 0.12f), lakeDeep, abyss, sand), false);
+            if (mesh.vertexCount > 0) surface.AddComponent<WaterMirror>().Init(game);
         }
 
         // Para a espuma: uv = posição dentro da célula (0..1) e cor = quais lados da célula dão em terra

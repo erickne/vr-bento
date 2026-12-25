@@ -220,30 +220,6 @@
  ],
  "entities": [
   {
-   "type": "hazard",
-   "x": -43.0,
-   "y": 0.0,
-   "z": -26.0,
-   "yaw": 0,
-   "args": "w=21.6;d=51.6;h=0.25;color=6FBF3A"
-  },
-  {
-   "type": "hazard",
-   "x": 21.0,
-   "y": 0.0,
-   "z": -16.0,
-   "yaw": 0,
-   "args": "w=13.6;d=71.6;h=0.25;color=6FBF3A"
-  },
-  {
-   "type": "hazard",
-   "x": 70.0,
-   "y": 0.0,
-   "z": 11.0,
-   "yaw": 0,
-   "args": "w=7.6;d=73.6;h=0.25;color=6FBF3A"
-  },
-  {
    "type": "house",
    "x": -63.0,
    "y": 0.0,

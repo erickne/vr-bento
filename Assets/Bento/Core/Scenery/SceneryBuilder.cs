@@ -13,6 +13,9 @@ namespace Bento.Core
         private const float SizeVariation = 0.2f;    // ±20% no tamanho
         // O dono achou o chão poluído de coisinhas brilhantes: bem menos enfeite pequeno e menos pedra.
         private const float SmallDensity = 0.3f;     // fração dos enfeites pequenos pedidos pelo tema
+        // Enfeite sobre a água (folhinha), em vezes o tamanho do enfeite pequeno. Cartão 95: era 1,6 e parecia a folha
+        // de pisar; agora a água derruba, então o enfeite fica pequeno demais para alguém achar que segura.
+        private const float OnWaterScale = 0.7f;
         private const float RockDensity = 0.6f;      // fração das pedras pedidas pelo tema
         private const float SmallFade = 0.45f;       // quanto a cor do enfeite pequeno vai para o cinza (0 a 1)
         private const float SmallDim = 0.85f;        // brilho do enfeite pequeno
@@ -83,7 +86,7 @@ namespace Bento.Core
             var trees = new HashSet<Vector2Int>(used); // pés de árvore: o mato de baixo encosta neles
             info.Rocks = Scatter(def, keep, go.transform, rng, free, used, set.Rocks, WantedCount(set.RocksPer100Cells * RockDensity, total), set.RockSize, true, set.RockTint);
             info.Small = Scatter(def, keep, go.transform, rng, free, used, set.Small, WantedCount(set.SmallPer100Cells * SmallDensity, total), set.SmallSize, false, set.SmallTint);
-            info.Small += Scatter(def, keep, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * 1.6f, false, null, true);
+            info.Small += Scatter(def, keep, go.transform, rng, water, used, set.OnWater, WantedCount(set.WaterPer100Cells, water.Count), set.SmallSize * OnWaterScale, false, null, true);
             if (set.Clouds) info.Clouds = MakeClouds(def, go.transform, rng, CloudCount, CloudMinHeight, CloudMaxHeight, set.CloudTint);
             if (set.CloudsBelow) info.Clouds += MakeClouds(def, go.transform, rng, BelowCloudCount, BelowMinHeight, BelowMaxHeight, set.CloudTint);
             if (set.Rainbow) MakeRainbow(def, go.transform);
