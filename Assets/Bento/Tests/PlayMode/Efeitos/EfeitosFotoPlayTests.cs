@@ -102,14 +102,14 @@ namespace Bento.Tests
             // Mão de fumaça (cena do montanha-5) em três poses: esticando aberta, agarrando, se desfazendo.
             var cam = app.Game.Camera.Camera.transform;
             var flat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-            var wrist = cam.position + flat * 7f + Vector3.down * 1.5f;
+            var wrist = cam.position + flat * 9f + Vector3.down * 0.5f;
             var prey = new GameObject("Alvo").transform;
             prey.position = cam.position + flat * 6f + Vector3.up * 1.5f + Vector3.Cross(Vector3.up, flat) * 1.5f;
             var hand = SmokeHand.Create(null, wrist, 4f);
             hand.transform.rotation = Quaternion.LookRotation(-flat);
-            hand.Reach(prey, 1.2f);
+            // Palma virada para a câmera, como na cena (a nave é quem está do lado de cá).
             var eye = cam.position + Vector3.up * 0.5f;
-            var at = wrist + Vector3.up * 3.5f;
+            var at = wrist + Vector3.up * 3.8f;
             yield return new WaitForSeconds(1.3f);
             Shoot(app.Game.Camera.Camera, (eye, at), "mao-aberta");
             hand.Grab();

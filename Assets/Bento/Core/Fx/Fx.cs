@@ -213,13 +213,13 @@ namespace Bento.Core
             noise.quality = ParticleSystemNoiseQuality.Medium;
             var size = ps.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f), new Keyframe(0.35f, 1.3f), new Keyframe(1f, 2.6f)));
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.35f, 1.4f), new Keyframe(1f, 2.6f)));
             var rot = ps.rotationOverLifetime;
             rot.enabled = true;
             rot.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
             var col = ps.colorOverLifetime;
             col.enabled = true;
-            col.color = Fade(alpha, 0.12f, 0.45f, Color.white, new Color(0.92f, 0.92f, 0.95f));
+            col.color = Fade(alpha, 0.04f, 0.45f, Color.white, new Color(0.92f, 0.92f, 0.95f)); // aparece já na boca da chaminé
             Style(ps, Look.Puff, true, false, NoGround);
             FxEmitter.Attach(ps, windy: true);
             ps.Play();

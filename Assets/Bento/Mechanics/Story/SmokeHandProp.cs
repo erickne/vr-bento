@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Faz a mão de fumaça de cena reagir ao movimento que a cena dá: aberta e virada para a frente enquanto avança, fecha quando para.</summary>
+    /// <summary>Faz a mão de fumaça de cena reagir ao movimento que a cena dá: aberta, dedos para a frente e palma para baixo enquanto avança, fecha quando para.</summary>
     public sealed class SmokeHandProp : MonoBehaviour
     {
         private const float MovingMps = 1f;     // m/s acima disto a mão está avançando
@@ -27,7 +27,9 @@ namespace Bento.Mechanics
             {
                 if (!_moved) Hand.Open();
                 _moved = true;
-                Hand.Face(v);
+                // Avança por cima, palma para baixo: visto de baixo (a câmera olha a nave no céu) os cinco dedos aparecem.
+                var ahead = Vector3.ProjectOnPlane(v, Vector3.up);
+                Hand.Point(ahead.sqrMagnitude > 0.01f ? ahead : v, Vector3.down);
             }
             else if (_moved && speed < StoppedMps)
             {
