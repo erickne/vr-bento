@@ -30,21 +30,23 @@ namespace Bento.Core
         private const float FrameMaxTargetM = 9f;         // alvo mais alto que isto (fábrica, arena) enquadra como se tivesse isto
         private const float PanAnchorUpM = 0.5f;          // de onde, acima do meio da criança, a panorâmica mede a parede
         private const float HeadFraction = 0.8f;          // o "alto do alvo": esta fração da meia altura acima do meio dele
-        private const float CrowdClearM = 0.7f;           // a criança, o Bipe ou outro ator mais perto que isto da linha da câmera tampa
-        private const float CrowdLensM = 2.4f;            // ...mas só perto da lente; perto do alvo ele faz parte da cena
         private const float CrowdUpM = 0.6f;              // meio do corpo de um ator, acima do pé dele
-        private const float CrowdMaxBodyM = 1.5f;         // meia largura máxima contada de um ator grande
         private const float CornerFraction = 0.7f;        // os cantos de cima do alvo: esta fração da meia largura para cada lado
-        private const float DefaultFovDeg = 60f;
-        private static readonly float[] TryYawDeg = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };   // giros em volta do alvo
-        private static readonly float[] TryRaiseM = { 0f, 1.2f, 2.4f };   // e alturas a mais, se nenhum giro basta
-        private const float ForegroundFraction = 0.6f;    // ator no quadro mais perto da lente que esta fração da distância do alvo = primeiro plano
-        private const float ForegroundBodyM = 0.5f;       // meia largura da criança e do Bipe no teste de primeiro plano
-        private const float SideFraction = 0.6f;          // os lados do alvo, nos raios de tampa: esta fração da meia largura
-        private const float TerrainSizeM = 6f;
-        private const float HideMaxM = 14f;               // só some na cena o que é menor que isto (casa, viga, árvore; nunca o chão)            // peça maior que isto com a câmera dentro é chão/morro, não tampa          // sem câmera (teste): campo de visão vertical padrão
+        private const float DefaultFovDeg = 60f;          // sem câmera (teste): campo de visão vertical padrão
+        private const float TerrainSizeM = 6f;            // peça maior que isto com a câmera dentro é chão/morro, não tampa
+        private const float HideMaxM = 14f;               // só some na cena o que é menor que isto (casa, viga, árvore; nunca o chão)
         private const int WallHits = 16;                  // quantos toques o raio da câmera lê de uma vez
         private const float ShotBlendSeconds = 0.6f;      // de uma tomada para a outra
+        private const float SolveEaseSeconds = 0.8f;      // a re-escolha no meio da tomada (o grupo apareceu) chega nisto
+        private const float CenterFollowPerSecond = 4f;   // quão depressa a câmera segue o meio do alvo que anda
+        private const float ResolveSizeFactor = 1.35f;    // o alvo cresceu ou encolheu mais que isto: escolhe de novo
+        private const float MemberWaitSeconds = 0.3f;     // o grupo que muda junto (três somem em fila) espera um tico
+        private const float CameraBodyM = 0.3f;           // raio da câmera no teste de "dentro de coisa"
+        private const float GroundProbeM = 200f;          // sem chão até aqui embaixo da câmera = embaixo do chão
+        private const float SolverReachM = 35f;           // peças além disto do alvo não entram na conta
+        private const float SolverMinTargetM = 0.15f;     // alvo menor que isto (sem desenho ainda) fica com o enquadramento de antes
+        private const float MinCameraElevationDeg = -4f;  // a câmera escolhida nunca olha de baixo
+        private const float MaxCameraElevationDeg = 50f;
         /// <summary>Segundos que a câmera leva para voltar para trás da criança no fim.</summary>
         public const float ReturnSeconds = 1.2f;
         private const float FirstPersonReturnSeconds = 0.3f;
@@ -96,10 +98,24 @@ namespace Bento.Core
         private Transform _shotTarget;
         private readonly List<Renderer> _shotParts = new List<Renderer>();
         private readonly List<Renderer> _scenery = new List<Renderer>();
-        private float _shotYaw;
-        private float _shotRaise;     // metros a mais de altura que o ClearYaw escolheu para a câmera
+        // O lugar da câmera que o solver escolheu (no meio da tomada), de onde ele veio (re-escolha mistura) e quando.
+        private readonly CutsceneShotSolver _solver = new CutsceneShotSolver();
+        private readonly CutsceneShotSolver.Request _ask = new CutsceneShotSolver.Request();
+        private bool _solvedOk;
+        private CutsceneShotSolver.Spot _solved;
+        private CutsceneShotSolver.Spot _solvedFrom;
+        private CutsceneShotSolver.Spot _rawMid;      // a tomada do autor, sem enquadrar, no meio (em volta do alvo de então)
+        private float _solveAt;
+        private float _solveAspect;
+        private int _solveMembers;
+        private float _solveSize;
+        private Vector3 _center;                      // meio do alvo, seguido devagar (nada de pulo a cada quadro)
+        private bool _groundCheck;
+        private bool _solveSkip;                      // o alvo desta tomada não serve ao solver: enquadra como antes
+        private bool _cut, _cutKnown;                 // esta tomada entra cortando seco (a passagem atravessaria algo)
+        private readonly Collider[] _overlap = new Collider[8];
+        private readonly List<Transform> _members = new List<Transform>();
         private bool _dying;          // o diretor está sendo destruído: nada de mexer em objetos que também estão
-        private readonly List<(Vector3 Point, float Body)> _front = new List<(Vector3, float)>();
         private readonly List<Renderer> _hidden = new List<Renderer>();
         private readonly List<Renderer> _covering = new List<Renderer>();
         private Vector3 _shotPoint;
@@ -547,153 +563,287 @@ namespace Bento.Core
                 _shotTarget = null;
             }
             Parts(_shotFallback ? null : _shotTarget, shot?.also);
-            _shotYaw = 0f;
-            _shotRaise = 0f;
+            _solvedOk = false;
+            _solveSkip = false;
+            _cutKnown = false;
             if (_firstPerson) PointAt(_shotPoint, true);
-            else if (!_shotFallback && shot != null) _shotYaw = ClearYaw(shot);
+            else if (!_shotFallback && shot != null) Solve(shot, true);
         }
 
-        // Árvores, cactos, vigas e casas não têm colisor: o raio do Unblock passa por elas. Antes da tomada, procura em volta
-        // do alvo (giros e, se nada basta, câmera mais alta) o primeiro ponto onde: nenhuma caixa desenhada fica entre a
-        // câmera e o alvo (meio, alto e lados) e nenhum ator (a criança, o Bipe, outro da cena) fica no quadro bem mais
-        // perto da lente que o alvo. Devolve o giro e deixa a altura a mais em _shotRaise.
-        private float ClearYaw(CutsceneShot shot)
+        // ---------- onde a câmera fica (look, closeup, orbit) ----------
+
+        private static bool Solvable(CutsceneShot shot) =>
+            shot.type == Cutscene.ShotLook || shot.type == Cutscene.ShotCloseup || shot.type == Cutscene.ShotOrbit;
+
+        // Alvo que o solver sabe enquadrar: nem um ponto (sem desenho) nem um mundo inteiro (o mapa, a arena).
+        private static bool SolverSized(Bounds box)
         {
-            if (shot.type != Cutscene.ShotLook && shot.type != Cutscene.ShotCloseup && shot.type != Cutscene.ShotOrbit) return 0f;
-            if (!TargetBox(out var box)) return 0f;
+            var big = Mathf.Max(box.size.x, Mathf.Max(box.size.y, box.size.z));
+            return big > SolverMinTargetM && Mathf.Max(box.size.x, box.size.z) <= HideMaxM;
+        }
+
+        // Escolhe o lugar da câmera da tomada (uma vez no começo; de novo quando o grupo muda, o alvo muda de tamanho
+        // ou a tela muda de formato). snap: vai direto; senão mistura do lugar de agora em SolveEaseSeconds.
+        private void Solve(CutsceneShot shot, bool snap)
+        {
+            if (!Solvable(shot) || !TargetBox(out var box)) { _solvedOk = false; return; }
+            // Um mundo inteiro (o mapa, a arena): enquadra como antes. Um ponto (ainda nascendo): tenta no quadro seguinte.
+            if (Mathf.Max(box.size.x, box.size.z) > HideMaxM) { _solvedOk = false; _solveSkip = true; return; }
+            if (!SolverSized(box)) { _solvedOk = false; return; }
             var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
+            var aspect = Aspect();
             var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
-            var mid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
             var width = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.x, box.size.z));
-            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov, shot.fill, Aspect(), width);
-            // A volta (orbit) passa por vários lados: a criança e o Bipe não podem ficar na frente em nenhum deles.
-            var sweep = shot.type == Cutscene.ShotOrbit ? OrbitSamples : MidSample;
-            var head = Head(box);
-            var half = Mathf.Max(box.extents.x, box.extents.z);
-            FrontActors();
-            // O alvo que anda na tomada (o javali corre até o Ferrugem) é conferido também onde ele vai parar.
-            var travel = Travel();
-            var best = 0f;
-            var bestRaise = 0f;
-            var bestHits = int.MaxValue;
-            foreach (var raise in TryRaiseM)
+            var rawMid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
+            var authored = CutsceneCamera.Frame(rawMid, shot.type, box.center, height, fov, shot.fill, aspect, width);
+
+            var q = _ask;
+            q.Subject = box;
+            q.Members.Clear();
+            foreach (var m in _members) { var mb = ActorBox(m); if (mb.size.sqrMagnitude > 1e-4f) q.Members.Add(mb); }
+            if (q.Members.Count == 0) q.Members.Add(box);
+            q.Group = shot.also.Length > 0 && q.Members.Count > 1;
+            q.Fill = shot.fill;
+            q.Travel = Travel(_shotTarget);
+            // Re-escolha no meio da tomada: o "autor" passa a ser onde a câmera está (nada de dar a volta no alvo).
+            q.Authored = snap || !_solvedOk ? authored : CutsceneShotSolver.PoseOf(CurrentSpot(), box.center);
+            q.Look = shot.type == Cutscene.ShotLook;
+            q.LineFrom = _hero;
+            q.LineTo = box.center;
+            q.FovDeg = fov;
+            q.Aspect = aspect;
+            q.Bar = _firstPerson ? 0f : CutsceneFrame.BarFraction;
+            // De que lado da linha estava a câmera: a tomada anterior (ou, re-escolhendo, a de agora).
+            q.PreviousSide = _shot > 0 || !snap ? CutsceneShotSolver.Side(q, (snap ? _shotFrom : _pose).position) : 0;
+            // A tomada anda (a volta gira, o closeup chega perto): confere a tampa no começo, no meio e no fim.
+            var mid = CutsceneShotSolver.SpotOf(rawMid.position, box.center);
+            q.Motion.Clear();
+            foreach (var at in MotionSamples)
             {
-                foreach (var yaw in TryYawDeg)
+                var s = CutsceneShotSolver.SpotOf(CutsceneCamera.Shot(shot.type, at, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift).position, box.center);
+                q.Motion.Add(new CutsceneShotSolver.Spot
                 {
-                    var turn = Quaternion.Euler(0f, yaw, 0f);
-                    var cam = box.center + turn * (mid.position - box.center) + Vector3.up * raise;
-                    var hits = Blocked(box.center, head, half, cam) + Foreground(box.center, cam, fov);
-                    if (travel != Vector3.zero) hits += Blocked(box.center + travel, head + travel, half, cam + travel);
-                    foreach (var u in sweep)
-                    {
-                        var at = u == 0.5f ? mid : CutsceneCamera.Frame(
-                            CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift), shot.type, box.center, height, fov, shot.fill, Aspect(), width);
-                        var eye = box.center + turn * (at.position - box.center) + Vector3.up * raise;
-                        // Perto do alvo (closeup e volta) a criança não pode tampar; no look ela só não pode aparecer na lente.
-                        if (shot.type != Cutscene.ShotLook) hits += Crowd(box.center, eye);
-                        if (travel != Vector3.zero) hits += Crowd(box.center + travel, eye + travel);
-                        if (u != 0.5f) hits += Foreground(box.center, eye, fov);   // o meio já foi contado acima
-                    }
-                    if (hits < bestHits) { bestHits = hits; best = yaw; bestRaise = raise; }
-                    if (hits == 0) break;
-                }
-                if (bestHits == 0) break;
+                    Yaw = Mathf.DeltaAngle(mid.Yaw, s.Yaw),
+                    Elevation = s.Elevation - mid.Elevation,
+                    Distance = s.Distance / Mathf.Max(0.1f, mid.Distance),
+                });
             }
-            _shotRaise = bestRaise;
-            return best;
-        }
 
-        // Peças desenhadas entre a câmera e o alvo: no meio, no alto e nos dois lados dele.
-        private int Blocked(Vector3 center, Vector3 head, float halfWidth, Vector3 cam)
-        {
-            var n = Covers(center, cam) + Covers(head, cam);
-            var across = Vector3.Cross(Vector3.up, center - cam);
-            across.y = 0f;
-            if (halfWidth > 0f && across.sqrMagnitude > 1e-4f)
+            GatherPieces(box);
+            _groundCheck = Physics.Raycast(authored.position, Vector3.down, GroundProbeM, ~0, QueryTriggerInteraction.Ignore);
+            _solver.SolidBetween = SolidBetween;
+            _solver.BadCamera = BadCamera;
+            var result = _solver.Solve(q);
+#if UNITY_EDITOR
+            if (BadCamera(authored.position))
             {
-                across = across.normalized * (halfWidth * SideFraction);
-                n += Covers(center + across, cam) + Covers(center - across, cam);
+                var hits = Physics.OverlapSphereNonAlloc(authored.position, CameraBodyM, _overlap, ~0, QueryTriggerInteraction.Ignore);
+                var names = "";
+                for (var i = 0; i < hits; i++) if (!Cast(_overlap[i].transform)) names += _overlap[i].name + " ";
+                Debug.Log($"CAMERA-RUIM {_def?.id} s{_shot} em {authored.position}: {names}chao={_groundCheck}");
             }
-            return n;
+            {
+                var chosen = CutsceneShotSolver.PoseOf(result.Spot, box.center).position;
+                var hitNames = "";
+                foreach (var from in new[] { box.center, box.center + Vector3.up * box.extents.y * 0.7f })
+                {
+                    var d = chosen - from;
+                    var n = Physics.RaycastNonAlloc(from, d.normalized, _wallHits, d.magnitude, ~0, QueryTriggerInteraction.Ignore);
+                    for (var i = 0; i < n; i++) if (!Cast(_wallHits[i].transform)) hitNames += _wallHits[i].transform.name + "@" + _wallHits[i].distance.ToString("0.0") + " ";
+                }
+                if (hitNames.Length > 0) Debug.Log($"CAMERA-PAREDE {_def?.id} s{_shot}: {hitNames}");
+            }
+            Debug.Log($"CAMERA {_def?.id} s{_shot} {shot.type} autor={result.AuthoredCost:0.00} escolha={result.Cost:0.00} {(result.KeptAuthored ? "autor" : "nova")} giro={Mathf.DeltaAngle(CutsceneShotSolver.SpotOf(authored.position, box.center).Yaw, result.Spot.Yaw):0} formato={aspect:0.00} caixa={box.size} membros={q.Members.Count} pecas={_solver.Pieces.Count}\n  autor: {_solver.Explain(q, CutsceneCamera.Aim(authored.position, box.center), CutsceneShotSolver.SpotOf(authored.position, box.center))}\n  nova: {_solver.Explain(q, CutsceneShotSolver.PoseOf(result.Spot, box.center), CutsceneShotSolver.SpotOf(authored.position, box.center))}");
+#endif
+            var now = _solvedOk ? CurrentSpot() : result.Spot;
+            _solvedFrom = snap ? result.Spot : now;
+            _solved = result.Spot;
+            _solveAt = _t;
+            _rawMid = mid;
+            _solveAspect = aspect;
+            _solveMembers = MemberSet();
+            _solveSize = box.size.magnitude;
+            if (snap || !_solvedOk) _center = box.center;
+            _solvedOk = true;
         }
 
-        // Quem pode aparecer na frente do alvo: a criança, o Bipe e os outros atores da cena (com a meia largura de cada um).
-        private void FrontActors()
+        private static readonly float[] MotionSamples = { 0f, 0.5f, 1f };
+
+        private CutsceneShotSolver.Spot CurrentSpot() =>
+            CutsceneShotSolver.Blend(_solvedFrom, _solved, (_t - _solveAt) / SolveEaseSeconds);
+
+        // As peças em volta do alvo: enfeites do cenário (cada desenho), os atores, a criança e o Bipe (uma caixa cada).
+        private void GatherPieces(Bounds box)
         {
-            _front.Clear();
+            var pieces = _solver.Pieces;
+            pieces.Clear();
+            if (_scenery.Count == 0 && _game.LevelRoot != null)
+                foreach (var r in _game.LevelRoot.GetComponentsInChildren<MeshRenderer>()) _scenery.Add(r);
+            var reach = new Bounds(box.center, Vector3.one * (2f * SolverReachM));
             var player = _game.Player?.Body;
-            if (player != null && _shotTarget != player) _front.Add((_hero, ForegroundBodyM));
             var bipe = Bipe?.Invoke();
-            if (bipe != null && _shotTarget != bipe) _front.Add((bipe.position, ForegroundBodyM));
+            foreach (var r in _scenery)
+            {
+                if (r == null || (!r.enabled && !_hidden.Contains(r)) || !r.gameObject.activeInHierarchy || _shotParts.Contains(r)) continue;
+                var t = r.transform;
+                if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe)) || (_props != null && t.IsChildOf(_props))) continue;
+                var b = r.bounds;
+                if (!reach.Intersects(b)) continue;
+                // Peça enorme (chão, morro, muralha) fica com a física: a caixa dela é larga demais para dizer que tampa.
+                var huge = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) > HideMaxM;
+                pieces.Add(new CutsceneShotSolver.Piece { Box = b, Kind = huge ? CutsceneShotSolver.Kind.Solid : CutsceneShotSolver.Kind.Decor });
+            }
             foreach (var actor in _named.Values)
             {
-                if (actor == null || actor == _shotTarget || !actor.gameObject.activeInHierarchy) continue;
-                var body = ActorBox(actor);
-                _front.Add((body.center, Mathf.Min(CrowdMaxBodyM, Mathf.Max(body.extents.x, body.extents.z))));
+                if (actor == null || actor == _shotTarget || _members.Contains(actor) || !actor.gameObject.activeInHierarchy) continue;
+                if (actor == player || actor == bipe) continue;
+                var b = ActorBox(actor);
+                if (b.size.sqrMagnitude < 1e-4f || !reach.Intersects(b)) continue;
+                pieces.Add(new CutsceneShotSolver.Piece { Box = b, Kind = CutsceneShotSolver.Kind.Actor });
+                // Quem anda nesta tomada (o fogo indo para a toca) também conta onde vai parar.
+                var go = Travel(actor);
+                if (go.sqrMagnitude > 0.01f)
+                    pieces.Add(new CutsceneShotSolver.Piece { Box = new Bounds(b.center + go, b.size), Kind = CutsceneShotSolver.Kind.Actor });
             }
-        }
-
-        // Quantos atores ficam dentro do quadro (da câmera eye olhando para o alvo) a menos de 60% da distância do alvo.
-        private int Foreground(Vector3 focus, Vector3 eye, float fov)
-        {
-            var depth = (focus - eye).magnitude;
-            if (depth < 0.1f) return 0;
-            var inverse = Quaternion.Inverse(CutsceneCamera.Aim(eye, focus).rotation);
-            var halfH = Mathf.Tan(Mathf.Clamp(fov, 20f, 100f) * 0.5f * Mathf.Deg2Rad);
-            var halfW = halfH * Aspect();
-            var n = 0;
-            foreach (var (point, body) in _front)
+            foreach (var lens in new[] { player, bipe })
             {
-                var local = inverse * (point - eye);
-                if (local.z < 0.05f || local.z > depth * ForegroundFraction) continue;
-                if (Mathf.Abs(local.x) < halfW * local.z + body && Mathf.Abs(local.y) < halfH * local.z + body) n++;
+                if (lens == null || lens == _shotTarget || _members.Contains(lens)) continue;
+                var b = ActorBox(lens);
+                if (b.size.sqrMagnitude < 1e-4f) continue;
+                // O Bipe que voa nesta tomada passa rápido pela lente: conta onde ele vai ficar.
+                var go = Travel(lens);
+                if (go.sqrMagnitude > 0.01f) b.center += go;
+                pieces.Add(new CutsceneShotSolver.Piece { Box = b, Kind = CutsceneShotSolver.Kind.Lens });
             }
-            return n;
         }
 
-        // Quanto o alvo da tomada ainda anda até ela acabar (ação "move" que já começou ou começa durante a tomada).
-        private Vector3 Travel()
+        // A criança, o Bipe, os adereços e o próprio alvo não são parede.
+        private bool Cast(Transform t)
         {
-            if (_shotTarget == null || _def?.actions == null || _shot < 0 || _shot >= _shotStart.Length) return Vector3.zero;
+            var player = _game.Player?.Body;
+            var bipe = Bipe?.Invoke();
+            if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe)) || (_props != null && t.IsChildOf(_props))) return true;
+            if (_shotTarget != null && t.IsChildOf(_shotTarget)) return true;
+            foreach (var m in _members) if (m != null && t.IsChildOf(m)) return true;
+            return false;
+        }
+
+        // Colisor (parede, morro, telhado) entre os dois pontos.
+        private bool SolidBetween(Vector3 from, Vector3 to)
+        {
+            var away = to - from;
+            var dist = away.magnitude;
+            if (dist < 0.1f) return false;
+            var n = Physics.RaycastNonAlloc(from, away / dist, _wallHits, dist, ~0, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < n; i++) if (!Cast(_wallHits[i].transform)) return true;
+            return false;
+        }
+
+        // Colisor de um enfeite pequeno (cacto, árvore): com a câmera dentro, ele some (Reveal), então pode.
+        private static bool Hideable(Collider c)
+        {
+            var r = c.GetComponent<Renderer>();
+            if (r == null) r = c.GetComponentInParent<Renderer>();
+            if (r == null) r = c.GetComponentInChildren<Renderer>();
+            if (r == null) return false;
+            var size = r.bounds.size;
+            return size.x < TerrainSizeM && size.z < TerrainSizeM && Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= HideMaxM;
+        }
+
+        // O caminho da câmera de um lugar a outro passa por dentro de um ator, da criança, do Bipe ou de uma parede.
+        private bool PathBlocked(Vector3 from, Vector3 to)
+        {
+            var away = to - from;
+            var dist = away.magnitude;
+            if (dist < 0.1f) return false;
+            if (SolidBetween(from, to)) return true;
+            var ray = new Ray(from, away / dist);
+            foreach (var actor in _named.Values)
+                if (actor != null && actor.gameObject.activeInHierarchy && Crosses(actor, ray, dist)) return true;
+            var player = _game.Player?.Body;
+            var bipe = Bipe?.Invoke();
+            return (player != null && Crosses(player, ray, dist)) || (bipe != null && Crosses(bipe, ray, dist));
+        }
+
+        private static bool Crosses(Transform actor, Ray ray, float dist)
+        {
+            var box = ActorBox(actor);
+            if (box.size.sqrMagnitude < 1e-4f) return false;
+            box.Expand(2f * CameraBodyM);
+            return box.IntersectRay(ray, out var at) && at < dist && !box.Contains(ray.origin);
+        }
+
+        // A câmera dentro de um colisor, ou sem chão embaixo (embaixo do morro) quando o lugar do autor tinha chão.
+        private bool BadCamera(Vector3 cam)
+        {
+            var n = Physics.OverlapSphereNonAlloc(cam, CameraBodyM, _overlap, ~0, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < n; i++) if (!Cast(_overlap[i].transform) && !Hideable(_overlap[i])) return true;
+            return _groundCheck && !Physics.Raycast(cam, Vector3.down, GroundProbeM, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        // Escolhe de novo se o grupo mudou (alguém apareceu), o alvo mudou muito de tamanho ou a tela mudou de formato.
+        private void Rechoose(CutsceneShot shot, Bounds box)
+        {
+            if (Mathf.Abs(Aspect() - _solveAspect) > 0.01f) { Solve(shot, true); return; }
+            var members = MemberSet();
+            var size = box.size.magnitude;
+            // Só crescer pede outra escolha: encolher é quem foge ou some (a câmera fica e assiste).
+            var grew = _solveSize > 0.01f && _t - _solveAt > SolveEaseSeconds && size > _solveSize * ResolveSizeFactor;
+            if ((members != _solveMembers && _t - _solveAt > MemberWaitSeconds) || grew) Solve(shot, false);
+        }
+
+        // Quem do grupo está à vista (um número que muda quando alguém some ou aparece, mesmo trocando um por outro).
+        private int MemberSet()
+        {
+            var set = 17;
+            foreach (var m in _members)
+                if (m != null && ActorBox(m).size.sqrMagnitude > 1e-4f) set = set * 31 + m.GetInstanceID();
+            return set;
+        }
+
+        // A pose do solver neste instante: o lugar escolhido mais o movimento que o autor pôs na tomada
+        // (a volta gira, o closeup chega perto), em volta do meio do alvo seguido devagar.
+        private Pose SolvedPose(CutsceneShot shot, float u, Bounds box)
+        {
+            var dt = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
+            _center = Vector3.Lerp(_center, box.center, 1f - Mathf.Exp(-CenterFollowPerSecond * dt));
+            var raw = CutsceneShotSolver.SpotOf(
+                CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift).position, _center);
+            var spot = CurrentSpot();
+            spot.Yaw += Mathf.DeltaAngle(_rawMid.Yaw, raw.Yaw);
+            spot.Elevation = Mathf.Clamp(spot.Elevation + raw.Elevation - _rawMid.Elevation, MinCameraElevationDeg, MaxCameraElevationDeg);
+            spot.Distance *= raw.Distance / Mathf.Max(0.1f, _rawMid.Distance);
+            return CutsceneShotSolver.PoseOf(spot, _center);
+        }
+        // Quanto um ator ainda anda até a tomada acabar ("move" ou "runaway" que já começou ou começa durante ela).
+        private Vector3 Travel(Transform who)
+        {
+            if (who == null || _def?.actions == null || _shot < 0 || _shot >= _shotStart.Length) return Vector3.zero;
             var ends = _shotStart[_shot] + _shotLength[_shot];
             for (var i = 0; i < _def.actions.Length; i++)
             {
                 var a = _def.actions[i];
-                if (a == null || a.act != Cutscene.ActMove || a.at >= ends) continue;
+                if (a == null || (a.act != Cutscene.ActMove && a.act != Cutscene.ActRunAway) || a.at >= ends) continue;
                 if (i < _acts.Length && _acts[i].Started)
                 {
-                    if (!_acts[i].Done && _acts[i].Actor == _shotTarget) return _acts[i].To - _shotTarget.position;
+                    if (!_acts[i].Done && _acts[i].Actor == who) return _acts[i].To - who.position;
                     continue;
                 }
-                if (a.actor == "bipe" || !Resolve(a.actor, out _, out var actor) || actor != _shotTarget) continue;
-                if (Resolve(a.target, out var dest, out _)) return dest + Offset(a.offset, _sceneForward) - _shotTarget.position;
+                if (!Resolve(a.actor, out _, out var actor) || actor != who) continue;
+                if (a.act == Cutscene.ActRunAway)
+                {
+                    var away = who.position - _hero;
+                    away.y = 0f;
+                    away = away.sqrMagnitude > 0.01f ? away.normalized : _sceneForward;
+                    return away * (a.amount > 0f ? a.amount : RunAwayDefaultM);
+                }
+                if (Resolve(a.target, out var dest, out _)) return dest + Offset(a.offset, _sceneForward) - who.position;
             }
             return Vector3.zero;
         }
 
-        private static readonly float[] MidSample = { 0.5f };
-        private static readonly float[] OrbitSamples = { 0f, 0.5f, 1f };
-
         // O alto do alvo: o que tampa a cabeça dele (viga, ponte, galho) também tampa a cena.
         private static Vector3 Head(Bounds box) => box.center + Vector3.up * (box.extents.y * HeadFraction);
-
-        // Quantos atores (a criança, o Bipe, outro adereço da cena) ficam colados na lente, na linha até o alvo.
-        private int Crowd(Vector3 focus, Vector3 cam)
-        {
-            var n = 0;
-            var player = _game.Player?.Body;
-            if (player != null && _shotTarget != player && InFront(_hero, 0f, focus, cam)) n++;
-            var bipe = Bipe?.Invoke();
-            if (bipe != null && _shotTarget != bipe && InFront(bipe.position, 0f, focus, cam)) n++;
-            foreach (var actor in _named.Values)
-            {
-                if (actor == null || actor == _shotTarget || !actor.gameObject.activeInHierarchy) continue;
-                // Ator grande (o Ferrugem) tampa de mais longe: conta a meia largura do desenho dele.
-                var body = ActorBox(actor);
-                if (InFront(body.center, Mathf.Min(CrowdMaxBodyM, Mathf.Max(body.extents.x, body.extents.z)), focus, cam)) n++;
-            }
-            return n;
-        }
 
         // Caixa do desenho de um ator da cena (sem desenho, um ponto no meio do corpo).
         private static Bounds ActorBox(Transform actor)
@@ -706,17 +856,6 @@ namespace Bento.Core
                 if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
             }
             return box;
-        }
-
-        // O ponto (com a folga do corpo dele) está perto da linha do alvo até a câmera, do lado da câmera.
-        private static bool InFront(Vector3 point, float body, Vector3 focus, Vector3 cam)
-        {
-            var line = focus - cam;
-            var length = line.magnitude;
-            if (length < 0.1f) return false;
-            var along = Vector3.Dot(point - cam, line / length);
-            if (along < -body || along > Mathf.Min(length, CrowdLensM + body)) return false;
-            return (point - (cam + line / length * along)).magnitude < CrowdClearM + body;
         }
 
         // O que ainda tampa o alvo nesta pose (telhado, viga, parede de casa, árvore) some só enquanto tampa.
@@ -795,10 +934,16 @@ namespace Bento.Core
         private void Parts(Transform target, string[] also = null)
         {
             _shotParts.Clear();
+            _members.Clear();
             AddParts(target);
+            if (target != null && target != _game?.Player?.Body) _members.Add(target);
             if (also == null) return;
             foreach (var spec in also)
-                if (Resolve(spec, out _, out var member)) AddParts(member);
+                if (Resolve(spec, out _, out var member) && member != null)
+                {
+                    AddParts(member);
+                    if (!_members.Contains(member)) _members.Add(member);
+                }
         }
 
         private void AddParts(Transform target)
@@ -847,12 +992,16 @@ namespace Bento.Core
                 var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
                 var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
                 var width = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.x, box.size.z));
-                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov, shot.fill, Aspect(), width);
+                if (!_solvedOk && !_solveSkip && Solvable(shot) && !_firstPerson) Solve(shot, true);   // o alvo só apareceu agora
+                if (_solvedOk && Solvable(shot))
+                {
+                    Rechoose(shot, box);
+                    pose = SolvedPose(shot, u, box);
+                }
+                else pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov, shot.fill, Aspect(), width);
                 focus = box.center;
                 head = Head(box);
                 halfWidth = Mathf.Max(box.extents.x, box.extents.z);
-                if (_shotYaw != 0f || _shotRaise != 0f)
-                    pose = CutsceneCamera.Aim(focus + Quaternion.Euler(0f, _shotYaw, 0f) * (pose.position - focus) + Vector3.up * _shotRaise, focus);
             }
             if (_shotFallback || shot == null || shot.type == Cutscene.ShotHero) pose = CutsceneCamera.Widen(pose, _hero, Aspect());
             // A panorâmica fica parada ao lado da criança e só gira: a parede que conta é a que está entre as duas.
@@ -861,7 +1010,9 @@ namespace Bento.Core
             pose = Unblock(pose, pan ? _hero + Vector3.up * PanAnchorUpM : focus);
             Reveal(focus, pose.position, head, halfWidth);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
-            if (_shot > 0 && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
+            // A passagem de uma tomada para a outra atravessaria alguém ou uma parede: corta seco (como no cinema).
+            if (_shot > 0 && !_cutKnown) { _cutKnown = true; _cut = PathBlocked(_shotFrom.position, pose.position); }
+            if (_shot > 0 && !_cut && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
             return pose;
         }
 

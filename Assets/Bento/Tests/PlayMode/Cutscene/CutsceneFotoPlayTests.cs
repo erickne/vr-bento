@@ -53,6 +53,8 @@ namespace Bento.Tests
             Directory.CreateDirectory(dir);
             var only = System.Environment.GetEnvironmentVariable("BENTO_CENA_ONLY");
             var film = System.Environment.GetEnvironmentVariable("BENTO_CENA_FILME");
+            // BENTO_CENA_FORMATOS=43: só o iPad (metade do tempo).
+            var formats = System.Environment.GetEnvironmentVariable("BENTO_CENA_FORMATOS");
             foreach (var story in new[] { "nave-do-bipe", "espaco" })
                 foreach (var def in CutsceneBook.FromJson(Resources.Load<TextAsset>(Cutscene.Path(story)).text).scenes)
                 {
@@ -109,6 +111,7 @@ namespace Bento.Tests
                                     director.ClockSpeed = 0f;
                                     foreach (var (tag, w, h) in ReviewSizes)
                                     {
+                                        if (!string.IsNullOrEmpty(formats) && !formats.Contains(tag)) continue;
                                         director.AspectOverride = w / (float)h;
                                         yield return null;
                                         yield return null;

@@ -54,9 +54,23 @@
 - **Adereços macios**: coelho e sapo usam `CreatureLook`, capa usa `VillainLook` "hooded", disco usa o mesmo torneado do `Night/Saucer`. A rainha-drone já usava `BaddieLook`.
 - **Som**: abertura e fechamento já existiam; agora também um sopro baixo a cada troca de tomada, som em cada gesto e balão, baque ao pousar. A música de tensão (a mesma do chefão, `Audio.Battle`) liga e desliga no ponto em que a história vira (campos `mood`, `moodAt`, `moodEnd`), com gongo na ida e sino na volta; ao fim da cena volta a música do lugar. A fala cobre o resto do tempo.
 
+## Solver de tomada (`CutsceneShotSolver`)
+
+Look, closeup e orbit escolhem o lugar da câmera uma vez no começo da tomada (e de novo, misturando em 0,8 s, quando alguém do grupo aparece ou some, o alvo cresce ou a tela muda de formato). Tenta 16 giros em volta do autor (de 15 em 15 graus perto dele, de 30 em 30 longe) × 3 alturas × 4 distâncias e dá nota a cada um:
+
+- tamanho: um alvo com 35 a 55% da altura útil (ou o fill pedido); grupo com 60 a 95% da largura útil, medida pela soma dos retângulos de cada um, e cada um com pelo menos 25% da altura;
+- corte na borda; raios do alvo até a lente (ator e criança tampando custam muito, enfeite um pouco menos);
+- coisa na frente: peça toda na frente cobrindo mais de 6% da tela, do lado do alvo mais de 20%, ator (ou enfeite pequeno) cortado pela beira do quadro;
+- câmera dentro de colisor que não some (parede, morro) ou sem chão embaixo: proibido; dentro de cacto ou árvore pode (ele some);
+- fugir do giro, da altura e da distância do autor (afastar custa mais), e pular a linha da cena;
+- a tampa é conferida no começo, meio e fim do movimento da tomada e onde o alvo, os atores e o Bipe vão parar (move e runaway), metade média, metade o pior momento.
+
+O lugar do autor fica se a melhor nota não for claramente melhor (1,5 vez mais 1 ponto). Alvo do tamanho de um mundo (mapa, arena) fica com o enquadramento de antes. A passagem entre tomadas corta seco se atravessaria um ator, a criança, o Bipe ou uma parede.
+
 ## Ainda fraco
 
 - cena-alavanca, cena-ferrugem-range, cena-fabriquinha: cactos e pilares ainda cortam o quadro em algumas tomadas (as peças sem colisor só somem quando tampam o alvo).
+- cena-coelhinho: os três coelhos ficam espalhados 4,4 m; cabendo todos no 4:3, cada um fica pequeno (antes um ficava cortado e os outros grandes).
 - Primeira tomada `hero` com o Bipe falando: o balão do Bipe fica grande por causa da câmera mais perto.
 - O corpo da criança não tem esqueleto: ela só ganha balão, não gesto.
 - Som: sem arquivos novos, então os gestos reaproveitam sons de cena.
