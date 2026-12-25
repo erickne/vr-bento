@@ -25,6 +25,8 @@ namespace Bento.Core
         public string activeItem;
         /// <summary>Falas da narração já ouvidas nesta historinha (Narration.ClipName). Save antigo não tem: nada ouvido.</summary>
         public string[] heard = Array.Empty<string>();
+        /// <summary>Em que jornada da história o perfil está (JourneyRestart). Save de antes da ordem nova não tem: 0.</summary>
+        public int journey = JourneyRestart.Current;
 
         /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
         [Serializable]
@@ -40,7 +42,13 @@ namespace Bento.Core
         public static SaveData FromJson(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
-            try { return JsonUtility.FromJson<SaveData>(json); }
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(json);
+                // Campo ausente no JSON é save de antes da ordem nova das fases: a jornada é a 0.
+                if (data != null && !json.Contains("\"journey\"")) data.journey = 0;
+                return data;
+            }
             catch (ArgumentException) { return null; }
         }
     }

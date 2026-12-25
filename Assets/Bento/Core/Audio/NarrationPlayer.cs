@@ -207,6 +207,7 @@ namespace Bento.Core
             var key = Narration.ClipName(level, kind, mission);
             if (Heard(key) || (_current != null && _current.Key == key) || _queue.Exists(e => e.Key == key)) return false;
             var line = _book.Find(level, kind, mission);
+            if (!string.IsNullOrEmpty(line?.cutscene)) return false;   // a cena toca esta fala, não a narração
             var clip = ClipLoader?.Invoke(Narration.ClipPath(_story, line != null ? line.Clip : key));
             if (clip == null || clip.length <= 0f) return false;   // sem áudio: silêncio, sem espera
             _queue.Add(new Entry

@@ -96,6 +96,8 @@ namespace Bento.App
             // Save em arquivo; o que estava no PlayerPrefs é copiado uma vez e o antigo fica onde está.
             var files = new FileSaveStore(Application.persistentDataPath);
             FileSaveStore.Migrate(new PlayerPrefsSaveStore(), files);
+            // Ordem nova das fases (história de 24/12/2026): save antigo recomeça a jornada, guardando o que ganhou.
+            for (var slot = 0; slot < ParentsPanel.ProfileCount; slot++) JourneyRestart.Run(files, slot);
             Create(files);
         }
 
@@ -352,6 +354,7 @@ namespace Bento.App
 
             _save?.Dispose();
             _save = new SaveService(Game, _store, _slot, _story);
+            JourneyRestart.Run(_store, _slot);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens

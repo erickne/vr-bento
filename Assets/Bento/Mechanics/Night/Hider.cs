@@ -61,11 +61,16 @@ namespace Bento.Mechanics
             }
         }
 
+        // O Cervo Dourado da história: pelo de ouro brilhante; chifres, pintas e rabinho com luz suave (a fase é de noite).
+        private static readonly Color GoldFur = new Color(0.98f, 0.76f, 0.24f);
+        private static readonly Color GoldLight = new Color(1f, 0.93f, 0.62f);
+        private static readonly Color GoldHorn = new Color(1f, 0.86f, 0.42f);
+
         private void BuildVisual()
         {
-            var fur = new Color(0.78f, 0.58f, 0.36f);
-            var light = new Color(0.97f, 0.93f, 0.85f);
-            var horn = new Color(0.85f, 0.78f, 0.62f);
+            var fur = GoldFur;
+            var light = GoldLight;
+            var horn = GoldHorn;
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
             _visual.localScale = new Vector3(1f, CrouchScaleY, 1f);
@@ -89,7 +94,27 @@ namespace Bento.Mechanics
             Art.Part(PrimitiveType.Sphere, _visual, new Vector3(0f, 0.85f, -0.48f), new Vector3(0.14f, 0.14f, 0.12f), Color.white);  // rabinho
             var spots = new[] { new Vector3(0.1f, 0.93f, 0.1f), new Vector3(-0.12f, 0.92f, -0.1f), new Vector3(0.05f, 0.93f, -0.25f), new Vector3(-0.08f, 0.93f, 0.25f) };
             foreach (var spot in spots) Art.Part(PrimitiveType.Sphere, _visual, spot, new Vector3(0.1f, 0.04f, 0.1f), light);
+            Gild(_visual, fur, light, horn);
         }
+
+        // Troca só o acabamento (mesmas peças, materiais compartilhados): ouro metálico no pelo, brilho no resto claro.
+        private static void Gild(Transform visual, Color fur, Color light, Color horn)
+        {
+            if (ToyLook.Off) return;
+            var gold = ToyLook.Paint(fur, ToyLook.Finish.Metal, ToyLook.Kind.Plastic, true);
+            var glow = ToyLook.Paint(light, ToyLook.Finish.Emissive, ToyLook.Kind.Plastic, true);
+            var glowHorn = ToyLook.Paint(horn, ToyLook.Finish.Emissive, ToyLook.Kind.Plastic, true);
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                var color = renderer.sharedMaterial != null ? renderer.sharedMaterial.color : Color.black;
+                if (Same(color, fur)) renderer.sharedMaterial = gold;
+                else if (Same(color, light) || Same(color, Color.white)) renderer.sharedMaterial = glow;
+                else if (Same(color, horn)) renderer.sharedMaterial = glowHorn;
+            }
+        }
+
+        private static bool Same(Color a, Color b) =>
+            Mathf.Abs(a.r - b.r) < 0.02f && Mathf.Abs(a.g - b.g) < 0.02f && Mathf.Abs(a.b - b.b) < 0.02f;
 
         private void Update()
         {
