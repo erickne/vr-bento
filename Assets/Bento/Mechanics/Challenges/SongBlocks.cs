@@ -72,8 +72,12 @@ namespace Bento.Mechanics
             box.SetParent(transform, false);
             box.localPosition = new Vector3(-BlockSize * 0.5f - 0.8f, 0f, -0.4f);
             // Caixa firme: desenhada no caminho da entrada, o corpo passava por dentro dela (cartão 76).
-            Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.35f, 0f), new Vector3(0.7f, 0.7f, 0.5f), ChallengeArt.WoodLight).AddComponent<BoxCollider>();
+            Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.35f, 0f), new Vector3(0.7f, 0.7f, 0.5f), ChallengeArt.WoodLight);
             Art.Part(PrimitiveType.Cube, box, new Vector3(0f, 0.72f, 0f), new Vector3(0.76f, 0.06f, 0.56f), ChallengeArt.Danger);
+            // Um colisor só, com medidas escritas, do chão até o topo da tampa (a tampa é mais larga e mais alta que a caixa).
+            var solid = box.gameObject.AddComponent<BoxCollider>();
+            solid.center = new Vector3(0f, 0.375f, 0f);
+            solid.size = new Vector3(0.76f, 0.75f, 0.56f);
             _box = new GameObject("Crank").transform;
             _box.SetParent(box, false);
             _box.localPosition = new Vector3(0.38f, 0.4f, 0f);

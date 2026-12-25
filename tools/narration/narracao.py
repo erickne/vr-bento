@@ -17,6 +17,8 @@ AUDIO = {".wav", ".mp3", ".ogg", ".aif", ".aiff", ".flac", ".m4a", ".mod", ".it"
 KINDS = {"intro", "outro", "mission"}
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STORIES = os.path.join(ROOT, "Assets", "Bento", "Resources", "Stories")
+# As cenas (cutscenes) têm a fala do Bipe na mesma pasta da narração: <id>.mp3 (ex.: cena-vale.mp3).
+CUTSCENES = os.path.join(ROOT, "docs", "historia", "cutscenes.json")
 
 
 def clip_name(line):
@@ -32,6 +34,13 @@ def clip_name(line):
 def load_json(path):
     with open(path, encoding="utf-8-sig") as f:
         return json.load(f)
+
+
+def cutscenes(story):
+    """{id: fala} das cenas desta historinha (docs/historia/cutscenes.json)."""
+    if not os.path.exists(CUTSCENES):
+        return {}
+    return {c["id"]: c.get("fala", "") for c in load_json(CUTSCENES) if c.get("historia") == story}
 
 
 def level_missions(story_dir, level):
@@ -64,10 +73,17 @@ def check_story(story, listing):
             audio.setdefault(base, []).append(name)
 
     lines = load_json(manifest).get("lines", [])
+    scenes = cutscenes(story)
     used, seen = set(), set()
     for i, line in enumerate(lines):
         clip = clip_name(line)
         where = f"[{story}] fala {i} ({clip})"
+        if line.get("cutscene"):
+            # A cena diz esta fala (e a narração não toca): basta a cena existir.
+            if line["cutscene"] not in scenes:
+                say(f"{where} AVISO a cena '{line['cutscene']}' não está em docs/historia/cutscenes.json")
+                problems += 1
+            continue
         if clip in seen:
             say(f"{where} AVISO áudio repetido em duas falas")
         seen.add(clip)
@@ -94,14 +110,24 @@ def check_story(story, listing):
         elif len(audio[clip]) > 1:
             say(f"{where} AVISO mais de um arquivo com esse nome: {', '.join(audio[clip])} (o Unity pega um só)")
 
+    for scene, text in sorted(scenes.items()):
+        used.add(scene)
+        if scene not in audio:
+            problems += 1
+            if listing:
+                print(f"{scene}\t{text.strip()}")
+            else:
+                say(f"[{story}] cena {scene} FALTA áudio")
+
     for base, names in sorted(audio.items()):
         if base not in used:
             say(f"[{story}] SOBRA {', '.join(names)}: nenhuma fala usa")
             problems += 1
-    total = len(lines)
-    ready = sum(1 for line in lines if clip_name(line) in audio)
+    own = [line for line in lines if not line.get("cutscene")]
+    total = len(own) + len(scenes)
+    ready = sum(1 for line in own if clip_name(line) in audio) + sum(1 for s in scenes if s in audio)
     if not listing:
-        say(f"[{story}] {ready}/{total} falas com áudio")
+        say(f"[{story}] {ready}/{total} falas com áudio ({len(scenes)} de cenas)")
     return problems
 
 

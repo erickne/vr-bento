@@ -1,0 +1,23 @@
+{
+  "story": "espaco",
+  "lines": [
+    {"level": "lua-1", "kind": "intro", "text": "Primeira parada: a Lua! Aqui a gente fica levinho e pula bem alto. Pegue os cristais de luz pro farol da nave, leve os coelhos da lua pro cercadinho e abra a ponte.", "icons": ["jump", "crystal", "flag"]},
+    {"level": "lua-1", "kind": "outro", "text": "O farol da nave acendeu! Agora ela precisa de combustível.", "icons": ["flag", "ship", "firestone"]},
+    {"level": "marte-1", "kind": "intro", "text": "O Planeta Vermelho! As pedras de fogo são o combustível da nave. Pegue a mochila a jato e encha ela nos postos. Cuidado: um bicho de lata se escondeu na nave e veio junto!", "icons": ["firestone", "ship", "jetpack"]},
+    {"level": "marte-1", "kind": "outro", "text": "Tanque cheio! Ei... que cheiro bom é esse?", "icons": ["star"]},
+    {"level": "doces-1", "kind": "intro", "text": "O Planeta dos Doces! O chão de gelatina faz pular, e o caramelo gruda o pé. Junte doces pra festa lá em casa e leve os ouriços pro cercadinho. Não vale comer tudo!", "icons": ["jump", "candy", "home"]},
+    {"level": "doces-1", "kind": "outro", "text": "Primeira volta completa! Mas a viagem é longa, e o farol já está piscando fraquinho. De volta à Lua!", "icons": ["flag"]},
+    {"level": "lua-2", "kind": "intro", "text": "O outro lado da Lua, dentro de uma cratera enorme. Suba os degraus, desça de tirolesa e junte mais cristais. Os Três-Olhos mandaram um recado: estão esperando a gente lá na frente!", "icons": ["crystal", "saucer"]},
+    {"level": "lua-2", "kind": "outro", "text": "Farol forte de novo! Próxima parada, o cânion vermelho.", "icons": ["star"]},
+    {"level": "marte-2", "kind": "intro", "text": "Um cânion bem fundo no Planeta Vermelho. Voe com a mochila a jato de um lado pro outro e pegue as pedras de fogo. Salve as toupeiras: os latinhas fugidos estão atrás delas.", "icons": ["jetpack", "firestone"]},
+    {"level": "marte-2", "kind": "outro", "text": "Combustível pra mais um pedaço! Agora, mais doces, que a festa vai ser grande.", "icons": ["candy"]},
+    {"level": "doces-2", "kind": "intro", "text": "A Praça dos Pirulitos! Abra a ponte com o botão e leve os patos pro cercadinho. Um latinha quer os doces só pra ele: não deixe!", "icons": ["flag", "hand", "paw"]},
+    {"level": "doces-2", "kind": "outro", "text": "Segunda volta completa! Já dá pra ver o Planeta Parafuso, pequenininho, lá longe. Falta só uma volta.", "icons": ["star"]},
+    {"level": "lua-3", "kind": "intro", "text": "A última lua: uma escada de meteoros que sobe até o céu! Pule de pedra em pedra, abra a ponte e pegue os últimos cristais. Dois latinhas querem atrapalhar. Bolha neles!", "icons": ["flag", "crystal", "eye"]},
+    {"level": "lua-3", "kind": "outro", "text": "Farol no máximo! Falta o último combustível.", "icons": ["firestone"]},
+    {"level": "marte-3", "kind": "intro", "text": "A Serra Vermelha, o ponto mais alto do Planeta Vermelho. Encha a mochila a jato, abra a ponte e pegue as últimas pedras de fogo. Estamos quase em casa!", "icons": ["jetpack", "flag", "firestone"]},
+    {"level": "marte-3", "kind": "outro", "text": "Tanque cheinho até a tampa! Só falta o bolo da festa.", "icons": ["candy"]},
+    {"level": "doces-3", "kind": "intro", "text": "A Torre de Bolo! Suba pelos andares de caramelo, pegue os últimos doces e desça com cuidado. É a última fase da viagem. Capricha, parceiro!", "icons": ["candy"]},
+    {"level": "doces-3", "kind": "outro", "text": "Pegamos tudo! Aperte o cinto: próxima parada, a minha casa!", "icons": ["home"]}
+  ]
+}

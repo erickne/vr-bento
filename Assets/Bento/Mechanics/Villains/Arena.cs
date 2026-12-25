@@ -43,6 +43,14 @@ namespace Bento.Mechanics
         public const float WindMps = 2.8f;
         public const float WindPushEveryS = 0.3f;
         public const int DarkLamps = 8;            // dark=1: cogumelos que brilham na beira
+        // Onde o chefão nasce (cartão 88): frações do raio, do fundo para o meio, e giros a partir do fundo.
+        private static readonly float[] BossRadii = { 0.45f, 0.3f, 0.6f, 0.15f };
+        private static readonly float[] BossTurnsDeg = { 0f, 25f, -25f, 50f, -50f, 75f, -75f };
+        public const float BossClearM = 1f;        // raio livre em volta do meio do chefão (pilar não pode estar ali)
+        public const float BossFloorSlackM = 0.5f; // chão até tanto acima ou abaixo do da arena ainda é o chão da arena
+        // Área de trabalho dos raios (não é estado de jogo).
+        private static readonly RaycastHit[] SpotHits = new RaycastHit[16];
+        private static readonly Collider[] SpotOverlaps = new Collider[16];
 
         private float _radius;
         private string _bossName;
@@ -358,7 +366,7 @@ namespace Bento.Mechanics
             _gate.gameObject.SetActive(true);
             _oldRespawn = Player.RespawnPoint;
             Player.RespawnPoint = SafePoint;
-            _boss = Place(_bossName, new Vector3(0f, 0f, -_radius * 0.45f), _bossArgs, 0f);
+            _boss = Place(_bossName, BossSpot(), _bossArgs, 0f);
             var max = BossHits(out var _);
             RebuildPips(Mathf.Max(1, max));
             _bar.gameObject.SetActive(true);
@@ -366,6 +374,49 @@ namespace Bento.Mechanics
             _director.SetDrama(this, true);
             _stage.Kindle();
         }
+
+        // Onde o chefão nasce (cartão 88): no chão da própria arena, longe dos pilares. Tenta o lugar de sempre (no fundo,
+        // de frente para o portão) e, se ali tem pilar ou não tem o chão da arena, gira em volta e chega mais para o meio.
+        // O raio desce de cima do muro: o primeiro chão que acha tem que ser o da arena (não o topo de um pilar).
+        private Vector3 BossSpot()
+        {
+            Physics.SyncTransforms();
+            foreach (var k in BossRadii)
+                for (var i = 0; i < BossTurnsDeg.Length; i++)
+                {
+                    var a = (180f + BossTurnsDeg[i]) * Mathf.Deg2Rad;
+                    var local = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (_radius * k);
+                    if (OnArenaFloor(transform.TransformPoint(local), out var y))
+                        return new Vector3(local.x, y - transform.position.y, local.z);
+                }
+            return Vector3.zero;   // nada livre: o meio da arena
+        }
+
+        private bool OnArenaFloor(Vector3 at, out float y)
+        {
+            var floor = transform.position.y;
+            y = floor;
+            var top = floor + WallHeightM + 1f;
+            var count = Physics.RaycastNonAlloc(new Vector3(at.x, top, at.z), Vector3.down, SpotHits, top - floor + BossFloorSlackM,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var best = float.MaxValue;
+            for (var i = 0; i < count; i++)
+            {
+                var hit = SpotHits[i];
+                if (hit.distance >= best || IsPlayer(hit.collider)) continue;
+                best = hit.distance;
+                y = hit.point.y;
+            }
+            if (best == float.MaxValue || Mathf.Abs(y - floor) > BossFloorSlackM) return false;
+            var feet = new Vector3(at.x, y, at.z);
+            var n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (0.3f + BossClearM), feet + Vector3.up * (WallHeightM - BossClearM), BossClearM,
+                SpotOverlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < n; i++)
+                if (!IsPlayer(SpotOverlaps[i])) return false;
+            return true;
+        }
+
+        private bool IsPlayer(Collider c) => Player != null && c.transform.IsChildOf(Player.Body);
 
         private int BossHits(out int left)
         {

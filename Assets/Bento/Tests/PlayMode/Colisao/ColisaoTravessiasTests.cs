@@ -80,8 +80,6 @@ namespace Bento.Tests
         {
             ["birdline"] = new[] { "Bird" },                  // caixa das costas passa um pouco do corpo oval
             ["leafride"] = new[] { "Leaf" },                  // quinas da caixa passam da folha oval (< 0,4 m²)
-            ["liftpads"] = new[] { "Lift0" },                 // não explicado (< 0,5 m²; o corpo largado fica de pé)
-            ["gustcorridor"] = new[] { "Hop", "Pillar" },     // não explicado (< 0,5 m²; o corpo largado fica de pé)
         };
 
         // Peças que levam o corpo de propósito (pula, venta): corpo largado não precisa ficar parado.
@@ -97,9 +95,6 @@ namespace Bento.Tests
         // O que é de enfeite ou de perigo por desenho: não precisa segurar.
         private static bool SkipVisual(string type, Renderer r)
         {
-            // Corrimão de deque só desenhado (tábua fina de 8 cm): defeito conhecido, não corrigido aqui porque 31 fases usam
-            // rail=true e a entrada delas pode depender de atravessar o corrimão; ver relatório do cartão 76.
-            if (type == "deck" && Mathf.Min(r.bounds.size.x, r.bounds.size.z) < 0.1f) return true;
             if (r.GetComponentInParent<CapsuleCollider>() != null) return true;   // modelo com cápsula própria
             for (var t = r.transform; t != null; t = t.parent)
                 if (t.GetComponent<Collectible>() != null) return true;

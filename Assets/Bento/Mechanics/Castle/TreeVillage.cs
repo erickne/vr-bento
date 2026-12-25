@@ -23,6 +23,9 @@ namespace Bento.Mechanics
         private struct Tree { public Vector3 At; public float H; }
         private readonly List<Tree> _trees = new List<Tree>();
         // Vãos no corrimão de cada plataforma: (árvore, lado 0=S 1=E 2=N 3=W, posição ao longo do lado).
+        private Vector3 _arrived;                    // onde o caminho de exemplo chegou pela última ponte
+        private const float DetourClearM = 1f;       // m de folga do tronco no caminho de exemplo
+
         private readonly List<(int tree, int side, float at)> _gaps = new List<(int, int, float)>();
 
         /// <summary>Quantas árvores.</summary>
@@ -107,8 +110,25 @@ namespace Bento.Mechanics
                     Site.Cube(from + span * (k / 4f) + off + Vector3.up * 0.45f, new Vector3(0.08f, 0.9f, 0.08f), Style.Wood);
             }
             Site.Link(from - dir * 0.6f, to + dir * 0.6f, true, "bridge");
+            if (a > 0) Detour(a, _arrived, from - dir * 0.6f);
             Site.Walk(from - dir * 0.6f);
             Site.Walk(to + dir * 0.8f);
+            _arrived = to + dir * 0.8f;
+        }
+
+        // Caminho de exemplo de uma ponte à outra pela plataforma: a reta passava pelo tronco do meio e entrava no canto
+        // entre o tronco e a casinha (nordeste), de onde quem anda reto não sai. Contorna o tronco pelo lado livre.
+        private void Detour(int i, Vector3 a, Vector3 b)
+        {
+            var c = _trees[i].At + Vector3.up * _trees[i].H;
+            var ab = b - a; ab.y = 0f;
+            if (ab.sqrMagnitude < 1e-4f) return;
+            var t = Mathf.Clamp01(Vector3.Dot(c - a, ab) / ab.sqrMagnitude);
+            var near = a + ab * t - c; near.y = 0f;
+            if (near.magnitude > TrunkRM + DetourClearM) return;
+            var perp = new Vector3(-ab.z, 0f, ab.x).normalized;
+            if (Vector3.Dot(perp, new Vector3(1f, 0f, 1f)) > 0f) perp = -perp;   // longe da casinha
+            Site.Walk(c + perp * (TrunkRM + DetourClearM));
         }
 
         private void Platform(int i)

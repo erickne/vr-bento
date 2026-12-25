@@ -454,6 +454,9 @@ namespace Bento.Core
             return material;
         }
 
+        /// <summary>Material novo do chão especial (cartão 92: areia movediça, lama, gelo, lava); quem chama guarda em cache.</summary>
+        public static Material GroundPatch() => new Material(Resources.Load<Shader>("Shaders/Patch"));
+
         /// <summary>Material da água com ondinhas: cor das cristas (shallow) e dos vales (deep).</summary>
         public static Material Water(Color shallow, Color deep)
         {
