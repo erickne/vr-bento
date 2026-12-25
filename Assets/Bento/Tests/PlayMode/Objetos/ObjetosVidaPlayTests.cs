@@ -80,6 +80,51 @@ namespace Bento.Tests
             yield return null;
         }
 
+        // Varredura de colisão de um enfeite (as mesmas regras da fase: ColisaoCenario), em texto para a mensagem.
+        private static string Holes(string kind, Transform root)
+        {
+            Physics.SyncTransforms();
+            return ColisaoProbe.Report(ColisaoCenario.Holes(kind, root));
+        }
+
+        [UnityTest]
+        public IEnumerator Objetos_enfeite_refeito_segura_o_que_desenha_no_desenho_de_antes_e_no_novo()
+        {
+            // Os enfeites que a varredura das fases acusou, nos tamanhos em que aparecem.
+            var x = 0f;
+            foreach (var name in new[] { "hut", "stall", "lamp", "fence", "signpost", "bigshroom", "twisted", "burnt" })
+                foreach (var size in new[] { DecorProps.SmallSize, DecorProps.MidSize, 2.4f, 2.7f, 3f, 4f })
+                {
+                    var root = SceneryBuilder.Make("@" + name, null, new Vector3(x += 12f, 0f, 60f), size, 30f, 7);
+                    Assert.IsNotNull(root, name);
+                    _made.Add(root);
+                    Assert.IsEmpty(Holes("@" + name, root.transform), $"{name}@{size}: desenho de antes sem colisor");
+                    var old = new List<MeshRenderer>();
+                    foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+                        if (r.GetComponent<MeshFilter>() != null && ObjetosEstilo.Paints(r.sharedMaterial)) old.Add(r);
+                    var into = new GameObject(Objetos.PropName).transform;
+                    into.SetParent(root.transform, false);
+                    var copa = ObjetosCopa.Prop(name, 0);
+                    if (copa != null)
+                    {
+                        // Como o Objetos faz: a malha nova num filho e as partes que ela cobre escondidas.
+                        into.gameObject.AddComponent<MeshFilter>().sharedMesh = copa;
+                        var materials = new Material[copa.subMeshCount];
+                        for (var i = 0; i < materials.Length; i++) materials[i] = old[0].sharedMaterial;
+                        into.gameObject.AddComponent<MeshRenderer>().sharedMaterials = materials;
+                        var covered = name == "twisted" ? 4 : name == "bigshroom" ? 2 : 1;
+                        for (var i = 0; i < old.Count && i < covered; i++) old[i].enabled = false;
+                    }
+                    else
+                    {
+                        Assert.IsTrue(DecorSoft.Build(name, into, old, 7), name);
+                        foreach (var r in old) r.enabled = false;
+                    }
+                    Assert.IsEmpty(Holes("@" + name, root.transform), $"{name}@{size}: desenho novo sem colisor");
+                }
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator Objetos_vida_marca_a_malha_e_desliga_com_o_grafico()
         {
@@ -95,8 +140,11 @@ namespace Bento.Tests
             // A marca de cenário por cima guarda a de vida.
             var scenery = ObjetosEstilo.Scenery(marked, 1);
             scenery.GetUVs(Vida.MarkChannel, marks);
-            Assert.AreEqual(1f, marks[0].x, 1e-4f);
-            Assert.AreEqual((float)Vida.Kind.Sway, marks[0].y, 1e-4f);
+            // Um vértice que algum triângulo usa: a marca de cenário vai pelos triângulos da sub-malha (o vértice 0
+            // da cápsula não é de nenhum).
+            var used = scenery.GetTriangles(0)[0];
+            Assert.AreEqual(1f, marks[used].x, 1e-4f);
+            Assert.AreEqual((float)Vida.Kind.Sway, marks[used].y, 1e-4f);
             Objetos.Off = true;
             Assert.AreSame(source, Vida.Mark(source, Vida.Kind.Cloth, 0.1f), "com os objetos de antes não há marca");
             Objetos.Off = false;

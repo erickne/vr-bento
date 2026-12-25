@@ -373,7 +373,8 @@ namespace Bento.Tests
             Assert.AreEqual(0f, visual.localPosition.y, 1e-5f, "parado sem ninguém em cima");
             _player.Teleport(new Vector3(0.5f, 2f, 0.5f), 0f);
             var lowest = 0f;
-            for (var i = 0; i < 12; i++) { yield return null; lowest = Mathf.Min(lowest, visual.localPosition.y); }
+            // Por tempo, não por número de quadros: em lote os quadros passam em menos de um milissegundo.
+            for (var until = Time.time + 0.3f; Time.time < until;) { yield return null; lowest = Mathf.Min(lowest, visual.localPosition.y); }
             Assert.Less(lowest, -0.005f, "afundou");
             Assert.Greater(lowest, -Pisada.DipM - 0.001f, "nunca mais que DipM");
             Assert.AreEqual(box, deck.GetComponent<BoxCollider>().bounds, "o colisor não mexe");
@@ -418,7 +419,8 @@ namespace Bento.Tests
             Assert.Greater(_player.LastLaunch.y, 5f, "lançou");
             _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
             var tallest = 1f;
-            for (var i = 0; i < 8; i++) { yield return null; tallest = Mathf.Max(tallest, coil.localScale.y); }
+            // Por tempo, não por número de quadros: o esticão dura 0,2 s e em lote os quadros passam rápido demais.
+            for (var until = Time.time + 0.25f; Time.time < until;) { yield return null; tallest = Mathf.Max(tallest, coil.localScale.y); }
             Assert.Greater(tallest, 1.3f, "a espiral esticou com o tampo");
             yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(1f, coil.localScale.y, 0.001f, "voltou");
@@ -579,6 +581,54 @@ namespace Bento.Tests
                 var before = System.GC.GetAllocatedBytesForCurrentThread();
                 for (var i = 0; i < 200; i++) foreach (var tick in ticks) tick();
                 Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, $"criança em x={x}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_fala_do_comeco_so_segura_a_crianca_no_chao()
+        {
+            yield return null;
+            var root = new GameObject("Pecas100Narracao");
+            var clip = AudioClip.Create("f1-intro", 44100 * 8, 1, 44100, false);
+            var narration = NarrationPlayer.Create(_game, root.transform);
+            narration.ClipLoader = _ => clip;
+            narration.TextLoader = _ => null;
+            narration.UseStory("s");
+            try
+            {
+                // No ar (mola, pulo, queda): a voz começa, a criança não trava.
+                _player.Grounded = false;
+                narration.LevelStarted("f1");
+                narration.Advance(0.01f);
+                Assert.IsTrue(narration.Busy, "a voz começa na hora");
+                Assert.IsFalse(_player.Frozen, "no ar não trava");
+                // Pousou, mas segurada por uma peça (tirolesa): ainda não.
+                _player.Grounded = true; _player.Held = true;
+                narration.Advance(0.5f);
+                Assert.IsFalse(_player.Frozen, "numa peça não trava");
+                _player.Held = false;
+                narration.Advance(0.1f);
+                Assert.IsTrue(_player.Frozen, "no chão e solta: para e escuta");
+                narration.Skip();
+                Assert.IsFalse(_player.Frozen, "fim da fala devolve o controle");
+
+                // Ficou no ar mais que a espera: a fala segue sem segurar, mesmo pousando depois.
+                narration.StopAll();
+                _player.Grounded = false;
+                narration.LevelFinished("f1");
+                narration.Advance(NarrationPlayer.GapSeconds + 0.01f);
+                narration.Advance(0.01f);
+                Assert.IsTrue(narration.Busy);
+                narration.Advance(NarrationPlayer.HoldWaitSeconds + 0.1f);
+                _player.Grounded = true;
+                narration.Advance(0.1f);
+                Assert.IsFalse(_player.Frozen, "passou da espera: não segura mais");
+            }
+            finally
+            {
+                _player.Grounded = true; _player.Held = false; _player.Frozen = false;
+                Object.Destroy(root);
+                Object.Destroy(clip);
             }
         }
     }

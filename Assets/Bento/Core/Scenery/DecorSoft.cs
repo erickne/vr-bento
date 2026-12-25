@@ -22,6 +22,7 @@ namespace Bento.Core
         private const float ShingleDark = 0.84f;     // tom das fileiras de telha alternadas
         private const float SignBoardH = 0.15f;      // altura da placa pendurada, na unidade do enfeite (x 2,1 no mundo)
         private const float SignBoardDrop = 0.085f;  // do braço até o meio da placa: a ponta de baixo fica a 0,62 (1,3 m no mundo)
+        private const float AwningDropM = 0.05f;     // quanto o toldo da barraca cai de trás para a frente (quase reto)
         private const float ClothWaveM = 0.045f;     // onda de bandeirola e toldo, na ponta solta
         private const float SignSwingDeg = 7f;       // balanço da placa pendurada
         private const float LanternSwingDeg = 5f;
@@ -84,7 +85,7 @@ namespace Bento.Core
                     if (old.Count < 4) return false;
                     Put(RoundMesh.SoftBox(new Vector3(0.8f, 0.5f, 0.6f), 0.05f), into, new Vector3(0f, 0.25f, 0f), M(0));
                     // Telhado de telhas com beiral, cumeeira ao longo de x e no mesmo alto do telhado de antes.
-                    Put(Shingles(0.78f, 0.44f, 0.94f, 4), into, new Vector3(0f, 0.48f, 0f), M(1), Quaternion.Euler(0f, 90f, 0f));
+                    Put(Shingles(ScenerySolid.HutRoofAcrossM, ScenerySolid.HutRoofRiseM, ScenerySolid.HutRoofAlongM, 4), into, new Vector3(0f, ScenerySolid.HutRoofBaseM, 0f), M(1), Quaternion.Euler(0f, 90f, 0f));
                     Put(RoundMesh.SoftBox(new Vector3(0.11f, 0.32f, 0.11f), 0.02f, 1), into, new Vector3(0.22f, 0.85f, 0.1f), M(2));
                     Put(RoundMesh.SoftBox(new Vector3(0.15f, 0.04f, 0.15f), 0.015f, 1), into, new Vector3(0.22f, 1.01f, 0.1f), M(2));
                     Put(RoundMesh.SoftBox(new Vector3(0.17f, 0.32f, 0.04f), 0.07f, 2), into, new Vector3(0f, 0.16f, -0.3f), M(3));
@@ -97,16 +98,17 @@ namespace Bento.Core
                     Put(RoundMesh.SoftBox(new Vector3(0.9f, 0.5f, 0.4f), 0.05f), into, new Vector3(0f, 0.25f, 0f), M(0));
                     foreach (var x in new[] { -0.42f, 0.42f }) Put(Post(0.03f, 1.12f), into, new Vector3(x, 0f, 0.15f), M(1));
                     for (var i = 0; i < 3; i++) Put(Ball(), into, new Vector3(-0.25f + i * 0.25f, 0.56f, 0f), M(7 + i), null, Vector3.one * 0.15f);
-                    // Varas do toldo: a de trás no alto dos paus, a da frente mais baixa.
-                    Put(RoundMesh.SoftBox(new Vector3(0.96f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0f, 1.13f, 0.3f), M(1));
-                    Put(RoundMesh.SoftBox(new Vector3(0.96f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0f, 0.95f, -0.33f), M(1));
+                    // Varas do toldo: a de trás no alto dos paus, a da frente só um pouco mais baixa. O toldo fica quase
+                    // reto, em cima da tábua que segura a criança (ScenerySolid): quem sobe nele pisa onde vê o pano.
+                    Put(RoundMesh.SoftBox(new Vector3(0.96f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0f, 1.11f, 0.3f), M(1));
+                    Put(RoundMesh.SoftBox(new Vector3(0.96f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0f, 1.11f - AwningDropM, -0.33f), M(1));
                     Art.Merge(into, null);
                     // Toldo listrado de pano: preso atrás, cai para a frente e ondula.
-                    var down = new Vector3(0f, -0.29f, -1f).normalized;
+                    var down = new Vector3(0f, -AwningDropM, -0.63f).normalized;
                     var turn = Quaternion.LookRotation(Vector3.Cross(down, Vector3.right), Vector3.right);
                     for (var i = 0; i < 4; i++)
                     {
-                        var strip = Put(RoundMesh.Cloth(0.66f, 0.23f, 4, 1), into, new Vector3(-0.345f + i * 0.23f, 1.15f, 0.3f), M(3 + i), turn);
+                        var strip = Put(RoundMesh.Cloth(0.66f, 0.23f, 4, 1), into, new Vector3(-0.345f + i * 0.23f, 1.13f, 0.3f), M(3 + i), turn);
                         Vida.Mark(strip.gameObject, Vida.Kind.Cloth, ClothWaveM * 0.5f);
                     }
                     return true;
@@ -117,11 +119,13 @@ namespace Bento.Core
                     // Poste com pé largo, braço curto e a lanterna pendurada balançando.
                     Put(RoundMesh.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.08f, 0f), new Vector2(0.08f, 0.04f), new Vector2(0.035f, 0.12f),
                         new Vector2(0.028f, 1f), new Vector2(0.045f, 1.04f), new Vector2(0f, 1.08f) }, LowSides), into, Vector3.zero, M(0));
-                    Put(RoundMesh.SoftBox(new Vector3(0.2f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0.08f, 1f, 0f), M(0));
-                    var hang = DecorProps.Pivot(into, new Vector3(0.16f, 0.99f, 0f));
-                    Put(RoundMesh.Lathe(new[] { new Vector2(0f, -0.21f), new Vector2(0.05f, -0.2f), new Vector2(0.085f, -0.12f), new Vector2(0.06f, -0.05f), new Vector2(0f, -0.04f) }, LowSides), hang, Vector3.zero, M(1));
-                    Put(RoundMesh.Lathe(new[] { new Vector2(0f, -0.06f), new Vector2(0.08f, -0.06f), new Vector2(0.08f, -0.06f), new Vector2(0.02f, -0.01f), new Vector2(0f, 0f) }, LowSides), hang, Vector3.zero, M(0));
-                    DecorProps.Move(hang, SceneryMotion.Kind.Sway, LanternSwingDeg, 0.4f, Vector3.forward);
+                    // Braço curto e lanterna estreita: o desenho novo cabe no lampião de antes (bola em cima do poste).
+                    Put(RoundMesh.SoftBox(new Vector3(0.14f, 0.035f, 0.035f), 0.015f, 1), into, new Vector3(0.05f, 1f, 0f), M(0));
+                    var hang = DecorProps.Pivot(into, new Vector3(0.1f, 0.99f, 0f));
+                    Put(RoundMesh.Lathe(new[] { new Vector2(0f, -0.21f), new Vector2(0.038f, -0.2f), new Vector2(0.065f, -0.12f), new Vector2(0.046f, -0.05f), new Vector2(0f, -0.04f) }, LowSides), hang, Vector3.zero, M(1));
+                    Put(RoundMesh.Lathe(new[] { new Vector2(0f, -0.06f), new Vector2(0.061f, -0.06f), new Vector2(0.061f, -0.06f), new Vector2(0.02f, -0.01f), new Vector2(0f, 0f) }, LowSides), hang, Vector3.zero, M(0));
+                    // Balança para a frente e para trás (em volta do braço), para não bater no poste.
+                    DecorProps.Move(hang, SceneryMotion.Kind.Sway, LanternSwingDeg, 0.4f, Vector3.right);
                     return true;
                 }
                 case "pot":

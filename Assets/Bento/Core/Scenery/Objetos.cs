@@ -319,8 +319,8 @@ namespace Bento.Core
             return false;
         }
 
-        // Quais partes de antes a malha nova cobre (pela ordem em que SceneryBuilder as cria); cipó e bolinha ficam.
-        private static bool Replaced(string name, int part) => name == "twisted" ? part < 4 : name == "bigshroom" ? part < 2 : true;
+        // Quais partes de antes a malha nova cobre (pela ordem em que SceneryBuilder as cria); cipó, bolinha e galho queimado ficam.
+        private static bool Replaced(string name, int part) => name == "twisted" ? part < 4 : name == "bigshroom" ? part < 2 : name == "burnt" ? part < 1 : true;
 
         // Materiais da malha nova, pelas cores das partes de antes: sem contorno, folha como folha.
         private static Material[] PropMaterials(string name, List<MeshRenderer> parts)

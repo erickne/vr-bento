@@ -162,7 +162,8 @@ namespace Bento.Mechanics
             var arm = Mathf.Min(wallHeight - BeamM - 0.25f, SignMaxArmM);
             if (arm - SignDropM < HeadM + 0.2f) return;   // parede baixa demais: sem placa, para ninguém bater a cabeça
             Box(side, new Vector3(0.07f, 0.07f, SignArmM), new Vector3(x, arm, face + SignArmM * 0.5f), Wood, 0.02f);
-            var hang = StructureMechanics.Group(side, "Placa", new Vector3(x, arm - 0.035f, face + SignArmM * 0.58f));
+            // "Live": a tábua balança sozinha, como as coisas vivas das construções (não segura ninguém).
+            var hang = StructureMechanics.Group(side, "Live", new Vector3(x, arm - 0.035f, face + SignArmM * 0.58f));
             Box(hang, new Vector3(0.05f, SignDropM - 0.06f, 0.56f), new Vector3(0f, -(SignDropM + 0.02f) * 0.5f, 0f), Wood, 0.02f);
             for (var s = -1; s <= 1; s += 2)
             {

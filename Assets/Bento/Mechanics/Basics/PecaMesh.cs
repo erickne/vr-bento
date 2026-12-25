@@ -158,6 +158,28 @@ namespace Bento.Mechanics
             return mesh;
         }
 
+        /// <summary>
+        /// Caixa crua de 1 m de lado centrada na origem (a peça escala): 12 triângulos, sem quina redonda.
+        /// Para risco e lasca fininha, onde o chanfro de 44 triângulos não se vê.
+        /// </summary>
+        public static Mesh PlainBox()
+        {
+            const string key = "plainbox";
+            if (Made(key, out var mesh)) return mesh;
+            var draft = new Draft();
+            for (var axis = 0; axis < 3; axis++)
+                for (var side = -1; side <= 1; side += 2)
+                {
+                    var n = Vector3.zero; n[axis] = side;
+                    var u = Vector3.zero; u[(axis + 1) % 3] = 0.5f;
+                    var v = Vector3.zero; v[(axis + 2) % 3] = 0.5f;
+                    var c = n * 0.5f;
+                    draft.Quad(draft.Add(c - u - v, n, Color.white), draft.Add(c + u - v, n, Color.white),
+                        draft.Add(c + u + v, n, Color.white), draft.Add(c - u + v, n, Color.white));
+                }
+            return Keep(key, draft.Bake("pecaPlainBox"));
+        }
+
         // ---- Bloco C: bola leve e peça só com colisor ----
 
         /// <summary>
@@ -205,6 +227,9 @@ namespace Bento.Mechanics
         private const float RopeSwayM = 0.07f;         // m que o meio da corda balança no vento
         private const int RopeSegments = 10, RopeSides = 5;
         private const int CoilPerTurn = 8, CoilSides = 4;
+        private const float LogChamferM = 0.14f;       // m: chanfro do cilindro que é o colisor do toco (RoundMesh.BevelCapM)
+        private const float LogInsideSides = 0.95f;    // o topo plano fica dentro do polígono de 12 lados do colisor
+        private const float LogShoulderSlope = 1.3f;   // queda por metro do ombro do toco: íngreme, não conta como piso
 
         // Número de 0 a 32767 que só depende de n: a mesma tábua sai sempre igual.
         private static int Hash(int n)
@@ -352,10 +377,15 @@ namespace Bento.Mechanics
             var key = $"log {radiusM:0.00} {heightM:0.00}";
             if (Made(key, out var mesh)) return mesh;
             float r = radiusM, h = heightM;
+            // O colisor do toco é o cilindro chanfrado de 12 lados: o topo plano dele acaba LogChamferM antes da beira.
+            // O topo desenhado acaba no mesmo lugar e dali desce num ombro íngreme (não é piso): nada de madeira
+            // plana onde o pé não segura.
+            var flat = Mathf.Max(r * 0.3f, (r - LogChamferM) * LogInsideSides);
+            var drop = Mathf.Min(h * 0.5f, (r - flat) * LogShoulderSlope);
             Color wood = Color.white, ring = new Color(0.8f, 0.78f, 0.74f);
-            return Keep(key, Turn("pecaLog", 10, false,
-                (0f, -h, bark), (r * 0.92f, -h, bark), (r * 0.92f, -0.2f, bark), (r, -0.12f, bark), (r, -0.04f, bark), (r * 0.95f, 0f, bark),
-                (r * 0.95f, 0f, wood), (r * 0.64f, 0f, ring), (r * 0.56f, 0f, wood), (r * 0.3f, 0f, ring), (r * 0.22f, 0f, wood), (0f, 0f, wood)));
+            return Keep(key, Turn("pecaLog", 12, false,
+                (0f, -h, bark), (r * 0.92f, -h, bark), (r * 0.92f, -drop - 0.2f, bark), (r, -drop - 0.06f, bark), (r, -drop, bark), (flat, 0f, bark),
+                (flat, 0f, wood), (flat * 0.68f, 0f, ring), (flat * 0.6f, 0f, wood), (flat * 0.32f, 0f, ring), (flat * 0.24f, 0f, wood), (0f, 0f, wood)));
         }
 
         /// <summary>
