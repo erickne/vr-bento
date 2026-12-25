@@ -20,7 +20,7 @@ namespace Bento.Core
 
         private static readonly float[] Rates = { 0.2f, 0.5f, 0.8f, 1f };
         private static readonly int[] Budgets = { 120, 260, 450, 650 };
-        private static readonly int[] Nears = { 4, 8, 12, 16 };
+        private static readonly int[] Nears = { 6, 12, 20, 28 };
 
         /// <summary>Quanto da emissão normal sai na qualidade atual (0,2 a 1).</summary>
         public static float RateScale => Rates[Mathf.Clamp(Quality, 0, 3)];
@@ -31,7 +31,7 @@ namespace Bento.Core
         /// <summary>Sinais de perigo nunca saem com menos que isto da emissão normal.</summary>
         public const float SignalFloor = 0.6f;
         /// <summary>Longe disto da câmera um emissor contínuo para e some (m).</summary>
-        public const float CullM = 45f;
+        public const float CullM = 60f;
 
         /// <summary>Altura do chão de quem não sabe onde está o chão: não some por altura.</summary>
         public const float NoGround = float.NaN;

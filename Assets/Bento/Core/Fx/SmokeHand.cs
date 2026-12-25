@@ -11,7 +11,7 @@ namespace Bento.Core
     {
         private const int Fingers = 5;
         private const int Joints = 3;                    // segmentos por dedo
-        private const float SmokePerSecond = 150f;       // nuvens por segundo na mão inteira (qualidade 3)
+        private const float SmokePerSecond = 220f;       // nuvens por segundo na mão inteira (qualidade 3)
         private const float GlowPerSecond = 55f;         // brilhos de brasa por segundo
         private const float SmokeLifeS = 0.55f;          // s de vida de cada nuvem (curta: o dedo fica nítido)
         private const float CurlRad = 1.25f;             // rad que cada junta dobra com a mão fechada
@@ -226,12 +226,12 @@ namespace Bento.Core
             {
                 _smokeDebt -= 1f;
                 var i = PickBone();
-                var at = Vector3.Lerp(_a[i], _b[i], Random.value) + Random.insideUnitSphere * _r[i] * 0.45f;
+                var at = Vector3.Lerp(_a[i], _b[i], Random.value) + Random.insideUnitSphere * _r[i] * 0.3f;
                 // Desfazendo: as nuvens saem para fora e para cima, cada vez mais rápido.
                 var away = (at - Palm).normalized * (0.4f + scatter * 3f) * _size * 0.3f + Vector3.up * scatter * _size * 0.4f;
                 p.position = at;
                 p.velocity = Random.insideUnitSphere * _size * 0.04f + away + Vector3.up * _size * 0.03f;
-                p.startSize = _r[i] * Random.Range(1.6f, 2.3f);
+                p.startSize = _r[i] * Random.Range(1.15f, 1.6f);
                 p.startLifetime = SmokeLifeS * Random.Range(0.8f, 1.2f) * (1f + scatter);
                 p.startColor = Color.Lerp(Smoke, SmokeEdge, Random.value * 0.6f);
                 p.rotation = Random.Range(0f, 360f);

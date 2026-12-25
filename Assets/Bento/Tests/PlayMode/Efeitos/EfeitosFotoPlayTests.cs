@@ -35,7 +35,7 @@ namespace Bento.Tests
             // Fumaça da casinha (floresta-1): o emissor "Smoke" mais perto do começo.
             yield return Open("floresta-1", a => app = a);
             var smoke = Nearest<ParticleSystem>(app, p => p.name == "Smoke");
-            if (smoke != null) { yield return new WaitForSeconds(2f); Near(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine"); }
+            if (smoke != null) yield return Look(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine");
             else Debug.Log("EFEITOS sem fumaça de casinha em floresta-1");
             // Poeira de pouso, poof de captura e comemoração, perto da criança.
             var feet = app.Game.Player.Body.position;
@@ -58,14 +58,14 @@ namespace Bento.Tests
             // Fogueira de noite (floresta-4).
             yield return Open("floresta-4", a => app = a);
             var fire = Nearest<Campfire>(app, _ => true);
-            if (fire != null) { yield return new WaitForSeconds(1.5f); Near(app, fire.transform.position + Vector3.up * 0.8f, 3.4f, 1f, "fogueira"); }
+            if (fire != null) yield return Look(app, fire.transform.position + Vector3.up * 0.8f, 3.4f, 1f, "fogueira");
             Close(app);
             yield return null;
 
             // Tochas na caverna (caverna-4).
             yield return Open("caverna-4", a => app = a);
             var torch = Nearest<Torch>(app, _ => true);
-            if (torch != null) Near(app, torch.transform.position, 3f, 0.2f, "tocha");
+            if (torch != null) yield return Look(app, torch.transform.position, 3f, 0.2f, "tocha");
             else Debug.Log("EFEITOS sem tocha em caverna-4");
             Shoot(app.Game.Camera.Camera, null, "caverna4-jogo");
             Close(app);
@@ -77,16 +77,22 @@ namespace Bento.Tests
             var geyser = Nearest<Geyser>(app, _ => true);
             if (geyser != null)
             {
+                var geyserAt = geyser.transform.position + Vector3.up * 2.5f;
+                var geyserEye = Eye(app, app.Game.Player.Body.position, geyserAt, 7f, 0.5f);
+                var back = geyserEye - geyserAt; back.y = 0f;
+                app.Game.Player.Teleport(geyserEye + back.normalized * 2.5f + Vector3.up * 0.3f, 0f);
+                yield return new WaitForSeconds(1f);
+                for (var t = 0f; t < 8f && geyser.Erupting; t += Time.deltaTime) yield return null;
                 for (var t = 0f; t < 8f && !geyser.Erupting; t += Time.deltaTime) yield return null;
                 yield return new WaitForSeconds(0.35f);
-                Near(app, geyser.transform.position + Vector3.up * 2.5f, 7f, 0.5f, "geiser");
+                Shoot(app.Game.Camera.Camera, (geyserEye, geyserAt), "geiser");
             }
             var lava = Nearest<Lava>(app, _ => true);
-            if (lava != null) Near(app, lava.transform.position + Vector3.up * 0.5f, 5f, 2f, "lava");
+            if (lava != null) yield return Look(app, lava.transform.position + Vector3.up * 0.5f, 5f, 2f, "lava");
             // Mão de fumaça (cena do montanha-5) em três poses: esticando aberta, agarrando, se desfazendo.
             var cam = app.Game.Camera.Camera.transform;
             var flat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-            var wrist = cam.position + flat * 9f + Vector3.down * 3f;
+            var wrist = cam.position + flat * 7f + Vector3.down * 1.5f;
             var prey = new GameObject("Alvo").transform;
             prey.position = cam.position + flat * 6f + Vector3.up * 1.5f + Vector3.Cross(Vector3.up, flat) * 1.5f;
             var hand = SmokeHand.Create(null, wrist, 4f);
@@ -192,6 +198,30 @@ namespace Bento.Tests
         }
 
         // Foto de perto: a câmera fica do lado de onde a criança começou, a dist metros, um pouco acima.
+        // Como Near, mas antes leva a criança para trás da câmera e espera: o campo de efeitos liga os emissores
+        // perto de onde a câmera do jogo de fato está (a foto não pode mostrar o efeito desligado por distância).
+        private static IEnumerator Look(GameApp app, Vector3 target, float dist, float up, string name)
+        {
+            var origin = app.Game.Player.Body.position;
+            var eye = Eye(app, origin, target, dist, up);
+            var back = eye - target; back.y = 0f;
+            app.Game.Player.Teleport(eye + back.normalized * 2.5f + Vector3.up * 0.3f, 0f);
+            yield return new WaitForSeconds(2.5f);
+            Shoot(app.Game.Camera.Camera, (eye, target), name);
+        }
+
+        private static Vector3 Eye(GameApp app, Vector3 origin, Vector3 target, float dist, float up)
+        {
+            var from = origin - target;
+            from.y = 0f;
+            if (from.sqrMagnitude < 0.5f) from = -app.Game.Camera.PlanarForward;
+            from.Normalize();
+            var side = Vector3.Cross(Vector3.up, from);
+            var eye = target + from * dist + side * dist * 0.35f + Vector3.up * (up + dist * 0.15f);
+            if (Physics.Linecast(target, eye, out var wall, ~0, QueryTriggerInteraction.Ignore)) eye = Vector3.Lerp(target, wall.point, 0.85f);
+            return eye;
+        }
+
         private static void Near(GameApp app, Vector3 target, float dist, float up, string name)
         {
             var from = app.Game.Player.Body.position - target;

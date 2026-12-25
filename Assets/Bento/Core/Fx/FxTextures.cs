@@ -18,6 +18,8 @@ namespace Bento.Core
         /// <summary>Quadros de uma figura só.</summary>
         public const int Dot = 4, Star = 5, Leaf = 6, Ring = 7, Paper = 8, Flame = 9, Drop = 10;
 
+        private const int EdgePx = 8;      // borda vazia de cada quadro (px): sobra 1 px vazio no último mipmap
+        private const int MipLevels = 4;   // 128 → 16 px por quadro; abaixo disso os quadros vizinhos se misturam
         private static Texture2D _atlas;
 
         /// <summary>O atlas (feito na primeira vez, em cache).</summary>
@@ -36,7 +38,7 @@ namespace Bento.Core
                 Draw(px, Paper, PaperAt);
                 Draw(px, Flame, FlameAt);
                 Draw(px, Drop, DropAt);
-                _atlas = new Texture2D(size, size, TextureFormat.RGBA32, true)
+                _atlas = new Texture2D(size, size, TextureFormat.RGBA32, MipLevels, false)
                 {
                     name = "FxAtlas", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 0,
                 };
@@ -59,7 +61,7 @@ namespace Bento.Core
                 var c = f((i + 0.5f) / Cell - 0.5f, (j + 0.5f) / Cell - 0.5f);
                 // Borda do quadro sempre vazia: nada vaza para o vizinho nos mipmaps.
                 var edge = Mathf.Min(Mathf.Min(i, j), Mathf.Min(Cell - 1 - i, Cell - 1 - j));
-                if (edge < 2) c.a = 0f;
+                if (edge < EdgePx) c.a = 0f;
                 px[(cy + j) * size + cx + i] = c;
             }
         }
@@ -105,7 +107,7 @@ namespace Bento.Core
             d *= 0.75f + 0.5f * Fbm(x * 9f + v * 3.1f, y * 9f, v);
             // Nada passa da borda do quadro.
             var rr = Mathf.Sqrt(x * x + y * y);
-            return d * Mathf.Clamp01((0.47f - rr) / 0.12f);
+            return d * Mathf.Clamp01((0.43f - rr) / 0.12f);
         }
 
         private static Color PuffAt(float x, float y, int v)
@@ -129,7 +131,7 @@ namespace Bento.Core
         {
             var ax = Mathf.Abs(x); var ay = Mathf.Abs(y);
             var core = Mathf.Exp(-(x * x + y * y) / 0.004f);
-            var rays = Mathf.Exp(-ax * 60f) * Mathf.Clamp01(1f - ay / 0.46f) + Mathf.Exp(-ay * 60f) * Mathf.Clamp01(1f - ax / 0.46f);
+            var rays = Mathf.Exp(-ax * 60f) * Mathf.Clamp01(1f - ay / 0.42f) + Mathf.Exp(-ay * 60f) * Mathf.Clamp01(1f - ax / 0.42f);
             var halo = Mathf.Exp(-(x * x + y * y) / 0.02f) * 0.35f;
             return new Color(1f, 1f, 1f, Mathf.Clamp01(core + rays * 0.9f + halo));
         }
@@ -137,20 +139,20 @@ namespace Bento.Core
         // Folha: oval de pontas finas, nervura do meio mais escura, um lado mais claro.
         private static Color LeafAt(float x, float y)
         {
-            var u = y / 0.44f;
+            var u = y / 0.4f;
             var w = 0.2f * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)) * (1f - 0.25f * u);
-            var inside = Mathf.Clamp01((w - Mathf.Abs(x)) / 0.02f) * Mathf.Clamp01((0.44f - Mathf.Abs(y)) / 0.02f);
+            var inside = Mathf.Clamp01((w - Mathf.Abs(x)) / 0.02f) * Mathf.Clamp01((0.4f - Mathf.Abs(y)) / 0.02f);
             var rib = Mathf.Exp(-x * x / 0.00012f) * (Mathf.Abs(u) < 0.95f ? 1f : 0f);
             var shade = (x > 0f ? 1f : 0.85f) * (1f - 0.35f * rib);
-            var stem = Mathf.Clamp01((0.012f - Mathf.Abs(x)) / 0.006f) * (y < -0.38f && y > -0.48f ? 1f : 0f);
+            var stem = Mathf.Clamp01((0.012f - Mathf.Abs(x)) / 0.006f) * (y < -0.36f && y > -0.43f ? 1f : 0f);
             return new Color(shade, shade, shade, Mathf.Max(inside, stem));
         }
 
         private static Color RingAt(float x, float y)
         {
             var r = Mathf.Sqrt(x * x + y * y);
-            var a = Mathf.Exp(-Mathf.Pow((r - 0.37f) / 0.045f, 2f)) + 0.25f * Mathf.Exp(-Mathf.Pow((r - 0.3f) / 0.08f, 2f));
-            return new Color(1f, 1f, 1f, Mathf.Clamp01(a * Mathf.Clamp01((0.47f - r) / 0.04f)));
+            var a = Mathf.Exp(-Mathf.Pow((r - 0.34f) / 0.045f, 2f)) + 0.25f * Mathf.Exp(-Mathf.Pow((r - 0.3f) / 0.08f, 2f));
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(a * Mathf.Clamp01((0.43f - r) / 0.04f)));
         }
 
         // Papel de confete: retângulo de cantos redondos, um lado mais escuro (parece que vira no ar).
@@ -168,7 +170,7 @@ namespace Bento.Core
         // Língua de fogo: gota de ponta para cima, mais clara (e opaca) embaixo, ruído na borda.
         private static Color FlameAt(float x, float y)
         {
-            var t = Mathf.Clamp01((y + 0.42f) / 0.86f);                // 0 base, 1 ponta
+            var t = Mathf.Clamp01((y + 0.4f) / 0.8f);                // 0 base, 1 ponta
             var w = 0.24f * Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.6f)) * (1f - 0.6f * t);
             var n = Fbm(x * 8f, y * 5f, 77);
             var inside = Mathf.Clamp01((w * (0.8f + 0.4f * n) - Mathf.Abs(x)) / 0.05f);
@@ -179,8 +181,8 @@ namespace Bento.Core
 
         private static Color DropAt(float x, float y)
         {
-            var w = 0.07f * Mathf.Clamp01(1f - Mathf.Abs(y) / 0.44f);
-            var a = Mathf.Exp(-x * x / Mathf.Max(0.0002f, w * w)) * Mathf.Clamp01((0.44f - Mathf.Abs(y)) / 0.1f);
+            var w = 0.07f * Mathf.Clamp01(1f - Mathf.Abs(y) / 0.4f);
+            var a = Mathf.Exp(-x * x / Mathf.Max(0.0002f, w * w)) * Mathf.Clamp01((0.4f - Mathf.Abs(y)) / 0.1f);
             return new Color(1f, 1f, 1f, a);
         }
     }
