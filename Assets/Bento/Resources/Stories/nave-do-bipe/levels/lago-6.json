@@ -280,6 +280,22 @@
    "z": 41.0,
    "yaw": 270,
    "args": ""
+  },
+  {
+   "type": "arena",
+   "x": -17.0,
+   "y": 2.0,
+   "z": 1.0,
+   "yaw": 90,
+   "args": "radius=8;boss=boss_duo;style=stone;theme=lake"
+  },
+  {
+   "type": "heart",
+   "x": -5.0,
+   "y": 2.0,
+   "z": 1.0,
+   "yaw": 0,
+   "args": ""
   }
  ],
  "missions": [
@@ -350,6 +366,16 @@
      "goal": "checkpoint:*",
      "count": 8,
      "icon": "flag"
+    }
+   ]
+  },
+  {
+   "id": "chefe",
+   "steps": [
+    {
+     "goal": "signal:boss",
+     "count": 1,
+     "icon": "star"
     }
    ]
   },
