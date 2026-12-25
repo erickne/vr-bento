@@ -288,6 +288,7 @@ namespace Bento.Mechanics
             _self.position = SuperJump.Target;
             ClearMark();
             _game.Audio.Play(Cue.VillainLand, _self.position, Mathf.Clamp01(0.6f + 0.2f * Heft));
+            Fx.Shock(_self, _self.position, new Color(1f, 0.92f, 0.75f, 0.8f), SuperJumpMove.ShockRadiusM * Mathf.Max(1f, Heft));   // pisão: a onda mostra o alcance
             _game.Audio.Play(Cue.VillainDizzy, _self.position, 0.6f);
             var player = _game.Player;
             if (player == null || _fair.PlayerSafe || player.Frozen) return;
