@@ -57,6 +57,8 @@ namespace Bento.Mechanics
         // Enfeite só de desenho (telhas, portas, janelas, placa): some enquanto alguma peça do grupo está transparente.
         private GameObject _roofTrim;
         private GameObject _wallTrim;
+        private TrimFade _roofFade;
+        private TrimFade _wallFade;
         private string _door = "s";
         private bool _cabin;
 
@@ -73,6 +75,12 @@ namespace Bento.Mechanics
         private float _wallHeight = 3f;
         private bool _hasRoof = true;
 
+        /// <summary>Opacidade do enfeite do telhado (telhas, cumeeira): 1 inteiro, 0 sumido; some junto com o telhado.</summary>
+        public float RoofTrimAmount => _roofFade != null ? _roofFade.Amount : 1f;
+        /// <summary>Verdadeiro enquanto o enfeite do telhado está no meio do sumiço (material transparente).</summary>
+        public bool RoofTrimFading => _roofFade != null && _roofFade.Fading;
+        /// <summary>O enfeite do telhado (null na casa de antes, sem enfeite).</summary>
+        public GameObject RoofTrim => _roofTrim;
         /// <summary>Verdadeiro enquanto a criança está dentro da casa.</summary>
         public bool Inside { get; private set; }
         /// <summary>Verdadeiro se o telhado está à vista (inteiro ou transparente; ele nunca some).</summary>
@@ -223,7 +231,11 @@ namespace Bento.Mechanics
         {
             if (!_cabin || Objetos.Off || _roof == null) return;
             if (FreeChimneySpot(out var spot)) Chimney(spot);
-            else if (_wallTrim != null) HouseTrim.Flue(_wallTrim.transform, _w, _d, _wallHeight, _door, WallThickness, Stone);
+            else if (_wallTrim != null)
+            {
+                HouseTrim.Flue(_wallTrim.transform, _w, _d, _wallHeight, _door, WallThickness, Stone);
+                _wallFade?.Refresh();
+            }
         }
 
         // Os quatro cantos do telhado, primeiro os de trás (longe da porta). Um canto serve se nenhuma peça da fase
@@ -309,6 +321,7 @@ namespace Bento.Mechanics
             _roofPieces.Add(MakePiece(chimney, box, Stone));
             SolidChimney = true;
             if (_roofTrim != null) HouseTrim.ChimneyTop(_roofTrim.transform, new Vector3(spot.x, top, spot.z), ChimneyM, Stone);
+            _roofFade?.Refresh();
         }
 
         /// <summary>Piso a altura h com um vão junto a uma parede, onde mora a escada que sobe por dentro.</summary>
@@ -351,8 +364,8 @@ namespace Bento.Mechanics
             foreach (var piece in _roofPieces) FadeTo(piece, seeThrough, dt);
             var toCamera = seeThrough && camera.Camera != null ? camera.Camera.transform.position - Player.Center : Vector3.zero;
             foreach (var piece in _wallPieces) FadeTo(piece, seeThrough && Between(piece, toCamera), dt);
-            ShowTrim(_roofTrim, _roofPieces);
-            ShowTrim(_wallTrim, _wallPieces);
+            ShowTrim(ref _roofFade, _roofTrim, _roofPieces);
+            ShowTrim(ref _wallFade, _wallTrim, _wallPieces);
 
             if (_floorVisual == null) return;
             // O colisor do piso fica sempre: só o desenho some, e só para quem está embaixo.
@@ -370,13 +383,15 @@ namespace Bento.Mechanics
             return piece.Collider.Raycast(ray, out _, Mathf.Max(CameraReach, toCamera.magnitude));
         }
 
-        // O enfeite não fica transparente: some inteiro enquanto alguma peça firme do grupo não está inteira.
-        private static void ShowTrim(GameObject trim, List<Piece> pieces)
+        // O enfeite some junto com a peça firme mais transparente do grupo: vai de inteiro a nada no mesmo tempo
+        // em que ela vai de inteira a SeeThroughAlpha (antes ele apagava de uma vez no primeiro quadro).
+        private static void ShowTrim(ref TrimFade fade, GameObject trim, List<Piece> pieces)
         {
             if (trim == null) return;
-            var whole = true;
-            foreach (var piece in pieces) whole &= piece.Alpha >= WholeAlpha;
-            if (trim.activeSelf != whole) trim.SetActive(whole);
+            if (fade == null) fade = new TrimFade(trim);
+            var alpha = 1f;
+            foreach (var piece in pieces) alpha = Mathf.Min(alpha, piece.Alpha);
+            fade.Set(alpha >= WholeAlpha ? 1f : Mathf.InverseLerp(SeeThroughAlpha, 1f, alpha));
         }
 
         private static Piece MakePiece(GameObject go, Collider collider, Color color)
@@ -413,6 +428,8 @@ namespace Bento.Mechanics
         {
             foreach (var piece in _roofPieces) if (piece.Clear != null) Destroy(piece.Clear);
             foreach (var piece in _wallPieces) if (piece.Clear != null) Destroy(piece.Clear);
+            _roofFade?.Dispose();
+            _wallFade?.Dispose();
         }
     }
 }
