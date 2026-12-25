@@ -69,6 +69,7 @@ namespace Bento.Mechanics
         private float _stuckS;
         private float _boredS;
         private WeakSign _weak;
+        private bool _groundLater;
 
         /// <summary>Nome do tipo, como foi registrado (hopper, crab...). Vai para a mochila como "villain:tipo".</summary>
         protected abstract string Type { get; }
@@ -127,6 +128,8 @@ namespace Bento.Mechanics
         protected float Speed => _speed * (_health != null ? _health.Anger : 1f);
         protected float Sight { get; private set; }
         protected Vector3 Home { get; private set; }
+        /// <summary>Onde começou, com os pés no chão (voador e quem mergulha: o chão debaixo de casa).</summary>
+        public Vector3 StartPoint => Home;
         /// <summary>Liga o "!" por cima da cabeça (além dos avisos dos movimentos).</summary>
         protected bool Alert { get; set; }
 
@@ -283,8 +286,9 @@ namespace Bento.Mechanics
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", DefaultSpeedMps)) * Pace.Speed / Mathf.Sqrt(Scale);
             Sight = Mathf.Max(0.5f, args.GetFloat("sight", DefaultSightM));
             Physics.SyncTransforms();
-            if (VillainMotion.TryGround(transform.position, transform.position.y, 3f, 1f, null, out var y))
+            if (VillainMotion.TryGround(transform.position, transform.position.y, StartGround.NearUpM, StartGround.NearDownM, null, out var y))
                 transform.position = new Vector3(transform.position.x, y, transform.position.z);
+            else _groundLater = true;   // sem chão perto: procura no Start, com a fase inteira montada (o deque pode vir depois)
             Home = transform.position;
 
             Visual = Child("Visual", transform);
@@ -470,6 +474,19 @@ namespace Bento.Mechanics
         }
 
         // ---------- Quadro a quadro ----------
+
+        // Posto no ar ou enterrado pela fase (cartão 88): leva casa e corpo juntos para o chão de verdade.
+        private void Start()
+        {
+            if (!_groundLater) return;
+            _groundLater = false;
+            Physics.SyncTransforms();
+            if (!StartGround.Find(Home, transform, out var y) || Mathf.Abs(y - Home.y) < 0.01f) return;
+            var lift = Vector3.up * (y - Home.y);
+            Home += lift;
+            transform.position += lift;
+            _lastPosition = transform.position;
+        }
 
         protected virtual void Update()
         {

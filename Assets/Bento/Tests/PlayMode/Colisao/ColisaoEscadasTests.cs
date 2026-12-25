@@ -16,6 +16,14 @@ namespace Bento.Tests
     {
         private const float UpS = 4.5f;            // s de jogo para subir uma passagem
         private const float DownS = 3.5f;          // s para descer
+        private const float DownMps = 3f;          // m/s descendo (a escada da muralha do castelo médio tem 12,5 m)
+
+        // Escada comprida: 3,5 s não davam para descer 12,5 m; o corpo era parado ainda andando a 3,5 m/s, a 0,5 m do pé.
+        private static float DownTime(CastleLink link)
+        {
+            var flat = link.To - link.From; flat.y = 0f;
+            return Mathf.Max(DownS, flat.magnitude / DownMps + 1f);
+        }
         private const float RouteS = 9f;           // s para o caminho de exemplo inteiro
         private const float ArriveYM = 0.45f;
         private const float LadderMps = 2.2f;      // m/s que a escada de mão sobe (Ladder.ClimbSpeed)      // m de diferença de altura que ainda conta como chegou
@@ -105,13 +113,14 @@ namespace Bento.Tests
                     if (near && Mathf.Abs(p.y - goal.y) < ArriveYM && leg.Rig.Motor.Grounded)
                     {
                         leg.Rig.Stop();
-                        if (leg.Phase == 0 && leg.Link.Kind == "stairs" && leg.Link.Both) { leg.Phase = 1; leg.Until = Time.time + DownS; }
+                        if (leg.Phase == 0 && leg.Link.Kind == "stairs" && leg.Link.Both) { leg.Phase = 1; leg.Until = Time.time + DownTime(leg.Link); }
                         else leg.Phase = 2;
                     }
                     else if (Time.time > leg.Until)
                     {
+                        leg.Fail = $"{(leg.Phase == 0 ? "subindo" : "descendo")}: não chegou a {goal - leg.Rig.Offset:F2}, parou em {p - leg.Rig.Offset:F2}" +
+                            $" (chão={leg.Rig.Motor.Grounded}; encostado em: {Touching(leg.Rig, goal)})";
                         leg.Rig.Stop();
-                        leg.Fail = $"{(leg.Phase == 0 ? "subindo" : "descendo")}: não chegou a {goal - leg.Rig.Offset:F2}, parou em {p - leg.Rig.Offset:F2}";
                         leg.Phase = 2;
                     }
                 }
@@ -129,7 +138,29 @@ namespace Bento.Tests
             Assert.IsEmpty(problems, $"{type}({args}):" + ColisaoProbe.Report(problems, 20));
         }
 
-        private const int LegPoints = 10;          // pontos do caminho por corpo
+        // O que segura o corpo parado: colisores a 0,15 m do corpo, na direção do alvo, com o caminho na peça.
+        private static string Touching(ColisaoRig rig, Vector3 goal)
+        {
+            var body = rig.Motor.Body.position;
+            var flat = goal - body; flat.y = 0f;
+            var ahead = body + (flat.sqrMagnitude > 1e-4f ? flat.normalized * 0.15f : Vector3.zero);
+            var names = new List<string>();
+            foreach (var c in Physics.OverlapCapsule(ahead + Vector3.up * 0.3f, ahead + Vector3.up * 0.9f, 0.3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c is CharacterController || c.transform.IsChildOf(rig.Motor.Body)) continue;
+                var b = c.bounds;
+                names.Add($"{ColisaoProbe.PathOf(c.transform, rig.Piece.transform)}[{c.GetType().Name} {b.min - rig.Offset:F2}..{b.max - rig.Offset:F2}]");
+            }
+            var below = Physics.Raycast(body + Vector3.up * 0.5f, Vector3.down, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore)
+                ? $"{ColisaoProbe.PathOf(hit.collider.transform, rig.Piece.transform)} a {hit.point.y - rig.Offset.y:F2} m, normal {hit.normal:F2}" : "nada";
+            var move = rig.Motor.Velocity;
+            var ahead2 = move.sqrMagnitude > 1e-4f && Physics.CapsuleCast(body + Vector3.up * 0.31f, body + Vector3.up * 0.89f, 0.29f, move.normalized, out var block, 0.6f, ~0, QueryTriggerInteraction.Ignore)
+                ? $"{ColisaoProbe.PathOf(block.collider.transform, rig.Piece.transform)}[{block.collider.GetType().Name}] a {block.distance:F2} m, ponto {block.point - rig.Offset:F2}, normal {block.normal:F2}" : "nada";
+            return (names.Count == 0 ? "nada" : string.Join("; ", names)) + $"; no caminho: {ahead2}" +
+                   $"; embaixo: {below}; segura={rig.Motor.Held} parado={rig.Motor.Frozen} vel={rig.Motor.Velocity:F2} comando={rig.Input.Held.Move:F2}";
+        }
+
+        private const int LegPoints = 4;           // pontos do caminho por corpo (pirâmide: com mais, o tempo acabava ainda andando)
         private const float LegM = 18f;            // m de caminho por corpo
         private const float SignalWaitS = 3.3f;
         private const float StuckS = 0.5f;         // s parado que conta como empacado
@@ -146,6 +177,8 @@ namespace Bento.Tests
             public float MarkAt;
             public float SideUntil;        // até quando desvia de lado (contornando um tronco, um poste)
             public float Side = 1f;        // para que lado desvia; troca a cada vez que empaca
+            public int Stalls;             // quantas vezes empacou
+            public float ReachedAt;        // quando chegou ao último ponto alcançado
         }
 
         // Corta o caminho em pedaços curtos que se andam ao mesmo tempo, cada um na sua cópia da peça: o caminho inteiro
@@ -199,6 +232,7 @@ namespace Bento.Tests
             // Um pouco acima do ponto: um ponto de caminho no meio de uma escada não pode nascer dentro do degrau.
             foreach (var w in walkers) w.Rig.Body(w.Points[0] + Vector3.up * 0.3f);
             yield return null;
+            foreach (var w in walkers) { w.ReachedAt = Time.time; w.MarkAt = Time.time; w.Mark = w.Rig.Motor.Body.position; }
             var end = Time.time + RouteS - (signals.Count > 0 ? SignalWaitS : 0f);
             var busy = true;
             while (busy && Time.time < end)
@@ -213,10 +247,10 @@ namespace Bento.Tests
                     var now = w.Rig.Motor.Body.position;
                     if (Time.time - w.MarkAt > StuckS)
                     {
-                        if (Vector3.Distance(now, w.Mark) < StuckM) { w.SideUntil = Time.time + SideS; w.Side = -w.Side; }
+                        if (Vector3.Distance(now, w.Mark) < StuckM) { w.SideUntil = Time.time + SideS; w.Side = -w.Side; w.Stalls++; }
                         w.Mark = now; w.MarkAt = Time.time;
                     }
-                    if (w.Rig.Steer(w.Points[w.Next], true, Time.time < w.SideUntil ? w.Side : 0f)) w.Next++;
+                    if (w.Rig.Steer(w.Points[w.Next], true, Time.time < w.SideUntil ? w.Side : 0f)) { w.Next++; w.ReachedAt = Time.time; }
                 }
                 yield return null;
                 foreach (var w in walkers) w.Rig.Check($"indo ao ponto {w.First + w.Next}");
@@ -230,7 +264,8 @@ namespace Bento.Tests
                 var at = rig.Motor.Body.position - rig.Offset;
                 var last = w.Points[w.Points.Count - 1];
                 if (w.Next < w.Points.Count)
-                    problems.Add($"parou antes do ponto {w.First + w.Next} de {route.Count} ({w.Points[w.Next] - rig.Offset:F2}), em {at:F2}");
+                    problems.Add($"parou antes do ponto {w.First + w.Next} de {route.Count} ({w.Points[w.Next] - rig.Offset:F2}), em {at:F2}" +
+                        $" [empacou {w.Stalls}x; último ponto há {Time.time - w.ReachedAt:0.0} s; mexeu {Vector3.Distance(rig.Motor.Body.position, w.Mark):0.00} m nos últimos {Time.time - w.MarkAt:0.0} s]");
                 else if (Mathf.Abs(rig.Motor.Body.position.y - last.y) > ArriveYM)
                     problems.Add($"chegou ao ponto {w.First + w.Points.Count - 1} em outra altura: {at:F2} em vez de {last - rig.Offset:F2}");
                 if (rig.Inside != null) problems.Add(rig.Inside);

@@ -139,6 +139,18 @@ namespace Bento.Core
             return Enqueue(level ?? _level, Narration.Outro, null, OutroPriority, true) ? _queue[_queue.Count - 1].Clip.length : 0f;
         }
 
+        /// <summary>
+        /// Esta fala não vai tocar: sai da fila e conta como ouvida (no save também). Uma cena de história que já diz
+        /// a mesma coisa (a mão de fumaça é a fala do fim da montanha-5) usa para as duas não falarem juntas.
+        /// </summary>
+        public void Silence(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            _queue.RemoveAll(e => e.Key == key);
+            if (_current != null && _current.Key == key) End();
+            if (_heardHere.Add(key)) MarkHeard?.Invoke(key);
+        }
+
         /// <summary>Corta a fala atual (a próxima da fila vem depois do respiro).</summary>
         public void Skip()
         {
@@ -207,6 +219,7 @@ namespace Bento.Core
             var key = Narration.ClipName(level, kind, mission);
             if (Heard(key) || (_current != null && _current.Key == key) || _queue.Exists(e => e.Key == key)) return false;
             var line = _book.Find(level, kind, mission);
+            if (!string.IsNullOrEmpty(line?.cutscene)) return false;   // a cena toca esta fala, não a narração
             var clip = ClipLoader?.Invoke(Narration.ClipPath(_story, line != null ? line.Clip : key));
             if (clip == null || clip.length <= 0f) return false;   // sem áudio: silêncio, sem espera
             _queue.Add(new Entry

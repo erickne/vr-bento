@@ -57,10 +57,13 @@ namespace Bento.App
         /// <summary>Fases por mundo no mapa quando a historinha não diz (story.json "levelsPerPage").</summary>
         public const int LevelsPerWorld = StoryInfo.DefaultLevelsPerPage;
         /// <summary>Fases por mundo no mapa da historinha da partida.</summary>
+        /// <summary>As cenas de história da partida.</summary>
+        public CutsceneDirector Cutscenes => _cutscene;
         public int LevelsPerPage => StoryCatalog.Find(_story)?.LevelsPerPage ?? LevelsPerWorld;
         private BipeVoice _voice;
         // Narração da história (começo e fim de cada fase, missões); o texto vem depois, em Resources/Stories/<historinha>/narration.
         private NarrationPlayer _narration;
+        private CutsceneDirector _cutscene;
         private Bipe _bipe;
         private string _narrationIcon = "";
         private const float OutroSafetySeconds = 10f;   // fim da fase: espera a fala do fim, nunca mais que isto além dela
@@ -96,6 +99,8 @@ namespace Bento.App
             // Save em arquivo; o que estava no PlayerPrefs é copiado uma vez e o antigo fica onde está.
             var files = new FileSaveStore(Application.persistentDataPath);
             FileSaveStore.Migrate(new PlayerPrefsSaveStore(), files);
+            // Ordem nova das fases (história de 24/12/2026): save antigo recomeça a jornada, guardando o que ganhou.
+            for (var slot = 0; slot < ParentsPanel.ProfileCount; slot++) JourneyRestart.Run(files, slot);
             Create(files);
         }
 
@@ -153,9 +158,20 @@ namespace Bento.App
             _narration.IsHeard = key => _save != null && _save.HasHeard(key);
             _narration.MarkHeard = key => _save?.MarkHeard(key);
             // Uma voz por vez: a narração espera a fala curta do Bipe acabar, e o Bipe espera a narração.
-            _narration.OtherVoiceBusy = () => _voice.Busy;
-            _voice.Hush = () => _narration.Busy || _narration.HasQueued;
+            // Cenas de história (cartão 94): uma vez por perfil, e as outras falas esperam por elas.
+            _cutscene = CutsceneDirector.Create(Game, transform);
+            _cutscene.Volume = ParentsPanel.SavedSfx;
+            _cutscene.IsSeen = id => _save != null && _save.HasSeen(id);
+            _cutscene.MarkSeen = id => _save?.MarkSeen(id);
+            _cutscene.VoiceBusy = () => _narration.Busy || _voice.Busy;
+            _cutscene.Bipe = () => _bipe != null ? _bipe.transform : null;
+            _cutscene.StageBipe = (at, look) => _bipe.Stage(at, look);
+            _cutscene.BuildProp = StoryProps.Build;
+            _cutscene.Started += OnCutsceneStarted;
+            _narration.OtherVoiceBusy = () => _voice.Busy || _cutscene.Busy;
+            _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy;
             _narration.UseStory(_story);
+            _cutscene.UseStory(_story);
             _fx = FxDirector.Create(Game, transform);
             GoalGuide.Create(Game, transform);
 
@@ -171,7 +187,7 @@ namespace Bento.App
             _clock = new SessionClock();
             _title.Parents.Bind(_clock);
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
-            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; };
+            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; _cutscene.Volume = v; };
 
             _map = WorldMap.Create(Game, transform);
             _map.LevelChosen += Enter;
@@ -312,8 +328,8 @@ namespace Bento.App
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
-            _audio.Duck = _voice.Busy || _narration.Busy;
-            _bipe.Talking = _narration.Busy;
+            _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking;
+            _bipe.Talking = _narration.Busy || _cutscene.Talking;
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
             {
@@ -332,6 +348,7 @@ namespace Bento.App
         {
             PlayMusicFor(null);
             _narration.StopAll();
+            _cutscene.Clear();
             _pause.Close();
             _map.Hide();
             _friends.End();
@@ -352,6 +369,7 @@ namespace Bento.App
 
             _save?.Dispose();
             _save = new SaveService(Game, _store, _slot, _story);
+            JourneyRestart.Run(_store, _slot);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
@@ -393,6 +411,7 @@ namespace Bento.App
             _story = story;
             _levels = LevelLoader.Levels(story);
             _narration.UseStory(story);
+            _cutscene.UseStory(story);
             WarnMissingMechanics(story);
         }
 
@@ -420,6 +439,7 @@ namespace Bento.App
         private void ShowPage(int page, string current)
         {
             _narration.StopAll();
+            _cutscene.Clear();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _friends.Bridge?.UnbindLevel();
@@ -514,6 +534,8 @@ namespace Bento.App
 
             // A fala do começo da fase (só na primeira vez) toma o lugar do "vamos lá" do Bipe.
             if (!_narration.LevelStarted(def.id)) _voice.Say("start", true);
+            // As cenas escutam os gatilhos antes da primeira missão começar.
+            _cutscene.UseLevel(def.id == HubLevel ? "" : def.id, _level);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
@@ -586,7 +608,9 @@ namespace Bento.App
             var limit = SecondsAfterLevelDone + (outro > 0f ? outro + OutroSafetySeconds : 0f);
             for (var t = 0f; t < limit; t += Time.deltaTime)
             {
-                if (t >= SecondsAfterLevelDone && !_narration.Busy && !_narration.HasQueued) break;
+                // A cena da última missão toca antes da fala do fim: o tempo dela não conta no limite.
+                if (_cutscene.Busy) limit += Time.deltaTime;
+                if (t >= SecondsAfterLevelDone && !_narration.Busy && !_narration.HasQueued && !_cutscene.Busy) break;
                 yield return null;
             }
             var index = System.Array.IndexOf(_levels, finished);
@@ -595,6 +619,12 @@ namespace Bento.App
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => ShowMap(finished));
+        }
+
+        // A mão de fumaça da montanha-5 já é a fala do fim daquela fase: as duas não tocam.
+        private void OnCutsceneStarted(CutsceneDef def)
+        {
+            if (def.replacesOutro) _narration.Silence(Narration.ClipName(def.level, Narration.Outro));
         }
 
         private void OnDestroy()

@@ -25,6 +25,10 @@ namespace Bento.Core
         public string activeItem;
         /// <summary>Falas da narração já ouvidas nesta historinha (Narration.ClipName). Save antigo não tem: nada ouvido.</summary>
         public string[] heard = Array.Empty<string>();
+        /// <summary>Em que jornada da história o perfil está (JourneyRestart). Save de antes da ordem nova não tem: 0.</summary>
+        public int journey = JourneyRestart.Current;
+        /// <summary>Cenas de história já vistas nesta historinha (id da cena). Save antigo não tem: nenhuma vista.</summary>
+        public string[] seen = Array.Empty<string>();
 
         /// <summary>Um tipo de coisa e quantas a criança tem.</summary>
         [Serializable]
@@ -34,13 +38,37 @@ namespace Bento.Core
         [Serializable]
         public struct StorySlot { public string story; public string data; }
 
+        /// <summary>
+        /// Esquece as cenas vistas da historinha story (aqui e no progresso guardado das outras historinhas do perfil),
+        /// para que voltem a tocar quando a jornada recomeça.
+        /// </summary>
+        public void ClearSeen(string story)
+        {
+            if (string.IsNullOrEmpty(story) || this.story == story) seen = Array.Empty<string>();
+            if (stories == null) return;
+            for (var i = 0; i < stories.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(story) && stories[i].story != story) continue;
+                var inner = FromJson(stories[i].data);
+                if (inner == null || inner.seen == null || inner.seen.Length == 0) continue;
+                inner.seen = Array.Empty<string>();
+                stories[i].data = inner.ToJson();
+            }
+        }
+
         public string ToJson() => JsonUtility.ToJson(this);
 
         /// <summary>Lê o JSON; texto vazio ou inválido devolve null.</summary>
         public static SaveData FromJson(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
-            try { return JsonUtility.FromJson<SaveData>(json); }
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(json);
+                // Campo ausente no JSON é save de antes da ordem nova das fases: a jornada é a 0.
+                if (data != null && !json.Contains("\"journey\"")) data.journey = 0;
+                return data;
+            }
             catch (ArgumentException) { return null; }
         }
     }
