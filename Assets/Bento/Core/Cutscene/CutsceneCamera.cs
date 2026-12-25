@@ -9,9 +9,9 @@ namespace Bento.Core
     public static class CutsceneCamera
     {
         // Tomada "hero": de frente para a criança, um pouco de lado, pegando o Bipe junto.
-        private const float HeroDistanceM = 4.2f;
-        private const float HeroHeightM = 1.5f;
-        private const float HeroSideM = 1.3f;
+        private const float HeroDistanceM = 3.1f;     // mais perto que antes: a criança ocupava só 15% da altura
+        private const float HeroHeightM = 1.25f;
+        private const float HeroSideM = 1.0f;
         // "look": por cima do ombro.
         private const float LookBackM = 3.6f;
         private const float LookHeightM = 2.1f;
@@ -144,6 +144,9 @@ namespace Bento.Core
         private const float MinLookDownDeg = -4f;     // câmera no máximo um tico abaixo do meio do alvo (nada de "de baixo")
         private const float MaxLookDownDeg = 38f;     // e no máximo assim de cima
         private const float MinFrameM = 1.6f;         // nunca mais perto que isto do meio do alvo
+        private const float WidthFill = 0.7f;         // o alvo largo ocupa no máximo esta fração da LARGURA da tela (iPad 4:3 não corta)
+        private const float WideAspect = 16f / 9f;    // formato de referência dos números do tipo
+        private const float WidenGain = 0.75f;        // quanto da diferença de formato a tomada de criança recua
 
         /// <summary>
         /// Enquadra o alvo (meio center, altura height em m) para tomadas look, closeup e orbit: a mesma direção
@@ -151,7 +154,8 @@ namespace Bento.Core
         /// Outras tomadas (céu, subida, descida, panorâmica, criança) voltam iguais. fill > 0 manda na fração da tela
         /// (a tomada pediu): o alvo fica sempre desse tamanho, mesmo passando da largura (pássaro de asa aberta).
         /// </summary>
-        public static Pose Frame(Pose pose, string type, Vector3 center, float height, float fovDeg, float fill = 0f)
+        public static Pose Frame(Pose pose, string type, Vector3 center, float height, float fovDeg, float fill = 0f,
+            float aspect = 0f, float width = 0f)
         {
             var close = type == Cutscene.ShotCloseup;
             if (!close && type != Cutscene.ShotLook && type != Cutscene.ShotOrbit) return pose;
@@ -165,6 +169,9 @@ namespace Bento.Core
             fill = height / (2f * dist * half);
             var target = dist;
             if (fill < FrameMinFill || fill > FrameMaxFill || close || asked) target = height / (2f * want * half);
+            // Tela mais quadrada que 16:9 (iPad 4:3): o alvo largo não pode passar da largura (tomada que pede fill manda).
+            var wide = aspect > 0f && width > 0.05f && !asked;
+            if (wide) target = Mathf.Max(target, width / (2f * half * aspect * WidthFill));
             target = Mathf.Max(MinFrameM, target);
             // Ângulo de cima para baixo: dentro da faixa (o alvo no céu é visto de lado, não de baixo).
             var flat = new Vector3(away.x, 0f, away.z);
@@ -172,12 +179,25 @@ namespace Bento.Core
             flat.y = 0f;
             flat = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.back;
             var raw = Mathf.Atan2(away.y, new Vector2(away.x, away.z).magnitude) * Mathf.Rad2Deg;
-            var steady = !asked && fill >= FrameMinFill && fill <= FrameMaxFill && raw >= MinLookDownDeg && raw <= MaxLookDownDeg;
+            var steady = !asked && fill >= FrameMinFill && fill <= FrameMaxFill && raw >= MinLookDownDeg && raw <= MaxLookDownDeg
+                && (!wide || width / (2f * dist * half * aspect) <= WidthFill);
             if (type == Cutscene.ShotLook && steady) return pose;   // o look já enquadra bem: por cima do ombro, como estava
             var elev = Mathf.Clamp(raw, MinLookDownDeg, MaxLookDownDeg) * Mathf.Deg2Rad;
             var dir = flat * Mathf.Cos(elev) + Vector3.up * Mathf.Sin(elev);
             var pos = center + dir * target;
             return Aim(pos, center);
+        }
+
+        /// <summary>
+        /// Recua a câmera da tomada de criança (hero) quando a tela é mais quadrada que 16:9: o campo de visão horizontal
+        /// encolhe e a criança com o Bipe cortava. Em tela larga não mexe (a altura manda).
+        /// </summary>
+        public static Pose Widen(Pose pose, Vector3 focus, float aspect)
+        {
+            if (aspect <= 0f || aspect >= WideAspect) return pose;
+            var k = Mathf.Lerp(1f, WideAspect / aspect, WidenGain);
+            pose.position = focus + (pose.position - focus) * k;
+            return pose;
         }
 
         /// <summary>Mistura duas poses (posição em linha reta, giro esférico).</summary>

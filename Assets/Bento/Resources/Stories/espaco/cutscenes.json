@@ -83,6 +83,21 @@
      "actor": "prop:sapo",
      "amount": 0.6,
      "seconds": 2
+    },
+    {
+     "at": 5.5,
+     "act": "gesture",
+     "actor": "prop:sapo",
+     "prop": "hop",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 6.5,
+     "act": "emote",
+     "actor": "prop:sapo",
+     "prop": "heart",
+     "seconds": 2
     }
    ]
   },
@@ -167,6 +182,20 @@
      "actor": "bipe",
      "seconds": 1,
      "color": "#FFE070"
+    },
+    {
+     "at": 5.3,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "home",
+     "seconds": 2
+    },
+    {
+     "at": 10,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "heart",
+     "seconds": 2
     }
    ]
   }

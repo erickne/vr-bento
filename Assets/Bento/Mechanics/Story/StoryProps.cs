@@ -56,7 +56,7 @@ namespace Bento.Mechanics
                 case "hooded": VillainLook.Build(t, "hooded"); break;
                 case "alien": VillainLook.Build(t, "alien"); Kind(t); break;
                 case "alienkid": VillainLook.Build(t, "alien"); Kind(t); t.localScale = Vector3.one * 0.5f; break;
-                case "frog": Frog(t); break;
+                case "frog": CreatureLook.Build(t, "frog", new Color(0.3f, 0.7f, 0.25f)); break;
                 case "tinfrog":
                     BaddieLook.Build(t, "hopper");
                     WindKey(t, new Vector3(0f, 0.75f, -0.45f));
@@ -83,7 +83,7 @@ namespace Bento.Mechanics
                 case "zuca": ZucaLook.Build(t); break;
                 case "yeti": BaddieLook.Build(t, "yeti"); break;
                 case "bunny": BunnyProp(t); break;
-                case "cloak": Cloak(t); break;
+                case "cloak": VillainLook.Build(t, "hooded"); break;
                 case "junk": Junk(t); break;
                 case "lever": Lever(t); break;
                 case "magmastone": MagmaStone(t); break;
@@ -171,17 +171,6 @@ namespace Bento.Mechanics
         {
             Gear(t, Vector3.up * 0.8f, 1.2f, Gold);
             Pulse(t, Lamp(t, Vector3.up * 1.2f, Gold, 6f, 3f), 1.2f, 3f, t.GetChild(0));
-        }
-
-        private static void Frog(Transform t)
-        {
-            var green = new Color(0.3f, 0.7f, 0.25f);
-            P(PrimitiveType.Sphere, t, new Vector3(0f, 0.15f, 0f), new Vector3(0.4f, 0.28f, 0.45f), green);
-            for (var s = -1; s <= 1; s += 2)
-            {
-                P(PrimitiveType.Sphere, t, new Vector3(s * 0.1f, 0.3f, 0.12f), Vector3.one * 0.12f, Color.white);
-                P(PrimitiveType.Sphere, t, new Vector3(s * 0.1f, 0.31f, 0.17f), Vector3.one * 0.05f, Color.black);
-            }
         }
 
         private static void WindKey(Transform t, Vector3 at)
@@ -289,13 +278,24 @@ namespace Bento.Mechanics
 
         private static void Saucer(Transform t, bool beam)
         {
-            P(PrimitiveType.Sphere, t, Vector3.zero, new Vector3(3f, 0.5f, 3f), new Color(0.7f, 0.75f, 0.82f));
-            P(PrimitiveType.Sphere, t, new Vector3(0f, 0.3f, 0f), new Vector3(1.2f, 0.9f, 1.2f), new Color(0.5f, 0.9f, 0.85f));
+            // Mesmo desenho do disco do jogo (Night/Saucer): prato torneado, aro, luzes acesas e cúpula de vidro.
+            const float rad = 1.5f;
+            var hull = Group("Hull", t, Vector3.zero);
+            Art.Soft(RoundMesh.Lathe(new[]
+            {
+                new Vector2(0f, -0.17f), new Vector2(rad * 0.35f, -0.16f), new Vector2(rad * 0.75f, -0.09f), new Vector2(rad * 0.97f, -0.02f),
+                new Vector2(rad, 0.02f), new Vector2(rad * 0.94f, 0.07f), new Vector2(rad * 0.66f, 0.16f), new Vector2(rad * 0.4f, 0.21f), new Vector2(0f, 0.225f),
+            }), hull, Vector3.zero, new Color(0.8f, 0.82f, 0.86f));
+            Art.Soft(RoundMesh.Torus(rad * 0.97f, 0.05f, 16, 6), hull, new Vector3(0f, 0.02f, 0f), new Color(0.5f, 0.54f, 0.62f));
+            Art.Merge(hull, "story-saucer-hull");
             for (var i = 0; i < 6; i++)
             {
                 var a = i / 6f * Mathf.PI * 2f;
-                P(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * 1.3f, -0.05f, Mathf.Sin(a) * 1.3f), Vector3.one * 0.2f, FlameCore);
+                var bulb = Shapes.Ball(t, new Vector3(Mathf.Cos(a) * rad * 0.85f, 0.07f, Mathf.Sin(a) * rad * 0.85f), Vector3.one * 0.2f, FlameCore);
+                bulb.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(FlameCore, ToyLook.Finish.Emissive, ToyLook.Kind.Plastic, true);
             }
+            var dome = Art.Soft(RoundMesh.Dome(0.7f, 0.62f), t, new Vector3(0f, 0.18f, 0f), new Color(0.5f, 0.9f, 0.85f));
+            dome.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (!beam) return;
             // O facho de luz que varre o chão: cone claro e transparente para baixo, com luz.
             var cone = Art.Cone(t, new Vector3(0f, -6f, 0f), new Vector3(3f, 6f, 3f), Color.white);
@@ -400,23 +400,8 @@ namespace Bento.Mechanics
 
         private static void BunnyProp(Transform t)
         {
-            P(PrimitiveType.Sphere, t, new Vector3(0f, 0.25f, 0f), new Vector3(0.45f, 0.5f, 0.45f), Bunny);
-            P(PrimitiveType.Sphere, t, new Vector3(0f, 0.62f, 0.05f), new Vector3(0.36f, 0.34f, 0.34f), Bunny);
-            for (var s = -1; s <= 1; s += 2)
-            {
-                var ear = P(PrimitiveType.Capsule, t, new Vector3(s * 0.09f, 0.95f, 0f), new Vector3(0.1f, 0.22f, 0.07f), Bunny);
-                ear.transform.localRotation = Quaternion.Euler(0f, 0f, s * -10f);
-                P(PrimitiveType.Capsule, t, new Vector3(s * 0.09f, 0.95f, 0.03f), new Vector3(0.05f, 0.16f, 0.03f), Pink);
-                P(PrimitiveType.Sphere, t, new Vector3(s * 0.08f, 0.66f, 0.2f), Vector3.one * 0.07f, Color.black);
-            }
-            P(PrimitiveType.Sphere, t, new Vector3(0f, 0.58f, 0.22f), Vector3.one * 0.05f, Pink);
+            CreatureLook.Build(t, "bunny", Bunny);
             Lantern(t, new Vector3(0.3f, 0.15f, 0.15f));
-        }
-
-        private static void Cloak(Transform t)
-        {
-            Art.Cone(t, Vector3.zero, new Vector3(1f, 1.6f, 1f), Purple);
-            Art.Cone(t, new Vector3(0f, 1.2f, 0.05f), new Vector3(0.5f, 0.8f, 0.5f), Purple);
         }
 
         // Ferro-velho: bichos de lata velhinhos amontoados, tortos e cinza.

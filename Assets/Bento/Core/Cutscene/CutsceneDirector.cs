@@ -60,6 +60,14 @@ namespace Bento.Core
         private const float GroundProbeUpM = 4f;
         private const float GroundProbeDownM = 12f;
         private static readonly Color GlowColor = new Color(1f, 0.85f, 0.4f);
+        // Acabamento de cinema
+        private const float DriftPosM = 0.05f;            // a câmera flutua um tico, como na mão
+        private const float DriftTurnDeg = 0.35f;
+        private const float CutWhooshVolume = 0.16f;      // a troca de tomada faz um sopro baixinho
+        private const float LandVolume = 0.25f;
+        private const float EmoteVolume = 0.35f;
+        private const float DustEverySeconds = 0.22f;     // poeirinha atrás de quem anda no chão
+        private const float EmoteLiftM = 0.2f;
 
         private GameContext _game;
         private CutsceneBook _book = new CutsceneBook();
@@ -110,6 +118,10 @@ namespace Bento.Core
         private float _shakeLeft;
         private CutsceneFrame _frame;
         private CutsceneSpotlight _spot;
+        private CutsceneLights _lights;
+        private readonly List<CutsceneEmote> _emotes = new List<CutsceneEmote>();
+        private bool _moodOn;
+        private float _dustAt;
 
         private struct Saved { public Vector3 Position; public Quaternion Rotation; public Vector3 Scale; public bool Active; }
 
@@ -121,6 +133,8 @@ namespace Bento.Core
             public Quaternion Rotation, RotationTo;
             public Vector3 Scale;
             public Light Light;
+            public Rig Rig;
+            public bool ModeSet;
         }
 
         /// <summary>Lê o texto de Resources (os testes trocam). Devolve null se não há.</summary>
@@ -137,6 +151,8 @@ namespace Bento.Core
         public Func<Transform> Bipe { get; set; }
         /// <summary>Manda o Bipe para um lugar olhando para outro; (null, null) devolve ele à criança.</summary>
         public Action<Vector3?, Vector3?> StageBipe { get; set; }
+        /// <summary>Mostra um ícone no balão do Bipe (sem texto).</summary>
+        public Action<string> BipeIcon { get; set; }
         /// <summary>Monta um adereço pelo tipo, com o pé na origem de parent olhando para +Z; null = um enfeite simples.</summary>
         public Func<string, Transform, GameObject> BuildProp { get; set; }
         /// <summary>Uma cena começou (já marcada como vista).</summary>
@@ -148,6 +164,12 @@ namespace Bento.Core
         public float ClockSpeed { get; set; } = 1f;
         /// <summary>Só para fotos e testes: largura/altura da tela para a conta do enquadramento (0 = a da câmera).</summary>
         public float AspectOverride { get; set; }
+        /// <summary>As luzes de cinema da cena (null no visual antigo ou fora da cena).</summary>
+        public CutsceneLights Lights => _lights;
+        /// <summary>Quantos balões de ícone existem agora.</summary>
+        public int EmoteCount => _emotes.Count;
+        /// <summary>A música de tensão está ligada pela cena.</summary>
+        public bool MoodOn => _moodOn;
         /// <summary>Quantas tomadas a cena que toca tem (já esticadas para a duração dela).</summary>
         public int ShotCount => _def != null ? _shotStart.Length : 0;
         /// <summary>Quando a tomada i começa, em segundos de cena.</summary>
@@ -309,6 +331,8 @@ namespace Bento.Core
             if (_shakeLeft > 0f) _shakeLeft -= step;
             if (SkipPressed() && _t >= SkipAfterSeconds) { BeginReturn(); return; }
             RunActions();
+            RunMood();
+            StepEmotes(step);
             if (_t >= _duration) BeginReturn();
         }
 
@@ -326,7 +350,8 @@ namespace Bento.Core
             }
             _pose = ShotPose();
             if (_shot == 0 && _t < EnterBlendSeconds) _pose = CutsceneCamera.Blend(_enterFrom, _pose, _t / EnterBlendSeconds);
-            var shaken = _pose;
+            var shaken = Drift(_pose);
+            _lights?.Follow(LightSubject(), shaken, Time.deltaTime * Mathf.Max(0f, ClockSpeed));
             if (_shakeLeft > 0f)
             {
                 var k = _t * ShakeHz;
@@ -387,7 +412,13 @@ namespace Bento.Core
             _pose = _enterFrom;
             _shot = -1;
             if (_firstPerson) _spot = new CutsceneSpotlight(_props);
-            else _frame = new CutsceneFrame(transform);
+            else
+            {
+                _frame = new CutsceneFrame(transform);
+                _lights = CutsceneLights.Create(_props, Grafico.Effective(_game));
+            }
+            _moodOn = false;
+            _dustAt = 0f;
             // Os adereços do instante zero já existem quando a primeira tomada procura o alvo.
             RunActions();
             NextShot();
@@ -406,6 +437,10 @@ namespace Bento.Core
             _returnLength = _firstPerson ? FirstPersonReturnSeconds : ReturnSeconds;
             _source.Stop();
             Sfx(Cue.SceneClose, StingerVolume);
+            if (_moodOn) { _moodOn = false; _game.Audio?.Battle(false); }
+            ClearEmotes();
+            _lights?.Destroy();
+            _lights = null;
             StageBipe?.Invoke(null, null);
             // Os atores voltam para onde estavam e os adereços somem antes da câmera chegar de volta.
             Unhide();
@@ -495,6 +530,7 @@ namespace Bento.Core
         {
             _shotFrom = _pose;
             _shot++;
+            if (_shot > 0) Sfx(Cue.Whoosh, CutWhooshVolume);
             var shot = CurrentShot();
             _shotFallback = shot == null || !Resolve(shot.target, out _shotPoint, out _shotTarget);
             if (_shotFallback)
@@ -518,7 +554,8 @@ namespace Bento.Core
             var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
             var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
             var mid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
-            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov, shot.fill);
+            var width = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.x, box.size.z));
+            mid = CutsceneCamera.Frame(mid, shot.type, box.center, height, fov, shot.fill, Aspect(), width);
             // A volta (orbit) passa por vários lados: a criança e o Bipe não podem ficar na frente em nenhum deles.
             var sweep = shot.type == Cutscene.ShotOrbit ? OrbitSamples : MidSample;
             var head = Head(box);
@@ -536,7 +573,7 @@ namespace Bento.Core
                 if (shot.type != Cutscene.ShotLook) foreach (var u in sweep)
                 {
                     var at = u == 0.5f ? mid : CutsceneCamera.Frame(
-                        CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift), shot.type, box.center, height, fov, shot.fill);
+                        CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift), shot.type, box.center, height, fov, shot.fill, Aspect(), width);
                     var eye = box.center + turn * (at.position - box.center);
                     hits += Crowd(box.center, eye);
                     if (travel != Vector3.zero) hits += Crowd(box.center + travel, eye + travel);
@@ -729,12 +766,14 @@ namespace Bento.Core
             {
                 var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
                 var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
-                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov, shot.fill);
+                var width = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.x, box.size.z));
+                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov, shot.fill, Aspect(), width);
                 focus = box.center;
                 head = Head(box);
                 halfWidth = Mathf.Max(box.extents.x, box.extents.z);
                 if (_shotYaw != 0f) pose = CutsceneCamera.Aim(focus + Quaternion.Euler(0f, _shotYaw, 0f) * (pose.position - focus), focus);
             }
+            if (_shotFallback || shot == null || shot.type == Cutscene.ShotHero) pose = CutsceneCamera.Widen(pose, _hero, Aspect());
             // A panorâmica fica parada ao lado da criança e só gira: a parede que conta é a que está entre as duas.
             // (Do alvo, que pode estar longe e atrás de um morro, a câmera ia parar encostada no morro.)
             var pan = !_shotFallback && shot != null && shot.type == Cutscene.ShotPan;
@@ -768,6 +807,78 @@ namespace Bento.Core
             if (near >= dist || near < WallMinDistM + WallMarginM) return pose;
             pose.position = focus + dir * Mathf.Max(WallMinDistM, near - WallMarginM);
             return pose;
+        }
+
+        // Largura/altura da tela para a conta do enquadramento (a câmera, ou o valor das fotos).
+        private float Aspect()
+        {
+            if (AspectOverride > 0.1f) return AspectOverride;
+            var cam = _game.Camera?.Camera;
+            return cam != null && cam.aspect > 0.1f ? cam.aspect : 16f / 9f;
+        }
+
+        // Câmera "na mão": deriva devagar, nunca parada de tudo (fica por cima da pose da tomada).
+        private Pose Drift(Pose pose)
+        {
+            var t = _t;
+            pose.position += pose.rotation * new Vector3(Mathf.Sin(t * 0.37f), Mathf.Sin(t * 0.53f + 1f), 0f) * DriftPosM;
+            pose.rotation *= Quaternion.Euler(Mathf.Sin(t * 0.41f + 2f) * DriftTurnDeg, Mathf.Sin(t * 0.29f) * DriftTurnDeg, 0f);
+            return pose;
+        }
+
+        // Em quem as luzes de cinema miram: o alvo da tomada (ou a criança) na altura do peito.
+        private Vector3 LightSubject()
+        {
+            var at = _shotFallback ? _hero : _shotPoint;
+            if (!_shotFallback && TargetBox(out var box)) return box.center;
+            return at + Vector3.up * CutsceneCamera.TargetLookUpM;
+        }
+
+        // A música vira onde a história vira (ligada de moodAt a moodEnd) e um toque marca a virada.
+        private void RunMood()
+        {
+            if (string.IsNullOrEmpty(_def.mood)) return;
+            var end = _def.moodEnd > 0f ? _def.moodEnd : _duration;
+            var want = _t >= _def.moodAt && _t < end;
+            if (want == _moodOn) return;
+            _moodOn = want;
+            _game.Audio?.Battle(want);
+            Sfx(want ? Cue.Gong : Cue.Chime, StingerVolume);
+        }
+
+        private void StepEmotes(float dt)
+        {
+            var cam = _game.Camera?.Camera;
+            for (var i = _emotes.Count - 1; i >= 0; i--)
+            {
+                _emotes[i].Step(dt, cam);
+                if (!_emotes[i].Finished) continue;
+                _emotes[i].Destroy();
+                _emotes.RemoveAt(i);
+            }
+        }
+
+        private void ClearEmotes()
+        {
+            foreach (var e in _emotes) e.Destroy();
+            _emotes.Clear();
+        }
+
+        // O balão do ícone sobre o ator (o do Bipe é o balão dele mesmo).
+        private void Emote(Transform actor, string icon, float seconds)
+        {
+            if (actor == null || string.IsNullOrEmpty(icon)) return;
+            var bipe = Bipe?.Invoke();
+            if (bipe != null && actor == bipe && BipeIcon != null) BipeIcon(icon);
+            else
+            {
+                var emote = CutsceneEmote.Create(_props, actor, icon, seconds);
+                if (emote == null) return;
+                _emotes.Add(emote);
+                if (icon == "star" || icon == "heart" || icon == "gear" || icon == "nut")
+                    Sparkle.Play(_props, emote.Position + Vector3.up * EmoteLiftM);
+            }
+            Sfx(Cue.Bloop, EmoteVolume);
         }
 
         // Primeira pessoa: a cabeça é da criança. Luz no alvo e o Bipe entre os dois, apontando.
@@ -898,6 +1009,7 @@ namespace Bento.Core
             if (a.act == Cutscene.ActSpawn)
             {
                 s.Actor = Spawn(a);
+                LookAtHero(s.Actor);
                 // O cenário do instante zero é montado calado; quem chega depois faz "pop".
                 if (a.at > 0.05f && s.Actor != null) Sfx(Cue.ScenePop, ActionVolume);
                 s.Done = true;
@@ -919,6 +1031,7 @@ namespace Bento.Core
                 s.Done = true;
                 return;
             }
+            if (a.act == Cutscene.ActEmote || a.act == Cutscene.ActGesture) { StartExpressive(a, ref s); return; }
             if (!Resolve(a.actor, out _, out s.Actor) || s.Actor == null || s.Actor == _game.Player?.Body) { Fallbacks++; s.Done = true; return; }
             Touch(s.Actor);
             var t = s.Actor;
@@ -934,6 +1047,8 @@ namespace Bento.Core
                     break;
                 case Cutscene.ActWave:
                     Sfx(Cue.SceneWave, ActionVolume);
+                    s.Rig = t.GetComponentInChildren<Rig>();
+                    if (s.Rig != null) { s.Rig.Play(RigShot.Hop); s.Rig.FaceOverride = RigFace.Happy; s.Rig.SetMode(RigMode.Cheer); s.ModeSet = true; }
                     break;
                 case Cutscene.ActHide:
                     Sfx(Cue.ScenePuff, ActionVolume);
@@ -950,6 +1065,7 @@ namespace Bento.Core
                 case Cutscene.ActMove:
                     Resolve(a.target, out var dest, out _);
                     s.To = dest + Offset(a.offset, _sceneForward);
+                    s.Rig = t.GetComponentInChildren<Rig>();
                     Sfx(Cue.SceneMove, ActionVolume);
                     break;
                 case Cutscene.ActRunAway:
@@ -959,6 +1075,8 @@ namespace Bento.Core
                     s.To = t.position + away * (a.amount > 0f ? a.amount : RunAwayDefaultM);
                     s.RotationTo = Quaternion.LookRotation(away);
                     Sfx(Cue.SceneScurry, ActionVolume);
+                    s.Rig = t.GetComponentInChildren<Rig>();
+                    if (s.Rig != null) { s.Rig.FaceOverride = RigFace.Scared; s.Rig.SetMode(RigMode.Flee); s.ModeSet = true; }
                     break;
                 case Cutscene.ActGlow:
                     var lamp = new GameObject("Glow");
@@ -1007,11 +1125,19 @@ namespace Bento.Core
                     t.position = Vector3.Lerp(s.From, s.To, e) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * a.amount);
                     if (a.spin != 0f) t.rotation = s.Rotation * Quaternion.Euler(0f, a.spin * (_t - a.at), 0f);
                     else if (way.sqrMagnitude > 0.01f) t.rotation = Quaternion.Slerp(s.Rotation, Quaternion.LookRotation(way), Mathf.Clamp01(u * 4f));
+                    if (s.Rig != null && a.amount <= 0.01f && way.sqrMagnitude > 0.25f && u < 0.9f && _t >= _dustAt)
+                    {
+                        _dustAt = _t + DustEverySeconds;
+                        Dust.Trail(_props, t.position, -way.normalized, 4);
+                    }
                     break;
                 case Cutscene.ActRunAway:
                     t.rotation = Quaternion.Slerp(s.Rotation, s.RotationTo, Mathf.Clamp01(u * 5f));
                     t.position = Vector3.Lerp(s.From, s.To, u) + Vector3.up * (Mathf.Abs(Mathf.Sin(u * Mathf.PI * 6f)) * WaveHopM);
                     if (u > 0.75f) t.localScale = s.Scale * Mathf.Lerp(1f, 0f, (u - 0.75f) / 0.25f);
+                    break;
+                case Cutscene.ActGesture:
+                    StepGesture(a, ref s, u);
                     break;
                 case Cutscene.ActGlow:
                     if (s.Light != null)
@@ -1027,9 +1153,77 @@ namespace Bento.Core
         {
             s.Done = true;
             if (s.Actor == null) return;
+            if (s.ModeSet && s.Rig != null) { s.Rig.SetMode(RigMode.Normal); s.Rig.FaceOverride = null; }
+            if (a.act == Cutscene.ActAppear || (a.act == Cutscene.ActMove && a.spin == 0f && s.Rig != null) || (a.act == Cutscene.ActGesture && a.prop == "jump"))
+            {
+                // Pousou: poeirinha e um baque macio (quem voa e gira não pousa).
+                if (a.act == Cutscene.ActGesture && s.Rig != null) s.Rig.Play(RigShot.Land);
+                Dust.Land(_props, s.Actor.position, 8);
+                Sfx(Cue.Land, LandVolume);
+            }
             if (a.act == Cutscene.ActHide || a.act == Cutscene.ActRunAway) s.Actor.gameObject.SetActive(false);
             if (a.act == Cutscene.ActWave) { s.Actor.position = s.From; s.Actor.rotation = s.Rotation; }
             if (a.act == Cutscene.ActGlow && s.Light != null) { Destroy(s.Light.gameObject); s.Light = null; }
+        }
+
+        // Os atores com esqueleto olham para a criança: a cena vira uma conversa, não um desfile.
+        private void LookAtHero(Transform actor)
+        {
+            var rig = actor != null ? actor.GetComponentInChildren<Rig>() : null;
+            var body = _game.Player?.Body;
+            if (rig != null && body != null) rig.LookTarget = body;
+        }
+
+        // emote e gesture mexem em quem a criança é também (a criança só ganha balão; o corpo dela fica parado).
+        private void StartExpressive(CutsceneAction a, ref Act s)
+        {
+            if (!Resolve(a.actor, out _, out s.Actor) || s.Actor == null) { Fallbacks++; s.Done = true; return; }
+            if (a.act == Cutscene.ActEmote) { Emote(s.Actor, a.prop, a.seconds); s.Done = true; return; }
+            var body = _game.Player?.Body;
+            var bipe = Bipe?.Invoke();
+            if (s.Actor != body && s.Actor != bipe) Touch(s.Actor);
+            var t = s.Actor;
+            s.From = t.position;
+            s.Rotation = t.rotation;
+            s.Scale = t.localScale;
+            s.Rig = t.GetComponentInChildren<Rig>();
+            var toward = t != body && Resolve(a.target, out var look, out _) ? Facing(t.position, look, t.rotation) : t.rotation;
+            s.RotationTo = toward;
+            var rig = s.Rig;
+            switch (a.prop)
+            {
+                case "jump": rig?.Play(RigShot.Jump); Sfx(Cue.Whoosh, ActionVolume); break;
+                case "cower": rig?.Play(RigShot.Hit); if (rig != null) rig.FaceOverride = RigFace.Scared; s.ModeSet = rig != null; Sfx(Cue.Creak, ActionVolume); break;
+                case "dizzy": if (rig != null) { rig.SetMode(RigMode.Dizzy); rig.FaceOverride = RigFace.Dizzy; s.ModeSet = true; } Sfx(Cue.VillainDizzy, ActionVolume); break;
+                case "laugh": if (rig != null) { rig.SetMode(RigMode.Cheer); rig.FaceOverride = RigFace.Happy; rig.Play(RigShot.Hop); s.ModeSet = true; } Sfx(Cue.ConfettiPop, ActionVolume); break;
+                case "point": rig?.Play(RigShot.Look); Sfx(Cue.Tick, ActionVolume); break;
+                case "cheer": if (rig != null) { rig.SetMode(RigMode.Cheer); rig.FaceOverride = RigFace.Happy; rig.Play(RigShot.Hop); s.ModeSet = true; } Sparkle.Play(_props, t.position + Vector3.up * 1f); Sfx(Cue.Chime, ActionVolume); break;
+                default: rig?.Play(RigShot.Hop); Sfx(Cue.Bloop, ActionVolume); break;
+            }
+        }
+
+        private void StepGesture(CutsceneAction a, ref Act s, float u)
+        {
+            var t = s.Actor;
+            var body = _game.Player?.Body;
+            if (t == null || t == body) return;
+            if (t != Bipe?.Invoke()) t.rotation = Quaternion.Slerp(s.Rotation, s.RotationTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 5f)));
+            var rig = s.Rig;
+            if (rig != null)
+            {
+                // Mais um pulinho ou susto no meio do gesto: um gesto só parece pouco.
+                if (u > 0.5f && !s.Done && (a.prop == "laugh" || a.prop == "cheer" || a.prop == "cower"))
+                {
+                    var again = a.prop == "cower" ? RigShot.Hit : RigShot.Hop;
+                    if (!rig.Playing(again) && u < 0.56f) rig.Play(again);
+                }
+                return;
+            }
+            // Sem esqueleto (adereço de peça só): balança e pula como no aceno.
+            if (t == Bipe?.Invoke()) return;
+            var phase = (_t - a.at) * Mathf.PI * 2f * WaveHz;
+            var fade = 1f - u;
+            t.position = s.From + Vector3.up * (Mathf.Abs(Mathf.Sin(phase)) * WaveHopM * fade);
         }
 
         private void Touch(Transform t)

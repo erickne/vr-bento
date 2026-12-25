@@ -69,10 +69,14 @@ namespace Bento.Core
         public const string ActGlow = "glow";
         /// <summary>A câmera treme com um ronco grave.</summary>
         public const string ActShake = "shake";
+        /// <summary>Um balão de ícone (campo prop = nome do ícone, sem texto) sobre o ator, por seconds.</summary>
+        public const string ActEmote = "emote";
+        /// <summary>O ator faz um gesto (campo prop): hop, jump, cower, dizzy, laugh, point ou cheer. Vira para o alvo.</summary>
+        public const string ActGesture = "gesture";
 
         /// <summary>As ações que o formato aceita.</summary>
         public static readonly string[] Actions =
-            { ActSpawn, ActAppear, ActHide, ActLookAt, ActWave, ActTilt, ActMove, ActRunAway, ActGlow, ActShake };
+            { ActSpawn, ActAppear, ActHide, ActLookAt, ActWave, ActTilt, ActMove, ActRunAway, ActGlow, ActShake, ActEmote, ActGesture };
 
         /// <summary>Caminho de Resources do arquivo de cenas de uma historinha.</summary>
         public static string Path(string story) => "Stories/" + story + "/" + FileName;
@@ -112,7 +116,7 @@ namespace Bento.Core
         public Vector3 offset;
         /// <summary>Quanto dura, em segundos.</summary>
         public float seconds = 1f;
-        /// <summary>spawn: tipo do adereço (StoryProps).</summary>
+        /// <summary>spawn: tipo do adereço (StoryProps). emote: nome do ícone. gesture: nome do gesto.</summary>
         public string prop;
         /// <summary>spawn: nome para usar como "prop:nome".</summary>
         public string name;
@@ -150,6 +154,12 @@ namespace Bento.Core
         public float seconds = 8f;
         /// <summary>A fala desta cena é a fala do fim da fase: a do fim não toca (não falam as duas).</summary>
         public bool replacesOutro;
+        /// <summary>Clima da música: "tense" liga a música de tensão de moodAt até moodEnd (0 = o fim da cena); vazio = a música não muda.</summary>
+        public string mood;
+        /// <summary>Quando a música vira, em segundos de cena.</summary>
+        public float moodAt;
+        /// <summary>Quando a música volta ao normal, em segundos de cena (0 = só ao fim da cena).</summary>
+        public float moodEnd;
         /// <summary>Peças da fase que continuam vivas durante a pausa (ex.: "kind:hooded", cuja capa voa).</summary>
         public string[] keepAlive = Array.Empty<string>();
         /// <summary>As tomadas, em ordem.</summary>
