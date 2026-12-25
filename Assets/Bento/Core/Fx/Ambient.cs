@@ -12,6 +12,9 @@ namespace Bento.Core
         private const float GogglesShare = 0.5f;     // no óculos cada camada tem metade do teto (custa quadros)
         private const float BoxWidthM = 15f;       // largura e fundo da caixa, em metros
         private const float AheadM = 4.5f;           // a caixa fica à frente da câmera, onde a criança aparece
+        private const float NearBoxM = 7f;           // largura e fundo da caixa de perto (neve e chuva), em volta da câmera
+        private const float NearTallM = 4.5f;        // altura da caixa de perto
+        private const float NearAheadM = 2f;         // m à frente da câmera: os flocos grandes passam entre ela e a criança
         private static Material _material;
 
         private readonly List<ParticleSystem> _layers = new List<ParticleSystem>();
@@ -76,7 +79,12 @@ namespace Bento.Core
             Theme = theme;
             // As camadas do tema vêm do ThemeRegistry; nome de camada que não existe é ignorado.
             foreach (var name in ThemeRegistry.Get(theme).Particles)
-                if (Specs.TryGetValue(name, out var spec)) Layer(spec);
+                if (Specs.TryGetValue(name, out var spec))
+                {
+                    Layer(spec);
+                    // Neve e chuva têm uma camada de perto, grudada na câmera: da vista do jogo a caixa de longe some.
+                    if (spec.Near != null) Layer(spec.Near);
+                }
         }
 
         /// <summary>Nomes das camadas de partículas que um tema pode pedir (ThemeDef.Particles).</summary>
@@ -89,18 +97,29 @@ namespace Bento.Core
             ["pollen"] = new Spec("Pollen", 50, 8f, 6f, 0.06f, 0.10f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))),
             ["motes"] = new Spec("Motes", 70, 10f, 7f, 0.06f, 0.11f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))),
             ["glints"] = new Spec("Glints", 60, 10f, 6f, 0.14f, 0.24f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
-            ["snow"] = new Spec("Snow", 100, 18f, 8f, 0.07f, 0.13f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f))),
+            ["snow"] = new Spec("Snow", 70, 13f, 8f, 0.08f, 0.14f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f)))
+            {
+                Near = new Spec("SnowNear", 30, 16f, 3.4f, 0.15f, 0.26f, -1.2f, 0.6f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.92f, 0.96f, 1f), new Color(0.78f, 0.88f, 1f))),
+            },
             ["fireflies"] = new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true },
             ["sand"] = new Spec("Sand", 90, 16f, 4f, 0.05f, 0.10f, -0.1f, 0.3f, 0.4f, BoxHeight.Low, Tint(0.85f, new Color(1f, 0.82f, 0.55f), new Color(0.92f, 0.66f, 0.40f))) { Wind = 3.2f },
             ["sparks"] = new Spec("Sparks", 70, 11f, 5f, 0.06f, 0.12f, 1.1f, 0.5f, 0.6f, BoxHeight.Low, Tint(1f, new Color(1f, 0.55f, 0.12f), new Color(1f, 0.86f, 0.30f))) { Blink = true },
             ["ash"] = new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))),
-            ["flakes"] = new Spec("Flakes", 70, 12f, 7f, 0.06f, 0.11f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f))) { Wind = 0.8f },
+            ["flakes"] = new Spec("Flakes", 50, 9f, 7f, 0.07f, 0.12f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f)))
+            {
+                Wind = 0.8f,
+                Near = new Spec("FlakesNear", 20, 11f, 4f, 0.13f, 0.22f, -0.8f, 0.5f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.95f, 0.98f, 1f), new Color(0.8f, 0.92f, 1f))) { Wind = 0.8f },
+            },
             ["glitter"] = new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
             ["swamp-fireflies"] = new Spec("Fireflies", 30, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true },
             ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
             // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
             // pássaros cruzando o céu e sombra de nuvem passando no chão.
-            ["rain"] = new Spec("Rain", 58, 70f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.55f, new Color(0.75f, 0.85f, 1f), new Color(0.9f, 0.95f, 1f))) { Stretch = true, Wind = 0.6f },
+            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.55f, new Color(0.75f, 0.85f, 1f), new Color(0.9f, 0.95f, 1f)))
+            {
+                Stretch = true, Wind = 0.6f,
+                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.05f, 0.08f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.6f, new Color(0.8f, 0.88f, 1f), new Color(0.92f, 0.96f, 1f))) { Stretch = true, Wind = 0.6f },
+            },
             ["splashes"] = new Spec("Splashes", 12, 14f, 0.35f, 0.25f, 0.4f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.6f, new Color(0.85f, 0.92f, 1f), Color.white)) { Shape = Look.Ring },
             ["cave-fireflies"] = new Spec("Fireflies", 30, 4f, 7f, 0.1f, 0.18f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.55f, 1f, 0.85f), new Color(0.95f, 1f, 0.5f))) { Blink = true },
             ["ripples"] = new Spec("Ripples", 20, 6f, 1.8f, 0.6f, 1.1f, 0f, 0f, 0f, BoxHeight.Water, Tint(0.5f, new Color(0.9f, 0.97f, 1f), Color.white)) { Shape = Look.Ring },
@@ -121,6 +140,8 @@ namespace Bento.Core
             public bool Stretch;
             /// <summary>Forma da partícula: quadradinho de frente, anel ou disco deitados, pássaro.</summary>
             public Look Shape = Look.Square;
+            /// <summary>Camada de perto que nasce junto (flocos maiores numa caixa em volta da câmera).</summary>
+            public Spec Near;
             public Spec(string name, int max, float perSecond, float life, float minSize, float maxSize, float fall, float spread, float sway,
                 BoxHeight height, ParticleSystem.MinMaxGradient color)
             {
@@ -129,7 +150,7 @@ namespace Bento.Core
             }
         }
 
-        private enum BoxHeight { Low, Mid, Tall, Water, Ground, Sky }
+        private enum BoxHeight { Low, Mid, Tall, Water, Ground, Sky, Near }
         private enum Look { Square, Ring, Disc, Bird }
         private const float SkyAboveM = 11f;         // m acima dos pés onde voam os pássaros
         private static readonly Dictionary<Look, Mesh> Meshes = new Dictionary<Look, Mesh>();
@@ -345,7 +366,7 @@ namespace Bento.Core
         {
             var rig = _game != null ? _game.Camera : null;
             var eye = rig != null && rig.Camera != null ? rig.Camera.transform : null;
-            var center = eye != null ? eye.position + rig.PlanarForward * AheadM : Vector3.zero;
+            var center = eye != null ? eye.position + rig.PlanarForward * (height == BoxHeight.Near ? NearAheadM : AheadM) : Vector3.zero;
             var feetY = _game != null && _game.Player != null ? _game.Player.Body.position.y : 0f;
             float y, tall;
             switch (height)
@@ -355,11 +376,13 @@ namespace Bento.Core
                 case BoxHeight.Mid: y = feetY + 0.6f; tall = 5f; break;
                 case BoxHeight.Ground: y = feetY + 0.04f; tall = 0.02f; break;
                 case BoxHeight.Sky: y = feetY + SkyAboveM; tall = 4f; break;
+                case BoxHeight.Near: y = (eye != null ? eye.position.y : feetY) + 0.8f; tall = NearTallM; break;
                 default: y = feetY + 3.5f; tall = 5f; break; // folhas e neve nascem no alto
             }
             ps.transform.position = new Vector3(center.x, y, center.z);
             var shape = ps.shape;
-            shape.scale = new Vector3(BoxWidthM, tall, BoxWidthM);
+            var wide = height == BoxHeight.Near ? NearBoxM : BoxWidthM;
+            shape.scale = new Vector3(wide, tall, wide);
         }
     }
 }
