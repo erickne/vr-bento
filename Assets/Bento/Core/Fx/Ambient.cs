@@ -115,10 +115,10 @@ namespace Bento.Core
             ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
             // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
             // pássaros cruzando o céu e sombra de nuvem passando no chão.
-            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.75f, new Color(0.68f, 0.76f, 0.9f), new Color(0.8f, 0.86f, 0.96f)))
+            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.06f, 0.09f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.75f, new Color(0.68f, 0.76f, 0.9f), new Color(0.8f, 0.86f, 0.96f)))
             {
                 Stretch = true, Wind = 0.6f,
-                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.05f, 0.08f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.8f, new Color(0.7f, 0.78f, 0.92f), new Color(0.82f, 0.88f, 0.97f))) { Stretch = true, Wind = 0.6f },
+                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.09f, 0.13f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.8f, new Color(0.7f, 0.78f, 0.92f), new Color(0.82f, 0.88f, 0.97f))) { Stretch = true, Wind = 0.6f },
             },
             ["splashes"] = new Spec("Splashes", 12, 14f, 0.35f, 0.25f, 0.4f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.6f, new Color(0.85f, 0.92f, 1f), Color.white)) { Shape = Look.Ring },
             ["cave-fireflies"] = new Spec("Fireflies", 30, 4f, 7f, 0.1f, 0.18f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.55f, 1f, 0.85f), new Color(0.95f, 1f, 0.5f))) { Blink = true },
