@@ -39,9 +39,12 @@ namespace Bento.Mechanics
         public static float Wobble(float minHalf) => Mathf.Clamp(minHalf * WobbleShare, MinWobbleM, MaxWobbleM);
 
         // De 0 a 1: só empurra a borda para dentro. Perlin é estável: a mesma mancha desenha sempre igual.
+        // O Perlin quase não sai de 0,3 a 0,7: esticado, a borda longa ondula de verdade em vez de parecer reta.
         private static float Noise(Vector2 p, float seed) =>
-            Mathf.Clamp01(0.68f * Mathf.PerlinNoise(p.x * WideWave + seed, p.y * WideWave - seed * 0.7f)
-                        + 0.32f * Mathf.PerlinNoise(p.x * FineWave - seed * 1.3f, p.y * FineWave + seed * 0.4f));
+            Mathf.Clamp01((0.68f * Mathf.PerlinNoise(p.x * WideWave + seed, p.y * WideWave - seed * 0.7f)
+                         + 0.32f * Mathf.PerlinNoise(p.x * FineWave - seed * 1.3f, p.y * FineWave + seed * 0.4f) - NoiseLow) / NoiseSpan);
+
+        private const float NoiseLow = 0.32f, NoiseSpan = 0.36f;
 
         /// <summary>União macia de duas distâncias: manchas que se encostam viram uma só, sem a fresta entre os cantos.</summary>
         public static float Union(float a, float b)
