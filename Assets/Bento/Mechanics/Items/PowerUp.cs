@@ -12,6 +12,7 @@ namespace Bento.Mechanics
         private const float SpinDegPerSec = 90f;
         private const float PickupRadiusM = 1f;
         private const float DefaultRespawnS = 20f;
+        private const float BreatheFraction = 0.06f;   // quanto o raio incha e desincha
 
         private Transform _visual;
         private string _stat;
@@ -35,7 +36,11 @@ namespace Bento.Mechanics
             {
                 defaultMultiplier = 1.4f;
                 color = new Color(0.2f, 0.8f, 0.3f);
-                for (var i = 0; i < 3; i++)
+                // Forma macia: três aros de mola, do maior para o menor.
+                if (Vida.On)
+                    for (var i = 0; i < 3; i++)
+                        Art.Soft(RoundMesh.Torus(0.17f - i * 0.04f, 0.04f, 12, 6), _visual, Vector3.up * (i * 0.12f - 0.12f), color);
+                else for (var i = 0; i < 3; i++)
                     Art.Part(PrimitiveType.Cylinder, _visual, Vector3.up * (i * 0.12f - 0.12f),
                         new Vector3(0.4f - i * 0.08f, 0.05f, 0.4f - i * 0.08f), color);
             }
@@ -44,9 +49,28 @@ namespace Bento.Mechanics
                 defaultMultiplier = 4f;
                 defaultSeconds = 15f;
                 color = new Color(0.9f, 0.15f, 0.15f);
-                Art.Part(PrimitiveType.Cube, _visual, new Vector3(-0.15f, 0f, 0f), new Vector3(0.1f, 0.35f, 0.1f), color);
-                Art.Part(PrimitiveType.Cube, _visual, new Vector3(0.15f, 0f, 0f), new Vector3(0.1f, 0.35f, 0.1f), color);
-                Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.15f, 0f), new Vector3(0.4f, 0.1f, 0.1f), color);
+                if (Vida.On)
+                {
+                    // Ferradura de quinas macias com as pontas brancas, como imã de desenho.
+                    var tip = new Color(0.95f, 0.95f, 0.92f);
+                    for (var side = -1; side <= 1; side += 2)
+                    {
+                        Art.Soft(RoundMesh.SoftBox(new Vector3(0.12f, 0.3f, 0.12f), 0.03f), _visual, new Vector3(side * 0.15f, -0.02f, 0f), color);
+                        Art.Soft(RoundMesh.SoftBox(new Vector3(0.12f, 0.1f, 0.12f), 0.03f), _visual, new Vector3(side * 0.15f, 0.17f, 0f), tip);
+                    }
+                    Art.Soft(RoundMesh.SoftBox(new Vector3(0.42f, 0.13f, 0.12f), 0.05f), _visual, new Vector3(0f, -0.16f, 0f), color);
+                }
+                else
+                {
+                    Art.Part(PrimitiveType.Cube, _visual, new Vector3(-0.15f, 0f, 0f), new Vector3(0.1f, 0.35f, 0.1f), color);
+                    Art.Part(PrimitiveType.Cube, _visual, new Vector3(0.15f, 0f, 0f), new Vector3(0.1f, 0.35f, 0.1f), color);
+                    Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -0.15f, 0f), new Vector3(0.4f, 0.1f, 0.1f), color);
+                }
+            }
+            else if (Vida.On)
+            {
+                // Raio de verdade, em zigue-zague, respirando.
+                Vida.Mark(Art.Soft(PecaMesh.Bolt(), _visual, Vector3.zero, color), Vida.Kind.Breathe, BreatheFraction);
             }
             else
             {

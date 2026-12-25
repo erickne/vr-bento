@@ -13,12 +13,12 @@ namespace Bento.Mechanics
         public const string Firestone = "firestone";
         public const string Candy = "candy";
 
-        private static readonly Color Ice = new Color(0.45f, 0.9f, 1f);
-        private static readonly Color IceLight = new Color(0.8f, 0.97f, 1f);
-        private static readonly Color Fire = new Color(1f, 0.35f, 0.1f);
-        private static readonly Color FireCore = new Color(1f, 0.85f, 0.25f);
-        private static readonly Color Pink = new Color(1f, 0.35f, 0.65f);
-        private static readonly Color Cream = new Color(1f, 0.95f, 0.8f);
+        internal static readonly Color Ice = new Color(0.45f, 0.9f, 1f);
+        internal static readonly Color IceLight = new Color(0.8f, 0.97f, 1f);
+        internal static readonly Color Fire = new Color(1f, 0.35f, 0.1f);
+        internal static readonly Color FireCore = new Color(1f, 0.85f, 0.25f);
+        internal static readonly Color Pink = new Color(1f, 0.35f, 0.65f);
+        internal static readonly Color Cream = new Color(1f, 0.95f, 0.8f);
 
         /// <summary>Cria o coletável e troca a bola padrão pelo desenho do tesouro.</summary>
         public static GameObject Spawn(SpawnContext c, string kind)
@@ -29,6 +29,8 @@ namespace Bento.Mechanics
                 Args = new Params($"kind={kind};amount={Mathf.Max(1, c.Args.GetInt("amount", 1))};radius=0.9"),
             };
             var go = MechanicBehaviour.Create<Collectible>(inner, char.ToUpperInvariant(kind[0]) + kind.Substring(1));
+            // Com as formas macias o próprio coletável já montou o tesouro (uma malha só, que gira no shader).
+            if (Vida.On) return go;
             var visual = go.transform.GetChild(0);
             for (var i = visual.childCount - 1; i >= 0; i--) Object.DestroyImmediate(visual.GetChild(i).gameObject);
             switch (kind)

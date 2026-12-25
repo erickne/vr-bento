@@ -32,8 +32,12 @@ namespace Bento.Mechanics
             _item = args.GetString("id", JetpackTool.Name);
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
-            Art.Part(PrimitiveType.Cylinder, _visual, new Vector3(0f, 0.2f, 0f), new Vector3(0.8f, 0.2f, 0.8f), new Color(0.55f, 0.55f, 0.62f));
-            Art.Part(PrimitiveType.Cylinder, _visual, new Vector3(0f, 0.41f, 0f), new Vector3(0.9f, 0.02f, 0.9f), new Color(1f, 0.85f, 0.2f));
+            if (Vida.On) PecaMesh.Pedestal(_visual, 0.45f, 0.43f, new Color(0.55f, 0.55f, 0.62f), new Color(1f, 0.85f, 0.2f));
+            else
+            {
+                Art.Part(PrimitiveType.Cylinder, _visual, new Vector3(0f, 0.2f, 0f), new Vector3(0.8f, 0.2f, 0.8f), new Color(0.55f, 0.55f, 0.62f));
+                Art.Part(PrimitiveType.Cylinder, _visual, new Vector3(0f, 0.41f, 0f), new Vector3(0.9f, 0.02f, 0.9f), new Color(1f, 0.85f, 0.2f));
+            }
             _icon = new GameObject("Icon").transform;
             _icon.SetParent(_visual, false);
             _icon.localPosition = Vector3.up * IconHeightM;
