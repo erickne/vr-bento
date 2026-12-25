@@ -24,6 +24,17 @@ namespace Bento.Tests
         private static readonly string[] Species =
             { "fox", "bunny", "bird", "frog", "squirrel", "hedgehog", "bat", "mole", "duck", "turtle", "goat", "penguin" };
 
+        private static readonly string[] Villains = { "deer", "hooded", "alien", "rival" };
+        // Inimigos comuns, os mais usados primeiro (chefões ficam para o grupo c).
+        private static readonly string[] Baddies =
+        {
+            "hopper", "charger", "cannon", "bomber", "crab", "ghost", "snowman", "giant",
+            "tower", "monkey", "mole", "twins", "roller", "diver", "owl", "bat", "bee", "dragonfly", "gull", "vulture",
+            "balloonist", "flyfish", "magma", "penguin", "sandshark", "stormcloud", "spider", "puffer", "knight", "mimic",
+            "whistler", "medic", "beaver", "sumo", "popper", "tossers", "stack", "blower", "centipede", "octopus",
+            "golem", "cloudwhale", "flock", "firefly",
+        };
+
         private GameContext _game;
         private FakePlayer _player;
         private GameObject _floor;
@@ -72,6 +83,31 @@ namespace Bento.Tests
                     counts.AppendLine($"{tag} pen triangulos={Triangles(pen.transform)} desenhos={pen.GetComponentsInChildren<Renderer>().Length}");
                     Shoot(Path.Combine(dir, $"pen-{tag}.ppm"), new Vector3(0f, 0.5f, 0f), 8.5f, 180f, Cell * 2, Cell);
                     Shoot(Path.Combine(dir, $"pengate-{tag}.ppm"), new Vector3(0f, 0.8f, -2.5f), 5.5f, 150f, Cell, Cell);
+                    // Por dentro do cercadinho: as bandeirolas têm de aparecer também pelas costas.
+                    Shoot(Path.Combine(dir, $"penback-{tag}.ppm"), new Vector3(0f, 0.9f, -2.5f), 4.5f, 20f, Cell, Cell);
+                }
+                else if (group == "b")
+                {
+                    foreach (var name in Villains)
+                    {
+                        var root = Holder("v-" + name);
+                        var look = VillainLook.Build(root.transform, name);
+                        look.LookAt(_cam.transform);
+                        yield return Settle(0.5f);
+                        counts.AppendLine($"{tag} {name} pecas={look.PartCount} triangulos={Triangles(root.transform)} desenhos={root.GetComponentsInChildren<Renderer>().Length}");
+                        Shoot(Path.Combine(dir, $"{name}-{tag}.ppm"), Vector3.up * look.HeightM * 0.45f, look.HeightM * 1.5f + 1f, -28f, Cell, Cell);
+                        Object.Destroy(root);
+                    }
+                    foreach (var type in Baddies)
+                    {
+                        var root = Holder("b-" + type);
+                        var look = BaddieLook.Build(root.transform, type);
+                        look.Watch(_cam.transform, null);
+                        yield return Settle(0.5f);
+                        counts.AppendLine($"{tag} {type} pecas={look.PartCount} triangulos={Triangles(root.transform)} desenhos={root.GetComponentsInChildren<Renderer>().Length}");
+                        Shoot(Path.Combine(dir, $"{type}-{tag}.ppm"), Vector3.up * look.HeightM * 0.5f, look.HeightM * 1.5f + 1f, -28f, Cell, Cell);
+                        Object.Destroy(root);
+                    }
                 }
                 End();
                 yield return null;
@@ -104,6 +140,28 @@ namespace Bento.Tests
                     foreach (var (species, x, z, behavior) in new[] { ("bunny", -1.5f, -3.6f, "sleepy"), ("squirrel", 1.5f, -3.5f, "sleepy"), ("frog", 0.2f, -4.1f, "jumper;roam=1.2") })
                         _made.Add(_game.Mechanics.Spawn("creature", TestKit.At(_game, new Vector3(x, 0f, z), $"species={species};behavior={behavior}", 180f)));
                 }
+                var warn = new List<BaddieLook>();
+                if (group == "b")
+                {
+                    // Parados, olhando a câmera: um perseguidor (cervo), o sapo que pula, o javali, o fantasma e o caranguejo.
+                    eye = new Vector3(0.4f, 1.9f, -10f);
+                    at = new Vector3(0f, 0.8f, 0f);
+                    var deer = Holder("v-deer");
+                    deer.transform.position = new Vector3(-2.9f, 0f, 0.4f);
+                    deer.transform.rotation = Quaternion.Euler(0f, 160f, 0f);
+                    VillainLook.Build(deer.transform, "deer").LookAt(_cam.transform);
+                    var x = -1.45f;
+                    foreach (var type in new[] { "hopper", "charger", "ghost", "crab" })
+                    {
+                        var root = Holder("b-" + type);
+                        root.transform.position = new Vector3(x, 0f, type == "charger" ? 0.5f : 0f);
+                        root.transform.rotation = Quaternion.Euler(0f, type == "charger" ? 215f : 180f, 0f);
+                        var look = BaddieLook.Build(root.transform, type);
+                        look.Watch(_cam.transform, null);
+                        warn.Add(look);
+                        x += 1.45f;
+                    }
+                }
                 yield return Settle(0.5f);
                 var folder = Path.Combine(dir, $"grupo3-{group}-{tag}");
                 Directory.CreateDirectory(folder);
@@ -112,6 +170,9 @@ namespace Bento.Tests
                 for (var f = 0; f < frames; f++)
                 {
                     yield return null;
+                    // Aos 6 s o preparo do bote (encolhe e treme) e aos 7,5 s o aviso do ataque: os avisos têm de continuar claros.
+                    if (f == 6 * VideoFps) foreach (var look in warn) look.SetWindup(true);
+                    if (f == 15 * VideoFps / 2) foreach (var look in warn) { look.SetWindup(false); look.Warn(); }
                     Render(Path.Combine(folder, $"f{f:0000}.ppm"), eye, at, VideoWidth, VideoHeight);
                 }
                 Time.captureFramerate = 0;
@@ -153,6 +214,13 @@ namespace Bento.Tests
             Object.Destroy(_player.Body.gameObject);
             Shader.SetGlobalFloat(FlagId, 0f);
             Grafico.Tier = _keepTier; Grafico.Locked = _keepLock; Objetos.Off = _keepOff;
+        }
+
+        private GameObject Holder(string name)
+        {
+            var root = new GameObject(name);
+            _made.Add(root);
+            return root;
         }
 
         private static Color CreatureColor(string species)

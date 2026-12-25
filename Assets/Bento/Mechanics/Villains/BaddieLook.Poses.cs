@@ -35,6 +35,18 @@ namespace Bento.Mechanics
         private const float TallLegShare = 0.4f;       // perna mais alta que 40% do vilão (perna-de-pau): o corpo não inclina
                                                        // no pé (o tronco gira no chão e soltaria das pernas)
         private static readonly Color LootSack = new Color(0.95f, 0.8f, 0.25f);
+        // Vida parada (cartão 101): some andando, tonto, preso ou no preparo do bote, para não brigar com as poses.
+        private const float BreatheFraction = 0.035f;  // o corpo enche 3,5% para os lados
+        private const float BreatheHz = 0.33f;
+        private const float IdleSwayDegrees = 1.6f;    // corpo balança de leve
+        private const float IdleSwayHz = 0.21f;
+        private const float IdleHeadDegrees = 3f;      // cabeça pende para um lado e para o outro
+        private const float IdleHeadHz = 0.17f;
+        private const float WobbleDegrees = 7f;        // chifre, orelha, espinho e antena tremem
+        private const float WobbleHz = 0.9f;
+        private const float WobbleMoving = 1.8f;       // andando tremem mais (e mais depressa)
+        private const int MaxWobblers = 8;
+        private const float WobbleMaxM = 0.4f;         // cone mais grosso que isto é corpo ou chapéu, não ponta
 
         private struct Part { public Transform T; public Vector3 Min, Max; public bool Eye; }
 
@@ -45,6 +57,64 @@ namespace Bento.Mechanics
         private float _wWindup, _wTired, _wFlee, _wCaught, _lastTime = -1f;
         private Transform _arm, _sack;
         private Quaternion _armRest;
+        private Transform _body;
+        private Vector3 _bodyRest;
+        private float _bodyVolume;
+        private bool _alive;
+        private readonly Transform[] _wobble = new Transform[MaxWobblers];
+        private readonly Quaternion[] _wobbleRest = new Quaternion[MaxWobblers];
+        private int _wobblers;
+
+        // A maior peça redonda solta no tronco é o corpo: é ela que respira.
+        private void Body(Transform t, Vector3 scale)
+        {
+            if (!Vida.On || t.parent != _torso) return;
+            var volume = scale.x * scale.y * scale.z;
+            if (volume <= _bodyVolume) return;
+            _bodyVolume = volume;
+            _body = t;
+        }
+
+        // Ponta solta no tronco (chifre, orelha, crista, espinho): treme sozinha. Pivô de tipo fica de fora.
+        private void Wobbler(Transform t)
+        {
+            if (!Vida.On || t.parent != _torso || _wobblers >= MaxWobblers) return;
+            _wobble[_wobblers++] = t;
+        }
+
+        // Depois da cabeça montada (as peças já estão no pai final): guarda o repouso do que vai se mexer.
+        private void Enliven()
+        {
+            _alive = Vida.On;
+            if (!_alive) return;
+            if (_body != null) _bodyRest = _body.localScale;
+            for (var i = 0; i < _wobblers; i++) _wobbleRest[i] = _wobble[i].localRotation;
+        }
+
+        // Respiro, balanço e pontas tremendo. calm vai a zero em qualquer pose forte ou andando.
+        private void Idle(in RigFrame f, RigPose p, float lean)
+        {
+            var calm = (1f - f.Move) * (1f - Mathf.Max(Mathf.Max(_wWindup, _wTired), Mathf.Max(_wFlee, _wCaught)));
+            if (_closed) calm = 0f;
+            var t = f.Time + f.Seed * 5f;
+            var tau = Mathf.PI * 2f;
+            if (_body != null)
+            {
+                var b = Mathf.Sin(t * BreatheHz * tau) * BreatheFraction * calm;
+                _body.localScale = new Vector3(_bodyRest.x * (1f + b), _bodyRest.y * (1f - 0.6f * b), _bodyRest.z * (1f + b));
+            }
+            p.Rot[(int)RigJoint.Torso].z += IdleSwayDegrees * Mathf.Sin(t * IdleSwayHz * tau) * calm * lean;
+            p.Rot[(int)RigJoint.Head].z += IdleHeadDegrees * Mathf.Sin(t * IdleHeadHz * tau + 1.3f) * calm;
+            var amount = WobbleDegrees * (_closed ? 0.3f : Mathf.Lerp(1f, WobbleMoving, f.Move));
+            var beat = t * WobbleHz * tau * Mathf.Lerp(1f, WobbleMoving, f.Move);
+            for (var i = 0; i < _wobblers; i++)
+            {
+                var w = _wobble[i];
+                if (w == null) continue;
+                var a = beat + i * 1.7f;
+                w.localRotation = _wobbleRest[i] * Quaternion.Euler(amount * Mathf.Sin(a), 0f, amount * 0.6f * Mathf.Sin(a * 0.73f + 0.9f));
+            }
+        }
 
         /// <summary>A junta da cabeça (null em quem tem os olhos num pivô do tipo, como o balão).</summary>
         public Transform Head => _head;
@@ -278,6 +348,8 @@ namespace Bento.Mechanics
                 p.Rot[(int)RigJoint.FrontL].x -= 50f * w;
                 p.Rot[(int)RigJoint.FrontR].x -= 50f * w;
             }
+
+            if (_alive) Idle(f, p, lean);
 
             // Perna-de-pau: o tronco gira no chão e soltaria das pernas (até no bote do Rig). Passa o giro para a
             // cabeça, que no perna-de-pau é o corpo todo, presa no alto das pernas.

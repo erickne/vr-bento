@@ -26,6 +26,21 @@ namespace Bento.Mechanics
         private const float BossCadence = 0.7f;        // chefão: passada mais lenta
         private const float WeakEyeScale = 1.35f;      // janela de fraqueza: olhos arregalados
         private const float MaxDrivenMps = 15f;        // acima disto foi teletransporte, não passo
+        // Cartão 101 (só com a vida ligada): formas mais de brinquedo e peças miúdas mais leves.
+        private const float SoftCornerFraction = 0.46f; // caixa quase pílula
+        private const float EyeGrow = 1.18f;            // olho maior, que se lê de longe
+        private const float PupilSize = 0.5f;           // fração do olho (antes 0,45)
+        private const float ShineSize = 0.36f;          // brilho branco na pupila, fração dela
+        private const float SmallBallM = 0.32f;         // bola até este tamanho vira bola leve (120 triângulos)
+        private const float PearMinM = 0.5f;            // bola a partir deste tamanho vira pera com brilho
+        private const float PearTaper = 0.24f;          // quanto a pera alarga embaixo
+        private const float PearFlat = 0.5f;            // mais achatada que isto (asa, disco) fica bola
+        private const float BootMaxM = 0.4f;            // cápsula em pé até esta grossura ganha pé largo
+        private const float BootGrow = 1.3f;            // raio do pé sobre o raio do alto
+        private const float BarrelMinM = 0.5f;          // cilindro grosso e comprido (barril do javali) vira barril abaulado
+        private const float BarrelLong = 0.6f;          // altura a partir desta fração do diâmetro
+        private const float BarrelBulge = 1.12f;        // o abaulado estica um pouco para cobrir as pontas do cilindro
+        private static readonly Color Blush = new Color(1f, 0.55f, 0.6f);
 
         private readonly Dictionary<string, Transform> _named = new Dictionary<string, Transform>();
         private Rig _rig;
@@ -73,6 +88,7 @@ namespace Bento.Mechanics
             }
             v.MakeHead();
             v._parts.Clear();
+            v.Enliven();
             v._rig.Layer = v.Layer;
             v._rig.Size = v.HeightM;
             v._rig.LegLength = v._leg > 0f ? v._leg : v.HeightM * LegFraction;
@@ -196,14 +212,18 @@ namespace Bento.Mechanics
         private Transform P(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color, float rx = 0f, float ry = 0f, float rz = 0f)
         {
             Transform t;
+            var upright = rx == 0f && rz == 0f;
             switch (type)
             {
                 case PrimitiveType.Sphere:
-                    t = Shapes.Ball(parent, at, scale, color).transform;
+                    t = SoftBall(parent, at, scale, color, upright).transform;
                     break;
                 case PrimitiveType.Cube:
                     var side = Mathf.Min(scale.x, Mathf.Min(scale.y, scale.z));
-                    t = Shapes.Box(parent, at, scale, side * CornerFraction, color).transform;
+                    t = Shapes.Box(parent, at, scale, side * (Vida.On ? SoftCornerFraction : CornerFraction), color, Vida.On && side >= SmallBallM).transform;
+                    break;
+                case PrimitiveType.Cylinder when Vida.On && scale.x >= BarrelMinM && scale.y * 2f >= BarrelLong * scale.x:
+                    t = Shapes.Ball(parent, at, new Vector3(scale.x, scale.y * 2f * BarrelBulge, scale.z), color, true).transform;
                     break;
                 default:
                     // Cápsula e cilindro: membro de raio 0,5 e 2 de altura (como a primitiva), esticado por um suporte.
@@ -211,14 +231,28 @@ namespace Bento.Mechanics
                     t.SetParent(parent, false);
                     t.localPosition = at;
                     t.localScale = scale;
-                    Shapes.Limb(t, new Vector3(0f, 0.5f, 0f), 1f, 0.5f, 0.5f, color);
+                    // Com vida, a cápsula fina em pé (perna, braço, talo) alarga embaixo como bota de brinquedo.
+                    var boot = Vida.On && upright && type == PrimitiveType.Capsule && Mathf.Max(scale.x, scale.z) <= BootMaxM;
+                    Shapes.Limb(t, new Vector3(0f, 0.5f, 0f), 1f, 0.5f, boot ? 0.5f * BootGrow : 0.5f, color);
                     break;
             }
             if (rx != 0f || ry != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, ry, rz);
             var round = type == PrimitiveType.Sphere || type == PrimitiveType.Cube;
             Remember(t, at, round ? scale * 0.5f : new Vector3(scale.x * 0.5f, scale.y, scale.z * 0.5f), t.localRotation);
+            if (round) Body(t, scale);
+            else if (t.GetComponent<MeshFilter>() != null) Body(t, new Vector3(scale.x, scale.y * 2f, scale.z));   // barril abaulado
             PartCount++;
             return t;
+        }
+
+        // Bola do vilão. Com vida: a miúda é leve, a grande em pé vira pera com brilho (corpo e cabeça de brinquedo).
+        private static GameObject SoftBall(Transform parent, Vector3 at, Vector3 scale, Color color, bool upright)
+        {
+            if (!Vida.On) return Shapes.Ball(parent, at, scale, color);
+            var big = Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
+            if (big <= SmallBallM) return SoftBits.Ball(parent, at, scale, color);
+            var pear = upright && big >= PearMinM && scale.y >= PearFlat * Mathf.Max(scale.x, scale.z);
+            return pear ? Shapes.Egg(parent, at, scale, PearTaper, color, true) : Shapes.Ball(parent, at, scale, color, true);
         }
 
         // Cone de base em at, altura scale.y e diâmetro scale.x (como o Art.Cone), em ponta arredondada.
@@ -228,6 +262,7 @@ namespace Bento.Mechanics
             t.localScale = scale;
             if (rx != 0f || rz != 0f) t.localRotation = Quaternion.Euler(rx, 0f, rz);
             Remember(t, at + t.localRotation * new Vector3(0f, scale.y * 0.5f, 0f), scale * 0.5f, t.localRotation);
+            if (Mathf.Max(scale.x, scale.z) <= WobbleMaxM) Wobbler(t);
             PartCount++;
             return t;
         }
@@ -256,8 +291,21 @@ namespace Bento.Mechanics
         // Olho amarelo com pupila que segue a criança, e sobrancelhas: brava (o normal) e assustada (na bolha).
         private void Eye(Transform parent, Vector3 at, float size, Color brow, float side)
         {
-            var eye = Shapes.Ball(parent, at, Vector3.one * size, EyeGlow, true).transform;
-            var pupil = Shapes.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil, true).transform;
+            Transform eye, pupil;
+            if (Vida.On)
+            {
+                // Olho maior e leve, com um brilho branco na pupila (lê de longe e custa um terço).
+                size *= EyeGrow;
+                eye = SoftBits.Ball(parent, at, Vector3.one * size, EyeGlow).transform;
+                pupil = SoftBits.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.38f), Vector3.one * PupilSize, Pupil).transform;
+                SoftBits.Ball(pupil, new Vector3(0.2f, 0.26f, 0.36f), Vector3.one * ShineSize, Color.white, SoftBits.TinySides).name = "Shine";
+                PartCount++;
+            }
+            else
+            {
+                eye = Shapes.Ball(parent, at, Vector3.one * size, EyeGlow, true).transform;
+                pupil = Shapes.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil, true).transform;
+            }
             _rig.AddEye(eye, pupil);
             Remember(eye, at, Vector3.one * (size * 0.5f), Quaternion.identity, true);
             var browAt = at + new Vector3(0f, size * 0.62f, 0.02f);
@@ -267,6 +315,14 @@ namespace Bento.Mechanics
             var scared = P(PrimitiveType.Cube, parent, browAt + new Vector3(0f, size * 0.12f, 0f), browSize, brow, rz: -side * 20f);
             _rig.AddFace(RigFace.Scared, scared.gameObject);
             PartCount += 2;
+        }
+
+        // Bochechas rosadas (só com vida): duas bolinhas leves que andam com a cara.
+        private void Cheeks(Transform parent, float y, float z, float apart, float size)
+        {
+            if (!Vida.On) return;
+            foreach (var s in new[] { -1f, 1f })
+                P(PrimitiveType.Sphere, parent, new Vector3(s * apart, y, z), new Vector3(size, size * 0.6f, size * 0.5f), Blush);
         }
 
         private void Eyes(Transform parent, float y, float z, float apart, float size, Color brow)
@@ -300,6 +356,12 @@ namespace Bento.Mechanics
             }
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 1.55f, 0f), new Vector3(0.04f, 0.1f, 0.04f), moss);
             P(PrimitiveType.Sphere, p, new Vector3(0f, 1.68f, 0f), Vector3.one * 0.16f, new Color(1f, 0.85f, 0.2f));
+            if (Vida.On)
+            {
+                // Tufos de musgo fofos em cima da laje (antes era só a tábua verde).
+                foreach (var (x, z, d) in new[] { (-0.38f, 0.1f, 0.5f), (0.36f, -0.12f, 0.56f), (0.05f, 0.22f, 0.4f) })
+                    P(PrimitiveType.Sphere, p, new Vector3(x, 1.47f, z), new Vector3(d, 0.22f, d * 0.85f), Light(moss, 0.12f));
+            }
             HeightM = 1.5f;
         }
 
@@ -365,7 +427,10 @@ namespace Bento.Mechanics
                 P(PrimitiveType.Capsule, p, new Vector3(s * 0.62f, 0.12f, 0.05f), new Vector3(0.18f, 0.22f, 0.45f), Dark(c, 0.8f), rx: 90f);
                 P(PrimitiveType.Capsule, p, new Vector3(s * 0.35f, 0.15f, 0.45f), new Vector3(0.12f, 0.18f, 0.12f), c);
                 P(PrimitiveType.Sphere, p, new Vector3(s * 0.56f, 0.55f, 0.05f), Vector3.one * 0.1f, steel);
+                // Pé de pato chato na frente (só com vida): o sapo deixa de acabar em palito.
+                if (Vida.On) P(PrimitiveType.Sphere, p, new Vector3(s * 0.36f, 0.05f, 0.55f), new Vector3(0.3f, 0.1f, 0.36f), Dark(c, 0.8f));
             }
+            Cheeks(p, 0.56f, 0.5f, 0.36f, 0.16f);
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 1.1f, -0.1f), new Vector3(0.04f, 0.12f, 0.04f), steel);
             P(PrimitiveType.Sphere, p, new Vector3(0f, 1.26f, -0.1f), Vector3.one * 0.12f, new Color(1f, 0.3f, 0.2f));
             HeightM = 1.3f;
@@ -392,7 +457,15 @@ namespace Bento.Mechanics
                     var j = z < 0f ? (s < 0 ? RigJoint.LegL : RigJoint.LegR) : (s < 0 ? RigJoint.FrontL : RigJoint.FrontR);
                     var leg = Leg(j, p, new Vector3(s * 0.28f, 0.44f, z), out var o);
                     P(PrimitiveType.Cylinder, leg, new Vector3(s * 0.28f, 0.22f, z) + o, new Vector3(0.16f, 0.22f, 0.16f), dark);
+                    // Casco redondo (só com vida).
+                    if (Vida.On) P(PrimitiveType.Sphere, leg, new Vector3(s * 0.28f, 0.07f, z + 0.03f) + o, new Vector3(0.25f, 0.14f, 0.3f), Dark(c, 0.3f));
                 }
+            }
+            // Rabinho enrolado (só com vida).
+            if (Vida.On)
+            {
+                P(PrimitiveType.Sphere, p, new Vector3(0f, 0.95f, -0.72f), Vector3.one * 0.16f, new Color(0.95f, 0.6f, 0.65f));
+                P(PrimitiveType.Sphere, p, new Vector3(0.07f, 1.05f, -0.8f), Vector3.one * 0.11f, new Color(0.95f, 0.6f, 0.65f));
             }
             for (var i = 0; i < 4; i++)
                 Cone(p, new Vector3(0f, 1.15f, 0.35f - i * 0.25f), new Vector3(0.12f, 0.35f - i * 0.04f, 0.2f), red, rx: -25f);
@@ -404,7 +477,9 @@ namespace Bento.Mechanics
         {
             var green = new Color(0.25f, 0.7f, 0.25f);
             var petal = new Color(1f, 0.6f, 0.1f);
-            P(PrimitiveType.Cylinder, p, new Vector3(0f, 0.15f, 0f), new Vector3(0.9f, 0.15f, 0.9f), new Color(0.55f, 0.35f, 0.2f));
+            // Com vida o pé é um montinho de terra abaulado no lugar do disco.
+            if (Vida.On) P(PrimitiveType.Sphere, p, new Vector3(0f, 0.12f, 0f), new Vector3(1f, 0.42f, 1f), new Color(0.55f, 0.35f, 0.2f));
+            else P(PrimitiveType.Cylinder, p, new Vector3(0f, 0.15f, 0f), new Vector3(0.9f, 0.15f, 0.9f), new Color(0.55f, 0.35f, 0.2f));
             P(PrimitiveType.Capsule, p, new Vector3(0f, 0.7f, 0f), new Vector3(0.28f, 0.6f, 0.28f), green);
             foreach (var a in new[] { 0f, 120f, 240f })
             {
@@ -468,6 +543,8 @@ namespace Bento.Mechanics
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 0.14f, 0f), new Vector3(0.35f, 0.04f, 0.35f), Pupil);
             Cone(p, new Vector3(0f, 0.48f, 0.42f), new Vector3(0.22f, 0.32f, 0.16f), orange, rx: 90f);
             Eyes(p, 0.65f, 0.36f, 0.16f, 0.17f, Dark(c, 0.35f));
+            if (Vida.On) P(PrimitiveType.Sphere, p, new Vector3(0f, 0.36f, 0.16f), new Vector3(0.62f, 0.42f, 0.56f), Light(c, 0.6f));
+            Cheeks(p, 0.5f, 0.4f, 0.27f, 0.14f);
             foreach (var s in new[] { -1f, 1f })
             {
                 var wing = Pivot(s < 0 ? "WingL" : "WingR", p, new Vector3(s * 0.4f, 0.55f, 0f));
@@ -525,15 +602,19 @@ namespace Bento.Mechanics
         // Fantasma de lençol: lençol lilás-branco com barra ondulada, mãos para tapar a cara quando é olhado.
         private void Ghost(Transform p, Color c)
         {
-            Cone(p, new Vector3(0f, 0.15f, 0f), new Vector3(1f, 1.3f, 1f), c);
+            // Com vida o lençol é um sino macio (pera) no lugar do cone reto.
+            if (Vida.On) P(PrimitiveType.Sphere, p, new Vector3(0f, 0.64f, 0f), new Vector3(0.98f, 1.12f, 0.92f), c);
+            else Cone(p, new Vector3(0f, 0.15f, 0f), new Vector3(1f, 1.3f, 1f), c);
             P(PrimitiveType.Sphere, p, new Vector3(0f, 1.15f, 0f), new Vector3(0.75f, 0.7f, 0.72f), c);
+            Cheeks(p, 1.08f, 0.34f, 0.22f, 0.13f);
             for (var i = 0; i < 7; i++)
             {
                 var a = i * Mathf.PI * 2f / 7f;
                 P(PrimitiveType.Sphere, p, new Vector3(Mathf.Sin(a) * 0.45f, 0.15f, Mathf.Cos(a) * 0.45f), Vector3.one * 0.28f, c);
             }
             Eyes(p, 1.2f, 0.3f, 0.14f, 0.16f, new Color(0.35f, 0.25f, 0.5f));
-            P(PrimitiveType.Sphere, p, new Vector3(0f, 0.98f, 0.33f), new Vector3(0.18f, 0.12f, 0.08f), new Color(0.35f, 0.25f, 0.5f));
+            // A boca vai um pouco à frente com vida, para não sumir dentro do sino.
+            P(PrimitiveType.Sphere, p, new Vector3(0f, 0.98f, Vida.On ? 0.39f : 0.33f), new Vector3(0.18f, 0.12f, 0.08f), new Color(0.35f, 0.25f, 0.5f));
             foreach (var s in new[] { -1f, 1f })
             {
                 var hand = Pivot(s < 0 ? "HandL" : "HandR", p, new Vector3(s * 0.5f, 0.75f, 0.2f));
@@ -614,6 +695,7 @@ namespace Bento.Mechanics
             P(PrimitiveType.Cylinder, p, new Vector3(0f, 2.02f, 0f), new Vector3(0.32f, 0.16f, 0.32f), hat);
             Cone(p, new Vector3(0f, 1.6f, 0.22f), new Vector3(0.09f, 0.3f, 0.09f), new Color(1f, 0.5f, 0.1f), rx: 90f);
             Eyes(p, 1.72f, 0.2f, 0.1f, 0.1f, hat);
+            Cheeks(p, 1.6f, 0.2f, 0.15f, 0.09f);
             foreach (var y in new[] { 0.95f, 1.1f, 1.25f })
                 P(PrimitiveType.Sphere, p, new Vector3(0f, y, 0.33f), Vector3.one * 0.07f, hat);
             P(PrimitiveType.Capsule, p, new Vector3(-0.5f, 1.15f, 0f), new Vector3(0.05f, 0.3f, 0.05f), wood, rz: 60f);

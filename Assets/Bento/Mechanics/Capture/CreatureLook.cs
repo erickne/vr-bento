@@ -16,7 +16,9 @@ namespace Bento.Mechanics
         private const float PupilGrow = 1.08f;
         private const float SmallPartM = 0.08f;      // bola até este tamanho vira bola leve
         private const float LegGrow = 1.3f;          // patas mais grossas e com pé redondo
-        private const float BreatheFraction = 0.03f; // o corpo incha e desincha (no shader)
+        private const float BreatheHz = 0.33f;       // respiros por segundo
+        private const float ShineGrow = 1.25f;       // brilho branco da pupila maior (lê de longe)
+        private const float BreatheFraction = 0.035f; // o corpo incha e desincha, parado
         private const float TailWagDeg = 16f;        // rabo abanando parado
         private const float TailWagHz = 1.7f;
         private const float EarFlickDeg = 22f;       // orelha dá uma tremidinha de vez em quando
@@ -34,6 +36,9 @@ namespace Bento.Mechanics
         private Transform _hips;
         private Transform _head;
         private RigMode _idle = RigMode.Normal;
+        private readonly Transform[] _lung = new Transform[2];
+        private readonly Vector3[] _lungRest = new Vector3[2];
+        private int _lungs;
         private readonly System.Collections.Generic.List<Transform> _eyes = new System.Collections.Generic.List<Transform>();
 
         /// <summary>Corpo (o quadril do rig): sobe nos pulinhos e respira.</summary>
@@ -143,7 +148,7 @@ namespace Bento.Mechanics
                 eye.localRotation = Quaternion.Euler(0f, side * 12f, 0f);
                 var p = Bit(eye, new Vector3(0f, 0.04f, 0.3f), Vector3.one * pupilSize, pupil, true, SoftBits.SmallSides).transform;
                 p.name = "Pupil";
-                if (catchlight) Bit(p, new Vector3(0.2f, 0.26f, 0.38f), Vector3.one * 0.34f, White, false, SoftBits.TinySides).name = "Shine";
+                if (catchlight) Bit(p, new Vector3(0.2f, 0.26f, 0.38f), Vector3.one * (Vida.On ? 0.34f * ShineGrow : 0.34f), White, false, SoftBits.TinySides).name = "Shine";
                 _rig.AddEye(eye, p);
                 _eyes.Add(eye);
             }
@@ -156,7 +161,7 @@ namespace Bento.Mechanics
             foreach (var side in new[] { -1f, 1f })
             {
                 var eye = Bit(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, Dark, true, SoftBits.SmallSides).transform;
-                Bit(eye, new Vector3(0.22f, 0.25f, 0.35f), Vector3.one * 0.4f, White, false, SoftBits.TinySides).name = "Shine";
+                Bit(eye, new Vector3(0.22f, 0.25f, 0.35f), Vector3.one * (Vida.On ? 0.4f * ShineGrow : 0.4f), White, false, SoftBits.TinySides).name = "Shine";
                 _rig.AddEye(eye);
                 _eyes.Add(eye);
             }
@@ -229,22 +234,29 @@ namespace Bento.Mechanics
         // abana o rabo e treme as orelhas. Nenhuma peça nova, nenhum script novo, nenhuma conta com alocação.
         private void Enliven()
         {
-            var marked = 0;
-            for (var i = 0; i < _hips.childCount && marked < 2; i++)
+            // Corpo e barriga (as duas primeiras peças do quadril) respiram. Pelo transform e não pelo shader: a fase
+            // do shader vem do lugar no mundo e tremia com o bicho andando; aqui o respiro some com a velocidade.
+            for (var i = 0; i < _hips.childCount && _lungs < _lung.Length; i++)
             {
                 var part = _hips.GetChild(i);
                 if (part.GetComponent<MeshFilter>() == null) continue;
-                Vida.Mark(part.gameObject, Vida.Kind.Breathe, BreatheFraction);
-                marked++;
+                _lung[_lungs] = part;
+                _lungRest[_lungs++] = part.localScale;
             }
             _rig.Layer = Life;
         }
 
         // Camada somada em cima de qualquer clipe; parada pesa inteiro, andando quase nada (o Rig já balança as moles).
-        private static void Life(in RigFrame f, RigPose p)
+        private void Life(in RigFrame f, RigPose p)
         {
             var still = 1f - 0.75f * f.Move;
             var t = f.Time + f.Seed * 7f;
+            var breath = Mathf.Sin(t * BreatheHz * Mathf.PI * 2f) * BreatheFraction * (1f - f.Move);
+            for (var i = 0; i < _lungs; i++)
+            {
+                var rest = _lungRest[i];
+                _lung[i].localScale = new Vector3(rest.x * (1f + breath), rest.y * (1f - 0.6f * breath), rest.z * (1f + breath));
+            }
             var wag = Mathf.Sin(t * TailWagHz * Mathf.PI * 2f) * (0.65f + 0.35f * Mathf.Sin(t * 0.6f));
             p.Rot[(int)RigJoint.Tail] += new Vector3(0f, TailWagDeg * wag * still, 0f);
             var a = t / EarFlickEveryS;

@@ -15,6 +15,17 @@ namespace Bento.Mechanics
         private static readonly Color Ink = new Color(0.14f, 0.1f, 0.18f);
         private const float WalkSpeedMps = 1.2f;   // patrulha
         private const float RunSpeedMps = 3.6f;    // perseguição
+        // Cartão 101 (só com a vida ligada)
+        private const float EyeGrow = 1.18f;       // olho maior
+        private const float BootGrow = 1.25f;      // pé mais largo que o alto da perna
+        private const float BreatheFraction = 0.035f;
+        private const float BreatheHz = 0.33f;
+        private const float IdleHeadDegrees = 3f;  // cabeça pende de um lado para o outro
+        private const float IdleHeadHz = 0.17f;
+        private const float TailWagDegrees = 14f;
+        private const float TailWagHz = 1.5f;
+        private const float ArmSwayDegrees = 5f;   // braços soltos balançam
+        private const float ArmSwayHz = 0.4f;
 
         private readonly List<Transform> _eyes = new List<Transform>();
         private Rig _rig;
@@ -22,6 +33,8 @@ namespace Bento.Mechanics
         private Transform _head;
         private RigMode _base = RigMode.Normal;
         private bool _closed, _fleeing, _watching;
+        private Transform _body;
+        private Vector3 _bodyRest;
 
         /// <summary>Quantas peças visuais foram criadas.</summary>
         public int PartCount { get; private set; }
@@ -42,6 +55,7 @@ namespace Bento.Mechanics
                 default: v.BuildDeer(parent); break;
             }
             v._rig.DefaultFace = RigFace.Angry;
+            if (Vida.On) v.Enliven();
             return v;
         }
 
@@ -84,6 +98,35 @@ namespace Bento.Mechanics
         public static GameObject BuildBubble(Transform parent, float diameterM, float centerY) =>
             Art.Part(PrimitiveType.Sphere, parent, new Vector3(0f, centerY, 0f), Vector3.one * diameterM, BubbleColor);
 
+        // ---------- Vida parada (cartão 101) ----------
+
+        // A primeira peça do quadril é o corpo: respira. O resto vai pela camada do Rig.
+        private void Enliven()
+        {
+            for (var i = 0; i < _hips.childCount && _body == null; i++)
+                if (_hips.GetChild(i).GetComponent<MeshFilter>() != null) _body = _hips.GetChild(i);
+            if (_body != null) _bodyRest = _body.localScale;
+            _rig.Layer = Life;
+        }
+
+        // Some andando e quando está tonto na bolha, para não brigar com o passo nem com a pose de preso.
+        private void Life(in RigFrame f, RigPose p)
+        {
+            var calm = _closed ? 0f : 1f - f.Move;
+            var t = f.Time + f.Seed * 5f;
+            var tau = Mathf.PI * 2f;
+            if (_body != null)
+            {
+                var b = Mathf.Sin(t * BreatheHz * tau) * BreatheFraction * calm;
+                _body.localScale = new Vector3(_bodyRest.x * (1f + b), _bodyRest.y * (1f - 0.6f * b), _bodyRest.z * (1f + b));
+            }
+            p.Rot[(int)RigJoint.Head].z += IdleHeadDegrees * Mathf.Sin(t * IdleHeadHz * tau + 1.3f) * calm;
+            p.Rot[(int)RigJoint.Tail].y += TailWagDegrees * Mathf.Sin(t * TailWagHz * tau) * calm;
+            var sway = ArmSwayDegrees * Mathf.Sin(t * ArmSwayHz * tau) * calm;
+            p.Rot[(int)RigJoint.ArmL].x += sway;
+            p.Rot[(int)RigJoint.ArmR].x -= sway;
+        }
+
         // ---------- Ajudantes ----------
 
         private void Start(Transform parent, RigGait gait, float height, float leg)
@@ -102,6 +145,9 @@ namespace Bento.Mechanics
         private Transform Egg(Transform p, Vector3 at, Vector3 size, float taper, Color c, bool gloss = false) => Count(Shapes.Egg(p, at, size, taper, c, gloss));
         private Transform Box(Transform p, Vector3 at, Vector3 size, float round, Color c, bool gloss = false) => Count(Shapes.Box(p, at, size, round, c, gloss));
         private Transform Limb(Transform p, Vector3 top, float length, float r0, float r1, Color c) => Count(Shapes.Limb(p, top, length, r0, r1, c));
+        // Perna: com vida, mais grossa e alargando no pé (bota de brinquedo), do mesmo comprimento.
+        private Transform Boot(Transform p, float length, float r0, float r1, Color c) =>
+            Vida.On ? Limb(p, Vector3.zero, length, Mathf.Max(r0, r1), Mathf.Max(r0, r1) * BootGrow, c) : Limb(p, Vector3.zero, length, r0, r1, c);
 
         private Transform Spike(Transform p, Vector3 at, float h, float r, Color c, Vector3 euler)
         {
@@ -113,7 +159,10 @@ namespace Bento.Mechanics
         /// <summary>Olho que brilha e pisca, com uma sobrancelha brava (o lado de dentro mais baixo).</summary>
         private void EyeAndBrow(float side, Vector3 at, float size, Color brow, bool withBrow = true)
         {
-            var eye = Ball(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, EyeGlow);
+            if (Vida.On) size *= EyeGrow;
+            var eye = Vida.On
+                ? Count(SoftBits.Ball(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, EyeGlow))
+                : Ball(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, EyeGlow);
             _rig.AddEye(eye);
             _eyes.Add(eye);
             if (!withBrow) return;
@@ -130,10 +179,12 @@ namespace Bento.Mechanics
             var cream = new Color(0.98f, 0.86f, 0.7f);
             var gold = new Color(1f, 0.78f, 0.3f);
             Start(p, RigGait.Quadruped, 2.1f, 0.62f);
-            Egg(_hips, new Vector3(0f, 0.88f, 0f), new Vector3(0.58f, 0.56f, 0.96f), 0.1f, coat, true);
+            // Com vida o cervo é mais gordinho (corpo e cabeça maiores), do mesmo comprimento e da mesma altura.
+            var plump = Vida.On ? 1.16f : 1f;
+            Egg(_hips, new Vector3(0f, 0.88f, 0f), new Vector3(0.58f * plump, 0.56f * plump, 0.96f), 0.1f, coat, true);
             _head = J(RigJoint.Head, _hips, new Vector3(0f, 1.12f, 0.42f));
             Egg(_head, new Vector3(0f, 0.12f, 0.06f), new Vector3(0.24f, 0.5f, 0.26f), 0.1f, coat, true);
-            Ball(_head, new Vector3(0f, 0.42f, 0.18f), new Vector3(0.4f, 0.37f, 0.42f), coat, true);
+            Ball(_head, new Vector3(0f, 0.42f, 0.18f), new Vector3(0.4f * plump, 0.37f * plump, 0.42f), coat, true);
             Egg(_head, new Vector3(0f, 0.33f, 0.38f), new Vector3(0.22f, 0.18f, 0.26f), 0f, cream);
             Ball(_head, new Vector3(0f, 0.37f, 0.5f), new Vector3(0.09f, 0.07f, 0.07f), Ink, true);
             foreach (var side in new[] { -1f, 1f })
@@ -144,7 +195,7 @@ namespace Bento.Mechanics
             }
             Spike(J(RigJoint.Tail, _hips, new Vector3(0f, 1.05f, -0.46f)), Vector3.zero, 0.16f, 0.07f, cream, new Vector3(-60f, 0f, 0f));
             foreach (var (j, x, z) in new[] { (RigJoint.LegL, -0.18f, -0.3f), (RigJoint.LegR, 0.18f, -0.3f), (RigJoint.FrontL, -0.18f, 0.3f), (RigJoint.FrontR, 0.18f, 0.3f) })
-                Limb(J(j, _hips, new Vector3(x, 0.62f, z)), Vector3.zero, 0.58f, 0.07f, 0.045f, coat * 0.8f);
+                Boot(J(j, _hips, new Vector3(x, 0.62f, z)), 0.58f, 0.07f, 0.045f, coat * 0.8f);
         }
 
         // Vulto de capuz: um manto roxo vivo que flutua, mãos que espreitam e um sorriso de dentinhos.
@@ -191,7 +242,7 @@ namespace Bento.Mechanics
                 Ball(antenna, new Vector3(side * 0.12f, 0.24f, 0f), Vector3.one * 0.11f, glow, true);
                 var arm = J(side < 0 ? RigJoint.ArmL : RigJoint.ArmR, _hips, new Vector3(side * 0.3f, 0.98f, 0.04f), new Vector3(0f, 0f, side * 18f));
                 Limb(arm, Vector3.zero, 0.45f, 0.06f, 0.08f, green);
-                Limb(J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.15f, 0.42f, 0f)), Vector3.zero, 0.34f, 0.075f, 0.08f, green * 0.85f);
+                Boot(J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.15f, 0.42f, 0f)), 0.34f, 0.075f, 0.08f, green * 0.85f);
             }
             _rig.AddSoft(antenna, 1.5f);
         }
@@ -202,9 +253,9 @@ namespace Bento.Mechanics
             var red = new Color(0.92f, 0.2f, 0.18f);
             var steel = new Color(0.55f, 0.57f, 0.64f);
             Start(p, RigGait.Biped, 2.25f, 0.5f);
-            Box(_hips, new Vector3(0f, 0.92f, 0f), new Vector3(0.72f, 0.8f, 0.48f), 0.16f, red, true);
+            Box(_hips, new Vector3(0f, 0.92f, 0f), new Vector3(0.72f, 0.8f, 0.48f), Vida.On ? 0.23f : 0.16f, red, true);
             _head = J(RigJoint.Head, _hips, new Vector3(0f, 1.32f, 0f));
-            Box(_head, new Vector3(0f, 0.24f, 0f), new Vector3(0.52f, 0.42f, 0.42f), 0.14f, red, true);
+            Box(_head, new Vector3(0f, 0.24f, 0f), new Vector3(0.52f, 0.42f, 0.42f), Vida.On ? 0.2f : 0.14f, red, true);
             Box(_head, new Vector3(0f, 0.25f, 0.19f), new Vector3(0.42f, 0.24f, 0.08f), 0.06f, Ink);
             EyeAndBrow(-1f, new Vector3(0.1f, 0.25f, 0.235f), 0.09f, red * 0.6f);
             EyeAndBrow(1f, new Vector3(0.1f, 0.25f, 0.235f), 0.09f, red * 0.6f);
