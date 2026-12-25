@@ -53,6 +53,12 @@ Shader "VrBento/Terrain"
             static const float GlossRim = 0.22;      // brilho do céu na borda
             static const fixed3 SnowShadow = fixed3(0.84, 0.90, 1.02); // neve onde o sol não bate
             static const float SnowMax = 0.86;                         // teto da neve: não estoura de branco
+            // Cartão 96 (só com o terreno novo ligado): o claro do chão comprime em vez de estourar, mantendo o matiz
+            // (neve azulada, areia dourada), e a neve na sombra fica mais azul.
+            float _VrFxTerreno;
+            static const float SoftKnee = 0.78;      // acima disto o claro comprime
+            static const float SoftShoulder = 2.4;   // quanto comprime
+            static const fixed3 SnowShadowFx = fixed3(0.74, 0.86, 1.06);
 
             // Ruído suave de senos aninhados (sem textura nem laço): manchas de ~15 m.
             inline float Blobs(float2 p)
@@ -108,10 +114,14 @@ Shader "VrBento/Terrain"
                 albedo *= lerp(fixed3(1, 1, 1), lerp(_PatchDark.rgb, _PatchLight.rgb, blob), _Patches * saturate(n.y));
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float sun = saturate(dot(n, BentoSunDir)) * shadow;
-                albedo = lerp(albedo, min(albedo, SnowMax) * lerp(SnowShadow, fixed3(1, 1, 1), sun), _Snow);
                 #ifdef BENTO_FX
+                albedo = lerp(albedo, min(albedo, SnowMax) * lerp(lerp(SnowShadow, SnowShadowFx, _VrFxTerreno), fixed3(1, 1, 1), sun), _Snow);
                 float3 lit = albedo * BentoFxShade(n, shadow, i.world);
+                float peak = max(lit.r, max(lit.g, lit.b));
+                float over = max(peak - SoftKnee, 0.0);
+                lit *= lerp(1.0, (peak - over + over / (1.0 + over * SoftShoulder)) / max(peak, 0.001), _VrFxTerreno);
                 #else
+                albedo = lerp(albedo, min(albedo, SnowMax) * lerp(SnowShadow, fixed3(1, 1, 1), sun), _Snow);
                 float3 lit = albedo * BentoShade(n, shadow, i.world);
                 #endif
                 // Gelo: reflexo do sol e o céu na borda. Desligado (_Gloss = 0) não custa nada visível.

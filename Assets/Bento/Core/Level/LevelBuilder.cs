@@ -50,6 +50,8 @@ namespace Bento.Core
             }
             // Gráfico novo (cartão 90): no nível Off não liga nada e o visual é o de antes.
             Grafico.Apply(game, theme, root, level.Bounds);
+            // Terreno novo (cartão 96): só troca malhas de desenho; os colisores acima ficam como estão.
+            Terreno.Apply(game, def, root);
             return level;
         }
 
