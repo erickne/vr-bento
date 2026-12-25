@@ -146,6 +146,14 @@ namespace Bento.Core
 
         /// <summary>Só para testes: quantas vezes o relógio da cena anda mais rápido que o do jogo (não mexe no tempo do jogo).</summary>
         public float ClockSpeed { get; set; } = 1f;
+        /// <summary>Só para fotos e testes: largura/altura da tela para a conta do enquadramento (0 = a da câmera).</summary>
+        public float AspectOverride { get; set; }
+        /// <summary>Quantas tomadas a cena que toca tem (já esticadas para a duração dela).</summary>
+        public int ShotCount => _def != null ? _shotStart.Length : 0;
+        /// <summary>Quando a tomada i começa, em segundos de cena.</summary>
+        public float ShotStart(int i) => i >= 0 && i < _shotStart.Length ? _shotStart[i] : 0f;
+        /// <summary>Quanto a tomada i dura, em segundos de cena.</summary>
+        public float ShotLength(int i) => i >= 0 && i < _shotLength.Length ? _shotLength[i] : 0f;
         /// <summary>O livro de cenas da historinha atual.</summary>
         public CutsceneBook Book => _book;
         /// <summary>A cena que toca agora (null se nenhuma).</summary>
