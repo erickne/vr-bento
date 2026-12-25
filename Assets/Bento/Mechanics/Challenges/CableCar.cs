@@ -57,7 +57,8 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Cylinder, _cabin, new Vector3(s * CabinWidth * 0.4f, HangMeters * 0.5f + 0.3f, 0f), new Vector3(0.08f, HangMeters * 0.5f - 0.3f, 0.08f), ChallengeArt.Iron);
             }
             Art.Part(PrimitiveType.Cube, _cabin, new Vector3(0f, HangMeters - 0.1f, 0f), new Vector3(CabinWidth + 0.2f, 0.15f, CabinDepth * 0.6f), Roof);
-            Art.Part(PrimitiveType.Sphere, _cabin, new Vector3(0f, HangMeters, 0f), Vector3.one * 0.4f, ChallengeArt.Iron);
+            if (Vida.On) PecaMesh.BallPart(_cabin, new Vector3(0f, HangMeters, 0f), Vector3.one * 0.4f, ChallengeArt.Iron);
+            else Art.Part(PrimitiveType.Sphere, _cabin, new Vector3(0f, HangMeters, 0f), Vector3.one * 0.4f, ChallengeArt.Iron);
             Shadow(_cabin, 1.1f);
             Pose(0f);
         }

@@ -57,8 +57,17 @@ namespace Bento.Mechanics
                 root.SetParent(transform, false);
                 root.localPosition = new Vector3(0f, 0f, i * _w + _w * 0.5f);
                 var size = _w - Gap;
-                Art.Part(PrimitiveType.Cube, root, new Vector3(0f, -Thickness * 0.5f - 0.03f, 0f), new Vector3(size, Thickness - 0.06f, size), Side);
-                Art.Part(PrimitiveType.Cube, root, new Vector3(0f, -0.03f, 0f), new Vector3(size, 0.06f, size), Top);
+                if (Vida.On)
+                {
+                    // Lajota macia: corpo chanfrado e tampo de beira redonda (pedra gasta de tanto pisar).
+                    Art.Soft(RoundMesh.SoftBox(new Vector3(size, Thickness - 0.06f, size), 0.06f, 1), root, new Vector3(0f, -Thickness * 0.5f - 0.03f, 0f), Side);
+                    Art.Soft(RoundMesh.SoftBox(new Vector3(size, 0.06f, size), 0.028f), root, new Vector3(0f, -0.03f, 0f), Top);
+                }
+                else
+                {
+                    Art.Part(PrimitiveType.Cube, root, new Vector3(0f, -Thickness * 0.5f - 0.03f, 0f), new Vector3(size, Thickness - 0.06f, size), Side);
+                    Art.Part(PrimitiveType.Cube, root, new Vector3(0f, -0.03f, 0f), new Vector3(size, 0.06f, size), Top);
+                }
                 // Rachaduras: aparecem quando treme (aviso).
                 var cracks = new GameObject("Cracks");
                 cracks.transform.SetParent(root, false);

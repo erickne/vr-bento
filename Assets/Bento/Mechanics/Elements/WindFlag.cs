@@ -22,8 +22,17 @@ namespace Bento.Mechanics
             var root = new GameObject("WindFlag").transform;
             root.SetParent(parent, false);
             root.localPosition = at;
-            Art.Part(PrimitiveType.Cylinder, root, new Vector3(0f, pole * 0.5f, 0f), new Vector3(0.08f, pole * 0.5f, 0.08f), new Color(0.45f, 0.36f, 0.28f));
-            Art.Part(PrimitiveType.Sphere, root, new Vector3(0f, pole, 0f), Vector3.one * 0.14f, new Color(0.95f, 0.8f, 0.3f));
+            if (Vida.On)
+            {
+                // Mastro de torno e bola leve no topo.
+                PecaMesh.Stick(root, Vector3.zero, 0.04f, pole, new Color(0.45f, 0.36f, 0.28f));
+                PecaMesh.BallPart(root, new Vector3(0f, pole, 0f), Vector3.one * 0.14f, new Color(0.95f, 0.8f, 0.3f), 8, 4);
+            }
+            else
+            {
+                Art.Part(PrimitiveType.Cylinder, root, new Vector3(0f, pole * 0.5f, 0f), new Vector3(0.08f, pole * 0.5f, 0.08f), new Color(0.45f, 0.36f, 0.28f));
+                Art.Part(PrimitiveType.Sphere, root, new Vector3(0f, pole, 0f), Vector3.one * 0.14f, new Color(0.95f, 0.8f, 0.3f));
+            }
             var flag = root.gameObject.AddComponent<WindFlag>();
             flag._cloth = new Transform[Segments];
             Transform hinge = root;

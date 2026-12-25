@@ -43,7 +43,8 @@ namespace Bento.Mechanics
                 var pad = AddPad(transform, Vector3.zero, new Vector3(LeafSize * 0.8f, 0.2f, LeafSize), true, "Leaf" + i);
                 var color = i % 2 == 0 ? Leaf : LeafAutumn;
                 // Folha: elipse achatada, ponta em cone, nervura central e talinho.
-                Art.Part(PrimitiveType.Sphere, pad.T, new Vector3(0f, -0.06f, 0f), new Vector3(LeafSize * 0.85f, 0.1f, LeafSize), color);
+                if (Vida.On) PecaMesh.BallPart(pad.T, new Vector3(0f, -0.06f, 0f), new Vector3(LeafSize * 0.85f, 0.1f, LeafSize), color, 14, 6);
+                else Art.Part(PrimitiveType.Sphere, pad.T, new Vector3(0f, -0.06f, 0f), new Vector3(LeafSize * 0.85f, 0.1f, LeafSize), color);
                 var tip = Art.Cone(pad.T, new Vector3(0f, -0.06f, LeafSize * 0.5f), new Vector3(0.5f, 0.5f, 0.08f), color);
                 tip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 Art.Part(PrimitiveType.Cube, pad.T, new Vector3(0f, -0.005f, 0f), new Vector3(0.06f, 0.02f, LeafSize * 0.95f), Color.Lerp(color, Vein, 0.7f));

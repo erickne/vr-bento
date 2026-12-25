@@ -14,6 +14,8 @@ namespace Bento.Mechanics
         private const float CooldownSeconds = 0.3f;
         private const float WobbleSeconds = 0.5f;
         private const float JellyThickness = 0.18f;  // m, só visual: o chão de verdade fica embaixo
+        private const float JellyBevelM = 0.08f;     // m: raio da quina da gelatina macia
+        private const float JellyWobbleM = 0.012f;   // m que a gelatina treme parada
 
         private Color _color = new Color(0.35f, 0.85f, 0.45f);
         private Transform _jelly;
@@ -38,6 +40,15 @@ namespace Bento.Mechanics
         {
             _jelly = new GameObject("Jelly").transform;
             _jelly.SetParent(transform, false);
+            if (Vida.On)
+            {
+                // Gelatina de quina bem redonda que treme sozinha, com o brilho em almofadinha por cima.
+                Vida.Mark(Art.Soft(RoundMesh.SoftBox(new Vector3(Extent.x - 0.2f, JellyThickness, Extent.y - 0.2f), JellyBevelM), _jelly,
+                    new Vector3(0f, JellyThickness * 0.5f, 0f), _color), Vida.Kind.Wobble, JellyWobbleM, 1.2f);
+                Art.Soft(RoundMesh.SoftBox(new Vector3(Extent.x * 0.4f, 0.02f, 0.25f), 0.009f, 1), _jelly,
+                    new Vector3(-Extent.x * 0.15f, JellyThickness + 0.01f, Extent.y * 0.2f), Color.Lerp(_color, Color.white, 0.6f));
+                return;
+            }
             Art.Part(PrimitiveType.Cube, _jelly, new Vector3(0f, JellyThickness * 0.5f, 0f),
                 new Vector3(Extent.x - 0.2f, JellyThickness, Extent.y - 0.2f), _color);
             // Brilho de gelatina: uma faixa clara em cima, de lado a lado.

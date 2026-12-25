@@ -28,6 +28,10 @@ namespace Bento.Mechanics
         private static readonly Color Hull = new Color(0.95f, 0.6f, 0.25f);
         private static readonly Color Dome = new Color(0.55f, 0.9f, 1f, 0.55f);
 
+        private const float LightSpinDps = 40f;      // graus por segundo da roda de luzes
+        private const float DomeBreathe = 0.03f;     // fração que a cúpula pulsa
+
+        private Transform _lights;                   // roda de luzes que gira (só com a vida ligada)
         private float _area, _height, _speed;
         private Vector3 _home;
         private Transform _body, _shadow;
@@ -54,13 +58,28 @@ namespace Bento.Mechanics
             _body = new GameObject("Disc").transform;
             _body.SetParent(transform, false);
             _body.localPosition = Vector3.up * _height;
-            Art.Part(PrimitiveType.Sphere, _body, Vector3.zero, new Vector3(DiscDiameterM, 0.45f, DiscDiameterM), Hull);
-            Art.Part(PrimitiveType.Sphere, _body, new Vector3(0f, 0.25f, 0f), new Vector3(1.1f, 0.7f, 1.1f), Dome);
+            if (Vida.On)
+            {
+                // Prato e cúpula em bola leve (a esfera pronta custava 768 triângulos cada), aro na borda, cúpula que
+                // pulsa e a roda de luzes girando devagar em volta.
+                PecaMesh.BallPart(_body, Vector3.zero, new Vector3(DiscDiameterM, 0.45f, DiscDiameterM), Hull, 16, 6);
+                Art.Soft(RoundMesh.Torus(DiscDiameterM * 0.47f, 0.06f, 16, 4), _body, Vector3.zero, Color.Lerp(Hull, Color.black, 0.25f));
+                Vida.Mark(PecaMesh.BallPart(_body, new Vector3(0f, 0.25f, 0f), new Vector3(1.1f, 0.7f, 1.1f), Dome, 12, 6), Vida.Kind.Breathe, DomeBreathe, 0.8f);
+                _lights = new GameObject("Lights").transform;
+                _lights.SetParent(_body, false);
+            }
+            else
+            {
+                Art.Part(PrimitiveType.Sphere, _body, Vector3.zero, new Vector3(DiscDiameterM, 0.45f, DiscDiameterM), Hull);
+                Art.Part(PrimitiveType.Sphere, _body, new Vector3(0f, 0.25f, 0f), new Vector3(1.1f, 0.7f, 1.1f), Dome);
+            }
             for (var i = 0; i < 8; i++)
             {
                 var a = i * Mathf.PI / 4f;
-                Art.Part(PrimitiveType.Sphere, _body, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (DiscDiameterM * 0.43f),
-                    Vector3.one * 0.16f, i % 2 == 0 ? Color.white : new Color(1f, 0.9f, 0.3f));
+                var at = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (DiscDiameterM * 0.43f);
+                var color = i % 2 == 0 ? Color.white : new Color(1f, 0.9f, 0.3f);
+                if (_lights != null) PecaMesh.BallPart(_lights, at, Vector3.one * 0.16f, color, 8, 4);
+                else Art.Part(PrimitiveType.Sphere, _body, at, Vector3.one * 0.16f, color);
             }
             var top = _body.gameObject.AddComponent<BoxCollider>();
             top.center = new Vector3(0f, TopY - 0.15f, 0f);
@@ -102,6 +121,7 @@ namespace Bento.Mechanics
         private void Hover(float dt, Vector3 step)
         {
             _bob += dt;
+            if (_lights != null) _lights.Rotate(0f, LightSpinDps * dt, 0f, Space.Self);
             var pos = _body.position;
             if (step.sqrMagnitude > 0f && !Blocked(pos, step)) pos += step;
             var flat = pos - _home; flat.y = 0f;

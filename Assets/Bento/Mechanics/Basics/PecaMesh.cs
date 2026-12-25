@@ -158,6 +158,39 @@ namespace Bento.Mechanics
             return mesh;
         }
 
+        // ---- Bloco C: bola leve e peça só com colisor ----
+
+        /// <summary>
+        /// Bola de 1 m de diâmetro centrada na origem (a peça escala para o tamanho), feita no torno: 100 triângulos
+        /// com 10 lados e 6 anéis, no lugar dos 768 da esfera pronta.
+        /// </summary>
+        public static Mesh Ball(int sides = 10, int rings = 6)
+        {
+            var profile = new List<Vector2>(rings + 1);
+            for (var i = 0; i <= rings; i++)
+            {
+                var a = Mathf.PI * i / rings;
+                profile.Add(i == 0 || i == rings ? new Vector2(0f, i == 0 ? -0.5f : 0.5f) : new Vector2(Mathf.Sin(a) * 0.5f, -Mathf.Cos(a) * 0.5f));
+            }
+            return RoundMesh.Lathe(profile, sides);
+        }
+
+        /// <summary>Bola (ou ovo, com tamanhos diferentes) de sizeM metros com o centro em at.</summary>
+        public static GameObject BallPart(Transform parent, Vector3 at, Vector3 sizeM, Color color, int sides = 10, int rings = 6)
+        {
+            var go = Art.Soft(Ball(sides, rings), parent, at, color);
+            go.transform.localScale = sizeM;
+            return go;
+        }
+
+        /// <summary>Tira o desenho da peça e deixa o resto (colisor) como está: o desenho macio entra ao lado.</summary>
+        public static GameObject Bare(GameObject part)
+        {
+            Object.DestroyImmediate(part.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(part.GetComponent<MeshFilter>());
+            return part;
+        }
+
         // ---- Bloco B: peças de pisar (tábua, vareta, corda, mola, toco, folha, tampa) ----
 
         /// <summary>

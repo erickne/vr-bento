@@ -66,6 +66,14 @@ namespace Bento.Mechanics
                     var x = side * (_radius + PillarSize * 0.5f + 0.8f);
                     var pillar = Art.Part(PrimitiveType.Cube, transform, new Vector3(x, PillarHeight * 0.5f, z), new Vector3(PillarSize, PillarHeight, PillarSize), Rock);
                     pillar.AddComponent<BoxCollider>();
+                    if (Vida.On)
+                    {
+                        // Pilar macio: o colisor fica na peça de antes (sem desenho); a pedra de quina redonda e o capitel entram ao lado.
+                        PecaMesh.Bare(pillar);
+                        Art.Soft(RoundMesh.SoftBox(new Vector3(PillarSize, PillarHeight, PillarSize), 0.12f), transform, new Vector3(x, PillarHeight * 0.5f, z), Rock);
+                        Art.Soft(RoundMesh.SoftBox(new Vector3(PillarSize * 1.25f, 0.2f, PillarSize * 1.25f), 0.08f), transform, new Vector3(x, PillarHeight + 0.1f, z), RockDark);
+                        continue;
+                    }
                     Art.Part(PrimitiveType.Cube, transform, new Vector3(x, PillarHeight + 0.1f, z), new Vector3(PillarSize * 1.25f, 0.2f, PillarSize * 1.25f), RockDark);
                 }
             }
@@ -74,12 +82,18 @@ namespace Bento.Mechanics
             _ball.SetParent(transform, false);
             _spin = new GameObject("Spin").transform;
             _spin.SetParent(_ball, false);
-            Art.Part(PrimitiveType.Sphere, _spin, Vector3.zero, Vector3.one * (_radius * 2f), Rock);
+            // Bola leve de torno (16 lados): a esfera pronta custava 768 triângulos, e cada caroço outro tanto.
+            if (Vida.On) PecaMesh.BallPart(_spin, Vector3.zero, Vector3.one * (_radius * 2f), Rock, 16, 8);
+            else Art.Part(PrimitiveType.Sphere, _spin, Vector3.zero, Vector3.one * (_radius * 2f), Rock);
             Art.Part(PrimitiveType.Cylinder, _spin, Vector3.zero, new Vector3(_radius * 2.04f, _radius * 0.12f, _radius * 2.04f), RockDark);
             var band = Art.Part(PrimitiveType.Cylinder, _spin, Vector3.zero, new Vector3(_radius * 2.04f, _radius * 0.12f, _radius * 2.04f), RockDark).transform;
             band.localRotation = Quaternion.Euler(90f, 0f, 0f);
             for (var i = 0; i < 4; i++)
-                Art.Part(PrimitiveType.Sphere, _spin, Quaternion.Euler(i * 70f, i * 95f, 0f) * Vector3.forward * (_radius * LumpAt), Vector3.one * (_radius * 0.45f), RockDark);
+            {
+                var lump = Quaternion.Euler(i * 70f, i * 95f, 0f) * Vector3.forward * (_radius * LumpAt);
+                if (Vida.On) PecaMesh.BallPart(_spin, lump, Vector3.one * (_radius * 0.45f), RockDark, 8, 4);
+                else Art.Part(PrimitiveType.Sphere, _spin, lump, Vector3.one * (_radius * 0.45f), RockDark);
+            }
             // Sombra no começo do trilho: cresce no aviso.
             _shadow = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.035f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), Shade).transform;
             BiomeArt.NoShadow(_shadow.gameObject);

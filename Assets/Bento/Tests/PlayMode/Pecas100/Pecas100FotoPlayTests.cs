@@ -49,7 +49,20 @@ namespace Bento.Tests
                 ("chest", "", -2.7f), ("crate", "", -2.2f), ("lilypad", "", -2.4f), ("stumps", "count=3;h=1;gap=1.6", -2.6f), ("platform", "dx=0;dz=2.5;w=2;d=2", -3.2f),
                 ("ladder", "h=3", 2.6f), ("deck", "w=2;d=3;rail=1;posts=1", 3.4f), ("ladder", "h=3;look=net", 2.6f), ("ladder", "h=3;look=rope", 2.6f),
             },
+            // Bloco C: fogo, nave, rodas e desafios dos dois lados do caminho. A tirolesa ganha dx e dz na hora (vão no mundo).
+            ["c"] = new[]
+            {
+                ("torch", "", 2.2f), ("standtorch", "", 2.2f), ("lamppost", "", 2.2f), ("brazier", "", 2.4f), ("bonfire", "", 2.8f),
+                ("rocket", "", 3.5f), ("windmill", "r=2.5;n=3", 5f), ("waterwheel", "r=2.5;n=3", 5f),
+                ("bouncy", "size=1x1", -2.6f), ("droptiles", "n=3;w=1.2", -2.6f), ("ridesaucer", "height=1.6;area=2", -3.2f), ("geyser", "", -2.8f),
+                ("boulder", "length=5;r=0.7;period=3.5;hide=2.5", -3.4f), ("zipline", "dy=-1", -2.5f), ("crate", "", -2.2f),
+            },
         };
+
+        private static readonly float[] AlongC = { 3.5f, 5f, 6.5f, 8f, 10f, 13f, 18.5f, 25f, 4f, 6f, 11f, 14.5f, 17f, 23.5f, 8.5f };
+        private static readonly float[] LiftC = { 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.36f, 0f, 0f, 0f, 0f, 0f };
+        private const float RowCM = 28f;         // m da fileira do bloco C
+        private const float ZipM = 7f;           // m de vão da tirolesa da foto
 
         // Bloco B: metros adiante de cada peça (na mesma ordem da fileira) e quanto ela sobe do chão.
         private static readonly float[] AlongB = { 4.5f, 6.3f, 9.6f, 15.2f, 17.6f, 19.6f, 3.5f, 6f, 8.5f, 11f, 16f, 3.5f, 8f, 12.5f, 15f };
@@ -92,13 +105,17 @@ namespace Bento.Tests
                 int onPath = 0, beside = 0;
                 for (var i = 0; i < row.Length; i++)
                 {
-                    var along = block == "b" ? AlongB[i] : row[i].side == Lane ? FirstM + onPath++ * StepM : FirstM + beside++ * SideStepM;
+                    var along = block == "b" ? AlongB[i] : block == "c" ? AlongC[i] : row[i].side == Lane ? FirstM + onPath++ * StepM : FirstM + beside++ * SideStepM;
                     var p = start + forward * along + side * row[i].side;
                     if (Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out var hit, 14f, ~0, QueryTriggerInteraction.Ignore)) p = hit.point;
                     if (block == "b") p += Vector3.up * LiftB[i];
+                    if (block == "c") p += Vector3.up * LiftC[i];
+                    var args = row[i].args;
+                    if (row[i].type == "zipline")
+                        args += System.FormattableString.Invariant($";dx={forward.x * ZipM:0.00};dz={forward.z * ZipM:0.00}");
                     var piece = game.Mechanics.Spawn(row[i].type, new SpawnContext
                     {
-                        Game = game, Parent = game.LevelRoot, Position = p, Yaw = Quaternion.LookRotation(forward).eulerAngles.y, Args = new Params(row[i].args),
+                        Game = game, Parent = game.LevelRoot, Position = p, Yaw = Quaternion.LookRotation(forward).eulerAngles.y, Args = new Params(args),
                     });
                     Assert.IsNotNull(piece, row[i].type);
                                         var count = 0;
@@ -109,14 +126,14 @@ namespace Bento.Tests
                 }
                 Debug.Log($"PECAS100 {block} {tag} total: triangulos={triangles}");
                 game.Events.Publish(new Signal { Name = "foto" });   // a ponte do bloco B aparece
-                var rowM = block == "b" ? RowBM : RowM;
+                var rowM = block == "b" ? RowBM : block == "c" ? RowCM : RowM;
                 yield return new WaitForSeconds(block == "b" ? 1.5f : 0.5f);
                 // Fotos de perto, de lado, cada uma com um trecho da fileira.
                 for (var shot = 0; shot < Photos; shot++)
                 {
                     var mid = start + forward * (FirstM + rowM * (shot + 0.5f) / Photos - 0.5f);
                     if (Physics.Raycast(mid + Vector3.up * 4f, Vector3.down, out var ground, 14f, ~0, QueryTriggerInteraction.Ignore)) mid = ground.point;
-                    Shoot(cam, block == "b" ? (mid - side * 7.5f + Vector3.up * 3.2f, mid + Vector3.up * 0.7f) : (mid - side * 4.6f + Vector3.up * 1.9f, mid + Vector3.up * 0.8f), Path.Combine(dir, $"{block}-{tag}-foto{shot}.ppm"), Width, Height);
+                    Shoot(cam, block == "c" ? (mid - side * 11f + Vector3.up * 4.2f, mid + Vector3.up * 1.8f) : block == "b" ? (mid - side * 7.5f + Vector3.up * 3.2f, mid + Vector3.up * 0.7f) : (mid - side * 4.6f + Vector3.up * 1.9f, mid + Vector3.up * 0.8f), Path.Combine(dir, $"{block}-{tag}-foto{shot}.ppm"), Width, Height);
                 }
                 var folder = Path.Combine(dir, $"{block}-{tag}");
                 Directory.CreateDirectory(folder);
