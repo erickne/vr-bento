@@ -42,7 +42,7 @@ namespace Bento.Tests
             if (string.IsNullOrEmpty(dir)) yield break;
             Directory.CreateDirectory(dir);
             var only = System.Environment.GetEnvironmentVariable("BENTO_CENA_ONLY");
-            // BENTO_CENA_TODAS=1: todas as cenas do livro, uma foto no meio de cada tomada que não é da criança.
+            // BENTO_CENA_TODAS=1: todas as cenas do livro, uma foto no meio de cada tomada que não é da criança (na mão de fumaça, de todas).
             var all = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_CENA_TODAS"));
             var list = new System.Collections.Generic.List<(string id, string story, float[] at)>();
             if (all)
@@ -52,7 +52,7 @@ namespace Bento.Tests
                     var t0 = 0f;
                     foreach (var shot in d.shots)
                     {
-                        if (shot.type != Cutscene.ShotHero) times.Add(t0 + shot.seconds * 0.55f);
+                        if (shot.type != Cutscene.ShotHero || d.id == "cena-mao-de-fumaca") times.Add(t0 + shot.seconds * 0.55f);
                         t0 += shot.seconds;
                     }
                     list.Add((d.id, "nave-do-bipe", times.ToArray()));
