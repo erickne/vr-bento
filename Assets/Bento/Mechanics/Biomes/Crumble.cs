@@ -71,8 +71,12 @@ namespace Bento.Mechanics
             _cracks.transform.SetParent(_visual, false);
             for (var k = 0; k < CrackCount; k++)
             {
-                var c = Art.Part(PrimitiveType.Cube, _cracks.transform, new Vector3((k - 1.5f) * _w * 0.18f, 0.005f, (k % 2 - 0.5f) * _d * 0.25f),
-                    new Vector3(_w * 0.45f, 0.015f, 0.06f), new Color(0.2f, 0.14f, 0.12f));
+                var at = new Vector3((k - 1.5f) * _w * 0.18f, 0.005f, (k % 2 - 0.5f) * _d * 0.25f);
+                var size = new Vector3(_w * 0.45f, 0.015f, 0.06f);
+                var dark = new Color(0.2f, 0.14f, 0.12f);
+                // Risco de 1,5 cm: com a vida ligada é caixa crua (12 triângulos); o chanfro não se vê.
+                var c = _chunks != null ? Art.Soft(PecaMesh.PlainBox(), _cracks.transform, at, dark) : Art.Part(PrimitiveType.Cube, _cracks.transform, at, size, dark);
+                if (_chunks != null) c.transform.localScale = size;
                 c.transform.localRotation = Quaternion.Euler(0f, 20f + k * 47f, 0f);
             }
             _cracks.SetActive(false);

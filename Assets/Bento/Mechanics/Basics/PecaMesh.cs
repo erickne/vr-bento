@@ -158,6 +158,28 @@ namespace Bento.Mechanics
             return mesh;
         }
 
+        /// <summary>
+        /// Caixa crua de 1 m de lado centrada na origem (a peça escala): 12 triângulos, sem quina redonda.
+        /// Para risco e lasca fininha, onde o chanfro de 44 triângulos não se vê.
+        /// </summary>
+        public static Mesh PlainBox()
+        {
+            const string key = "plainbox";
+            if (Made(key, out var mesh)) return mesh;
+            var draft = new Draft();
+            for (var axis = 0; axis < 3; axis++)
+                for (var side = -1; side <= 1; side += 2)
+                {
+                    var n = Vector3.zero; n[axis] = side;
+                    var u = Vector3.zero; u[(axis + 1) % 3] = 0.5f;
+                    var v = Vector3.zero; v[(axis + 2) % 3] = 0.5f;
+                    var c = n * 0.5f;
+                    draft.Quad(draft.Add(c - u - v, n, Color.white), draft.Add(c + u - v, n, Color.white),
+                        draft.Add(c + u + v, n, Color.white), draft.Add(c - u + v, n, Color.white));
+                }
+            return Keep(key, draft.Bake("pecaPlainBox"));
+        }
+
         // ---- Bloco C: bola leve e peça só com colisor ----
 
         /// <summary>

@@ -17,6 +17,8 @@ namespace Bento.Core
         public const float MissionDoneHoldSeconds = 1.2f;
         /// <summary>O pulo só pula a fala depois disto (s): a criança que já vinha pulando não corta o começo.</summary>
         public const float JumpSkipAfterSeconds = 0.8f;
+        /// <summary>Segundos que a fala espera a criança pousar para então segurá-la; depois disso segue sem segurar.</summary>
+        public const float HoldWaitSeconds = 3f;
         private const float DefaultVolume = 1f;
         private const int IntroPriority = 1;
         private const int MissionPriority = 1;
@@ -41,6 +43,7 @@ namespace Bento.Core
         private string _level = "";
         private Entry _current;
         private float _left, _played, _gap, _hold;
+        private float _holdWait;   // s que ainda espera a criança pousar para segurá-la nesta fala
         private int _order;
         private bool _froze, _jumpWas, _busyWas;
 
@@ -178,6 +181,11 @@ namespace Bento.Core
             {
                 _played += seconds;
                 _left -= seconds;
+                if (_holdWait > 0f)
+                {
+                    _holdWait -= seconds;
+                    if (TryHold()) _holdWait = 0f;
+                }
                 if (_left <= 0f || (jumpNow && SkipWithJump && _played >= JumpSkipAfterSeconds)) End();
             }
             else
@@ -251,13 +259,20 @@ namespace Bento.Core
             _source.clip = entry.Clip;
             _source.Play();
             // Começo e fim da fase: a criança para e escuta (no máximo o tamanho da fala; o pulo solta antes).
-            var player = _game?.Player;
-            if (entry.HoldsPlayer && player != null && !player.Frozen)
-            {
-                player.Frozen = true;
-                _froze = true;
-            }
+            // No ar ou numa peça (mola, pulo, queda, tirolesa): a voz começa na hora, mas a criança só para ao pousar.
+            _holdWait = entry.HoldsPlayer && !TryHold() ? HoldWaitSeconds : 0f;
             LineStarted?.Invoke(entry.Key);
+        }
+
+        // Segura a criança se ela está no chão e solta de qualquer peça. Verdadeiro quando não há mais o que esperar.
+        private bool TryHold()
+        {
+            var player = _game?.Player;
+            if (player == null || player.Frozen) return true;
+            if (!player.Grounded || player.Held) return false;
+            player.Frozen = true;
+            _froze = true;
+            return true;
         }
 
         private void End()
@@ -265,6 +280,7 @@ namespace Bento.Core
             var key = _current.Key;
             _current = null;
             _left = 0f;
+            _holdWait = 0f;
             _gap = GapSeconds;
             if (_source.isPlaying) _source.Stop();
             if (_froze && _game?.Player != null) _game.Player.Frozen = false;

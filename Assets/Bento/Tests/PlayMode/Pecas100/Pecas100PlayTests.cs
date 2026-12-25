@@ -350,7 +350,7 @@ namespace Bento.Tests
         public IEnumerator Pecas100_bloco_b_cabe_no_teto_de_triangulos()
         {
             // Teto por peça macia (com folga pequena sobre o medido na foto do bloco B).
-            var caps = new[] { 1500, 800, 0, 400, 200, 500, 260, 700, 400, 400, 800, 500, 700, 500 };
+            var caps = new[] { 1500, 800, 0, 300, 200, 500, 260, 700, 400, 400, 800, 500, 700, 500 };
             Assert.AreEqual(PiecesB.Length, caps.Length);
             for (var i = 0; i < PiecesB.Length; i++)
             {
@@ -581,6 +581,54 @@ namespace Bento.Tests
                 var before = System.GC.GetAllocatedBytesForCurrentThread();
                 for (var i = 0; i < 200; i++) foreach (var tick in ticks) tick();
                 Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, $"criança em x={x}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pecas100_fala_do_comeco_so_segura_a_crianca_no_chao()
+        {
+            yield return null;
+            var root = new GameObject("Pecas100Narracao");
+            var clip = AudioClip.Create("f1-intro", 44100 * 8, 1, 44100, false);
+            var narration = NarrationPlayer.Create(_game, root.transform);
+            narration.ClipLoader = _ => clip;
+            narration.TextLoader = _ => null;
+            narration.UseStory("s");
+            try
+            {
+                // No ar (mola, pulo, queda): a voz começa, a criança não trava.
+                _player.Grounded = false;
+                narration.LevelStarted("f1");
+                narration.Advance(0.01f);
+                Assert.IsTrue(narration.Busy, "a voz começa na hora");
+                Assert.IsFalse(_player.Frozen, "no ar não trava");
+                // Pousou, mas segurada por uma peça (tirolesa): ainda não.
+                _player.Grounded = true; _player.Held = true;
+                narration.Advance(0.5f);
+                Assert.IsFalse(_player.Frozen, "numa peça não trava");
+                _player.Held = false;
+                narration.Advance(0.1f);
+                Assert.IsTrue(_player.Frozen, "no chão e solta: para e escuta");
+                narration.Skip();
+                Assert.IsFalse(_player.Frozen, "fim da fala devolve o controle");
+
+                // Ficou no ar mais que a espera: a fala segue sem segurar, mesmo pousando depois.
+                narration.StopAll();
+                _player.Grounded = false;
+                narration.LevelFinished("f1");
+                narration.Advance(NarrationPlayer.GapSeconds + 0.01f);
+                narration.Advance(0.01f);
+                Assert.IsTrue(narration.Busy);
+                narration.Advance(NarrationPlayer.HoldWaitSeconds + 0.1f);
+                _player.Grounded = true;
+                narration.Advance(0.1f);
+                Assert.IsFalse(_player.Frozen, "passou da espera: não segura mais");
+            }
+            finally
+            {
+                _player.Grounded = true; _player.Held = false; _player.Frozen = false;
+                Object.Destroy(root);
+                Object.Destroy(clip);
             }
         }
     }
