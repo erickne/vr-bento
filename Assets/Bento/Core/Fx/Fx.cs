@@ -144,6 +144,9 @@ namespace Bento.Core
             main.loop = true;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Local; // tamanho em metros, como os efeitos antigos
+            // Sem isto o Unity congela o sistema local (chama, halo) enquanto nenhuma câmera "viu" ele: na foto, no
+            // óculos e no primeiro quadro a chama macia sumia. Sistema do mundo já roda sempre; custa pouco.
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             main.maxParticles = Mathf.Max(1, max);
             main.startSpeed = 0f;
             var emission = ps.emission;
@@ -254,14 +257,14 @@ namespace Bento.Core
             halo.Play();
 
             // Línguas: gotas de fogo que sobem e esfriam (branco-amarelo, laranja, vermelho, some).
-            var tongues = NewSystem("FireTongues", root.transform, new Vector3(0f, h * 0.3f, 0f), 16);
+            var tongues = NewSystem("FireTongues", root.transform, new Vector3(0f, h * 0.3f, 0f), 22);
             var tm = tongues.main;
             tm.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
             tm.startSize = new ParticleSystem.MinMaxCurve(h * 0.8f, h * 1.15f); // maior que a chama de malha: abraça ela por fora
             tm.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
             tm.simulationSpace = ParticleSystemSimulationSpace.Local;
             var te = tongues.emission;
-            te.rateOverTime = 20f;
+            te.rateOverTime = 28f; // é a chama inteira: a malha embaixo virou só o miolo (FlameDance)
             var ts = tongues.shape;
             ts.enabled = true;
             ts.shapeType = ParticleSystemShapeType.Circle;

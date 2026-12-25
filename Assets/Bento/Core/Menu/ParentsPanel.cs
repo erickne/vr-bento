@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Área dos pais: volumes, tempo jogado hoje com limite e apagar perfis. Único lugar com texto.</summary>
+    /// <summary>Área dos pais: volumes, visual, tempo jogado hoje com limite e apagar perfis. Único lugar com texto.</summary>
     public sealed class ParentsPanel : MonoBehaviour
     {
         public const string MusicKey = "bento.music";
@@ -21,6 +21,8 @@ namespace Bento.Core
         private const float ClockRowY = 440f;
         private const float StepButtonPx = 96f;
         private const int LimitStepMinutes = 10;
+        private const float VisualPx = 130f;                              // botão do visual (brilho de três raios)
+        private static readonly Vector2 VisualAtPx = new Vector2(455f, 200f); // à direita dos volumes
 
         private static readonly Color DeleteColor = new Color(0.35f, 0.3f, 0.5f);
         private static readonly Color ConfirmColor = new Color(0.85f, 0.3f, 0.3f);
@@ -58,6 +60,8 @@ namespace Bento.Core
         public Button LimitMinusButton { get; private set; }
         /// <summary>Botão que aumenta o limite em 10 minutos (para testes).</summary>
         public Button LimitPlusButton { get; private set; }
+        /// <summary>Botão do visual: cada toque desce um nível do gráfico (para testes).</summary>
+        public VisualButton Visual { get; private set; }
         /// <summary>Botão de fechar (para testes).</summary>
         public Button CloseButton { get; private set; }
 
@@ -89,6 +93,7 @@ namespace Bento.Core
             SfxSlider.SetValueWithoutNotify(SavedSfx);
             RefreshDeleteButtons();
             RefreshClock();
+            Visual.Refresh();
             _panel.SetActive(true);
         }
 
@@ -131,6 +136,8 @@ namespace Bento.Core
                 PlayerPrefs.SetFloat(SfxKey, value);
                 SfxChanged?.Invoke(value);
             });
+
+            Visual = VisualButton.Create(_panel.transform, VisualAtPx, VisualPx);
 
             for (var slot = 0; slot < ProfileCount; slot++)
             {

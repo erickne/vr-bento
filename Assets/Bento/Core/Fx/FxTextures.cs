@@ -110,10 +110,18 @@ namespace Bento.Core
             return d * Mathf.Clamp01((0.43f - rr) / 0.12f);
         }
 
+        // smoothstep do shader: 0 abaixo de e0, 1 acima de e1, curva suave no meio.
+        private static float Smooth(float e0, float e1, float x)
+        {
+            var t = Mathf.Clamp01((x - e0) / (e1 - e0));
+            return t * t * (3f - 2f * t);
+        }
+
         private static Color PuffAt(float x, float y, int v)
         {
             var d = PuffDensity(x, y, v);
-            var a = Mathf.SmoothStep(0.18f, 0.95f, d);
+            // Limiar de verdade (Mathf.SmoothStep é outra coisa: devolvia 0,18 fora da nuvem e o quadro inteiro aparecia).
+            var a = Smooth(0.18f, 0.95f, d);
             // Luz de cima: onde a nuvem acaba logo acima, clareia; embaixo e no miolo, sombra suave.
             var above = PuffDensity(x - 0.03f, y + 0.07f, v);
             var lit = Mathf.Clamp01(0.62f + (d - above) * 0.9f + y * 0.35f);

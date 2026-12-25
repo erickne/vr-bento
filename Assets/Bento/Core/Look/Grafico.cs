@@ -30,12 +30,37 @@ namespace Bento.Core
         /// <summary>Palavra-chave dos shaders: só com ela a variante nova é usada.</summary>
         public const string Keyword = "BENTO_FX";
 
+        /// <summary>Chave do PlayerPrefs com o nível que o pai escolheu (como o volume da música).</summary>
+        public const string PrefsKey = "bento.visual";
+
         // Configuração do aparelho (como ToyLook.Off), não estado de partida.
         private static Level _tier = Default;
+        private static Level _chosen = Default;
         private static bool _locked;
 
         /// <summary>Nível pedido. Off volta ao visual antigo na hora, também no meio da fase.</summary>
         public static Level Tier { get => _tier; set => _tier = value; }
+
+        /// <summary>Nível que o pai escolheu: teto do jogo. A queda automática pode descer dele, nunca subir.</summary>
+        public static Level Chosen => _chosen;
+
+        /// <summary>Nível guardado no aparelho (Completo se o pai nunca escolheu).</summary>
+        public static Level Saved => (Level)Mathf.Clamp(PlayerPrefs.GetInt(PrefsKey, (int)Default), 0, 3);
+
+        /// <summary>O pai escolheu um nível: vale na hora (também no meio da fase) e fica guardado no aparelho.</summary>
+        public static void Choose(Level level)
+        {
+            _chosen = _tier = level;
+            PlayerPrefs.SetInt(PrefsKey, (int)level);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Próximo nível do botão: Completo, Médio, Leve, Off e de volta ao Completo.</summary>
+        public static Level Next(Level level) => level == Level.Off ? Level.Completo : level - 1;
+
+        /// <summary>Qualidade dos efeitos de partícula (Fx.Quality, 0 a 3) que combina com o nível.</summary>
+        // No celular e no tablet o teto é 2: o nível 3 de efeitos nunca foi medido num aparelho.
+        public static int FxQuality(Level level) => Application.isMobilePlatform ? Mathf.Min((int)level, 2) : (int)level;
 
         /// <summary>Verdadeiro trava o nível: a queda automática por quadros lentos não mexe.</summary>
         public static bool Locked { get => _locked; set => _locked = value; }
@@ -43,13 +68,14 @@ namespace Bento.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
         {
-            _tier = Default;
+            // Em lote (testes, fotos) vale o padrão; no aparelho, o que o pai escolheu.
+            _tier = _chosen = Application.isBatchMode ? Default : Saved;
             // Em lote (testes, fotos) os quadros são lentos por outros motivos: a queda automática fica parada.
             _locked = Application.isBatchMode;
             var env = System.Environment.GetEnvironmentVariable(EnvName);
             if (!string.IsNullOrEmpty(env) && int.TryParse(env, out var n))
             {
-                _tier = (Level)Mathf.Clamp(n, 0, 3);
+                _tier = _chosen = (Level)Mathf.Clamp(n, 0, 3);
                 _locked = true;
             }
             Shader.DisableKeyword(Keyword);
