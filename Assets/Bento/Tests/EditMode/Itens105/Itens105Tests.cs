@@ -39,13 +39,17 @@ namespace Bento.Tests
             return found;
         }
 
+        // As duas levas do cartão: as 15 primeiras e as 6 do começo da jornada.
+        private static readonly string[] NewIds = CosmeticCatalog.Ids105.Concat(CosmeticCatalog.Ids105Inicio).ToArray();
+
         [Test]
-        public void Itens105_quinze_roupas_novas_com_desenho_e_vida()
+        public void Itens105_vinte_e_uma_roupas_novas_com_desenho_e_vida()
         {
             Assert.AreEqual(15, CosmeticCatalog.Ids105.Length);
-            Assert.AreEqual(15, CosmeticCatalog.Ids105.Distinct().Count());
+            Assert.AreEqual(6, CosmeticCatalog.Ids105Inicio.Length);
+            Assert.AreEqual(21, NewIds.Distinct().Count());
             var marked = 0;
-            foreach (var id in CosmeticCatalog.Ids105)
+            foreach (var id in NewIds)
             {
                 var item = CosmeticCatalog.Find(id);
                 Assert.IsNotNull(item, id);
@@ -63,11 +67,27 @@ namespace Bento.Tests
                 Object.DestroyImmediate(anchor);
             }
             // Todos menos os óculos (parados de propósito) e a cor de ferrugem têm vida parada: hélice, pano, antena...
-            if (Vida.On) Assert.GreaterOrEqual(marked, 13);
+            if (Vida.On) Assert.GreaterOrEqual(marked, 19);
             // Entraram no fim: os quadrinhos de antes não mudam de lugar em nenhuma aba.
             Assert.AreEqual("floresta_chapeu", CosmeticCatalog.ForStory(StoryCatalog.Default)[0].Id);
             Assert.AreEqual("floresta_helice", CosmeticCatalog.ForStory(StoryCatalog.Default)[39].Id);
+            Assert.AreEqual("floresta_abelha", CosmeticCatalog.ForStory(StoryCatalog.Default)[48].Id);
             Assert.AreEqual("lua_capacete", CosmeticCatalog.ForStory("espaco")[9].Id);
+        }
+
+        [Test]
+        public void Itens105_as_seis_roupas_do_comeco_ficam_nas_doze_primeiras_fases_uma_por_fase()
+        {
+            var first = LevelLoader.Levels(StoryCatalog.Default).Take(12).ToList();
+            var hidden = Hidden(StoryCatalog.Default).Where(h => h.type == "secret" && CosmeticCatalog.Ids105Inicio.Contains(h.id)).ToList();
+            Assert.AreEqual(6, hidden.Count);
+            Assert.AreEqual(6, hidden.Select(h => h.level).Distinct().Count(), "uma por fase");
+            foreach (var h in hidden)
+            {
+                CollectionAssert.Contains(first, h.level, h.id + " tem de estar no começo da jornada");
+                // Longe de onde se pega a mochila a jato (outro cartão cuida dela).
+                Assert.AreNotEqual("caverna-1", h.level, h.id);
+            }
         }
 
         [Test]
@@ -77,7 +97,7 @@ namespace Bento.Tests
             foreach (var story in ContentStories.Stories)
             {
                 var hidden = Hidden(story).Where(h => h.type == "secret").ToList();
-                foreach (var item in CosmeticCatalog.ForStory(story).Where(c => CosmeticCatalog.Ids105.Contains(c.Id)))
+                foreach (var item in CosmeticCatalog.ForStory(story).Where(c => NewIds.Contains(c.Id)))
                 {
                     var where = hidden.Where(h => h.id == item.Id).ToList();
                     if (where.Count != 1) { errors.Add($"{item.Id}: em {where.Count} fases"); continue; }
@@ -169,7 +189,7 @@ namespace Bento.Tests
                         Assert.AreEqual("floresta_chapeu", w.Worn(CosmeticSlot.Head));
                         Assert.AreEqual("caverna_morcego", w.Worn(CosmeticSlot.Back));
                         Assert.AreEqual(1, w.OwnedCount(CosmeticWorld.Forest));
-                        Assert.AreEqual(7, w.TotalCount(CosmeticWorld.Forest), "o contador ganha o item novo como pendente");
+                        Assert.AreEqual(9, w.TotalCount(CosmeticWorld.Forest), "o contador ganha os itens novos como pendentes");
                         Assert.IsTrue(game.Items.Owns("jetpack") && game.Items.Owns("magnet"));
                         Assert.AreEqual(12, game.Inventory.Get("nut"));
                     }
@@ -179,7 +199,7 @@ namespace Bento.Tests
                         Assert.AreEqual("lua_aneis", w.Worn(CosmeticSlot.Head));
                         Assert.AreEqual(5, w.TotalCount(CosmeticWorld.Moon));
                     }
-                    foreach (var id in CosmeticCatalog.Ids105) Assert.IsFalse(w.Owns(id), id + " não pode nascer achado");
+                    foreach (var id in NewIds) Assert.IsFalse(w.Owns(id), id + " não pode nascer achado");
                 }
                 foreach (var tool in Tools) Assert.IsFalse(game.Items.Owns(tool), tool + " não pode nascer achado");
                 // Gravar de novo não perde nem inventa nada.

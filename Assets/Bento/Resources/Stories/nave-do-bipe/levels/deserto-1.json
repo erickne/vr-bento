@@ -392,6 +392,14 @@
    "z": -33.0,
    "yaw": 90,
    "args": "length=24;r=1.2;speed=5;period=8;hide=6,12,18"
+  },
+  {
+   "type": "secret",
+   "x": -1.8,
+   "y": 14.0,
+   "z": 26.2,
+   "yaw": 0,
+   "args": "id=deserto_estrela"
   }
  ],
  "missions": [

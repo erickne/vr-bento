@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Bento.Core;
 using NUnit.Framework;
@@ -8,17 +9,22 @@ namespace Bento.Tests
     /// <summary>Catálogo e guarda-roupa: lógica pura sobre o inventário.</summary>
     public class WardrobeTests
     {
-        private static readonly string[] OldWorlds = { CosmeticWorld.Forest, CosmeticWorld.Cave, CosmeticWorld.Lake, CosmeticWorld.Mountain };
-        private static readonly string[] NewWorlds = { CosmeticWorld.Desert, CosmeticWorld.Volcano, CosmeticWorld.Ice, CosmeticWorld.Swamp, CosmeticWorld.Clouds };
+        // Itens por mundo: 7 nos quatro primeiros e 4 nos novos, mais os 6 do começo da jornada (cartão 105):
+        // floresta +2, lago +2, pântano +1, deserto +1.
+        private static readonly Dictionary<string, int> PerWorld = new Dictionary<string, int>
+        {
+            { CosmeticWorld.Forest, 9 }, { CosmeticWorld.Cave, 7 }, { CosmeticWorld.Lake, 9 }, { CosmeticWorld.Mountain, 7 },
+            { CosmeticWorld.Desert, 5 }, { CosmeticWorld.Volcano, 4 }, { CosmeticWorld.Ice, 4 }, { CosmeticWorld.Swamp, 5 },
+            { CosmeticWorld.Clouds, 4 },
+        };
 
         [Test]
-        public void CatalogHas48UniqueIdsSevenInOldWorldsFourInNew()
+        public void CatalogHas54UniqueIdsWithTheRightCountPerWorld()
         {
             Assert.AreEqual(9, CosmeticWorld.All.Length);
-            Assert.AreEqual(48, CosmeticCatalog.All.Count);   // 39 de antes + 9 do cartão 105 (um por mundo)
-            Assert.AreEqual(48, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
-            foreach (var world in OldWorlds) Assert.AreEqual(7, CosmeticCatalog.ForWorld(world).Count, world);
-            foreach (var world in NewWorlds) Assert.AreEqual(4, CosmeticCatalog.ForWorld(world).Count, world);
+            Assert.AreEqual(54, CosmeticCatalog.All.Count);   // 39 de antes + 9 do cartão 105 (um por mundo) + 6 do começo
+            Assert.AreEqual(54, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
+            foreach (var world in CosmeticWorld.All) Assert.AreEqual(PerWorld[world], CosmeticCatalog.ForWorld(world).Count, world);
             foreach (var c in CosmeticCatalog.All) CollectionAssert.Contains(CosmeticWorld.All, c.World, c.Id);
             foreach (var slot in CosmeticSlot.All) Assert.GreaterOrEqual(CosmeticCatalog.ForSlot(slot).Count, 2, slot);
             Assert.IsNotNull(CosmeticCatalog.Find("floresta_chapeu"));
@@ -50,12 +56,12 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void NewWorldsCountFourInWardrobe()
+        public void WardrobeCountsEveryWorldsItems()
         {
             var game = new GameContext();
             using (var w = new Wardrobe(game))
             {
-                foreach (var world in NewWorlds) Assert.AreEqual(4, w.TotalCount(world), world);
+                foreach (var world in CosmeticWorld.All) Assert.AreEqual(PerWorld[world], w.TotalCount(world), world);
                 w.Unlock("gelo_patins");
                 Assert.AreEqual(1, w.OwnedCount(CosmeticWorld.Ice));
             }

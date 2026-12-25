@@ -387,6 +387,14 @@
    "z": 32.2,
    "yaw": 0,
    "args": "id=umbrella"
+  },
+  {
+   "type": "secret",
+   "x": -21.8,
+   "y": 3.2,
+   "z": -3.0,
+   "yaw": 0,
+   "args": "id=floresta_borboleta"
   }
  ],
  "missions": [

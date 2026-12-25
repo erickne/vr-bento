@@ -404,6 +404,14 @@
    "z": -18.0,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "secret",
+   "x": 30.8,
+   "y": 8.0,
+   "z": 19.2,
+   "yaw": 0,
+   "args": "id=pantano_vagalume"
   }
  ],
  "missions": [
