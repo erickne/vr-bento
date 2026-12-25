@@ -155,6 +155,7 @@ namespace Bento.Tests
             public float Drop;      // m abaixo do topo do deque
             public bool Held;       // pegou escada, tirolesa
             public bool Lost;       // foi parar longe do deque
+            public string Blocker;  // o que estava na frente do corpo quando parou
         }
 
         private static string Judge(Result r, bool guarded, float half, float mid)
@@ -165,7 +166,7 @@ namespace Bento.Tests
                 return null;
             }
             if (r.Held || r.Out >= CrossedM) return null;
-            return $"o corpo não saiu pelo vão (parou {(-r.Out):0.00} m antes da borda)";
+            return $"o corpo não saiu pelo vão (parou {(-r.Out):0.00} m antes da borda; na frente: {r.Blocker})";
         }
 
         // Começa InsideM para dentro da borda, no meio do trecho, e anda para fora.
@@ -190,6 +191,9 @@ namespace Bento.Tests
                 result.Held |= game.Player.Held;
                 result.Drop = Mathf.Max(result.Drop, deck.position.y - p.y);
             }
+            var body = game.Player.Body.position;
+            result.Blocker = Physics.CapsuleCast(body + Vector3.up * 0.31f, body + Vector3.up * 0.89f, 0.29f, outward, out var hit, 1.2f, ~0, QueryTriggerInteraction.Ignore)
+                ? $"{hit.collider.name} de {(hit.collider.transform.parent != null ? hit.collider.transform.parent.name : "-")} a {hit.distance:0.00} m em {hit.point:F1}" : "nada";
             input.WorldDirection = Vector3.zero;
             result.Out = best;
         }

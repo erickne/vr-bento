@@ -25,6 +25,7 @@ namespace Bento.Core
         private readonly HashSet<Vector2Int> _pieceCells = new HashSet<Vector2Int>();
         private readonly List<Vector2> _pieces = new List<Vector2>();
         private readonly List<Vector2> _spawns = new List<Vector2>();
+        private readonly List<Rect> _footprints = new List<Rect>();   // peças com tamanho (deque: w por d), deitadas no chão
 
         /// <summary>Quantos enfeites sólidos a regra recusou.</summary>
         public int Refused;
@@ -44,7 +45,18 @@ namespace Bento.Core
                     var at = def.CellCenter(r, c);
                     (k == 'S' ? _spawns : _pieces).Add(new Vector2(at.x, at.z));
                 }
-            foreach (var e in def.entities) _pieces.Add(new Vector2(e.x, e.z));
+            foreach (var e in def.entities)
+            {
+                _pieces.Add(new Vector2(e.x, e.z));
+                // Peça grande (deque 6x6): o afastamento conta da borda, não do meio; senão um enfeite firme fica colado
+                // na borda e tampa a entrada do deque (cartão 76).
+                var args = new Params(e.args);
+                var w = args.GetFloat("w", 0f); var d = args.GetFloat("d", 0f);
+                if (w <= 0f || d <= 0f) continue;
+                var turned = Mathf.Abs(Mathf.Sin(args.GetFloat("yaw", e.yaw) * Mathf.Deg2Rad)) > 0.7f;
+                var hw = (turned ? d : w) * 0.5f; var hd = (turned ? w : d) * 0.5f;
+                _footprints.Add(Rect.MinMaxRect(e.x - hw, e.z - hd, e.x + hw, e.z + hd));
+            }
         }
 
         /// <summary>Andável: dentro do mapa, com chão, sem água e sem ser parede de cenário.</summary>
@@ -67,6 +79,7 @@ namespace Bento.Core
                 var hi = _space.InverseTransformPoint(b.max);
                 var rect = Rect.MinMaxRect(Mathf.Min(lo.x, hi.x), Mathf.Min(lo.z, hi.z), Mathf.Max(lo.x, hi.x), Mathf.Max(lo.z, hi.z));
                 foreach (var p in _pieces) if (Distance(rect, p) < PieceM) { Refused++; return false; }
+                foreach (var f in _footprints) if (Gap(rect, f) < PieceM) { Refused++; return false; }
                 foreach (var p in _spawns) if (Distance(rect, p) < SpawnM) { Refused++; return false; }
                 var grown = Rect.MinMaxRect(rect.xMin - BodyM, rect.yMin - BodyM, rect.xMax + BodyM, rect.yMax + BodyM);
                 for (var r = 0; r < _def.Rows; r++)
@@ -102,6 +115,13 @@ namespace Bento.Core
 
         /// <summary>Célula já fechada por um enfeite sólido.</summary>
         public bool Blocked(int r, int c) => r >= 0 && c >= 0 && r < _def.Rows && c < _blocked.GetLength(1) && _blocked[r, c];
+
+        private static float Gap(Rect a, Rect b)
+        {
+            var dx = Mathf.Max(a.xMin - b.xMax, 0f, b.xMin - a.xMax);
+            var dy = Mathf.Max(a.yMin - b.yMax, 0f, b.yMin - a.yMax);
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
 
         private static float Distance(Rect rect, Vector2 p)
         {
