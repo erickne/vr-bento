@@ -26,6 +26,12 @@ namespace Bento.Core
 
         private static readonly int FlagId = Shader.PropertyToID("_VrFxObjetos");
         private static readonly int KindId = Shader.PropertyToID("_Kind");
+        private static readonly int MapId = Shader.PropertyToID("_ObMap");
+        private static readonly int MapStId = Shader.PropertyToID("_ObMapST");
+        private static readonly int MapAmountId = Shader.PropertyToID("_ObMapAmount");
+        private const float PathOnGrass = 1f, PathElsewhere = 0.4f;   // força da trilha batida: na grama e nos outros chãos
+        private const float ShadeAmount = 1f;                         // força da sombra macia embaixo das árvores
+        private const float ShadeReach = 1.25f;                       // raio da sombra, em raios da copa
         private const string PropName = "ObjetosProp";   // filho com a malha nova de um enfeite de primitivos
         private const int WallHeight = 9;   // degraus: parede de cenário, ninguém anda em cima
         // Enfeites de cenário que não são coisa do chão: ficam como estão.
@@ -62,6 +68,9 @@ namespace Bento.Core
         private readonly List<Piece> _pieces = new List<Piece>();
         private MeshRenderer _detail;
         private Mesh _detailMesh;
+        private Texture2D _map;
+        private Vector4 _mapAmount;
+        private readonly List<Vector3> _shades = new List<Vector3>();
         private bool _built, _started;
         private int _state;
 
@@ -83,6 +92,7 @@ namespace Bento.Core
         {
             _off = System.Environment.GetEnvironmentVariable(EnvName) == "0";
             Shader.SetGlobalFloat(FlagId, 0f);
+            Shader.SetGlobalVector(MapAmountId, Vector4.zero);
         }
 
         /// <summary>Liga os objetos novos na fase recém-montada. O componente mora na raiz da fase e some com ela.</summary>
@@ -122,6 +132,13 @@ namespace Bento.Core
             }
             if (_detail != null) _detail.enabled = state == 2;
             Shader.SetGlobalFloat(FlagId, state);
+            if (state == 2 && _map != null)
+            {
+                Shader.SetGlobalTexture(MapId, _map);
+                Shader.SetGlobalVector(MapStId, ObjetosChao.Mapping(_def, transform.position));
+                Shader.SetGlobalVector(MapAmountId, _mapAmount);
+            }
+            else Shader.SetGlobalVector(MapAmountId, Vector4.zero);
         }
 
         private void Build()
@@ -135,6 +152,9 @@ namespace Bento.Core
                 if (renderer != null && renderer.enabled) BaseTriangles += Count(filter.sharedMesh);
             }
             if (_scenery != null) Grab();
+            _map = ObjetosChao.Build(_def, _shades);
+            Color.RGBToHSV(LevelTheme.For(_def.theme).Top, out var hue, out var saturation, out _);
+            _mapAmount = new Vector4(hue > 0.18f && hue < 0.45f && saturation > 0.3f ? PathOnGrass : PathElsewhere, ShadeAmount, 0f, 0f);
 
             var room = Mathf.Min(DetailMaxTriangles, Mathf.RoundToInt(BaseTriangles * DetailShare));
             _detailMesh = ObjetosDetail.Build(_def, room);
@@ -181,6 +201,7 @@ namespace Bento.Core
                         piece.Leaves = leaves;
                         piece.Crown = crown;
                         piece.Far = FarFromPath(renderer.transform.position);
+                        if (crown > 0) Shade(renderer.transform, filter.sharedMesh.bounds);
                     }
                 }
                 _pieces.Add(piece);
@@ -242,6 +263,7 @@ namespace Bento.Core
                 }
                 MeshTriangles += Count(mesh) - old;
                 Volumes++;
+                if (root.name != "burnt") Shade(root, mesh.bounds);
                 _pieces.Add(new Piece { Renderer = made, OnlyAtFull = true });
             }
             return replaced;
@@ -268,6 +290,15 @@ namespace Bento.Core
                 default:
                     return null;
             }
+        }
+
+        // Guarda a sombra macia de uma árvore: um círculo no chão, do tamanho da copa, relativo à raiz da fase.
+        private void Shade(Transform piece, Bounds box)
+        {
+            var scale = piece.lossyScale;
+            var radius = 0.5f * Mathf.Max(box.size.x * Mathf.Abs(scale.x), box.size.z * Mathf.Abs(scale.z)) * ShadeReach;
+            var at = piece.position - transform.position;
+            _shades.Add(new Vector3(at.x, radius, at.z));
         }
 
         // Qual variação da árvore esta peça usa: sai do lugar dela, igual em toda execução.
@@ -338,9 +369,11 @@ namespace Bento.Core
         private void OnDestroy()
         {
             if (_detailMesh != null) Destroy(_detailMesh);
+            if (_map != null) Destroy(_map);
             if (_current != this) return;
             _current = null;
             Shader.SetGlobalFloat(FlagId, 0f);
+            Shader.SetGlobalVector(MapAmountId, Vector4.zero);
         }
     }
 }

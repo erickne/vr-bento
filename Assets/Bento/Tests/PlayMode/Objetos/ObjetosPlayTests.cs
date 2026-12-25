@@ -383,10 +383,48 @@ namespace Bento.Tests
                 for (var i = 0; i < triangles.Length; i += 3)
                 {
                     float a = vertices[triangles[i]].y, b = vertices[triangles[i + 1]].y, c = vertices[triangles[i + 2]].y;
-                    Assert.LessOrEqual(Mathf.Max(a, b, c) - Mathf.Min(a, b, c), ObjetosDetail.TuftMaxM + 0.06f, id + ": tudo rente ao chão");
+                    Assert.LessOrEqual(Mathf.Max(a, b, c) - Mathf.Min(a, b, c), ObjetosDetail.WallTuftMaxM + 0.06f, id + ": tudo rente ao chão");
                 }
                 Object.Destroy(mesh);
             }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Objetos_trilha_liga_o_nascimento_aos_alvos_e_o_mapa_e_macio()
+        {
+            // Fase de teste: nasce à esquerda, o marco fica à direita, com uma parede no meio que a trilha contorna.
+            var level = new LevelDef
+            {
+                id = "teste", theme = "forest", cell = 2f,
+                height = new[] { "00000", "00900", "00900", "00000" },
+                things = new[] { ".....", "S...c", ".....", "....." },
+                legend = new[] { new LegendDef { key = "c", type = "checkpoint" } },
+            };
+            var route = ObjetosChao.Route(level);
+            Assert.Contains(new Vector2Int(1, 0), route, "a trilha sai de onde a criança nasce");
+            Assert.Contains(new Vector2Int(1, 4), route, "e chega ao marco");
+            foreach (var cell in route) Assert.AreNotEqual(9, level.HeightAt(cell.x, cell.y), "nunca por cima de parede");
+            Assert.AreEqual(7, route.Count, "o caminho mais curto que contorna a parede");
+            Assert.AreEqual(0, ObjetosChao.Route(new LevelDef { height = new[] { "00" }, things = new[] { ".." } }).Count, "sem nascimento não há trilha");
+
+            var map = ObjetosChao.Build(level, new[] { new Vector3(-4f, 1.5f, -3f) });
+            Assert.IsNotNull(map);
+            Assert.AreEqual(5 * ObjetosChao.PixelsPerCell, map.width);
+            Assert.AreEqual(4 * ObjetosChao.PixelsPerCell, map.height);
+            var st = ObjetosChao.Mapping(level, Vector3.zero);
+            Color At(Vector3 world) => map.GetPixelBilinear(world.x * st.x + st.z, world.z * st.y + st.w);
+            Assert.Greater(At(level.CellCenter(1, 0)).r, 0.5f, "trilha onde nasce");
+            Assert.Less(At(level.CellCenter(1, 2)).r, 0.05f, "nada em cima da parede");
+            Assert.Less(At(level.CellCenter(3, 2)).r, 0.05f, "nem fora do caminho");
+            Assert.Greater(At(new Vector3(-4f, 0f, -3f)).g, 0.9f, "sombra embaixo da árvore");
+            Assert.Less(At(new Vector3(4f, 0f, 3f)).g, 0.05f, "e só ali");
+            // Macio: nenhum salto grande entre pontos vizinhos da textura.
+            var pixels = map.GetPixels32();
+            for (var y = 0; y < map.height; y++)
+                for (var x = 1; x < map.width; x++)
+                    Assert.Less(Mathf.Abs(pixels[y * map.width + x].g - pixels[y * map.width + x - 1].g), 200, "borda da sombra é macia");
+            Object.Destroy(map);
             yield return null;
         }
 
