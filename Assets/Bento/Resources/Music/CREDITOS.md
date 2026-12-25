@@ -30,3 +30,8 @@ A pasta é o tema do lugar: `Music.PlaylistFor("<pasta>")` toca as músicas dela
 | swamp/swamplands-7.mp3 | Tarlite Swamplands 7 | Tozan | https://opengameart.org/content/tarlite-swamplands-7 |
 | clouds/napping-on-a-cloud.mp3 | Napping on a Cloud | congusbongus | https://opengameart.org/content/napping-on-a-cloud |
 | clouds/heavenly-loop.mp3 | Heavenly Loop | isaiah658 | https://opengameart.org/content/heavenly-loop |
+
+## Músicas geradas por código (cartão 103)
+
+Sem arquivo e sem autor de fora: `music_space` (Lua), `music_mars` (Marte), `music_candy` (Doce) e `music_boss` (arena do chefão)
+são feitas em `Core/Audio/Music.cs` (`Music.Generated`). A Kenney não tem pacote de música de fundo.

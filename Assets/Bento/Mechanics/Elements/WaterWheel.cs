@@ -16,6 +16,7 @@ namespace Bento.Mechanics
 
         protected override void Decorate()
         {
+            Game.Audio.Loop("water", transform, 0.7f);   // a água batendo nas pás
             foreach (var side in new[] { -0.45f, 0.45f })
             {
                 var rim = BiomeArt.Lathe("Ring", BiomeArt.RingProfile, Spin, new Vector3(side, 0f, 0f), new Vector3(Radius * 2f, 2f, Radius * 2f), ElementArt.WoodDark);

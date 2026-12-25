@@ -130,7 +130,7 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator ScreenShows39TilesNineCountersAndTapsWearAndClear()
+        public IEnumerator ScreenShows48TilesNineCountersAndTapsWearAndClear()
         {
             var game = new GameContext();
             var parent = new GameObject("UiRoot");
@@ -147,10 +147,17 @@ namespace Bento.Tests
                 {
                     screen.SelectSlot(slot);
                     yield return null;
-                    Assert.AreEqual(1, screen.PageCount, slot);
+                    // Cartão 105: a cabeça (16 itens) e as costas (14) passaram de 12 e ganharam a segunda página.
+                    Assert.AreEqual(slot == CosmeticSlot.Head || slot == CosmeticSlot.Back ? 2 : 1, screen.PageCount, slot);
                     total += screen.Tiles.Count;
+                    for (var page = 1; page < screen.PageCount; page++)
+                    {
+                        screen.FlipPage(1);
+                        yield return null;
+                        total += screen.Tiles.Count;
+                    }
                 }
-                Assert.AreEqual(39, total);
+                Assert.AreEqual(48, total);
 
                 screen.SelectSlot(CosmeticSlot.Head);
                 yield return null;

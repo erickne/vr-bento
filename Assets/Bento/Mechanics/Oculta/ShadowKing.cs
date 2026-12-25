@@ -17,7 +17,7 @@ namespace Bento.Mechanics
         public const float LampS = 9f;              // s que um painel fica aceso depois de pisado
         public const float LampBlinkS = 2.5f;       // nos últimos segundos ele pisca: vai apagar
         public const float LampRingFraction = 0.62f; // as placas ficam a esta fração do raio da arena
-        public const float LampHighM = 3.9f;        // m do chão ao painel (cabe embaixo do teto)
+        public const float LampHighM = 3.9f;        // m do chão de onde a luz do painel desce
         public const float LampGlowM = 9f;          // m de alcance da luz de um painel
         public const float PlateRadiusM = 1.1f;     // pisar a esta distância do meio da placa acende
         public const float HoverM = 0.35f;
@@ -66,7 +66,7 @@ namespace Bento.Mechanics
         public override bool Weak => Dazed;
 
         protected override string Look => "shadowking";
-        protected override Color Tint => new Color(0.27f, 0.24f, 0.50f);
+        protected override Color Tint => new Color(0.50f, 0.45f, 0.88f);
         protected override string Voice => "ghost";
         protected override float DefaultScale => 1.7f;
         protected override float DefaultSpeedMps => 1.9f;
@@ -111,8 +111,10 @@ namespace Bento.Mechanics
                 lamp.Plate = OcultaKit.Box(root, new Vector3(0f, 0.07f, 0f), new Vector3(1.6f, 0.08f, 1.6f), PlateOff, false, false, 0.04f).GetComponent<MeshRenderer>();
                 // O desenho na placa é um painel de teto pequeno: pisa aqui, acende lá em cima.
                 OcultaKit.Box(root, new Vector3(0f, 0.12f, 0f), new Vector3(0.7f, 0.03f, 0.7f), OcultaKit.PanelOn, false, true, 0.01f);
-                OcultaKit.Box(root, new Vector3(0f, LampHighM + 0.06f, 0f), new Vector3(2.3f, 0.08f, 2.3f), OcultaKit.Frame, false, false, 0.03f);
-                lamp.Panel = OcultaKit.Box(root, new Vector3(0f, LampHighM, 0f), new Vector3(2f, 0.1f, 2f), OcultaKit.PanelOff, false, false, 0.04f).GetComponent<MeshRenderer>();
+                // Lá em cima, o mesmo painel de teto das outras salas (apagado até pisarem na placa).
+                var top = OcultaKit.CeilingM;
+                OcultaKit.Box(root, new Vector3(0f, top - OcultaLight.PanelThickM * 0.25f, 0f), new Vector3(OcultaLight.FrameM, OcultaLight.PanelThickM * 0.5f, OcultaLight.FrameM), OcultaKit.Frame, false, false, 0.02f);
+                lamp.Panel = OcultaKit.Box(root, new Vector3(0f, top - OcultaLight.PanelThickM * 0.5f, 0f), new Vector3(OcultaLight.PanelM, OcultaLight.PanelThickM, OcultaLight.PanelM), OcultaKit.PanelOff, false, false, 0.03f).GetComponent<MeshRenderer>();
                 lamp.Glow = GlowSource.Add(root, new Vector3(0f, LampHighM - 1.4f, 0f), LampGlowM, OcultaKit.LightTint * 1.5f, 0f);
                 lamp.Glow.Strength = 0f;
                 _lamps.Add(lamp);

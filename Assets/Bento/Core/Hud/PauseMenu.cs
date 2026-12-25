@@ -59,6 +59,7 @@ namespace Bento.Core
             IsOpen = true;
             _panel.SetActive(true);
             ViewButton.Show(CurrentView);
+            _game.Audio?.Play(Cue.UiOpen);
             if (_game.Player != null) _game.Player.Frozen = true;
         }
 
@@ -67,6 +68,7 @@ namespace Bento.Core
             if (!IsOpen) return;
             IsOpen = false;
             _panel.SetActive(false);
+            _game.Audio?.Play(Cue.UiClose);
             if (_game.Player != null) _game.Player.Frozen = false;
         }
 
@@ -94,7 +96,7 @@ namespace Bento.Core
             PlayButton = MakeButton("PlayButton", "play", new Vector2(-half, 0f), new Color(0.3f, 0.75f, 0.4f), center);
             HomeButton = MakeButton("HomeButton", "home", new Vector2(half, 0f), new Color(0.95f, 0.6f, 0.25f), center);
             PlayButton.onClick.AddListener(Close);
-            HomeButton.onClick.AddListener(() => HomeRequested?.Invoke());
+            HomeButton.onClick.AddListener(() => { _game.Audio?.Play(Cue.UiTap); HomeRequested?.Invoke(); });
             ViewButton = ViewButton.Create("ViewButton", _panel.transform, center, new Vector2(0f, -ViewDownPx), ViewPx);
             ViewButton.Button.onClick.AddListener(() =>
             {

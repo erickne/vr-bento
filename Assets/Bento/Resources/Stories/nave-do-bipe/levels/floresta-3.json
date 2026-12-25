@@ -379,6 +379,14 @@
    "z": -4.200000000000003,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "itempickup",
+   "x": 46.2,
+   "y": 9.0,
+   "z": 32.2,
+   "yaw": 0,
+   "args": "id=umbrella"
   }
  ],
  "missions": [
@@ -441,6 +449,10 @@
  "items": [
   "magnet",
   "jetpack",
-  "icegun"
+  "icegun",
+  "springboots",
+  "umbrella",
+  "lantern",
+  "shield"
  ]
 }

@@ -281,11 +281,13 @@ uma mecânica que se registra com nome e ícone (`Game.Items.Register`), o Core 
 "items": ["jetpack", "icegun", "magnet", "boomerang", "paint", "blower"]
 ```
 
-Sem o campo vale só a bolha (é assim em todas as fases da nave do Bipe e da historinha 2). A criança guarda no
+Sem o campo vale só a bolha. Na historinha 2 valem só os cinco itens do cartão 105 (as botas de mola ficam fora da
+Lua: com gravidade 0,3 o pulão passaria por cima das paredes). A criança guarda no
 save os itens que achou (`items` e `activeItem` no `SaveData`; save antigo sem esses campos abre só com a bolha),
 mas numa fase sem o campo eles não aparecem e não disparam.
 
-**Achar um item.** Peça `itempickup`, arg `id` = `jetpack`, `icegun`, `magnet`, `boomerang`, `paint` ou `blower`:
+**Achar um item.** Peça `itempickup`, arg `id` = `jetpack`, `icegun`, `magnet`, `boomerang`, `paint`, `blower`,
+`springboots`, `umbrella`, `lantern`, `shield` ou `skate`:
 o ícone do item girando num pedestal. Pegar põe no cinto e já na mão; quem já tem não vê a peça. Meta de missão
 `item:<id>`. Ponha o mesmo nome em `items` da fase, senão a criança pega e não pode usar.
 
@@ -297,6 +299,14 @@ o ícone do item girando num pedestal. Pegar põe no cinto e já na mão; quem j
 | `boomerang` | vai e volta em arco, acerta vários e tira 1 vida de cada (o último golpe é da bolha ou do pisão) | | |
 | `paint` | bola lenta em arco: vilão pintado fica sem ver e anda perdido (5 s); mancha o chão, que some | ladrão | |
 | `blower` | vento em cone: empurra vilões e coisas leves; quem cai da plataforma reaparece em casa, tonto | ladrão | vilão |
+| `springboots` | do chão, um pulão de 5,5 m (o pulo comum sobe 2,2 m); a mola arma de novo em 4 s | | |
+| `umbrella` | no ar, segurar usar abre e desce devagar (até 4 s por voo); pousar deixa pronto de novo | | |
+| `lantern` | 8 s de luz grande que anda com a criança; ao acender, vilão a menos de 7 m leva um susto e recua | | |
+| `shield` | bolha por 8 s que aguenta um encostão ou tiro de vilão, estoura e empurra quem está perto; buraco e lava continuam valendo | | |
+| `skate` | 5 s andando 1,7 vez mais rápido, com a prancha no pé | | |
+
+Os cinco de baixo são do cartão 105 (`Mechanics/Tools/SpringBootsTool.cs` e vizinhos). O guarda-roupa mostra todos os
+itens de uso numa prateleira embaixo do boneco: aceso o que a criança já achou, apagado e com cadeado o que falta.
 
 A coluna "forte/fraco" acima é dos vilões antigos (`patrol`, `chaser`, `thief`). Desde o cartão 71 cada tipo de vilão
 tem a sua linha numa tabela só (`ToyTargets.Table`, em `Mechanics/Tools/ToyTargets.cs`); quem não está lá vale 1 com

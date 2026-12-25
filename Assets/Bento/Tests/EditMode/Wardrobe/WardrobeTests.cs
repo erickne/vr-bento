@@ -12,13 +12,13 @@ namespace Bento.Tests
         private static readonly string[] NewWorlds = { CosmeticWorld.Desert, CosmeticWorld.Volcano, CosmeticWorld.Ice, CosmeticWorld.Swamp, CosmeticWorld.Clouds };
 
         [Test]
-        public void CatalogHas39UniqueIdsSixInOldWorldsThreeInNew()
+        public void CatalogHas48UniqueIdsSevenInOldWorldsFourInNew()
         {
             Assert.AreEqual(9, CosmeticWorld.All.Length);
-            Assert.AreEqual(39, CosmeticCatalog.All.Count);
-            Assert.AreEqual(39, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
-            foreach (var world in OldWorlds) Assert.AreEqual(6, CosmeticCatalog.ForWorld(world).Count, world);
-            foreach (var world in NewWorlds) Assert.AreEqual(3, CosmeticCatalog.ForWorld(world).Count, world);
+            Assert.AreEqual(48, CosmeticCatalog.All.Count);   // 39 de antes + 9 do cartão 105 (um por mundo)
+            Assert.AreEqual(48, CosmeticCatalog.All.Select(c => c.Id).Distinct().Count());
+            foreach (var world in OldWorlds) Assert.AreEqual(7, CosmeticCatalog.ForWorld(world).Count, world);
+            foreach (var world in NewWorlds) Assert.AreEqual(4, CosmeticCatalog.ForWorld(world).Count, world);
             foreach (var c in CosmeticCatalog.All) CollectionAssert.Contains(CosmeticWorld.All, c.World, c.Id);
             foreach (var slot in CosmeticSlot.All) Assert.GreaterOrEqual(CosmeticCatalog.ForSlot(slot).Count, 2, slot);
             Assert.IsNotNull(CosmeticCatalog.Find("floresta_chapeu"));
@@ -50,12 +50,12 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void NewWorldsCountThreeInWardrobe()
+        public void NewWorldsCountFourInWardrobe()
         {
             var game = new GameContext();
             using (var w = new Wardrobe(game))
             {
-                foreach (var world in NewWorlds) Assert.AreEqual(3, w.TotalCount(world), world);
+                foreach (var world in NewWorlds) Assert.AreEqual(4, w.TotalCount(world), world);
                 w.Unlock("gelo_patins");
                 Assert.AreEqual(1, w.OwnedCount(CosmeticWorld.Ice));
             }
@@ -111,7 +111,7 @@ namespace Bento.Tests
                 game.Events.Publish(new SecretFound { Id = "lago_bolhas" });
                 Assert.IsTrue(w.Owns("lago_bolhas"));
                 Assert.AreEqual(1, w.OwnedCount(CosmeticWorld.Lake));
-                Assert.AreEqual(6, w.TotalCount(CosmeticWorld.Lake));
+                Assert.AreEqual(7, w.TotalCount(CosmeticWorld.Lake));
             }
         }
 

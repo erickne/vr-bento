@@ -10,9 +10,9 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class OcultaLight : MechanicBehaviour
     {
-        private const float PanelM = 1.5f;            // m de lado do painel
-        private const float PanelThickM = 0.08f;
-        private const float FrameM = 1.7f;            // m de lado da moldura
+        public const float PanelM = 1.5f;            // m de lado do painel
+        public const float PanelThickM = 0.08f;
+        public const float FrameM = 1.7f;            // m de lado da moldura
         private const float GlowRadiusM = 9f;         // m de alcance da luz
         private const float GlowDownM = 1.3f;         // m abaixo do teto onde a luz mora (clareia chão e paredes)
         private const float FlickerEveryS = 3.2f;     // s, em média, entre uma piscada e outra

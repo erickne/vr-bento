@@ -589,6 +589,7 @@ namespace Bento.Mechanics
         protected bool Catch()
         {
             if (Fair.PlayerSafe || Player.Frozen) return false;
+            if (ShieldTool.Absorb(Game)) return false;   // a bolha-escudo segurou este encostão
             Game.Events.Publish(new PlayerCaught { By = Type, Position = Player.Body.position });
             Player.Respawn();
             Game.Audio.Play(Cue.Respawn, transform.position);

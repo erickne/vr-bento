@@ -96,7 +96,7 @@ avisa antes de atacar (o som é parte do aviso), reclama do golpe e se despede.
 | `boss_flower` | rainha planta: lama em arco; fase 2 tiro reto; 3 salto | esconder atrás do pilar, bater quando cansa | arena `crystal` | — |
 | `boss_armadillo` | rei tatu: rola rebatendo; fase 2 nozes; 3 salto | esperar desenrolar | arena `log` | — |
 | `boss_bird` | rainha pássaro: voa soltando gosma, pousa cansada | pisão ou bolha quando pousa | arena `ice` com `springs` | — |
-| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1), `floor=ice|lava`, `wind=1`, `dark=1` (cartão 66) |
+| `arena` | anel murado da luta com chefão | vencer o chefão: abre o portão e manda `signal:<signal>` | fim de mundo, a cada ~4 fases | `style=stone|log|crystal|ice|room`, `radius` (9), `boss` (`boss`), `theme`, `hp`, `signal` (`boss`), `pillars` (3), `springs` (0), `heart` (1), `floor=ice|lava`, `wind=1`, `dark=1` (cartão 66) |
 | **Leva 2 (cartão 66): voadores** | | | | |
 | `diver` | gavião que circula alto, grita, marca o chão e mergulha | sair do alvo; com o bico preso no chão, pisão ou bolha | descampado | — |
 | `geese` | fila de quatro gansos que atravessa buzinando | sair da faixa; bolha leva um ganso por vez | ponte, corredor | `lane` (m) |
@@ -355,8 +355,9 @@ mora em `Resources/Stories/nave-do-bipe/themes.json`; as peças, em `Mechanics/O
 | `oentrance` | a passagem escondida: laje sem colisor encostada na parede, com lâmpada fria que zumbe, e que pisca amarela; andar para dentro dela leva à fase `oculta` | `color` (cor da pedra); olha para +z | 2,2 x 0,2 |
 | `oexit` | porta de saída acesa; andar para dentro dela volta para a fase de fora (ou para o mapa) | olha para +z | 2 x 0,2 |
 
-O chefão é o `boss_shadow`, a sombra grande, numa `arena` com `boss=boss_shadow;pillars=0;bar=3.3` (`bar` é a altura
-da vida grande; o padrão de 6,5 m ficaria acima do teto). Ela ronda no escuro, incha (aviso) e dá um bote devagar; em
+O chefão é o `boss_shadow`, a sombra grande, numa `arena` com `boss=boss_shadow;style=room;fires=0;pillars=0;bar=3.4;barscale=0.5` (`style=room` faz
+a arena virar uma sala redonda de papel de parede com carpete, `fires=0` tira os braseiros, `bar` e `barscale` baixam e
+encolhem a vida grande para caber embaixo do teto de 4 m). Ela ronda no escuro, incha (aviso) e dá um bote devagar; em
 volta do meio da arena nascem três placas de pisar, e cada uma acende por 9 s o painel do teto em cima dela. Com
 painéis bastantes acesos ao mesmo tempo (1 na fase 1, 2 na fase 2, 3 na fase 3) ela tapa os olhos, tonta: é a janela.
 Na fase 3 dá dois botes seguidos. O prêmio é um `secret` com `signal=boss`: só aparece quando ela é vencida.

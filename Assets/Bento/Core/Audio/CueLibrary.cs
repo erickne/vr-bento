@@ -38,7 +38,7 @@ namespace Bento.Core
             switch (cue)
             {
                 case Cue.Land: case Cue.LandHard: case Cue.Collect: case Cue.BubblePop: case Cue.Climb: case Cue.Crackle: return 3;
-                case Cue.Jump: case Cue.UiTap: case Cue.Splash: case Cue.Bloop: case Cue.Tweet: return 2;
+                case Cue.Jump: case Cue.UiTap: case Cue.Splash: case Cue.Bloop: case Cue.Tweet: case Cue.Creak: case Cue.ScenePop: return 2;
             }
             return 1;
         }
@@ -54,6 +54,8 @@ namespace Bento.Core
             variant = ((variant % count) + count) % count;
             var key = variant == 0 && !echo ? cue : cue + "#" + variant + (echo ? "e" : "");
             if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
+            var recorded = Recorded(cue, variant, echo);
+            if (recorded != null) { Cache[key] = recorded; return recorded; }
             var data = Samples(cue, variant, echo);
             if (data == null)
             {
@@ -64,6 +66,38 @@ namespace Bento.Core
             clip.SetData(data, 0);
             Cache[key] = clip;
             return clip;
+        }
+
+        // ---------- Sons gravados (Kenney, CC0; ver docs/licenses/sons-kenney.md) ----------
+
+        private const string RecordedRoot = "Sfx/";
+
+        /// <summary>Sons que têm gravação em Resources/Sfx (nome_0.wav, nome_1.wav...) e quantas versões. O resto é gerado por código.</summary>
+        public static readonly IReadOnlyDictionary<string, int> RecordedCues = new Dictionary<string, int>
+        {
+            { Cue.StepGrass, 4 }, { Cue.StepStone, 4 }, { Cue.StepWood, 4 }, { Cue.StepSnow, 4 },
+            { Cue.UiTap, 1 }, { Cue.UiOpen, 1 }, { Cue.UiClose, 1 }, { Cue.Door, 1 }, { Cue.Creak, 2 }
+        };
+
+        /// <summary>Caminho de Resources da gravação de um som (sem extensão).</summary>
+        public static string RecordedPath(string cue, int index) => RecordedRoot + cue + "_" + index;
+
+        /// <summary>O som tem gravação?</summary>
+        public static bool IsRecorded(string cue) => cue != null && RecordedCues.ContainsKey(cue);
+
+        // A gravação do som (com eco: cópia com o eco de caverna por cima). null = não há: usa o gerado.
+        private static AudioClip Recorded(string cue, int variant, bool echo)
+        {
+            if (!RecordedCues.TryGetValue(cue, out var files)) return null;
+            var clip = Resources.Load<AudioClip>(RecordedPath(cue, variant % files));
+            if (clip == null || !echo) return clip;
+            if (clip.channels != 1 || clip.frequency != Synth.SampleRate) return null;
+            var dry = new float[clip.samples];
+            if (!clip.GetData(dry, 0)) return null;
+            var wet = Synth.Limit(Synth.Echo(dry, EchoDelaySeconds, EchoFeedback, EchoTaps), Ceiling);
+            var made = AudioClip.Create("cue_" + cue + "_" + variant + "e", wet.Length, 1, Synth.SampleRate, false);
+            made.SetData(wet, 0);
+            return made;
         }
 
         /// <summary>As amostras do som (lógica pura, para testes e para gravar WAV). null se o nome não existe.</summary>
@@ -226,8 +260,78 @@ namespace Bento.Core
                 case Cue.CreatureEscape: return Synth.Sequence(Synth.Noise(0.04f, 0.4f, 0.8f, seed), Synth.Sweep(700, 1400, 0.1f, 0.35f), Synth.Sweep(1400, 900, 0.12f, 0.3f));
                 case Cue.UiOpen: return Synth.Sequence(Synth.Sweep(500, 900, 0.06f, 0.3f), Note(C6, 0.07f, 0.3f));
                 case Cue.UiClose: return Synth.Sequence(Synth.Sweep(900, 500, 0.06f, 0.3f), Note(G5, 0.07f, 0.3f));
+                // Revisão de som (cartão 103).
+                case Cue.RocketLaunch:   // ronco que cresce e um assobio subindo
+                    return Synth.Mix(Swell(Synth.Noise(1.6f, 0.5f, 0.05f, seed)), Synth.Sweep(90, 260, 1.6f, 0.22f), Swell(Synth.Sweep(400, 1500, 1.6f, 0.1f)));
+                case Cue.Float: return Swell(Synth.Mix(Synth.Sweep(520, 1040, 0.5f, 0.25f), Synth.Sweep(780, 1560, 0.5f, 0.12f)));
+                case Cue.HeartLost: return Synth.Sequence(Note(E5, 0.09f, 0.35f), Note(C5, 0.16f, 0.35f));
+                case Cue.OutOfHearts:   // três notas descendo e uma subindo: "ah... de novo!"
+                    return Synth.Sequence(Note(G5, 0.14f, 0.38f), Note(E5, 0.14f, 0.38f), Note(C5, 0.22f, 0.38f), Synth.Gap(0.08f), Synth.Sweep(C5, G5, 0.22f, 0.35f));
+                case Cue.SceneOpen: return Synth.Sequence(Synth.Bell(C6, 0.22f, 0.3f, 6f), Synth.Bell(E6, 0.22f, 0.3f, 6f), Synth.Bell(G6, 0.5f, 0.3f, 4f));
+                case Cue.SceneClose: return Synth.Sequence(Synth.Bell(G6, 0.2f, 0.28f, 6f), Synth.Bell(C6, 0.55f, 0.28f, 4f));
+                case Cue.ScenePop: return Synth.Mix(Synth.Sweep(380 * pv, 950 * pv, 0.09f, 0.4f), Synth.Noise(0.03f, 0.2f, 0.6f, seed));
+                case Cue.ScenePuff: return Synth.Mix(Swell(Synth.Noise(0.22f, 0.4f, 0.12f, seed)), Synth.Sweep(700, 300, 0.2f, 0.12f));
+                case Cue.SceneMove: return Swell(Synth.Mix(Synth.Noise(0.35f, 0.3f, 0.1f, seed), Synth.Sweep(240, 330, 0.35f, 0.08f)));
+                case Cue.SceneScurry:   // patinhas correndo e sumindo
+                    return Synth.Sequence(Thump(520, 0.045f, 0.3f, seed), Synth.Gap(0.03f), Thump(560, 0.045f, 0.27f, seed + 1), Synth.Gap(0.03f),
+                        Thump(600, 0.045f, 0.22f, seed + 2), Synth.Gap(0.03f), Thump(640, 0.045f, 0.16f, seed + 3), Synth.Gap(0.03f), Thump(680, 0.045f, 0.1f, seed + 4));
+                case Cue.SceneWave: return Synth.Sequence(Synth.Sweep(700, 1000, 0.09f, 0.3f), Synth.Gap(0.03f), Synth.Sweep(850, 1250, 0.12f, 0.3f));
+                case Cue.ArenaStart:    // dois toques de tambor e uma chamada curta: "valendo!"
+                    return Synth.Sequence(Thump(110, 0.14f, 0.5f, seed), Synth.Gap(0.06f), Thump(110, 0.14f, 0.5f, seed + 1), Synth.Gap(0.06f),
+                        Synth.Chord(new[] { C5, G5 }, 0.3f, 0.5f));
             }
-            return cue.StartsWith(VoicePrefix) ? Voice(cue) : null;
+            if (cue.StartsWith(VoicePrefix)) return Voice(cue);
+            return cue.StartsWith(CreaturePrefix) ? Creature(cue) : null;
+        }
+
+        // ---------- Voz dos bichos ----------
+
+        private const string CreaturePrefix = "creature_";
+
+        private enum Call { Squeak, Croak, Chirp, Quack, Bleat }
+
+        // Tom (Hz) e jeito de cada bicho. Bicho que não está aqui usa o guincho do meio (nunca fica mudo).
+        private static readonly Dictionary<string, (float hz, Call call)> Creatures = new Dictionary<string, (float, Call)>
+        {
+            { "bunny", (1250f, Call.Squeak) }, { "fox", (760f, Call.Squeak) }, { "squirrel", (1700f, Call.Chirp) },
+            { "hedgehog", (980f, Call.Squeak) }, { "frog", (300f, Call.Croak) }, { "bat", (2300f, Call.Chirp) },
+            { "mole", (520f, Call.Croak) }, { "bird", (2600f, Call.Chirp) }, { "duck", (640f, Call.Quack) },
+            { "turtle", (360f, Call.Croak) }, { "goat", (480f, Call.Bleat) }, { "penguin", (720f, Call.Quack) }
+        };
+
+        /// <summary>Bichos que têm voz própria.</summary>
+        public static IEnumerable<string> CreatureSpecies => Creatures.Keys;
+
+        /// <summary>Voz de bicho: creature_bicho_fala. Tudo curto, agudo e baixinho; nunca um grito.</summary>
+        private static float[] Creature(string cue)
+        {
+            var rest = cue.Substring(CreaturePrefix.Length);
+            var cut = rest.LastIndexOf('_');
+            if (cut <= 0) return null;
+            if (!Creatures.TryGetValue(rest.Substring(0, cut), out var c)) c = (900f, Call.Squeak);
+            float[] one;
+            switch (rest.Substring(cut + 1))
+            {
+                case "call": one = CreatureCall(c.hz, c.call, 1f); break;
+                case "caught":  // "ui?": a mesma voz, mais aguda e subindo
+                    return Synth.Sequence(CreatureCall(c.hz * 1.25f, c.call, 0.7f), Synth.Sweep(c.hz * 1.2f, c.hz * 1.9f, 0.12f, 0.3f));
+                case "happy":   // dois chamados alegres, o segundo mais alto
+                    return Synth.Sequence(CreatureCall(c.hz, c.call, 0.8f), Synth.Gap(0.05f), CreatureCall(c.hz * 1.33f, c.call, 0.8f));
+                default: return null;
+            }
+            return one;
+        }
+
+        private static float[] CreatureCall(float hz, Call call, float len)
+        {
+            switch (call)
+            {
+                case Call.Croak: return Synth.Sequence(Synth.Tone(hz, 0.08f * len, 0.3f), Synth.Gap(0.02f), Synth.Tone(hz * 0.85f, 0.12f * len, 0.3f));
+                case Call.Chirp: return Synth.Sequence(Synth.Sweep(hz, hz * 1.3f, 0.06f * len, 0.26f), Synth.Gap(0.03f), Synth.Sweep(hz * 1.1f, hz * 1.45f, 0.07f * len, 0.26f));
+                case Call.Quack: return Synth.Mix(Synth.Sweep(hz * 1.15f, hz * 0.8f, 0.16f * len, 0.3f), Synth.Sweep(hz * 2.3f, hz * 1.6f, 0.16f * len, 0.1f), Synth.Noise(0.16f * len, 0.1f, 0.3f));
+                case Call.Bleat: return Wobble(Wobble(Synth.Sweep(hz * 1.1f, hz * 0.9f, 0.3f * len, 0.34f)));
+                default: return Synth.Sequence(Synth.Sweep(hz, hz * 1.5f, 0.08f * len, 0.28f), Synth.Sweep(hz * 1.5f, hz * 1.1f, 0.1f * len, 0.28f));
+            }
         }
 
         // ---------- Vozes dos vilões ----------

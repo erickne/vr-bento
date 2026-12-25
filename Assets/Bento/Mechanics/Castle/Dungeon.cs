@@ -131,7 +131,12 @@ namespace Bento.Mechanics
             Site.Walk(new Vector3(-iw + 0.6f, 0f, StairWM * 0.5f));
             Site.Walk(new Vector3(CellsFromX + 0.5f, 0f, StairWM * 0.5f));
             Site.Walk(new Vector3(iw - 1.6f, 0f, 0.3f));
-            _sub = Game.Events.Subscribe<Signal>(e => { if (string.Equals(e.Name, _signal, StringComparison.OrdinalIgnoreCase)) _opening = true; });
+            _sub = Game.Events.Subscribe<Signal>(e =>
+            {
+                if (_opening || !string.Equals(e.Name, _signal, StringComparison.OrdinalIgnoreCase)) return;
+                _opening = true;
+                Game.Audio.Play(Cue.Clank, transform.position, 0.8f);   // as grades das celas destravam
+            });
         }
 
         // Fileira de barras de ferro com travessas, centrada em at (local de g), ao longo de x.
@@ -181,6 +186,7 @@ namespace Bento.Mechanics
         {
             if (!_opening || _open >= 1f) return;
             _open = Mathf.MoveTowards(_open, 1f, Time.deltaTime / BarsRaiseSeconds);
+            if (_open >= 1f) Game.Audio.Play(Cue.Clank, transform.position, 0.6f);   // e travam no alto
             var y = Mathf.SmoothStep(0f, BarsHeightM - 0.2f, _open);
             foreach (var door in _doors) door.localPosition = new Vector3(door.localPosition.x, y, door.localPosition.z);
         }

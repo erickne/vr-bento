@@ -135,6 +135,7 @@ namespace Bento.Mechanics
         {
             if (State == ThiefState.Stunned) { _stun = Mathf.Max(_stun, seconds); return; }
             State = ThiefState.Stunned;
+            Game.Audio.Play(Cue.VillainDizzy, transform.position, 0.7f);
             _stun = seconds;
             _body.SetEyesClosed(true);
             _bubble.SetActive(true);
@@ -190,6 +191,8 @@ namespace Bento.Mechanics
         private void StartFleeing()
         {
             State = ThiefState.Flee;
+            // "Hã?!" e sai correndo: a mesma voz do macaco ladrão, curta.
+            Game.Audio.Play(Cue.VoiceMonkeyWarn, transform.position, 0.6f);
             _body.SetFleeing(true);
             _run = 0f;
             _rest = 0f;

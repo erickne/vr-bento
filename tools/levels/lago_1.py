@@ -151,4 +151,4 @@ L.mission("morro", ("collect:nut", 8, "star"))
 L.mission("farol", ("checkpoint:*", 3, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
-kit64a.save(L, items=["magnet"])
+kit64a.save(L, items=["magnet", "jetpack"])  # cartão 106: a mochila fica no cinto

@@ -39,6 +39,16 @@ namespace Bento.Core
         private const float ComboHintHz = 1.5f;
         private const float ComboHintMinSpeed = 2f;        // m/s: só mostra correndo de verdade
         private static readonly Color ComboHintColor = new Color(1f, 0.85f, 0.2f, 0.75f);
+        // Cartão 106: item novo no cinto pisca o botão de usar até o primeiro uso (dica sem texto).
+        private const float NewItemHintSeconds = 12f;
+        private const float NewItemHintHz = 2f;
+        // A mochila a jato gasta combustível em vez de recarregar: o anel vira marcador do tanque, sempre à vista
+        // com ela na mão, e o ícone só apaga com o tanque vazio. (Nome do item, como o SynthAudio já faz.)
+        private const string FuelTool = "jetpack";
+        private const float FuelEmpty = 0.03f;
+        private const float FuelLow = 0.3f;
+        private static readonly Color FuelFullColor = new Color(0.3f, 0.9f, 0.45f, 0.95f);
+        private static readonly Color FuelLowColor = new Color(0.95f, 0.35f, 0.3f, 0.95f);
 
         private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause, Run, Robot }
 
@@ -94,7 +104,12 @@ namespace Bento.Core
             var touch = go.AddComponent<TouchInput>();
             touch._game = game;
             touch.Build();
-            touch._rechargeSub = game.Events.Subscribe<ToolRecharge>(e => touch._rechargeLeft = Mathf.Clamp01(e.Left));
+            touch._rechargeSub = game.Events.Subscribe<ToolRecharge>(e =>
+            {
+                if (e.Tool == FuelTool) touch._fuelLeft = Mathf.Clamp01(e.Left);
+                else touch._rechargeLeft = Mathf.Clamp01(e.Left);
+            });
+            touch._grantSub = game.Events.Subscribe<ItemGranted>(e => { touch._newItem = e.Item; touch._newItemHintLeft = NewItemHintSeconds; });
             // O botão de disparo mostra o item na mão (a bolha fica com o anel de sempre).
             touch._beltSub = game.Events.Subscribe<BeltChanged>(e =>
                 touch._use.Icon.sprite = e.Active == ItemBelt.Bubbler ? TouchSprites.Ring : Icons.Get(game.Items.IconOf(e.Active)));
@@ -148,7 +163,16 @@ namespace Bento.Core
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
         private System.IDisposable _beltSub;
-        private void OnDestroy() { _rechargeSub?.Dispose(); _beltSub?.Dispose(); _hintSub?.Dispose(); }
+        private System.IDisposable _grantSub;
+        private float _fuelLeft;            // parte vazia do tanque da mochila (0 = cheio)
+        private string _newItem;
+        private float _newItemHintLeft;
+        private void OnDestroy() { _rechargeSub?.Dispose(); _beltSub?.Dispose(); _hintSub?.Dispose(); _grantSub?.Dispose(); }
+
+        /// <summary>O botão de usar está piscando: item novo na mão que a criança ainda não usou.</summary>
+        public bool NewItemHintShowing { get; private set; }
+        /// <summary>O anel do botão de usar está mostrando o tanque da mochila a jato.</summary>
+        public bool FuelGaugeShown { get; private set; }
         private void OnDisable() => EnhancedTouchSupport.Disable();
 
         // ---------------------------------------------------------------- leitura
@@ -304,6 +328,19 @@ namespace Bento.Core
             UpdateRunButton();
             UpdateComboHint();
             UpdateRecharge();
+            UpdateNewItemHint(frame);
+        }
+
+        // Item recém-achado na mão: o botão de usar pisca em amarelo até o primeiro aperto (ou até o tempo acabar).
+        private void UpdateNewItemHint(InputFrame frame)
+        {
+            var active = _game?.Items != null && _newItem != null && _game.Items.IsActive(_newItem);
+            if (active && (frame.UseHeld || frame.UsePressed)) _newItemHintLeft = 0f;
+            NewItemHintShowing = active && _newItemHintLeft > 0f;
+            if (!NewItemHintShowing) return;
+            _newItemHintLeft -= Time.unscaledDeltaTime;
+            var k = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * NewItemHintHz * Mathf.PI * 2f);
+            _use.Back.color = Color.Lerp(_use.Back.color, ComboHintColor, k);
         }
 
         // Correndo e sem ter mergulhado ainda: Pular e Correr piscam juntos, de leve, até somar o tempo da dica.
@@ -334,6 +371,20 @@ namespace Bento.Core
         // Anel em volta do disparo: enche durante a recarga; o ícone fica apagado até poder disparar.
         private void UpdateRecharge()
         {
+            FuelGaugeShown = _game?.Items != null && _game.Items.IsActive(FuelTool);
+            if (FuelGaugeShown)
+            {
+                // Tanque: anel cheio = tanque cheio; verde, vermelho quando está no fim.
+                var fuel = 1f - _fuelLeft;
+                if (!_rechargeRing.gameObject.activeSelf) _rechargeRing.gameObject.SetActive(true);
+                _rechargeRing.fillAmount = fuel;
+                _rechargeRing.color = fuel < FuelLow ? FuelLowColor : FuelFullColor;
+                var c = _use.Icon.color;
+                c.a = fuel <= FuelEmpty ? RechargeDim : 0.95f;
+                _use.Icon.color = c;
+                return;
+            }
+            _rechargeRing.color = RechargeColor;
             var recharging = _rechargeLeft > 0f;
             if (_rechargeRing.gameObject.activeSelf != recharging) _rechargeRing.gameObject.SetActive(recharging);
             _rechargeRing.fillAmount = 1f - _rechargeLeft;

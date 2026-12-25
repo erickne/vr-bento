@@ -132,4 +132,5 @@ L.mission("bolha", ("bubble:bunny", 1, "bubble"))
 L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("colina", ("checkpoint:*", 3, "flag"))
 L.mission("motor", ("collect:gear", 3, "gear"), ("zone:motor", 1, "star"))
-kit64a.save(L)
+# Cartão 106: a mochila a jato (achada na fase 3) fica no cinto daqui em diante.
+kit64a.save(L, items=["jetpack"])

@@ -138,4 +138,4 @@ L.mission("mirante", ("zone:topo", 1, "star"))
 L.mission("botao", ("signal:ponte", 1, "hand"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "ship"))
 
-kit64a.save(L, items=["magnet"])
+kit64a.save(L, items=["magnet", "jetpack"])  # cartão 106: a mochila fica no cinto

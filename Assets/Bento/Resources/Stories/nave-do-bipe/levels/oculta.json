@@ -395,7 +395,7 @@
    "y": 0.0,
    "z": -27.0,
    "yaw": 0,
-   "args": "radius=9;boss=boss_shadow;style=stone;pillars=0;bar=3.3"
+   "args": "radius=9;boss=boss_shadow;style=room;fires=0;pillars=0;bar=3.4;barscale=0.5"
   },
   {
    "type": "secret",
@@ -411,7 +411,7 @@
    "y": 0.0,
    "z": -27.0,
    "yaw": 0,
-   "args": "theme=oculta;w=40;h=8;d=26;dark=0.9;music=night;ambience=hum"
+   "args": "theme=oculta;w=40;h=8;d=26;dark=0.7;music=night;ambience=hum"
   },
   {
    "type": "oprop",

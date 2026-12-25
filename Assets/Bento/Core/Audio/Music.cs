@@ -50,11 +50,169 @@ namespace Bento.Core
         }
 
         // Carrega só a pasta do tema, em ordem de nome para o rodízio ser sempre o mesmo.
+        // Pasta que não existe mas tem música gerada por código (space, mars, candy, boss) toca a gerada.
         private static AudioClip[] Load(string folder)
         {
             var clips = Resources.LoadAll<AudioClip>(Root + folder);
             System.Array.Sort(clips, (a, b) => string.CompareOrdinal(a.name, b.name));
+            if (clips.Length == 0 && Tunes.ContainsKey(folder)) return new[] { Generated(folder) };
             return clips;
+        }
+
+        // ---------- Músicas geradas (cartão 103): lugares sem faixa gravada e a luta do chefão ----------
+
+        private const string GeneratedPrefix = "music_";
+        /// <summary>Volume médio (RMS) das geradas: o mesmo das gravadas (−21 dB, medido com ffmpeg volumedetect).</summary>
+        public const float TargetRms = 0.089f;
+        /// <summary>Pico máximo das geradas.</summary>
+        public const float PeakCeiling = 0.7f;
+
+        // Baixo uma oitava acima do da música calma e mais fraco: alto-falante pequeno não toca 50 Hz, e o grave
+        // comia o volume médio (medido: acima de 250 Hz as geradas ficavam 3 dB abaixo das gravadas).
+        private const float BassVolume = 0.13f;
+
+        /// <summary>A música da luta do chefão (nome em Generated).</summary>
+        public const string Boss = "boss";
+
+        // Receita de uma música: andamento, escala da melodia, baixo por compasso e jeito de tocar.
+        private sealed class Tune
+        {
+            public int Bpm, Bars = 16, Seed;
+            public float[] Scale, Bass;
+            public bool Bells;          // melodia em sino (cai devagar) em vez de nota macia
+            public float BellDecayS;    // s que o sino leva para cair
+            public int RestOneIn;       // uma pausa a cada tantas notas (menor = mais ar)
+            public bool HalfNotes;      // melodia em colcheias (corre mais)
+            public int BassHitsPerBar;  // 1 = nota longa; 4 ou 8 = baixo marcado
+            public float Drum;          // volume do tambor macio (0 = sem)
+            public float Pad;           // volume do acorde longo de fundo (0 = sem)
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, Tune> Tunes = new System.Collections.Generic.Dictionary<string, Tune>
+        {
+            // Lua: devagar, sinos com ar entre eles e um acorde longo por baixo. Ré maior pentatônica.
+            { "space", new Tune { Bpm = 66, Seed = 11, Bells = true, BellDecayS = 0.9f, RestOneIn = 3, BassHitsPerBar = 1, Pad = 0.07f,
+                Scale = new[] { 293.66f, 329.63f, 369.99f, 440f, 493.88f, 587.33f, 659.25f, 739.99f, 880f },
+                Bass = new[] { 146.83f, 110f, 123.47f, 98f } } },
+            // Marte: aventura em mi menor pentatônica, baixo marcado e tambor macio.
+            { "mars", new Tune { Bpm = 92, Seed = 23, RestOneIn = 5, BassHitsPerBar = 4, Drum = 0.16f,
+                Scale = new[] { 329.63f, 392f, 440f, 493.88f, 587.33f, 659.25f, 783.99f, 880f },
+                Bass = new[] { 164.81f, 164.81f, 146.83f, 110f } } },
+            // Doce: saltitante, sininhos agudos em colcheias, baixo pulando. Dó maior pentatônica, uma oitava acima.
+            { "candy", new Tune { Bpm = 108, Seed = 37, Bells = true, BellDecayS = 0.25f, RestOneIn = 6, HalfNotes = true, BassHitsPerBar = 4,
+                Scale = new[] { 523.25f, 587.33f, 659.25f, 783.99f, 880f, 1046.5f, 1174.66f, 1318.5f },
+                Bass = new[] { 130.81f, 174.61f, 196f, 130.81f } } },
+            // Chefão: rápida, lá menor pentatônica, baixo em colcheias e tambor. Anima sem assustar (nada de dissonância).
+            { Boss, new Tune { Bpm = 126, Seed = 53, RestOneIn = 7, HalfNotes = true, BassHitsPerBar = 8, Drum = 0.22f,
+                Scale = new[] { 220f, 261.63f, 293.66f, 329.63f, 392f, 440f, 523.25f, 587.33f, 659.25f },
+                Bass = new[] { 110f, 110f, 130.81f, 98f } } }
+        };
+
+        private static readonly System.Collections.Generic.Dictionary<string, AudioClip> GeneratedClips = new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+        /// <summary>Os nomes das músicas geradas por código.</summary>
+        public static System.Collections.Generic.IEnumerable<string> GeneratedNames => Tunes.Keys;
+
+        /// <summary>O clip é uma música gerada aqui (emenda sozinha quando repete)?</summary>
+        public static bool IsGenerated(AudioClip clip) => clip != null && clip.name.StartsWith(GeneratedPrefix);
+
+        /// <summary>A música gerada de nome "space", "mars", "candy" ou "boss" (null se não existe). Fica em cache.</summary>
+        public static AudioClip Generated(string name)
+        {
+            if (name == null || !Tunes.ContainsKey(name)) return null;
+            if (GeneratedClips.TryGetValue(name, out var clip) && clip != null) return clip;
+            var data = BuildTune(name);
+            clip = AudioClip.Create(GeneratedPrefix + name, data.Length, 1, Synth.SampleRate, false);
+            clip.SetData(data, 0);
+            GeneratedClips[name] = clip;
+            return clip;
+        }
+
+        /// <summary>As amostras da música gerada (lógica pura, para teste). O fim emenda no começo sem estalo.</summary>
+        public static float[] BuildTune(string name)
+        {
+            if (name == null || !Tunes.TryGetValue(name, out var t)) return null;
+            float beat = 60f / t.Bpm;
+            int beatSamples = Mathf.RoundToInt(beat * Synth.SampleRate);
+            int barSamples = beatSamples * BeatsPerBar;
+            int total = barSamples * t.Bars;
+            var buf = new float[total];
+            var rng = new System.Random(t.Seed);
+            int idx = t.Scale.Length / 2;
+            int stepsPerBar = t.HalfNotes ? BeatsPerBar * 2 : BeatsPerBar;
+            int stepSamples = barSamples / stepsPerBar;
+            float stepS = beat * BeatsPerBar / stepsPerBar;
+            // A frase de 4 compassos se repete com outra resposta: fica fácil de cantar, não é só sorteio.
+            var phrase = new int[4 * stepsPerBar];
+            for (int bar = 0; bar < t.Bars; bar++)
+            {
+                int barStart = bar * barSamples;
+                float root = t.Bass[bar % t.Bass.Length];
+                // Baixo.
+                int hits = Mathf.Max(1, t.BassHitsPerBar);
+                for (int h = 0; h < hits; h++)
+                {
+                    float hz = hits >= 4 && h % 2 == 1 ? root * 1.5f : root;   // marcado: fundamental e quinta
+                    float len = BeatsPerBar * beat / hits;
+                    WrapAdd(buf, Synth.Tone(hz, len * (hits == 1 ? 0.95f : 0.7f), BassVolume), barStart + h * (barSamples / hits));
+                }
+                // Acorde longo (fundamental e quinta, uma oitava acima do baixo), bem baixinho.
+                if (t.Pad > 0f)
+                    WrapAdd(buf, PadSwell(Synth.Chord(new[] { root * 2f, root * 3f }, BeatsPerBar * beat, t.Pad)), barStart);
+                // Tambor macio: grave nos tempos 1 e 3, estalinho nos tempos 2 e 4.
+                if (t.Drum > 0f)
+                    for (int b = 0; b < BeatsPerBar; b++)
+                    {
+                        var hit = b % 2 == 0
+                            ? Synth.Mix(Synth.Sweep(110f, 55f, 0.12f, t.Drum), Synth.Noise(0.05f, t.Drum * 0.5f, 0.05f, t.Seed + b))
+                            : Synth.Noise(0.04f, t.Drum * 0.6f, 0.5f, t.Seed + 10 + b);
+                        WrapAdd(buf, hit, barStart + b * beatSamples);
+                    }
+                // Melodia: compassos 1 a 4 inventam a frase; os outros repetem, mudando o último compasso de cada volta.
+                bool invent = bar < 4 || bar % 4 == 3;
+                for (int st = 0; st < stepsPerBar; st++)
+                {
+                    int slot = (bar % 4) * stepsPerBar + st;
+                    if (invent)
+                    {
+                        bool rest = rng.Next(Mathf.Max(2, t.RestOneIn)) == 0 && st != 0;
+                        idx = Mathf.Clamp(idx + rng.Next(-2, 3), 0, t.Scale.Length - 1);   // passos curtos: canta fácil
+                        if (bar % 4 == 3 && st == stepsPerBar - 1) idx = bar == t.Bars - 1 ? t.Scale.Length / 2 : idx;
+                        phrase[slot] = rest ? -1 : idx;
+                    }
+                    int n = phrase[slot];
+                    if (n < 0) continue;
+                    idx = n;
+                    var note = t.Bells
+                        ? Synth.Bell(t.Scale[n], Mathf.Max(stepS, t.BellDecayS * 3f), 0.2f, t.BellDecayS)
+                        : Synth.Tone(t.Scale[n], stepS * 0.9f, 0.18f);
+                    WrapAdd(buf, note, barStart + st * stepSamples);
+                }
+            }
+            return Level(buf);
+        }
+
+        // Soma dando a volta: o que passa do fim cai no começo (o rabo do sino emenda o laço).
+        private static void WrapAdd(float[] into, float[] part, int start)
+        {
+            for (int i = 0; i < part.Length; i++) into[(start + i) % into.Length] += part[i];
+        }
+
+        // Acorde que entra e sai devagar (meio seno), para não marcar o começo do compasso.
+        private static float[] PadSwell(float[] d)
+        {
+            for (int i = 0; i < d.Length; i++) d[i] *= Mathf.Sin(Mathf.PI * i / d.Length);
+            return d;
+        }
+
+        // Põe a música no volume médio das gravadas e segura o pico.
+        private static float[] Level(float[] d)
+        {
+            float rms = Synth.Rms(d);
+            if (rms > 1e-6f) Synth.Gain(d, TargetRms / rms);
+            float peak = Synth.Peak(d);
+            if (peak > PeakCeiling) Synth.Gain(d, PeakCeiling / peak);
+            return d;
         }
 
         /// <summary>Música calma de 16 compassos que emenda sem estalo quando repete.</summary>

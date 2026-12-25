@@ -60,6 +60,14 @@ namespace Bento.Mechanics
         private const float PenWalkSpeedMps = 4f;
         private const float PenSpotFraction = 0.7f;
 
+        // Voz (cartão 103): chama de vez em quando com a criança por perto; baixinho, para não cansar.
+        private const float CallMinS = 6f;              // no mínimo a cada 6 s...
+        private const float CallMaxS = 14f;             // ...no máximo a cada 14 s
+        private const float CallHearM = 12f;            // só chama com a criança a esta distância
+        private const float CallVolume = 0.45f;         // 0 a 1
+        private const float CaughtVolume = 0.6f;        // 0 a 1
+
+        private float _call;
         private Transform _visual;
         private Transform _ring;
         private CreatureLook _look;
@@ -98,6 +106,7 @@ namespace Bento.Mechanics
             // Faz sombra nas tochas e fogueiras por perto (cartão 79).
             LightBlocker.Attach(transform, ShadowRadiusM, ShadowHeightM);
             _hopPhase = Random.value;
+            _call = Random.Range(CallMinS * 0.3f, CallMaxS);
 
             // Antes de montar o visual: os colisores das peças só somem no fim do quadro e
             // o raycast acertaria o próprio bicho. Também força a pose atual do chão recém-criado.
@@ -132,6 +141,7 @@ namespace Bento.Mechanics
             BuildRing();
             _look.SetScared(true);
             _look.SetTrapped(true);
+            Game.Audio.Play(Cue.CreatureVoice(Species, "caught"), transform.position, CaughtVolume);
             Game.Events.Publish(new CreatureBubbled { Species = Species, Creature = gameObject });
         }
 
@@ -165,6 +175,7 @@ namespace Bento.Mechanics
             _look.SetHappy(true);
             _follow = null;
             State = CreatureState.Delivered;
+            Game.Audio.Play(Cue.CreatureVoice(Species, "happy"), transform.position, CaughtVolume);
             Game.Events.Publish(new CreatureDelivered { Species = Species, Position = _penSpot });
         }
 
@@ -211,6 +222,12 @@ namespace Bento.Mechanics
 
         private void UpdateFree(float dt)
         {
+            _call -= dt;
+            if (_call <= 0f)
+            {
+                _call = Random.Range(CallMinS, CallMaxS);
+                if (PlayerWithin(CallHearM)) Game.Audio.Play(Cue.CreatureVoice(Species, "call"), transform.position, CallVolume);
+            }
             WatchingDance = Player is PlayerMotor dancer && dancer.Dancing
                             && Planar(dancer.Body.position - transform.position).sqrMagnitude < DanceWatchRadiusM * DanceWatchRadiusM;
             if (WatchingDance)

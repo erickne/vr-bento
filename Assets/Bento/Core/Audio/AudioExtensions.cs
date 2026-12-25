@@ -16,5 +16,11 @@ namespace Bento.Core
         {
             if (audio is SynthAudio synth) synth.DuckFor(level, seconds);
         }
+
+        /// <summary>Liga ou desliga a música de luta do chefão; ao desligar, a música do lugar volta de onde parou.</summary>
+        public static void Battle(this IAudio audio, bool on)
+        {
+            if (audio is SynthAudio synth) synth.SetBattleMusic(on ? Music.Generated(Music.Boss) : null);
+        }
     }
 }

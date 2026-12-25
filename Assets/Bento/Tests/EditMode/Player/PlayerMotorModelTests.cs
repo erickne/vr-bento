@@ -158,13 +158,13 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void StaminaLastsAboutSixSecondsThenRunningTurnsOff()
+        public void StaminaLastsAboutTwelveSecondsThenRunningTurnsOff()
         {
             Run(1, toggleFirst: true);
-            Run(Mathf.RoundToInt(5.5f / Dt));
-            Assert.IsTrue(_model.RunOn, "ainda tem fôlego aos 5,5 s");
+            Run(Mathf.RoundToInt(11.5f / Dt));
+            Assert.IsTrue(_model.RunOn, "ainda tem fôlego aos 11,5 s");
             Run(Mathf.RoundToInt(0.6f / Dt));
-            Assert.IsFalse(_model.RunOn, "o fôlego acabou perto dos 6 s");
+            Assert.IsFalse(_model.RunOn, "o fôlego acabou perto dos 12 s");
             Assert.IsTrue(_model.Exhausted);
             Assert.AreEqual(0f, _model.Stamina, 0.001f);
             Assert.AreEqual(_settings.WalkSpeed, Run(30), 0.01f, "sem fôlego só anda, sem castigo");
@@ -174,10 +174,11 @@ namespace Bento.Tests
         public void ExhaustedRunWaitsForAQuarterBeforeTurningOnAgain()
         {
             Run(1, toggleFirst: true);
-            Run(Mathf.RoundToInt(6.2f / Dt));
+            Run(Mathf.RoundToInt(12.2f / Dt));
             Assert.IsTrue(_model.Exhausted);
-            // Pausa de 0,5 s e então 3 s para encher: 25% chega perto de 0,5 + 0,75 = 1,25 s.
-            Run(Mathf.RoundToInt(1.0f / Dt), toggleFirst: true, moving: false);
+            // Pausa de 0,3 s e então 2 s para encher: 25% chega perto de 0,3 + 0,5 = 0,8 s depois de acabar
+            // (0,2 s disso já passaram andando cansado no fim dos 12,2 s).
+            Run(Mathf.RoundToInt(0.3f / Dt), toggleFirst: true, moving: false);
             Assert.IsFalse(_model.RunOn, "com menos de 25% o toque não liga");
             Assert.Less(_model.Stamina, _settings.RunRestartFraction);
             Run(Mathf.RoundToInt(0.4f / Dt), moving: false);
@@ -187,16 +188,16 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void StaminaRefillsInThreeSecondsAfterHalfASecondRest()
+        public void StaminaRefillsInTwoSecondsAfterAShortRest()
         {
             Run(1, toggleFirst: true);
-            Run(Mathf.RoundToInt(3f / Dt));
+            Run(Mathf.RoundToInt(6f / Dt));
             Run(1, toggleFirst: true); // desliga
             var low = _model.Stamina;
-            Run(Mathf.RoundToInt(0.4f / Dt));
-            Assert.AreEqual(low, _model.Stamina, 0.001f, "nada volta antes de 0,5 s");
-            Run(Mathf.RoundToInt(0.2f / Dt + 1.5f / Dt));
-            Assert.AreEqual(1f, _model.Stamina, 0.02f, "metade vazia enche em 1,5 s");
+            Run(Mathf.RoundToInt(0.25f / Dt));
+            Assert.AreEqual(low, _model.Stamina, 0.001f, "nada volta antes de 0,3 s");
+            Run(Mathf.RoundToInt(0.1f / Dt + 1.0f / Dt));
+            Assert.AreEqual(1f, _model.Stamina, 0.02f, "metade vazia enche em 1 s");
         }
 
         [Test]

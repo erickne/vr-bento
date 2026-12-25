@@ -14,6 +14,8 @@ namespace Bento.Mechanics
 
         private float _swing = 30f, _chain = 4f, _clock, _gap = 2.4f;
         private Transform[] _pivots;
+        private float[] _angle;                       // graus no último quadro (para saber quando cruza o meio)
+        private const float SwishHearM = 7f;          // m: só o pêndulo perto da criança faz o sopro
 
         /// <summary>Quanto a plataforma i está fora da linha do caminho, em metros.</summary>
         public float OffLine(int i) => Mathf.Abs(_pivots[i].GetChild(0).position.x - transform.position.x);
@@ -55,6 +57,10 @@ namespace Bento.Mechanics
             for (var i = 0; i < _pivots.Length; i++)
             {
                 var a = Mathf.Sin((_clock / Period + i * 0.5f) * Mathf.PI * 2f) * _swing;
+                if (_angle == null || _angle.Length != _pivots.Length) _angle = new float[_pivots.Length];
+                var pad = _pivots[i].GetChild(0).position;
+                if (_angle[i] * a < 0f && PlayerWithin(pad, SwishHearM)) Game.Audio.Play(Cue.Whoosh, pad, 0.22f);
+                _angle[i] = a;
                 _pivots[i].localRotation = Quaternion.Euler(0f, 0f, a);
                 // A tábua fica de pé (nivelada), como um balanço de parquinho.
                 _pivots[i].GetChild(0).rotation = transform.rotation;

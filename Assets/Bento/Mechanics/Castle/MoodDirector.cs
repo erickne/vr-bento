@@ -271,11 +271,13 @@ namespace Bento.Mechanics
         {
             var step = dt / BlendSeconds;
             var synth = _game.Audio as SynthAudio;
+            // Na luta do chefão a música de luta manda: a da zona sai e volta depois.
+            var wanted = synth != null && synth.BattleMusic ? null : MusicKey;
             // A música da zona entra quando a pedida é a que está carregada; se é outra, primeiro sai.
-            if (MusicKey != _clipKey) MusicBlend = Mathf.MoveTowards(MusicBlend, 0f, step);
-            if (MusicBlend <= 0f && MusicKey != _clipKey)
+            if (wanted != _clipKey) MusicBlend = Mathf.MoveTowards(MusicBlend, 0f, step);
+            if (MusicBlend <= 0f && wanted != _clipKey)
             {
-                _clipKey = MusicKey;
+                _clipKey = wanted;
                 if (synth != null && _clipKey != null)
                 {
                     var clips = Music.PlaylistFor(_clipKey);
@@ -292,14 +294,14 @@ namespace Bento.Mechanics
                     if (_music.clip != null) _music.Play();
                 }
             }
-            if (MusicKey == _clipKey) MusicBlend = Mathf.MoveTowards(MusicBlend, MusicKey != null ? 1f : 0f, step);
+            if (wanted == _clipKey) MusicBlend = Mathf.MoveTowards(MusicBlend, wanted != null ? 1f : 0f, step);
             if (synth == null) return;
             synth.MusicFade = 1f - MusicBlend;
             if (_music != null)
             {
                 // Mesmo nível da música do jogo (× 0,35, cartão 85): a da zona saía quase três vezes mais alta.
                 _music.volume = synth.MusicVolume * SynthAudio.MusicMix * synth.DuckLevel * MusicBlend;
-                if (MusicBlend <= 0f && _music.isPlaying && MusicKey == null) _music.Stop();
+                if (MusicBlend <= 0f && _music.isPlaying && wanted == null) _music.Stop();
             }
         }
 

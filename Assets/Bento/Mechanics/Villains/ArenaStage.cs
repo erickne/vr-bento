@@ -55,12 +55,12 @@ namespace Bento.Mechanics
         /// <summary>A festa de cores está rodando.</summary>
         public bool Partying => _party > 0f;
 
-        /// <summary>Monta a roda (apagada) dentro do anel root de raio radius.</summary>
-        public ArenaStage(Transform root, float radius, Color stone)
+        /// <summary>Monta a roda (apagada) dentro do anel root de raio radius. fires=false: sem braseiros, só a luz do chefão.</summary>
+        public ArenaStage(Transform root, float radius, Color stone, bool fires = true)
         {
             _root = root;
             // Acendem do portão para o fundo, um de cada lado: o fogo corre em volta até o chefão.
-            for (var k = 0; k < Fires; k++)
+            for (var k = 0; fires && k < Fires; k++)
             {
                 var step = k / 2 + 1;
                 var deg = (k % 2 == 0 ? 1 : -1) * step * 45f;

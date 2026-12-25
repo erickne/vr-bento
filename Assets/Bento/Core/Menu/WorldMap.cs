@@ -217,7 +217,7 @@ namespace Bento.Core
             icon.color = new Color(0.1f, 0.12f, 0.3f);
             BackButton = back.gameObject.AddComponent<Button>();
             BackButton.targetGraphic = back;
-            BackButton.onClick.AddListener(() => BackRequested?.Invoke());
+            BackButton.onClick.AddListener(() => { Sfx(Cue.UiClose); BackRequested?.Invoke(); });
         }
 
         private void BuildAlbum()
@@ -232,7 +232,7 @@ namespace Bento.Core
             icon.color = new Color(0.55f, 0.3f, 0.12f);
             AlbumButton = album.gameObject.AddComponent<Button>();
             AlbumButton.targetGraphic = album;
-            AlbumButton.onClick.AddListener(() => AlbumRequested?.Invoke());
+            AlbumButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); AlbumRequested?.Invoke(); });
 
             var wardrobe = UiKit.Picture("WardrobeButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
                 new Vector2(-110f - BackPx * 1.2f, -110f), new Vector2(BackPx, BackPx));
@@ -252,7 +252,7 @@ namespace Bento.Core
                 new Vector2(BackPx * 0.62f, BackPx * 0.62f));
             HubButton = hub.gameObject.AddComponent<Button>();
             HubButton.targetGraphic = hub;
-            HubButton.onClick.AddListener(() => HubRequested?.Invoke());
+            HubButton.onClick.AddListener(() => { Sfx(Cue.UiTap); HubRequested?.Invoke(); });
 
             var friends = UiKit.Picture("FriendsButton", transform, Icons.Get("circle"), new Vector2(1f, 1f), c,
                 new Vector2(-110f - BackPx * 3.6f, -110f), new Vector2(BackPx, BackPx));
@@ -262,7 +262,7 @@ namespace Bento.Core
                 new Vector2(BackPx * 0.7f, BackPx * 0.7f));
             FriendsButton = friends.gameObject.AddComponent<Button>();
             FriendsButton.targetGraphic = friends;
-            FriendsButton.onClick.AddListener(() => FriendsRequested?.Invoke());
+            FriendsButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); FriendsRequested?.Invoke(); });
 
             // Fase escondida: só o desenho de uma porta, no canto de baixo à esquerda; nasce escondida.
             var secret = UiKit.Picture("SecretButton", transform, Icons.Get("circle"), new Vector2(0f, 0f), c,
@@ -272,7 +272,7 @@ namespace Bento.Core
             UiKit.Picture("Icon", secret.transform, Icons.Get("door"), c, c, Vector2.zero, new Vector2(SecretPx * 0.6f, SecretPx * 0.6f));
             SecretButton = secret.gameObject.AddComponent<Button>();
             SecretButton.targetGraphic = secret;
-            SecretButton.onClick.AddListener(() => SecretRequested?.Invoke());
+            SecretButton.onClick.AddListener(() => { Sfx(Cue.UiOpen); SecretRequested?.Invoke(); });
             secret.gameObject.SetActive(false);
         }
 
@@ -289,7 +289,7 @@ namespace Bento.Core
             icon.color = new Color(0.1f, 0.12f, 0.3f);
             var button = face.gameObject.AddComponent<Button>();
             button.targetGraphic = face;
-            button.onClick.AddListener(() => PageRequested?.Invoke(delta));
+            button.onClick.AddListener(() => { Sfx(Cue.UiTap); PageRequested?.Invoke(delta); });
             return button;
         }
 
@@ -396,8 +396,8 @@ namespace Bento.Core
         private void Choose(int index)
         {
             if (index < 0 || index >= _levels.Length) return;
-            if (_isOpen[index]) LevelChosen?.Invoke(_levels[index]);
-            else _shake[index] = ShakeSeconds;
+            if (_isOpen[index]) { Sfx(Cue.UiTap); LevelChosen?.Invoke(_levels[index]); }
+            else { Sfx(Cue.Tick); _shake[index] = ShakeSeconds; }   // cadeado: tique e balança
         }
 
         private void RefreshRings()
@@ -418,8 +418,12 @@ namespace Bento.Core
                 return;
             }
             Selected = next;
+            Sfx(Cue.UiTap);
             RefreshRings();
         }
+
+        // Som de botão do mapa (o mapa pode existir sem partida em testes: aí fica calado).
+        private void Sfx(string cue) => _game?.Audio?.Play(cue);
 
         private InputFrame ReadFrame() => _game.Input != null ? _game.Input.Frame : default;
 

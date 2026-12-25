@@ -15,6 +15,12 @@ namespace Bento.Mechanics
             ToyTool.Attach<BoomerangTool>(game, parent);
             ToyTool.Attach<PaintTool>(game, parent);
             ToyTool.Attach<BlowerTool>(game, parent);
+            // Cartão 105: itens de mexer no jeito de andar e de se proteger (depois das armas, para os ícones de antes não mudarem de lugar).
+            ToyTool.Attach<SpringBootsTool>(game, parent);
+            UmbrellaTool.Attach(game, parent);
+            ToyTool.Attach<LanternTool>(game, parent);
+            ToyTool.Attach<ShieldTool>(game, parent);
+            ToyTool.Attach<SkateTool>(game, parent);
         }
     }
 }

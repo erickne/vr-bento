@@ -14,7 +14,7 @@ namespace Bento.Mechanics
     /// sinal "signal:&lt;signal&gt;" (padrão "boss"). Sem corações ou saindo do anel, tudo volta ao começo.
     /// Na luta o lugar fica dramático (cartão 82): em volta escurece (clima de luta do MoodDirector, em um segundo),
     /// a roda de braseiros acende e uma luz clara segue o chefão; vencido, a luz volta com festa de fogo colorido.
-    /// Argumentos: style=stone|log|crystal|ice; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart;
+    /// Argumentos: style=stone|log|crystal|ice|room (room: sala redonda de papel de parede até o teto, com carpete); fires=0 tira os braseiros; barscale encolhe a vida grande; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart;
     /// bar=altura em metros da vida grande (padrão 6,5; mais baixo em lugar com teto).
     /// </summary>
     public sealed class Arena : MechanicBehaviour
@@ -43,6 +43,11 @@ namespace Bento.Mechanics
         public const float WindS = 2f;
         public const float WindMps = 2.8f;
         public const float WindPushEveryS = 0.3f;
+        // style=room (cartão 104): a arena é uma sala redonda de papel de parede, do chão ao teto, com carpete.
+        public const float RoomSkirtM = 0.28f;     // m de altura do rodapé
+        public const float RoomWallGlow = 0.14f;   // quanto da cor da parede brilha sozinha (0 a 1)
+        public const float RoomSkirtOutM = 0.08f;  // m que o rodapé sai da parede
+        public static readonly Color RoomCarpet = new Color(0.58f, 0.50f, 0.33f);
         public const int DarkLamps = 8;            // dark=1: cogumelos que brilham na beira
         // Onde o chefão nasce (cartão 88): frações do raio, do fundo para o meio, e giros a partir do fundo.
         private static readonly float[] BossRadii = { 0.45f, 0.3f, 0.6f, 0.15f };
@@ -58,6 +63,8 @@ namespace Bento.Mechanics
         private string _bossArgs;
         private string _signal;
         private Color _wallColor;
+        private float _wallH = WallHeightM;
+        private bool _room;
         private Transform _gate;
         private float _gateT;
         private Transform _bar;
@@ -117,6 +124,8 @@ namespace Bento.Mechanics
             if (_dark) extra += ";dark=1";
             _bossArgs = extra;
             var style = args.GetString("style", "stone").ToLowerInvariant();
+            _room = style == "room";
+            if (_room) _wallH = OcultaKit.CeilingM;
             _wallColor = WallColor(style);
             BuildWall(style);
             BuildGate();
@@ -124,9 +133,10 @@ namespace Bento.Mechanics
             BuildHelpers(args.GetInt("springs", 0), args.GetBool("heart", true));
             BuildBar();
             _bar.localPosition = Vector3.up * args.GetFloat("bar", BarHeightM);
+            _bar.localScale = Vector3.one * args.GetFloat("barscale", 1f);
             BuildFloor();
             if (_dark) BuildLamps();
-            _stage = new ArenaStage(transform, _radius, _wallColor);
+            _stage = new ArenaStage(transform, _radius, _wallColor, args.GetBool("fires", true));
             var root = Game.LevelRoot != null ? Game.LevelRoot : transform.root;
             _director = MoodDirector.For(Game, root.gameObject);
             _windClock = WindEveryS;
@@ -136,6 +146,7 @@ namespace Bento.Mechanics
         private void OnDestroy()
         {
             _livesSub?.Dispose();
+            if (State == ArenaState.Fighting) Game?.Audio.Battle(false);
             if (_director != null) _director.SetDrama(this, false);
         }
 
@@ -144,8 +155,14 @@ namespace Bento.Mechanics
             "log" => new Color(0.55f, 0.35f, 0.18f),
             "crystal" => new Color(0.65f, 0.45f, 0.95f),
             "ice" => new Color(0.75f, 0.9f, 1f),
+            "room" => OcultaKit.Wall,
             _ => new Color(0.6f, 0.6f, 0.64f)
         };
+
+        private static void Lit(Transform part, Color color)
+        {
+            if (!ToyLook.Off) part.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(color * RoomWallGlow, ToyLook.Finish.Emissive);
+        }
 
         // Peça com colisor (os muros seguram a criança e o chefão).
         private Transform Solid(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 scale, Color color, float yaw = 0f)
@@ -172,6 +189,14 @@ namespace Bento.Mechanics
                 var shade = Color.Lerp(_wallColor, Color.white, (i % 2) * 0.12f);
                 switch (style)
                 {
+                    case "room":
+                        // Parede lisa até o teto, com rodapé: a mesma das salas amarelas, só que em roda.
+                        // Brilha um pouquinho sozinha: no escuro da luta o amarelo continua amarelo.
+                        Lit(Solid(PrimitiveType.Cube, transform, at + Vector3.up * _wallH * 0.5f,
+                            new Vector3(SegmentM * 1.05f, _wallH, WallThickM), _wallColor, deg), _wallColor);
+                        Lit(Solid(PrimitiveType.Cube, transform, at + Vector3.up * RoomSkirtM * 0.5f,
+                            new Vector3(SegmentM * 1.05f, RoomSkirtM, WallThickM + RoomSkirtOutM * 2f), OcultaKit.Skirting, deg), OcultaKit.Skirting);
+                        break;
                     case "log":
                         Solid(PrimitiveType.Cylinder, transform, at + Vector3.up * WallHeightM * 0.5f,
                             new Vector3(SegmentM * 0.75f, WallHeightM * 0.5f, SegmentM * 0.75f), shade);
@@ -190,6 +215,7 @@ namespace Bento.Mechanics
                         break;
                 }
             }
+            if (_room) return;   // sala fechada não tem torre nem bandeira
             // Duas torres marcando o portão, com bandeirinhas: dá para achar a entrada de longe.
             foreach (var s in new[] { -1f, 1f })
             {
@@ -204,8 +230,8 @@ namespace Bento.Mechanics
         private void BuildGate()
         {
             var width = 2f * _radius * Mathf.Sin(GateHalfDeg * Mathf.Deg2Rad) + 0.6f;
-            _gate = Solid(PrimitiveType.Cube, transform, new Vector3(0f, WallHeightM * 0.5f, _radius),
-                new Vector3(width, WallHeightM, WallThickM * 0.8f), Color.Lerp(_wallColor, new Color(0.9f, 0.6f, 0.2f), 0.5f));
+            _gate = Solid(PrimitiveType.Cube, transform, new Vector3(0f, _wallH * 0.5f, _radius),
+                new Vector3(width, _wallH, WallThickM * 0.8f), _room ? OcultaKit.Wood : Color.Lerp(_wallColor, new Color(0.9f, 0.6f, 0.2f), 0.5f));
             _gate.name = "ArenaGate";
             _gate.gameObject.SetActive(false);
         }
@@ -289,6 +315,8 @@ namespace Bento.Mechanics
 
         private void BuildFloor()
         {
+            if (_room)
+                Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), RoomCarpet);
             if (_floor == "ice")
                 Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), new Color(0.75f, 0.92f, 1f));
             if (_floor != "lava") return;
@@ -358,7 +386,7 @@ namespace Bento.Mechanics
             var closed = State == ArenaState.Fighting;
             _gateT = Mathf.MoveTowards(_gateT, closed ? 1f : 0f, dt / GateRiseS);
             _gate.gameObject.SetActive(_gateT > 0f);
-            _gate.localPosition = new Vector3(0f, WallHeightM * (_gateT - 0.5f), _radius);
+            _gate.localPosition = new Vector3(0f, _wallH * (_gateT - 0.5f), _radius);
         }
 
         private void Begin()
@@ -373,6 +401,8 @@ namespace Bento.Mechanics
             RebuildPips(Mathf.Max(1, max));
             _bar.gameObject.SetActive(true);
             Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
+            Game.Audio.Play(Cue.ArenaStart, null, 0.8f);
+            Game.Audio.Battle(true);
             _director.SetDrama(this, true);
             _stage.Kindle();
         }
@@ -450,6 +480,7 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.MissionDone, transform.position, 1f);
             Game.Events.Publish(new Signal { Name = _signal });
             StartParty();
+            Game.Audio.Battle(false);
             _director.SetDrama(this, false);
             _stage.Party();
         }
@@ -464,6 +495,7 @@ namespace Bento.Mechanics
             _boss = null;
             _bar.gameObject.SetActive(false);
             Player.RespawnPoint = _oldRespawn;
+            Game.Audio.Battle(false);
             _director.SetDrama(this, false);
             _stage.Douse();
             if (_floor == "lava") { SetSafe(_radius * LavaSafeByPhase[0]); _lavaGoal = _safeR; }

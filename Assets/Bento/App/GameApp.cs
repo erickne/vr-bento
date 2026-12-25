@@ -213,7 +213,7 @@ namespace Bento.App
             _friends.FollowLevel += FollowFriend;
 
             _album = AlbumScreen.Create(transform);
-            _album.BackRequested += _album.Hide;
+            _album.BackRequested += () => { Game.Audio?.Play(Cue.UiClose); _album.Hide(); };
             _storyCard = StoryCard.Create(transform, Game.Audio);
             // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.
             // O tutorial mora no inventário, como o álbum: uma vez feito, não volta naquele save.
@@ -223,6 +223,7 @@ namespace Bento.App
             _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
             _wardrobeScreen.BackRequested += () =>
             {
+                Game.Audio?.Play(Cue.UiClose);
                 _wardrobeScreen.Hide();
                 _wardrobe.Apply(_motor.Avatar);
                 if (!_map.Visible) Game.Player.Frozen = false;
@@ -428,6 +429,7 @@ namespace Bento.App
         private void ShowWardrobe()
         {
             _wardrobeScreen.Audio = Game.Audio;
+            _wardrobeScreen.Belt = Game.Items;
             Game.Audio?.Play(Cue.UiOpen);
             _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
         }
@@ -684,7 +686,8 @@ namespace Bento.App
             if (key == _musicKey) return;
             _musicKey = key;
             var playlist = theme == null ? Music.Playlist() : Music.PlaylistFor(theme);
-            if (playlist.Length > 0) _audio.PlayPlaylist(playlist); else _audio.PlayMusic(Music.Calm());
+            // Lugar com música própria gerada (Lua, Marte, Doce) começa por ela; o resto sorteia a primeira.
+            if (playlist.Length > 0) _audio.PlayPlaylist(playlist, Music.IsGenerated(playlist[0]) ? 0 : -1); else _audio.PlayMusic(Music.Calm());
         }
 
         // Acabaram os corações: ninguém "morre", a fase só começa de novo com os corações cheios.
