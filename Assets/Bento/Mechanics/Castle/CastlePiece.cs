@@ -22,9 +22,6 @@ namespace Bento.Mechanics
         {
             Site = new CastleBuild(transform, Game, CastleStyle.For(args.GetString("look", ""), DefaultLook));
             Make(args);
-            // Cartão 98: o que é parado e nunca esmaece vira uma malha por cor (uma construção grande eram centenas
-            // de peças para desenhar). Os colisores moram em outros objetos e não mudam.
-            if (Vida.On) Art.Merge(Site.Art);
         }
 
         /// <summary>Monta a peça.</summary>

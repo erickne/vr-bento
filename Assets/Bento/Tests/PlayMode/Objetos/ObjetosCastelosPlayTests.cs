@@ -73,20 +73,23 @@ namespace Bento.Tests
         {
             foreach (var (name, args) in Pieces)
             {
+                // Uma de cada vez, no mesmo lugar: a lista compara posições escritas, que a 120 m arredondam diferente.
                 Objetos.Off = true;
-                var old = Spawn(name, new Vector3(0f, 0f, 0f), args);
-                Objetos.Off = false;
-                var made = Spawn(name, new Vector3(120f, 0f, 0f), args);
+                var old = Spawn(name, Vector3.zero, args);
                 yield return new WaitForFixedUpdate();
-                CollectionAssert.AreEqual(Solids(old, old.transform.position), Solids(made, made.transform.position),
-                    $"{name}: o desenho novo mudou algum colisor");
-                Object.Destroy(old); Object.Destroy(made);
+                var before = Solids(old, old.transform.position);
+                Object.DestroyImmediate(old);
+                Objetos.Off = false;
+                var made = Spawn(name, Vector3.zero, args);
+                yield return new WaitForFixedUpdate();
+                CollectionAssert.AreEqual(before, Solids(made, made.transform.position), $"{name}: o desenho novo mudou algum colisor");
+                Object.DestroyImmediate(made);
                 yield return null;
             }
         }
 
         [UnityTest]
-        public IEnumerator Objetos_construcao_grande_tem_pano_e_peca_parada_juntada()
+        public IEnumerator Objetos_construcao_grande_tem_pano_e_guarda_as_pecas_paradas_soltas()
         {
             var tower = Spawn("castletower", Vector3.zero, "floors=2;door=e");
             var mill = Spawn("mill", new Vector3(60f, 0f, 0f), "floors=2;look=wood");
@@ -98,12 +101,12 @@ namespace Bento.Tests
             Assert.AreEqual(1, Named(flag.gameObject, "vida_"), "a bandeira é um pano só, com a onda no desenho");
             Assert.AreEqual(4 + 1, Named(mill, "vida_"), "quatro panos nas pás e o da bandeira");
             Assert.GreaterOrEqual(Named(ship, "vida_"), 2, "velas de pano no navio");
+            // As peças paradas (grupo Art) ficam soltas: juntadas, a varredura de colisão perdia as isenções por peça.
             foreach (var piece in new[] { tower, mill, ship })
             {
                 var art = piece.transform.Find("Art");
                 Assert.IsNotNull(art, "peça sem o grupo Art");
-                foreach (var filter in art.GetComponentsInChildren<MeshFilter>())
-                    StringAssert.StartsWith("merged_", filter.sharedMesh.name, $"{piece.name}: peça parada solta em Art");
+                Assert.AreEqual(0, Named(art.gameObject, "merged_"), $"{piece.name}: peça parada juntada em Art");
             }
         }
 
@@ -122,9 +125,15 @@ namespace Bento.Tests
                 // O desenho gasto cabe na caixa firme do degrau: nada sobra para fora onde se anda.
                 var box = new Bounds(filter.transform.position, size + Vector3.one * 0.02f);
                 var hit = false;
+                var near = "";
                 foreach (var c in made.GetComponentsInChildren<BoxCollider>())
-                    if ((c.bounds.center - box.center).sqrMagnitude < 0.01f && (c.bounds.size - size).magnitude < 0.05f) hit = true;
-                Assert.IsTrue(hit, "degrau gasto sem a caixa firme do mesmo tamanho");
+                {
+                    var world = c.transform.TransformPoint(c.center);
+                    var extent = Vector3.Scale(c.size, c.transform.lossyScale);
+                    if ((world - box.center).sqrMagnitude < 0.01f && (extent - size).magnitude < 0.05f) hit = true;
+                    if ((world - box.center).sqrMagnitude < 1f) near += $" {world} {extent}";
+                }
+                Assert.IsTrue(hit, $"degrau gasto em {box.center} de {size} sem a caixa firme do mesmo tamanho; perto:{near}");
             }
             Assert.Greater(worn, 0, "nenhum degrau com a quina gasta");
         }
@@ -137,7 +146,7 @@ namespace Bento.Tests
             var mill = Spawn("mill", new Vector3(60f, 0f, 0f), "floors=2;look=wood");
             yield return null;
             Assert.AreEqual(0, Named(tower, "vida_") + Named(mill, "vida_"), "sem gráfico não tem malha com vida");
-            Assert.AreEqual(0, Named(tower, "merged_") + Named(mill, "merged_"), "sem gráfico fica a montagem antiga");
+            Assert.AreEqual(0, Named(tower, "merged_") + Named(mill, "merged_"), "sem gráfico nada é juntado");
             Assert.IsTrue(tower.GetComponentInChildren<CastleFlag>().enabled, "sem gráfico a bandeira ondula por script");
             var sails = mill.transform.Find("Live/Sails");
             Assert.IsNotNull(sails, "moinho sem pás");

@@ -166,9 +166,8 @@ Vídeo com volta em torno do alvo: `BENTO_OBJETOS_ORBITA=150 BENTO_OBJETOS_ANGUL
 Tudo só no desenho e só com `Vida.On`; sem gráfico (ou com `BENTO_OBJETOS=0`) volta a montagem antiga, com o
 movimento por script. Nenhum colisor mudou e nenhuma peça firme nova entrou.
 
-- **Peças paradas juntadas**: `CastlePiece` chama `Art.Merge(Site.Art)` depois de `Make`. O grupo `Art` (o que
-  não esmaece) vira uma malha por cor em cada construção. Quem cria peça em `Site.Art` não deve guardar a
-  referência para mexer depois: ponha em `Site.Live` ou num `Site.Group`.
+- **Peças paradas ficam soltas**: juntar o grupo `Art` numa malha por cor foi desfeito. A varredura de colisão
+  mede cada peça (vareta, peça fina, área mínima por peça) e a malha juntada perdia essas isenções.
 - **Bandeira** (`CastleFlag`): um `RoundMesh.Cloth` com `Vida.Kind.Cloth`; o script das faixas fica desligado.
 - **Moinho**: armação das pás juntada, pano de verdade em cada pá (ondula na beira); o giro continua do `CastleMotion`.
 - **Farol**: o facho são dois cones de luz (`RoundMesh.Lathe`) no lugar das duas ripas; mesmo giro, mesmo alcance.
@@ -180,3 +179,18 @@ movimento por script. Nenhum colisor mudou e nenhuma peça firme nova entrou.
   agora a beira solta também sobe e desce (`VidaClothFlap` em `Vida.cginc`). Vale para todo pano do jogo.
 
 Vídeo de construção alta: `BENTO_OBJETOS_RECUO=1.5` afasta a câmera da volta (com `BENTO_OBJETOS_ORBITA`).
+
+### Bateria final: o que se vê segura (enfeites refeitos)
+
+O desenho novo de um enfeite não pode sair do colisor, e o colisor é o mesmo em qualquer nível do gráfico
+(mora no `ScenerySolid.Decor`, não no `Objetos`):
+
+- **Casinha** (`@hut`): o telhado de telhas tem um prisma firme da mesma forma (medidas em `ScenerySolid.HutRoof*`,
+  usadas também pelo `DecorSoft`) e a chaminé tem caixa em qualquer tamanho.
+- **Barraca** (`@stall`): o toldo novo ficou quase reto, em cima da tábua que já segurava.
+- **Cogumelo gigante e árvore torta**: cápsula no pé e no tronco (no tamanho pequeno eram varetas sem colisor).
+- **Árvore queimada**: a malha nova é só o tronco; os galhos ficam os de antes (varetas de atravessar).
+- **Lampião**: braço curto e lanterna estreita, para caber no lampião de antes.
+- **Placa da casa**: mora num grupo `Live` (balança sozinha).
+
+Teste que confere os dois desenhos de cada um: `Objetos_enfeite_refeito_segura_o_que_desenha_no_desenho_de_antes_e_no_novo`.

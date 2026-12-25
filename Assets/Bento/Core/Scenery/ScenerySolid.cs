@@ -28,6 +28,8 @@ namespace Bento.Core
         public const float MinThickM = 0.12f;
         /// <summary>Fração da altura do modelo de árvore que o tronco ocupa (a copa fica de passar).</summary>
         public const float TrunkShare = 0.75f;
+        /// <summary>Telhado da casinha de enfeite, em unidades do enfeite: base, largura de beiral a beiral, altura e comprimento.</summary>
+        public const float HutRoofBaseM = 0.48f, HutRoofAcrossM = 0.78f, HutRoofRiseM = 0.44f, HutRoofAlongM = 0.94f;
         /// <summary>Raio do tronco, em m, entre estes dois.</summary>
         public const float TrunkMinM = 0.12f, TrunkMaxM = 0.6f;
 
@@ -88,6 +90,25 @@ namespace Bento.Core
                 case "@hut":
                     // Telhado de duas águas escorrega: uma tábua na cumeeira deixa a criança ficar em cima.
                     Box(root, new Vector3(0f, 0.81f, 0f), new Vector3(0.86f, 0.16f, 0.26f));
+                    // Cartão 98: o telhado de telhas do desenho novo tem beiral e empena; a mesma forma segura em
+                    // qualquer nível do gráfico (o telhado de antes cabe dentro dela).
+                    var roof = new GameObject("Solid");
+                    roof.transform.SetParent(root, false);
+                    roof.transform.localPosition = new Vector3(0f, HutRoofBaseM, 0f);
+                    roof.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    var prism = roof.AddComponent<MeshCollider>();
+                    prism.sharedMesh = RoundMesh.Roof(HutRoofAcrossM, HutRoofRiseM, HutRoofAlongM, 0.02f);
+                    prism.convex = true;
+                    // Chaminé: na casinha pequena a de antes é vareta (sem colisor), mas a nova tem chapéu e se vê.
+                    Box(root, new Vector3(0.22f, 0.86f, 0.1f), new Vector3(0.15f, 0.35f, 0.15f));
+                    return 3 + Parts(root);
+                case "@bigshroom":
+                    // Pé do cogumelo: no tamanho pequeno é vareta e ficava sem colisor, mas o pé novo é gordo e se vê.
+                    Capsule(root, new Vector3(0f, 0.33f, 0f), 0.075f, 0.66f);
+                    return 1 + Parts(root);
+                case "@twisted":
+                    // Tronco torto: as duas partes inclinadas são varetas sem colisor; uma cápsula em pé no meio delas.
+                    Capsule(root, new Vector3(0.045f, 0.4f, 0f), 0.07f, 0.8f);
                     return 1 + Parts(root);
             }
             return Parts(root);

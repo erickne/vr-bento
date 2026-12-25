@@ -188,6 +188,8 @@ namespace Bento.Core
         }
 
         // Uma bola com gomos (só para dentro), de centro e raios dados.
+        private const float MinRadiusM = 1e-4f;   // m: raio mínimo de bola na conta da normal
+
         private static void Blob(Data data, int sub, Vector3 center, Vector3 radii, int segs, int rings, Color tint, Bounds box)
         {
             var seed = new Vector3(data.Next(0f, 40f), data.Next(0f, 40f), data.Next(0f, 40f));
@@ -198,7 +200,8 @@ namespace Bento.Core
                 var k = 1f - Lump * ObjetosMesh.Noise(dir * 1.6f + seed);
                 var p = center + Vector3.Scale(dir, radii) * k;
                 // Normal da bola lisa, não a dos gomos: com poucos lados, é o que tira a cara de facetado.
-                var n = new Vector3(dir.x / radii.x, dir.y / radii.y, dir.z / radii.z).normalized;
+                // Copa chata (raio zero num eixo) dividia por zero e a normal saía sem número.
+                var n = new Vector3(dir.x / Mathf.Max(radii.x, MinRadiusM), dir.y / Mathf.Max(radii.y, MinRadiusM), dir.z / Mathf.Max(radii.z, MinRadiusM)).normalized;
                 data.Points.Add(p); data.Tints.Add(tint); data.Leaf.Add(true); data.Given.Add(n);
                 data.Heights.Add(Mathf.Clamp01((p.y - low) / span));
             }
@@ -398,7 +401,7 @@ namespace Bento.Core
         {
             var index = System.Array.IndexOf(PropNames, name);
             if (index < 0) return null;
-            variant = name == "burnt" ? variant % 4 : 0;
+            variant = 0;   // nenhum enfeite daqui tem mais de uma forma (os galhos do queimado ficaram os de antes)
             if (Props.TryGetValue((index, variant), out var done) && done != null) return done;
             var data = new Data { Subs = new List<int>[PropParts(name)], Random = new System.Random(index * 131 + variant * 17 + 5) };
             for (var s = 0; s < data.Subs.Length; s++) data.Subs[s] = new List<int>();
@@ -422,7 +425,8 @@ namespace Bento.Core
                 case "twisted":
                 {
                     whole = new Bounds(new Vector3(-0.08f, 0.51f, 0f), new Vector3(0.74f, 1.02f, 0.62f));
-                    Tube(data, 0, new[] { new Vector3(0.08f, 0f, 0f), new Vector3(0.07f, 0.04f, 0f), new Vector3(0f, 0.38f, 0f), new Vector3(0.09f, 0.6f, 0f), new Vector3(0.02f, 0.8f, 0f) },
+                    // O primeiro trecho sobe reto: com ele inclinado o anel do pé afundava 2 cm no chão.
+                    Tube(data, 0, new[] { new Vector3(0.08f, 0f, 0f), new Vector3(0.08f, 0.04f, 0f), new Vector3(0f, 0.38f, 0f), new Vector3(0.09f, 0.6f, 0f), new Vector3(0.02f, 0.8f, 0f) },
                         new[] { 0.085f, 0.065f, 0.055f, 0.05f, 0.04f }, 6, false, 0f, 0.8f);
                     var crown = new Bounds(new Vector3(-0.05f, 0.845f, 0.02f), new Vector3(0.8f, 0.35f, 0.66f));
                     Blob(data, 1, new Vector3(-0.08f, 0.82f, 0f), new Vector3(0.35f, 0.15f, 0.31f), 8, 5, Color.white, crown);
@@ -446,14 +450,8 @@ namespace Bento.Core
                 {
                     whole = new Bounds(new Vector3(0f, 0.45f, 0f), new Vector3(0.5f, 0.9f, 0.5f));
                     Tube(data, 0, new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0.04f, 0f), new Vector3(0.01f, 0.45f, 0f), new Vector3(-0.01f, 0.84f, 0f) }, new[] { 0.06f, 0.042f, 0.034f, 0.014f }, 6, false, 0f, 0.84f);
-                    for (var i = 0; i < 3; i++)
-                    {
-                        // Os galhos de antes: 0,32 m, inclinados 50 graus, um em cada altura.
-                        var a = (i * 120f + data.Next(0f, 40f)) * Mathf.Deg2Rad;
-                        var from = new Vector3(0f, 0.5f + i * 0.13f, 0f);
-                        var dir = new Vector3(Mathf.Cos(a) * 0.77f, 0.64f, Mathf.Sin(a) * 0.77f);
-                        Tube(data, 0, new[] { from, from + dir * 0.14f, from + dir * 0.30f }, new[] { 0.022f, 0.016f, 0.007f }, 5, false, 0f, 0.84f);
-                    }
+                    // Os galhos ficam os de antes (varetas soltas, de atravessar): dentro desta malha eles contavam
+                    // como parte do tronco, que segura, e não tinham colisor.
                     break;
                 }
             }
