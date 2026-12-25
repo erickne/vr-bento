@@ -55,6 +55,8 @@ namespace Bento.Core
             Grafico.Apply(game, theme, root, level.Bounds);
             // Terreno novo (cartão 96): só troca malhas de desenho; os colisores acima ficam como estão.
             Terreno.Apply(game, def, root);
+            // Objetos com volume (cartão 98): só troca malhas e materiais de desenho do cenário.
+            Objetos.Apply(game, def, root);
             return level;
         }
 

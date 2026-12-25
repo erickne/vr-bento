@@ -15,6 +15,12 @@ Shader "Bento/Cliff"
         _Glow ("Glowing cracks (lava)", Range(0,1)) = 0
         _GlowColor ("Glow colour", Color) = (1, 0.5, 0.1, 1)
         _Hang ("Ledge cover hanging over each layer (border)", Range(0,1)) = 0
+        // Cartão 98: a parede de cada bioma. Só vale com os objetos novos ligados (_VrFxObjetos) e _ObBase.w = 1.
+        _ObBase ("Com objetos: rachadura, camadas, relevo, ligado", Vector) = (1, 0.6, 0.8, 0)
+        _ObA ("Colunas de basalto, faixas de arenito, blocos de gelo, pedra molhada", Vector) = (0, 0, 0, 0)
+        _ObB ("Nuvem fofa, raizes e lama, granito, musgo nas camadas", Vector) = (0, 0, 0, 0)
+        _ObTint ("Segunda cor (faixa, fundo do gelo, raiz, sombra da nuvem)", Color) = (1, 1, 1, 1)
+        _ObSize ("Largura e altura do bloco, largura da coluna (m), textura que fica", Vector) = (2.6, 1.9, 0.9, 1)
     }
     SubShader
     {
@@ -35,6 +41,10 @@ Shader "Bento/Cliff"
             sampler2D _RockTex;
             float _RockScale, _Relief, _Lip, _Moss, _Strata, _Hang, _Cracks, _Glow;
             fixed4 _GlowColor;
+            float4 _ObBase, _ObA, _ObB, _ObSize;
+            fixed4 _ObTint;
+            float _VrFxObjetos;
+            inline float Hash1(float x) { return frac(sin(x * 12.9898 + 4.1) * 43758.5453); }
             static const float LipBase = 0.50;     // m de beirada no alto da parede
             static const float LipWave = 0.55;     // m que a beirada sobe e desce
             static const float LipShade = 0.26;    // m de sombra logo abaixo da beirada
@@ -94,7 +104,17 @@ Shader "Bento/Cliff"
                 // Relevo falso: a inclinação guardada na textura vira a normal da luz.
                 float2 gx = rx.gb - 0.5, gz = rz.gb - 0.5, gy = ry.gb - 0.5;
                 float3 bump = float3(0, gx.y, gx.x) * w.x + float3(gz.x, gz.y, 0) * w.z + float3(gy.x, 0, gy.y) * w.y;
-                float3 nl = normalize(n - bump * (_Relief * strength));
+                // Cartão 98: com os objetos novos, cada bioma troca a força da rachadura, das camadas e do relevo.
+                float ob = step(0.5, _VrFxObjetos) * _ObBase.w;
+                float cracks = lerp(_Cracks, _ObBase.x, ob), strata = lerp(_Strata, _ObBase.y, ob), relief = lerp(_Relief, _ObBase.z, ob);
+                float4 sa = _ObA * ob, sb = _ObB * ob;
+                // Ao longo da face: z nas faces viradas para x, x nas outras.
+                float faceX = step(w.z, w.x);
+                float u = lerp(i.world.x, i.world.z, faceX);
+                float3 alongDir = lerp(float3(1, 0, 0), float3(0, 0, 1), faceX);
+                // Montanha da borda (longe): os desenhos ficam quatro vezes maiores, para não virar chiado.
+                float3 obSize = _ObSize.xyz * (1.0 + 3.0 * step(50.0, i.wall.x));
+                float3 nl = normalize(n - bump * (relief * strength));
 
                 // Camadas: cada uma com o seu tom e uma junta escura fina entre elas.
                 float s = i.world.y * 0.62 + (big - 0.5) * 1.5 + sin(dot(i.world.xz, float2(0.13, 0.09))) * 0.35;
@@ -102,15 +122,116 @@ Shader "Bento/Cliff"
                 float f = s - layer;
                 float tone = frac(sin(layer * 12.9898) * 43758.5453);
                 float seam = 1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f) + (rock.r - 0.5) * 0.06);
-                float k = _Strata * strength * saturate(1.0 - w.y * 1.6);
+                float k = strata * strength * saturate(1.0 - w.y * 1.6);
 
-                float3 albedo = i.color.rgb * lerp(1.0, rock.r * 2.0, 0.8 * strength);
+                // Nuvem não é pedra e gelo é liso: a textura some ou quase.
+                float kept = lerp(1.0, _ObSize.w, ob);
+                float3 albedo = i.color.rgb * lerp(1.0, rock.r * 2.0, 0.8 * strength * kept);
                 albedo *= 1.0 + (tone - 0.5) * 0.36 * k;
                 albedo *= 1.0 - seam * 0.30 * k;
                 // A textura guarda a rachadura larga e macia; o corte fino é feito aqui (fica nítido de perto, sem serrilha).
                 float crack = smoothstep(0.50, 0.62, rock.a);
-                albedo *= 1.0 - crack * 0.42 * _Cracks * strength;
+                albedo *= 1.0 - crack * 0.42 * cracks * strength;
                 albedo *= lerp(0.88, 1.10, big) * lerp(1.0, RockGain, strength);
+
+                float side = saturate(1.0 - w.y * 1.6) * strength;   // só na face em pé, e na rocha
+                float lava = 0.0, gloss = 0.0;
+                if (sa.x > 0.01)
+                {
+                    // Vulcão: colunas de basalto em pé, cada uma com o seu tom e quebrada em alturas diferentes.
+                    float cu = u / obSize.z + (big - 0.5) * 0.25;
+                    float ci = floor(cu), cf = cu - ci;
+                    float ct = Hash1(ci);
+                    float cseam = 1.0 - smoothstep(0.0, 0.11, min(cf, 1.0 - cf));
+                    float ch = frac(i.world.y * 0.5 + ct * 7.0);
+                    float cbreak = 1.0 - smoothstep(0.0, 0.05, min(ch, 1.0 - ch));
+                    float m = sa.x * side;
+                    albedo *= 1.0 + (ct - 0.5) * 0.34 * m;
+                    albedo *= 1.0 - max(cseam, cbreak * 0.55) * 0.55 * m;
+                    nl = normalize(nl + alongDir * ((cf - 0.5) * 1.1 * m));
+                    // Lava nas juntas, só perto do chão e só em algumas.
+                    lava = cseam * smoothstep(1.7, 0.15, i.wall.y) * step(0.62, Hash1(ci + 31.0)) * m * step(i.wall.x, 50.0);
+                }
+                if (sa.y > 0.01)
+                {
+                    // Deserto: faixas largas de arenito, tortas, com um sulco fino de vento entre elas.
+                    float bs = i.world.y * 0.9 + (big - 0.5) * 1.4 + sin(u * 0.21) * 0.3;
+                    float bi = floor(bs), bf = bs - bi;
+                    float m = sa.y * side;
+                    float bt = Hash1(bi);
+                    albedo = lerp(albedo, _ObTint.rgb * (0.80 + 0.40 * rock.r), smoothstep(0.40, 0.60, bt) * 0.85 * m);
+                    albedo *= 1.0 - smoothstep(0.75, 0.95, bt) * 0.22 * m - smoothstep(0.25, 0.05, bt) * 0.14 * m;
+                    albedo *= 1.0 - (1.0 - smoothstep(0.0, 0.10, min(bf, 1.0 - bf))) * 0.24 * m;
+                    // A faixa de cima avança um dedo sobre a de baixo: a luz pega a quina.
+                    nl = normalize(nl + float3(0, 1, 0) * (smoothstep(0.78, 1.0, bf) * 0.6 * m) - float3(0, 1, 0) * (smoothstep(0.16, 0.0, bf) * 0.5 * m));
+                }
+                if (sa.z + sb.z > 0.01)
+                {
+                    // Gelo e granito: blocos grandes em fiadas desencontradas.
+                    float2 bp = float2(u / obSize.x, i.world.y / obSize.y);
+                    // Granito: as juntas entortam com a pedra; no gelo ficam retas.
+                    bp.y += (big - 0.5) * 0.30 * sb.z;
+                    bp.x += 0.5 * step(0.5, frac(floor(bp.y) * 0.5)) + (rock.r - 0.5) * 0.10 * sb.z;
+                    float2 bf2 = frac(bp), bid = floor(bp);
+                    float bt = Hash1(bid.x + bid.y * 57.0);
+                    float bedge = min(min(bf2.x, 1.0 - bf2.x) * obSize.x, min(bf2.y, 1.0 - bf2.y) * obSize.y);
+                    float bseam = 1.0 - smoothstep(0.0, 0.08, bedge + (rock.r - 0.5) * 0.05);
+                    // Gelo: liso, cada bloco com o seu azul, mais fundo no pé; junta fina e funda, e geada na quina de cima.
+                    float ice = sa.z * side;
+                    albedo *= 1.0 + (bt - 0.5) * 0.26 * ice;
+                    albedo = lerp(albedo, _ObTint.rgb, (1.0 - bf2.y) * 0.34 * ice);
+                    float groove = 1.0 - smoothstep(0.0, 0.035, bedge);
+                    albedo = lerp(albedo, _ObTint.rgb * 0.7, groove * 0.7 * ice);
+                    float frost = smoothstep(0.90, 0.985, bf2.y) * (1.0 - groove);
+                    albedo = lerp(albedo, float3(0.93, 0.97, 1.0), frost * 0.34 * ice);
+                    nl = normalize(nl + float3(0, 1, 0) * (frost * 0.45 * ice) + alongDir * ((bf2.x - 0.5) * 0.18 * ice));
+                    gloss = ice * (1.0 - groove);
+                    // Granito: junta escura e fina, e o grão salpicado de perto.
+                    float gr = sb.z * side;
+                    float speck = tex2D(_RockTex, (faceX > 0.5 ? i.world.zy : i.world.xy) * _RockScale * 6.1).r;
+                    albedo *= 1.0 + (speck - 0.5) * 0.42 * gr + (bt - 0.5) * 0.20 * gr;
+                    albedo *= 1.0 - (1.0 - smoothstep(0.0, 0.16, bedge)) * 0.24 * gr;
+                }
+                if (sa.w > 0.01)
+                {
+                    // Caverna: pedra escura e molhada, com fios de água que descem.
+                    float drip = smoothstep(0.50, 0.74, tex2D(_RockTex, float2(u * 0.33, i.world.y * 0.035) * _RockScale * 6.0).r);
+                    float m = sa.w * side;
+                    albedo *= 1.0 - (0.22 + drip * 0.30) * m;
+                    // Musgo de gruta, frio, no alto das camadas.
+                    albedo = lerp(albedo, albedo * float3(0.72, 1.02, 0.94), smoothstep(0.6, 0.95, f) * smoothstep(0.45, 0.7, big) * 0.7 * m);
+                    gloss = max(gloss, m * (0.45 + 1.1 * drip));
+                }
+                if (sb.x > 0.01)
+                {
+                    // Nuvens: gomos fofos de nuvem, claros no alto de cada um, com sombra rosada entre eles.
+                    float2 pp = float2(u / obSize.x, i.world.y / obSize.y);
+                    pp.x += 0.5 * step(0.5, frac(floor(pp.y) * 0.5));
+                    float2 pf = frac(pp) - 0.5;
+                    pf += (big - 0.5) * 0.18;
+                    float puff = 1.0 - smoothstep(0.16, 0.56, length(pf));
+                    float m = sb.x * saturate(1.0 - w.y * 1.6);
+                    albedo = lerp(albedo, _ObTint.rgb, (1.0 - puff) * 0.55 * m);
+                    albedo *= 1.0 + puff * (0.12 + pf.y * 0.30) * m;
+                    // O gomo é redondo: a normal abre do meio para fora e volta a ser a da parede na divisa (sem quina).
+                    nl = normalize(lerp(nl, n, m) + (alongDir * pf.x + float3(0, 1, 0) * pf.y) * (2.2 * puff * (1.0 - puff) * 2.0 * m));
+                }
+                if (sb.y > 0.01)
+                {
+                    // Pântano: lama mais funda e molhada no pé, e raízes que descem do alto da parede.
+                    float isSide = step(i.wall.x, 50.0);
+                    float m = sb.y * side * isSide;
+                    albedo *= 1.0 - 0.26 * m * (1.0 - saturate(i.wall.y / 2.4));
+                    float ru = u * 1.25;
+                    float rid = floor(ru);
+                    float rf = frac(ru + sin(i.world.y * 1.4 + rid * 5.0) * 0.16) - 0.5;
+                    float rlen = 1.6 + Hash1(rid) * 4.6;
+                    float root = (1.0 - smoothstep(0.035, 0.085, abs(rf))) * step(0.42, Hash1(rid + 7.0))
+                               * smoothstep(rlen, rlen - 0.5, i.wall.x) * m;
+                    albedo = lerp(albedo, _ObTint.rgb * (0.8 + 0.4 * rock.r), root * 0.85);
+                    nl = normalize(nl + alongDir * (rf * 9.0 * root));
+                    gloss = max(gloss, m * 0.3 * (1.0 - saturate(i.wall.y / 1.6)));
+                }
 
                 // Só nas laterais do chão (a borda manda 99): pé mais escuro, musgo e a beirada lá do alto.
                 float depth = i.wall.x;
@@ -123,6 +244,11 @@ Shader "Bento/Cliff"
                 nl = normalize(lerp(nl, n, hang));
                 float moss = _Moss * isWall * smoothstep(0.50, 0.72, big) * saturate(1.0 - depth * 0.22);
                 albedo = lerp(albedo, lipColor * 0.72, moss * 0.6);
+                // Floresta (cartão 98): o musgo senta no alto de cada camada, mais forte perto da grama.
+                float ledge = sb.w * isWall * side * smoothstep(0.55, 0.95, f + (rock.r - 0.5) * 0.5) * smoothstep(0.30, 0.55, big + (rock.r - 0.5) * 0.3)
+                            * saturate(1.0 - depth * 0.10);
+                albedo = lerp(albedo, lipColor * 0.80, ledge * 0.62);
+                nl = normalize(lerp(nl, n + float3(0, 0.5, 0), ledge * 0.7));
                 float wave = tex2D(_RockTex, float2(along * 0.045, 0.37)).r - 0.5;
                 float edge = _Lip * max(0.16, LipBase + LipWave * wave + 0.08 * sin(along * 2.9) + (rock.r - 0.5) * 0.25);
                 float lip = (1.0 - smoothstep(edge - 0.03, edge + 0.03, depth)) * step(0.001, _Lip) * isWall;
@@ -133,10 +259,16 @@ Shader "Bento/Cliff"
 
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float3 lit = albedo * BentoFxShade(nl, shadow, i.world);
+                // Gelo e pedra molhada: o céu reflete na borda e o sol faz um brilho largo.
+                float3 view = normalize(_WorldSpaceCameraPos - i.world);
+                float wet = gloss * (1.0 - lip);
+                lit += _VrSkyTint.rgb * (pow(1.0 - saturate(dot(nl, view)), 3.0) * 0.30 * wet);
+                lit += pow(saturate(dot(nl, normalize(BentoSunDir + view))), 22.0) * 0.22 * shadow * wet * (1.0 - _VrCave);
                 // Bruma: a fileira de trás some um pouco na cor do horizonte e a montanha fica longe.
                 lit = lerp(lit, _VrFxHorizon.rgb * lerp(float3(1, 1, 1), BentoNight, _VrDark), i.color.a * HazeAmount);
                 // Vulcão: algumas rachaduras acesas de lava (entram no brilho pelo alfa, como os veios do chão).
-                float glow = _Glow * smoothstep(0.42, 0.60, rock.a) * smoothstep(0.50, 0.66, big) * strength * (1.0 - lip);
+                float glow = _Glow * smoothstep(0.42, 0.60, rock.a) * smoothstep(0.50, 0.66, big) * strength * (1.0 - lip) * (1.0 - sa.x * 0.7);
+                glow = max(glow, lava * _Glow * (1.0 - lip));
                 lit = lerp(lit, _GlowColor.rgb, glow * 0.9);
                 return fixed4(lerp(lit, _VrFogColor.rgb, i.fog), 1.0 - glow * 0.6 * (1.0 - i.fog));
             }

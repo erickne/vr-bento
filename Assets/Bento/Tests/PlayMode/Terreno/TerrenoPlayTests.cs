@@ -24,7 +24,7 @@ namespace Bento.Tests
         private readonly List<GameContext> _games = new List<GameContext>();
         private readonly List<GameObject> _extra = new List<GameObject>();
         private Grafico.Level _keepTier;
-        private bool _keepLock, _keepOff;
+        private bool _keepLock, _keepOff, _keepObjetos;
 
         [SetUp]
         public void SetUp()
@@ -32,6 +32,9 @@ namespace Bento.Tests
             _keepTier = Grafico.Tier; _keepLock = Grafico.Locked; _keepOff = Terreno.Off;
             Grafico.Locked = true;
             Terreno.Off = false;
+            // Os objetos com volume (cartão 98) têm o orçamento deles: aqui a conta é só a do terreno.
+            _keepObjetos = Objetos.Off;
+            Objetos.Off = true;
         }
 
         [TearDown]
@@ -44,7 +47,7 @@ namespace Bento.Tests
             }
             foreach (var go in _extra) if (go != null) Object.Destroy(go);
             _games.Clear(); _extra.Clear();
-            Grafico.Tier = _keepTier; Grafico.Locked = _keepLock; Terreno.Off = _keepOff;
+            Grafico.Tier = _keepTier; Grafico.Locked = _keepLock; Terreno.Off = _keepOff; Objetos.Off = _keepObjetos;
         }
 
         private LevelInstance Build(string id)
