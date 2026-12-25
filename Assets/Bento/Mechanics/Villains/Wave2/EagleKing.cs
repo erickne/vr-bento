@@ -84,6 +84,7 @@ namespace Bento.Mechanics
                     ClearMark();
                     _mode = Mode.Stuck; _clock = StuckS * Pace.Weak;
                     Game.Audio.Play(Cue.VillainLand, transform.position);
+                    Fx.Shock(transform, _spot, new Color(1f, 0.92f, 0.75f, 0.8f), 2.2f);   // bateu no chão: onda que se vê
                     Game.Audio.Play(Cue.VillainDizzy, transform.position);
                     break;
                 case Mode.Stuck:

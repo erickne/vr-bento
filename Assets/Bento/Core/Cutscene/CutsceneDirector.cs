@@ -27,7 +27,8 @@ namespace Bento.Core
         private const float FrameMaxTargetM = 9f;         // alvo mais alto que isto (fábrica, arena) enquadra como se tivesse isto
         private const float DefaultFovDeg = 60f;
         private static readonly float[] TryYawDeg = { 0f, 35f, -35f, 70f, -70f, 110f, -110f };   // giros em volta do alvo
-        private const float TerrainSizeM = 6f;            // peça maior que isto com a câmera dentro é chão/morro, não tampa          // sem câmera (teste): campo de visão vertical padrão
+        private const float TerrainSizeM = 6f;
+        private const float HideMaxM = 14f;               // só some na cena o que é menor que isto (casa, viga, árvore; nunca o chão)            // peça maior que isto com a câmera dentro é chão/morro, não tampa          // sem câmera (teste): campo de visão vertical padrão
         private const int WallHits = 16;                  // quantos toques o raio da câmera lê de uma vez
         private const float ShotBlendSeconds = 0.6f;      // de uma tomada para a outra
         /// <summary>Segundos que a câmera leva para voltar para trás da criança no fim.</summary>
@@ -74,6 +75,8 @@ namespace Bento.Core
         private readonly List<Renderer> _shotParts = new List<Renderer>();
         private readonly List<Renderer> _scenery = new List<Renderer>();
         private float _shotYaw;
+        private readonly List<Renderer> _hidden = new List<Renderer>();
+        private readonly List<Renderer> _covering = new List<Renderer>();
         private Vector3 _shotPoint;
         private Pose _shotFrom;
         private Pose _pose;
@@ -382,6 +385,7 @@ namespace Bento.Core
             _source.Stop();
             StageBipe?.Invoke(null, null);
             // Os atores voltam para onde estavam e os adereços somem antes da câmera chegar de volta.
+            Unhide();
             Restore();
             if (_props != null) Destroy(_props.gameObject);
             _props = null;
@@ -488,8 +492,6 @@ namespace Bento.Core
         {
             if (shot.type != Cutscene.ShotLook && shot.type != Cutscene.ShotCloseup && shot.type != Cutscene.ShotOrbit) return 0f;
             if (!TargetBox(out var box)) return 0f;
-            if (_scenery.Count == 0 && _game.LevelRoot != null)
-                foreach (var r in _game.LevelRoot.GetComponentsInChildren<MeshRenderer>()) _scenery.Add(r);
             var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
             var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
             var mid = CutsceneCamera.Shot(shot.type, 0.5f, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
@@ -506,25 +508,56 @@ namespace Bento.Core
             return best;
         }
 
+        // O que ainda tampa o alvo nesta pose (telhado, viga, parede de casa, árvore) some só enquanto tampa.
+        private void Reveal(Vector3 focus, Vector3 cam)
+        {
+            _covering.Clear();
+            Covers(focus, cam, _covering);
+            for (var i = _hidden.Count - 1; i >= 0; i--)
+            {
+                var r = _hidden[i];
+                if (r != null && _covering.Contains(r)) continue;
+                if (r != null) r.enabled = true;
+                _hidden.RemoveAt(i);
+            }
+            foreach (var r in _covering)
+            {
+                var size = r.bounds.size;
+                if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) > HideMaxM || _hidden.Contains(r)) continue;
+                if (_props != null && r.transform.IsChildOf(_props)) continue;   // atores da cena nunca somem
+                r.enabled = false;
+                _hidden.Add(r);
+            }
+        }
+
+        // Tudo que a cena escondeu volta.
+        private void Unhide()
+        {
+            foreach (var r in _hidden) if (r != null) r.enabled = true;
+            _hidden.Clear();
+        }
+
         // Quantas peças do cenário tampam a linha do alvo até a câmera.
-        private int Covers(Vector3 focus, Vector3 cam)
+        private int Covers(Vector3 focus, Vector3 cam, List<Renderer> found = null)
         {
             var away = cam - focus;
             var dist = away.magnitude;
             if (dist < 0.1f) return 0;
+            if (_scenery.Count == 0 && _game.LevelRoot != null)
+                foreach (var r in _game.LevelRoot.GetComponentsInChildren<MeshRenderer>()) _scenery.Add(r);
             var ray = new Ray(focus, away / dist);
             var player = _game.Player?.Body;
             var bipe = Bipe?.Invoke();
             var n = 0;
             foreach (var r in _scenery)
             {
-                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || _shotParts.Contains(r)) continue;
+                if (r == null || (!r.enabled && !_hidden.Contains(r)) || !r.gameObject.activeInHierarchy || _shotParts.Contains(r)) continue;
                 var t = r.transform;
                 if ((player != null && t.IsChildOf(player)) || (bipe != null && t.IsChildOf(bipe))) continue;
                 var b = r.bounds;
                 if (b.Contains(focus)) continue;   // o alvo está dentro (chão, sala): não é tampa
-                if (b.Contains(cam)) { if (b.size.x < TerrainSizeM && b.size.z < TerrainSizeM) n++; continue; }
-                if (b.IntersectRay(ray, out var at) && at < dist) n++;
+                if (b.Contains(cam)) { if (b.size.x < TerrainSizeM && b.size.z < TerrainSizeM) { n++; found?.Add(r); } continue; }
+                if (b.IntersectRay(ray, out var at) && at < dist) { n++; found?.Add(r); }
             }
             return n;
         }
@@ -578,6 +611,7 @@ namespace Bento.Core
                 if (_shotYaw != 0f) pose = CutsceneCamera.Aim(focus + Quaternion.Euler(0f, _shotYaw, 0f) * (pose.position - focus), focus);
             }
             pose = Unblock(pose, focus);
+            Reveal(focus, pose.position);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
             if (_shot > 0 && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
             return pose;
@@ -891,6 +925,7 @@ namespace Bento.Core
 
         private void OnDestroy()
         {
+            Unhide();
             Clear();
             _frame?.Destroy();
         }

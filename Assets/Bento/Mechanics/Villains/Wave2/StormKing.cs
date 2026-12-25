@@ -86,6 +86,7 @@ namespace Bento.Mechanics
                     {
                         if (m == null) continue;
                         Game.Audio.Play(Cue.Zap, m.transform.position);
+                        Fx.Shock(transform, m.transform.position, new Color(1f, 0.95f, 0.45f, 0.9f), ZapRadiusM, 0.4f);   // raio caiu ali
                         if (MoveMath.Planar(Player.Body.position - m.transform.position).magnitude < ZapRadiusM) Catch();
                     }
                     ClearMarks();

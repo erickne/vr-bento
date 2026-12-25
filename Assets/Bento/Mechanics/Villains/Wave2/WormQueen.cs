@@ -68,6 +68,7 @@ namespace Bento.Mechanics
                     if (_clock > 0f) break;
                     _mode = Mode.Burst; _clock = BurstS; Alert = false; Hide(false);
                     Game.Audio.Play(Cue.Whoosh, transform.position);
+                    Fx.Shock(transform, transform.position, new Color(0.85f, 0.65f, 0.4f, 0.85f), BurstCatchM);   // saiu do chão: onda de terra
                     if (MoveMath.Planar(Player.Body.position - transform.position).magnitude < BurstCatchM) Catch();
                     break;
                 case Mode.Burst:
