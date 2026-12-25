@@ -24,6 +24,7 @@ namespace Bento.Mechanics
         private float _clock;
         private Transform _spikes;
         private bool _pushed;
+        private float _swimT;   // relógio do nado, do próprio baiacu: o rumo não depende da hora em que nasceu
 
         public bool Puffed => _mode == Mode.Puff;
         public bool Tired => _mode == Mode.Tired;
@@ -45,7 +46,8 @@ namespace Bento.Mechanics
             {
                 case Mode.Swim:
                     Pose.localScale = Vector3.one;
-                    var wander = Home + new Vector3(Mathf.Sin(Time.time * 0.5f), 0f, Mathf.Cos(Time.time * 0.4f)) * 1.5f;
+                    _swimT += dt;
+                    var wander = Home + new Vector3(Mathf.Sin(_swimT * 0.5f), 0f, Mathf.Cos(_swimT * 0.4f)) * 1.5f;
                     Walk(wander - transform.position, Speed, dt);
                     if (_clock > 0f || PlayerDistance > TriggerM || Fair.PlayerSafe) break;
                     _mode = Mode.Warn; _clock = WarnS * Pace.Warn; Alert = true;
