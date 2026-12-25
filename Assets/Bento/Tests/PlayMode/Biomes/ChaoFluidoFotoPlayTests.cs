@@ -67,6 +67,7 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(0.2f);
                 var wide = (c - t.forward * (s * 0.75f + 3f) - t.right * (s * 0.25f) + Vector3.up * (s * 0.5f + 2.5f), c);
                 var near = (c + t.right * (ext.x * 0.5f + 3f) - t.forward * 2.6f + Vector3.up * 1.7f, c + t.right * (ext.x * 0.2f));
+                wide = Clear(wide); near = Clear(near);
                 Shoot(cam, wide, Path.Combine(dir, $"{level}-{kind}-longe-{tag}.ppm"));
                 Shoot(cam, near, Path.Combine(dir, $"{level}-{kind}-perto-{tag}.ppm"));
                 cam.transform.SetPositionAndRotation(wide.Item1, Quaternion.LookRotation(wide.Item2 - wide.Item1));
@@ -82,11 +83,28 @@ namespace Bento.Tests
                 if (field != null)
                     foreach (Transform child in field.transform)
                         if (child.name.StartsWith("Patches_")) { var m = StyleMeter.Measure(child); pieces += m.Renderers; tris += m.Triangles; }
-                Debug.Log($"CHAO {level} {kind} {tag}: so manchas pecas={pieces} tris={tris}");
+                var mesh = field != null ? field.MeshOf(kind) : null;
+                Debug.Log($"CHAO {level} {kind} {tag}: so manchas pecas={pieces} tris={tris} malha_unica={(mesh != null ? mesh.triangles.Length / 3 : 0)}");
                 game.Player.Frozen = false;
                 Object.Destroy(app.gameObject);
                 yield return null;
             }
+        }
+
+        // Gira o olho em volta do alvo até achar um lado sem parede ou árvore na frente; sem nenhum, chega perto.
+        private static (Vector3, Vector3) Clear((Vector3 eye, Vector3 at) view)
+        {
+            var from = view.at + Vector3.up * 0.4f;
+            for (var step = 0; step < 8; step++)
+            {
+                var eye = view.at + Quaternion.Euler(0f, step * 45f, 0f) * (view.eye - view.at);
+                var dir = eye - from;
+                if (!Physics.SphereCast(from, 0.3f, dir.normalized, out _, dir.magnitude, ~0, QueryTriggerInteraction.Ignore)) return (eye, view.at);
+            }
+            var d = view.eye - from;
+            if (Physics.Raycast(from, d.normalized, out var hit, d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                return (from + d.normalized * Mathf.Max(1f, hit.distance - 0.4f), view.at);
+            return view;
         }
 
         private static void Shoot(Camera camera, (Vector3 eye, Vector3 at) view, string path)
