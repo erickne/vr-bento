@@ -147,6 +147,80 @@ namespace Bento.Tests
             Close(app);
             yield return null;
             }
+            // Diagnóstico do quadrado em volta da nuvem: alfa na borda dos quadros do atlas e uma nuvem sozinha no preto.
+            if (Want("quadro"))
+            {
+                var atlas = FxTextures.Atlas;
+                var rt = new RenderTexture(atlas.width, atlas.height, 0, RenderTextureFormat.ARGB32);
+                Graphics.Blit(atlas, rt);
+                RenderTexture.active = rt;
+                var read = new Texture2D(atlas.width, atlas.height, TextureFormat.RGBA32, false);
+                read.ReadPixels(new Rect(0, 0, atlas.width, atlas.height), 0, 0);
+                RenderTexture.active = null;
+                var maxEdge = 0f; var maxRgb = 0f;
+                for (var y = 0; y < atlas.height; y++)
+                for (var x = 0; x < atlas.width; x++)
+                {
+                    var i = x % 128; var j = y % 128;
+                    if (Mathf.Min(Mathf.Min(i, j), Mathf.Min(127 - i, 127 - j)) >= 8) continue;
+                    var c = read.GetPixel(x, y);
+                    maxEdge = Mathf.Max(maxEdge, c.a); maxRgb = Mathf.Max(maxRgb, c.r);
+                }
+                Debug.Log($"EFEITOS atlas: formato={atlas.format} mips={atlas.mipmapCount} alfa máximo na borda={maxEdge:0.000} rgb máximo na borda={maxRgb:0.000} meio do quadro 0 alfa={read.GetPixel(64, 448).a:0.00}");
+                Object.Destroy(read); rt.Release();
+                var camGo = new GameObject("FotoQuadro");
+                var shot = camGo.AddComponent<Camera>();
+                shot.clearFlags = CameraClearFlags.SolidColor;
+                shot.backgroundColor = Color.black;
+                camGo.transform.position = new Vector3(0f, 500f, -6f);
+                var made = new List<GameObject> { camGo };
+                for (var k = 0; k < 3; k++)
+                {
+                    var ps = Fx.NewSystem("Quadro" + k, null, new Vector3(-3f + k * 3f, 500f, 0f), 4);
+                    Fx.Style(ps, k == 1 ? Fx.Look.Dot : Fx.Look.Puff, k != 2, false);
+                    ps.Emit(new ParticleSystem.EmitParams { position = ps.transform.position, startSize = 2.6f, startLifetime = 100f, startColor = Color.white, applyShapeToPosition = false }, 1);
+                    made.Add(ps.gameObject);
+                }
+                var fireRoot = new GameObject("FogoSozinho");
+                fireRoot.transform.position = new Vector3(0f, 497.5f, 0f);
+                var fire = Fx.Fire(fireRoot.transform, Vector3.zero, 1f);
+                made.Add(fireRoot);
+                yield return new WaitForSeconds(1.5f);
+                foreach (var ps in fire.GetComponentsInChildren<ParticleSystem>())
+                {
+                    var r = ps.GetComponent<ParticleSystemRenderer>();
+                    Debug.Log($"EFEITOS fogo sozinho: {ps.name} vivas={ps.particleCount} taxa={ps.emission.rateOverTime.constant:0.0} desenho={r.enabled} ativo={ps.gameObject.activeInHierarchy} tocando={ps.isPlaying} pausado={ps.isPaused} soltando={ps.isEmitting} t={ps.time:0.00} espaco={ps.main.simulationSpace} vida={ps.main.startLifetime.constantMin:0.00}-{ps.main.startLifetime.constantMax:0.00} max={ps.main.maxParticles}");
+                }
+                Shoot(shot, null, "quadro");
+                foreach (var m in made) Object.Destroy(m);
+                yield return null;
+            }
+            // Botão do visual na área dos pais, nos quatro níveis (a tela de verdade, desenhada por uma câmera).
+            if (Want("botao"))
+            {
+                var keep = Grafico.Chosen;
+                var camGo = new GameObject("FotoBotao");
+                var shot = camGo.AddComponent<Camera>();
+                shot.clearFlags = CameraClearFlags.SolidColor;
+                shot.backgroundColor = new Color(0.2f, 0.3f, 0.25f);
+                var panel = ParentsPanel.Create(new MemorySaveStore(), null);
+                var canvas = panel.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = shot;
+                canvas.planeDistance = 1f;
+                Grafico.Choose(Grafico.Level.Completo);
+                panel.Open();
+                for (var i = 0; i < 4; i++)
+                {
+                    yield return null;
+                    Shoot(shot, null, "botao-" + (3 - i));
+                    panel.Visual.Button.onClick.Invoke();
+                }
+                Grafico.Choose(keep);
+                Object.Destroy(panel.gameObject);
+                Object.Destroy(camGo);
+                yield return null;
+            }
         }
 
         /// <summary>Vídeo de 10 s (300 quadros a 30/s) de fumaça, fogo e gêiser no vulcão; com BENTO_EFEITOS_VIDEO=1.</summary>
