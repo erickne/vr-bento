@@ -112,7 +112,7 @@ namespace Bento.Core
                 Knee = 0.12f,
                 Bloom = Mathf.Lerp(1.2f, 1.6f, dark),
                 EmissiveGain = 1.7f,
-                Exposure = 1.0f,
+                Exposure = Mathf.Lerp(1.0f, 1.12f, dark),
                 Contrast = Mathf.Lerp(0.22f, 0.14f, dark),
                 Saturation = 1.2f,
                 Vignette = Mathf.Lerp(0.20f, 0.36f, dark),

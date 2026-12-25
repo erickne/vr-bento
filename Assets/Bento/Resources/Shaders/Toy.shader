@@ -80,7 +80,7 @@ Shader "Bento/Toy"
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z) * (1.0 - _NoFog);
                 #ifdef BENTO_FX
                 // Folhas balançam: mais no alto da peça (o alfa do vértice é a altura), nada no pé.
-                float leaf = step(3.5, _Kind) * v.color.a * v.color.a * _VrFxAo.z;
+                float leaf = step(3.5, _Kind) * step(_Kind, 4.5) * v.color.a * v.color.a * _VrFxAo.z;
                 float3 moved = o.world;
                 moved.x += sin(_Time.y * 1.3 + o.world.x * 0.35 + o.world.z * 0.27) * leaf;
                 moved.z += sin(_Time.y * 1.05 + o.world.x * 0.22 - o.world.z * 0.31 + 1.7) * leaf * 0.7;
