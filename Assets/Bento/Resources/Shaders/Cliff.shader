@@ -194,13 +194,31 @@ Shader "Bento/Cliff"
                 }
                 if (sa.w > 0.01)
                 {
-                    // Caverna: pedra escura e molhada, com fios de água que descem.
-                    float drip = smoothstep(0.50, 0.74, tex2D(_RockTex, float2(u * 0.33, i.world.y * 0.035) * _RockScale * 6.0).r);
+                    // Caverna: pedra escura e molhada em camadas finas e claras de ver, com poucos fios de água que
+                    // brilham e pontas de estalactite penduradas na beirada de cima.
                     float m = sa.w * side;
-                    albedo *= 1.0 - (0.22 + drip * 0.30) * m;
-                    // Musgo de gruta, frio, no alto das camadas.
-                    albedo = lerp(albedo, albedo * float3(0.72, 1.02, 0.94), smoothstep(0.6, 0.95, f) * smoothstep(0.45, 0.7, big) * 0.7 * m);
-                    gloss = max(gloss, m * (0.45 + 1.1 * drip));
+                    float cs = i.world.y * 1.9 + (big - 0.5) * 1.2 + sin(u * 0.21) * 0.5;
+                    float cl = floor(cs), cfr = cs - cl;
+                    float cseam2 = 1.0 - smoothstep(0.0, 0.10, min(cfr, 1.0 - cfr));
+                    albedo *= 1.0 + ((Hash1(cl + 3.0) - 0.5) * 0.36 - cseam2 * 0.32 - 0.20) * m;
+                    nl = normalize(nl + float3(0, 1, 0) * ((smoothstep(0.72, 1.0, cfr) - smoothstep(0.28, 0.0, cfr)) * 0.55 * m));
+                    // Musgo de gruta, frio, no alto de algumas camadas.
+                    albedo = lerp(albedo, albedo * float3(0.70, 1.04, 0.94), smoothstep(0.6, 0.95, cfr) * smoothstep(0.45, 0.7, big) * 0.7 * m);
+                    float su = u * 2.2;
+                    float sid = floor(su);
+                    float sf = abs(frac(su + sin(i.world.y * 0.9 + sid * 3.0) * 0.10) - 0.5);
+                    float streak = (1.0 - smoothstep(0.03, 0.09, sf)) * step(0.87, Hash1(sid + 11.0)) * smoothstep(0.25, 0.65, rock.r + (big - 0.5) * 0.4);
+                    albedo = lerp(albedo, albedo * float3(1.30, 1.50, 1.75) + 0.035, streak * 0.6 * m);
+                    gloss = max(gloss, m * (0.35 + 2.4 * streak));
+                    float tu = u * 1.7;
+                    float tid = floor(tu);
+                    float tt = (frac(tu) - 0.5) * 2.0;
+                    float tlen = (0.35 + 1.1 * Hash1(tid + 5.0)) * step(0.3, Hash1(tid + 9.0)) * (1.0 - tt * tt);
+                    float tm = m * step(i.wall.x, 50.0);
+                    float tooth = smoothstep(0.0, 0.06, tlen - i.wall.x) * tm;
+                    albedo *= 1.0 - 0.20 * smoothstep(0.45, 0.0, i.wall.x - tlen) * (1.0 - tooth) * tm;
+                    albedo *= 1.0 - 0.50 * tooth;
+                    nl = normalize(nl + alongDir * (tt * 0.9 * tooth));
                 }
                 if (sb.x > 0.01)
                 {
@@ -218,19 +236,34 @@ Shader "Bento/Cliff"
                 }
                 if (sb.y > 0.01)
                 {
-                    // Pântano: lama mais funda e molhada no pé, e raízes que descem do alto da parede.
+                    // Pântano: barranco de lama escorrida, molhada no pé, com raízes grossas que descem do alto e
+                    // musgo pendurado na beirada de cima.
                     float isSide = step(i.wall.x, 50.0);
                     float m = sb.y * side * isSide;
-                    albedo *= 1.0 - 0.26 * m * (1.0 - saturate(i.wall.y / 2.4));
-                    float ru = u * 1.25;
+                    float slump = sin(i.world.y * 3.1 + sin(u * 0.8) * 1.6 + big * 4.0);
+                    albedo *= 1.0 + slump * 0.10 * m;
+                    albedo *= 1.0 - 0.30 * m * (1.0 - saturate(i.wall.y / 2.4));
+                    float ru = u * 0.9;
                     float rid = floor(ru);
-                    float rf = frac(ru + sin(i.world.y * 1.4 + rid * 5.0) * 0.16) - 0.5;
-                    float rlen = 1.6 + Hash1(rid) * 4.6;
-                    float root = (1.0 - smoothstep(0.035, 0.085, abs(rf))) * step(0.42, Hash1(rid + 7.0))
-                               * smoothstep(rlen, rlen - 0.5, i.wall.x) * m;
-                    albedo = lerp(albedo, _ObTint.rgb * (0.8 + 0.4 * rock.r), root * 0.85);
-                    nl = normalize(nl + alongDir * (rf * 9.0 * root));
-                    gloss = max(gloss, m * 0.3 * (1.0 - saturate(i.wall.y / 1.6)));
+                    float rf = frac(ru + sin(i.world.y * 1.1 + rid * 5.0) * 0.22 + sin(i.world.y * 3.7 + rid) * 0.05) - 0.5;
+                    float rw = 0.07 + 0.07 * Hash1(rid + 3.0);
+                    float rlen = 3.0 + Hash1(rid) * 7.0;
+                    float inside = 1.0 - smoothstep(rw * 0.7, rw, abs(rf));
+                    float around = (1.0 - smoothstep(rw, rw * 1.7, abs(rf))) - inside;
+                    float alive = step(0.18, Hash1(rid + 7.0)) * smoothstep(rlen, rlen - 0.6, i.wall.x) * m;
+                    albedo *= 1.0 - around * 0.45 * alive;
+                    albedo = lerp(albedo, _ObTint.rgb * (0.85 + 0.5 * rock.r), inside * alive * 0.95);
+                    nl = normalize(nl + alongDir * (rf / rw * 0.9 * inside * alive));
+                    float mu = u * 1.3;
+                    float mid2 = floor(mu);
+                    float mt = (frac(mu) - 0.5) * 2.0;
+                    float mlen = (0.7 + 1.7 * Hash1(mid2 + 13.0)) * (0.6 + 0.4 * big) * sqrt(saturate(1.0 - mt * mt));
+                    float drape = smoothstep(0.0, 0.08, mlen - i.wall.x) * m;
+                    float3 mossy = i.lip.rgb * (0.95 * (0.85 + 0.15 * sin(u * 38.0)) * (1.0 - 0.35 * saturate(i.wall.x / max(mlen, 0.05))));
+                    albedo = lerp(albedo, mossy, drape * 0.92);
+                    albedo *= 1.0 - 0.18 * smoothstep(0.35, 0.0, i.wall.x - mlen) * (1.0 - drape) * m;
+                    nl = normalize(lerp(nl, n, drape * 0.8));
+                    gloss = max(gloss, m * 0.3 * (1.0 - saturate(i.wall.y / 1.6)) * (1.0 - drape));
                 }
 
                 // Só nas laterais do chão (a borda manda 99): pé mais escuro, musgo e a beirada lá do alto.

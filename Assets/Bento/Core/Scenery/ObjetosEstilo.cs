@@ -68,13 +68,13 @@ namespace Bento.Core
                     tint = IceDeep; floor = new Vector4(0.55f, 0f, 1f, 0f);
                     break;
                 case Wall.Wet:
-                    @base = new Vector4(0.8f, 0.5f, 1.0f, 1f); a.w = 1f; floor = new Vector4(0.8f, 0f, 0f, 1f);
+                    @base = new Vector4(0.18f, 0.25f, 0.55f, 1f); a.w = 1f; size.w = 0.5f;   // quase sem rachadura: as camadas finas são do shader floor = new Vector4(0.8f, 0f, 0f, 1f);
                     break;
                 case Wall.Sandstone:
                     @base = new Vector4(0.3f, 0.2f, 0.7f, 1f); a.y = 1f; tint = def.Border.Band; floor = new Vector4(0.8f, 1f, 0f, 0f);
                     break;
                 case Wall.Roots:
-                    @base = new Vector4(0.5f, 0.35f, 0.8f, 1f); b.y = 1f; b.w = 0.5f; tint = def.Border.Trunk * 0.85f; floor = new Vector4(1f, 0f, 0f, 0.8f);
+                    @base = new Vector4(0.10f, 0.25f, 0.28f, 1f); b.y = 1f; size.w = 0.35f; b.w = 0.5f; tint = def.Border.Trunk * 1.5f; floor = new Vector4(1f, 0f, 0f, 0.8f);
                     break;
                 case Wall.Granite:
                     @base = new Vector4(0.28f, 0.18f, 1.0f, 1f); b.z = 1f; size = new Vector4(3.4f, 2.4f, 0.9f, 0.8f); floor = new Vector4(0.55f, 0f, 1f, 0f);
