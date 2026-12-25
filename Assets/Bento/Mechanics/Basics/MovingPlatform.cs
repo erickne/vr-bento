@@ -28,6 +28,12 @@ namespace Bento.Mechanics
         public bool Running => !_waitingSignal;
         /// <summary>Verdadeiro se levou a criança neste quadro.</summary>
         public bool Carrying { get; private set; }
+        /// <summary>Ponto inicial do trajeto (topo do tampo, no mundo).</summary>
+        public Vector3 From => _start;
+        /// <summary>Ponto final do trajeto (topo do tampo, no mundo).</summary>
+        public Vector3 To => _end;
+        /// <summary>m: o maior lado do tampo.</summary>
+        public float Span => Mathf.Max(_w, _d);
 
         protected override void OnInit(Params args)
         {
