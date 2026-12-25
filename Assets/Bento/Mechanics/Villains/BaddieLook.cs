@@ -40,6 +40,8 @@ namespace Bento.Mechanics
         private const float BarrelMinM = 0.5f;          // cilindro grosso e comprido (barril do javali) vira barril abaulado
         private const float BarrelLong = 0.6f;          // altura a partir desta fração do diâmetro
         private const float BarrelBulge = 1.12f;        // o abaulado estica um pouco para cobrir as pontas do cilindro
+        private const float MachineCornerFraction = 0.16f; // caixa de máquina (robô): canto mole, mas a tela continua encostada
+        private const int CrownSides = 12;              // lados da coroa torneada
         private static readonly Color Blush = new Color(1f, 0.55f, 0.6f);
 
         private readonly Dictionary<string, Transform> _named = new Dictionary<string, Transform>();
@@ -209,7 +211,7 @@ namespace Bento.Mechanics
         // ---------- Ajudantes ----------
 
         // Peça arredondada no lugar da primitiva antiga, do mesmo tamanho: bola, caixa de canto mole, cápsula e cilindro moles.
-        private Transform P(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color, float rx = 0f, float ry = 0f, float rz = 0f)
+        private Transform P(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color, float rx = 0f, float ry = 0f, float rz = 0f, float corner = SoftCornerFraction)
         {
             Transform t;
             var upright = rx == 0f && rz == 0f;
@@ -220,7 +222,7 @@ namespace Bento.Mechanics
                     break;
                 case PrimitiveType.Cube:
                     var side = Mathf.Min(scale.x, Mathf.Min(scale.y, scale.z));
-                    t = Shapes.Box(parent, at, scale, side * (Vida.On ? SoftCornerFraction : CornerFraction), color, Vida.On && side >= SmallBallM).transform;
+                    t = Shapes.Box(parent, at, scale, side * (Vida.On ? corner : CornerFraction), color, Vida.On && side >= SmallBallM).transform;
                     break;
                 case PrimitiveType.Cylinder when Vida.On && scale.x >= BarrelMinM && scale.y * 2f >= BarrelLong * scale.x:
                     t = Shapes.Ball(parent, at, new Vector3(scale.x, scale.y * 2f * BarrelBulge, scale.z), color, true).transform;
@@ -402,6 +404,7 @@ namespace Bento.Mechanics
             var crown = new GameObject("Crown").transform;
             crown.SetParent(parent, false);
             crown.localPosition = new Vector3(0f, y, 0f);
+            if (Vida.On) { SoftCrown(crown, width, gold); return crown; }
             Art.Part(PrimitiveType.Cylinder, crown, Vector3.zero, new Vector3(width, 0.08f, width), gold);
             for (var i = 0; i < 5; i++)
             {
@@ -410,6 +413,33 @@ namespace Bento.Mechanics
             }
             Art.Part(PrimitiveType.Sphere, crown, new Vector3(0f, 0.05f, width * 0.5f), Vector3.one * 0.12f, new Color(0.9f, 0.15f, 0.3f));
             return crown;
+        }
+
+        // Coroa torneada: aro que abre em cima, cinco pontas com bolinha e a pedra vermelha na frente.
+        private static void SoftCrown(Transform crown, float width, Color gold)
+        {
+            var r = width * 0.5f;
+            Art.Soft(RoundMesh.Lathe(new[]
+            {
+                new Vector2(0f, -0.08f), new Vector2(r * 0.9f, -0.08f), new Vector2(r, -0.05f), new Vector2(r * 0.93f, 0.02f),
+                new Vector2(r * 1.06f, 0.08f), new Vector2(r * 0.98f, 0.1f), new Vector2(0f, 0.08f),
+            }, CrownSides), crown, Vector3.zero, gold);
+            var point = RoundMesh.Lathe(new[]
+            {
+                new Vector2(0.06f, 0f), new Vector2(0.045f, 0.1f), new Vector2(0.022f, 0.18f), new Vector2(0.04f, 0.215f),
+                new Vector2(0.04f, 0.245f), new Vector2(0f, 0.27f),
+            }, SoftBits.TinySides);
+            for (var i = 0; i < 5; i++)
+            {
+                var a = i * Mathf.PI * 2f / 5f;
+                var spike = Art.Soft(point, crown, new Vector3(Mathf.Sin(a) * width * 0.4f, 0.04f, Mathf.Cos(a) * width * 0.4f), gold);
+                // Pontas abrem um pouco para fora, como coroa de desenho.
+                spike.transform.localRotation = Quaternion.Euler(Mathf.Cos(a) * 14f, 0f, -Mathf.Sin(a) * 14f);
+            }
+            SoftBits.Ball(crown, new Vector3(0f, 0.02f, r * 0.98f), new Vector3(0.14f, 0.16f, 0.1f), new Color(0.9f, 0.15f, 0.3f));
+            SoftBits.Ball(crown, new Vector3(-0.02f, 0.05f, r * 0.98f + 0.04f), Vector3.one * 0.04f, Color.white, SoftBits.TinySides);
+            // Uma malha por cor (ouro, pedra, brilho): a coroa é uma peça só, que anda com a cabeça.
+            Art.Merge(crown, "crown-" + Mathf.RoundToInt(width * 100f));
         }
 
         // Sapo-robô: corpo largo e baixo, olhos saltados no alto, pernas de trás grandes, mola na barriga.

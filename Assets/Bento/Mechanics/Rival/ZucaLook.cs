@@ -25,10 +25,28 @@ namespace Bento.Mechanics
         private const float RunHz = 4.5f;
         private const float TailSwayDeg = 6f;
         private const int TailRings = 4;
+        // Vida (cartão 101): respira, mexe a cabeça, as orelhas e a ponta do lenço.
+        private const float BigPartM = 0.3f;             // bola a partir deste tamanho leva brilho; menor é bola leve
+        private const float BreatheFraction = 0.035f;    // quanto o peito enche (fração do tamanho)
+        private const float BreatheHz = 0.4f;
+        private const float HeadTiltDeg = 4f;
+        private const float HeadTiltHz = 0.23f;
+        private const float EarFlickDeg = 14f;
+        private const float EarFlickEveryS = 2.6f;       // uma orelhada a cada tanto
+        private const float EarFlickS = 0.3f;
+        private const float ScarfSwingDeg = 12f;
+        private const float ScarfHz = 0.9f;
+        private const float PearTaper = 0.22f;           // barriga mais larga embaixo
 
         private Transform _armLeft;
         private Transform _armRight;
         private Transform _tail;
+        private bool _alive;
+        private Transform _body, _belly, _head, _scarfTip;
+        private Vector3 _bodyRest, _bellyRest;
+        private Quaternion _scarfRest;
+        private readonly Transform[] _ears = new Transform[2];
+        private readonly Quaternion[] _earRest = new Quaternion[2];
 
         /// <summary>Quantas peças visuais foram criadas.</summary>
         public int PartCount { get; private set; }
@@ -48,6 +66,13 @@ namespace Bento.Mechanics
         {
             _armLeft.localRotation = Quaternion.identity;
             _armRight.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>Parado mas vivo: braços para baixo, respira e mexe o rabo. time em segundos.</summary>
+        public void Idle(float time)
+        {
+            Rest();
+            SwayTail(time);
         }
 
         /// <summary>Um braço sobe e desce acenando; o outro fica quieto. time em segundos.</summary>
@@ -77,32 +102,83 @@ namespace Bento.Mechanics
             SwayTail(time);
         }
 
-        private void SwayTail(float time) =>
+        private void SwayTail(float time)
+        {
             _tail.localRotation = Quaternion.Euler(0f, Mathf.Sin(time * 3f) * TailSwayDeg, 0f);
+            if (_alive) Life(time);
+        }
+
+        // Só contas e transforms guardados: nada é criado por quadro.
+        private void Life(float time)
+        {
+            var b = Mathf.Sin(time * BreatheHz * Mathf.PI * 2f) * BreatheFraction;
+            _body.localScale = new Vector3(_bodyRest.x * (1f + b), _bodyRest.y * (1f - b * 0.5f), _bodyRest.z * (1f + b));
+            _belly.localScale = new Vector3(_bellyRest.x * (1f + b), _bellyRest.y * (1f - b * 0.5f), _bellyRest.z * (1f + b * 1.5f));
+            var tilt = Mathf.Sin(time * HeadTiltHz * Mathf.PI * 2f);
+            _head.localRotation = Quaternion.Euler(tilt * HeadTiltDeg * 0.5f, 0f, tilt * HeadTiltDeg);
+            // Orelhada curta, uma orelha de cada vez.
+            var beat = time / EarFlickEveryS;
+            var which = Mathf.FloorToInt(beat) & 1;
+            var into = (beat - Mathf.Floor(beat)) * EarFlickEveryS;
+            var flick = into < EarFlickS ? Mathf.Sin(into / EarFlickS * Mathf.PI) * EarFlickDeg : 0f;
+            for (var i = 0; i < 2; i++)
+                _ears[i].localRotation = _earRest[i] * Quaternion.Euler(i == which ? flick : 0f, 0f, 0f);
+            _scarfTip.localRotation = _scarfRest * Quaternion.Euler(Mathf.Sin(time * ScarfHz * Mathf.PI * 2f) * ScarfSwingDeg, 0f, 0f);
+        }
 
         // ---------- Montagem ----------
 
-        private Transform Part(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color)
+        private Transform Part(PrimitiveType type, Transform parent, Vector3 at, Vector3 scale, Color color, bool pear = false)
         {
             PartCount++;
-            return Art.Part(type, parent, at, scale, color).transform;
+            if (!Vida.On) return Art.Part(type, parent, at, scale, color).transform;
+            // Com vida: mesmas peças, mesmos lugares e tamanhos, em malha macia e mais leve.
+            switch (type)
+            {
+                case PrimitiveType.Capsule:
+                    // A cápsula antiga tem raio x/2 e meia altura y: vira membro que alarga um pouco embaixo.
+                    return Shapes.Limb(parent, at + Vector3.up * scale.y, scale.y * 2f, scale.x * 0.5f, scale.x * 0.58f, color).transform;
+                case PrimitiveType.Cube:
+                    return Shapes.Box(parent, at, scale, Mathf.Min(scale.x, Mathf.Min(scale.y, scale.z)) * 0.45f, color).transform;
+                case PrimitiveType.Cylinder:
+                    return SoftBits.Ball(parent, at, new Vector3(scale.x, scale.y * 2.4f, scale.z), color).transform;
+                default:
+                    if (pear) return Shapes.Egg(parent, at, scale, PearTaper, color, true).transform;
+                    return Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z)) >= BigPartM
+                        ? Shapes.Ball(parent, at, scale, color, true).transform
+                        : SoftBits.Ball(parent, at, scale, color).transform;
+            }
         }
 
         private void BuildAll(Transform p)
         {
             // Corpo e barriga clara.
-            Part(PrimitiveType.Sphere, p, new Vector3(0f, 0.6f, 0f), new Vector3(0.5f, 0.62f, 0.42f), Fur);
-            Part(PrimitiveType.Sphere, p, new Vector3(0f, 0.58f, 0.1f), new Vector3(0.34f, 0.46f, 0.26f), FurLight);
-            // Pernas e pés.
+            _body = Part(PrimitiveType.Sphere, p, new Vector3(0f, 0.6f, 0f), new Vector3(0.5f, 0.62f, 0.42f), Fur, true);
+            _belly = Part(PrimitiveType.Sphere, p, new Vector3(0f, 0.58f, 0.1f), new Vector3(0.34f, 0.46f, 0.26f), FurLight, true);
+            _bodyRest = _body.localScale;
+            _bellyRest = _belly.localScale;
+            // Pernas e pés. Com vida, o que não se mexe (pernas, lenço, cara, anéis do rabo) vira uma malha por cor.
+            var still = Vida.On ? Group("Still", p) : p;
             foreach (var side in new[] { -1f, 1f })
             {
-                Part(PrimitiveType.Capsule, p, new Vector3(side * 0.13f, 0.2f, 0f), new Vector3(0.15f, 0.2f, 0.15f), Dark);
-                Part(PrimitiveType.Sphere, p, new Vector3(side * 0.13f, 0.05f, 0.06f), new Vector3(0.18f, 0.1f, 0.26f), Dark);
+                Part(PrimitiveType.Capsule, still, new Vector3(side * 0.13f, 0.2f, 0f), new Vector3(0.15f, 0.2f, 0.15f), Dark);
+                Part(PrimitiveType.Sphere, still, new Vector3(side * 0.13f, 0.05f, 0.06f), new Vector3(0.18f, 0.1f, 0.26f), Dark);
             }
             BuildArms(p);
             BuildHead(p);
-            BuildScarf(p);
+            BuildScarf(p, still);
             BuildTail(p);
+            _alive = Vida.On;
+            if (!_alive) return;
+            Art.Merge(still, "zuca-still");
+            Art.Merge(_tail, "zuca-tail");
+        }
+
+        private static Transform Group(string name, Transform parent)
+        {
+            var g = new GameObject(name).transform;
+            g.SetParent(parent, false);
+            return g;
         }
 
         private void BuildArms(Transform p)
@@ -127,6 +203,9 @@ namespace Bento.Mechanics
             var head = new GameObject("Head").transform;
             head.SetParent(p, false);
             head.localPosition = new Vector3(0f, 1.12f, 0.03f);
+            _head = head;
+            var ears = head;
+            if (Vida.On) head = Group("Face", head);   // daqui para baixo é a cara parada; as orelhas ficam no pivô
             Part(PrimitiveType.Sphere, head, Vector3.zero, new Vector3(0.52f, 0.44f, 0.46f), Fur);
             // Focinho claro e nariz.
             Part(PrimitiveType.Sphere, head, new Vector3(0f, -0.07f, 0.2f), new Vector3(0.24f, 0.17f, 0.2f), FurLight);
@@ -142,21 +221,29 @@ namespace Bento.Mechanics
                 // Bochecha rosada: dá cara de amigo.
                 Part(PrimitiveType.Sphere, head, new Vector3(side * 0.18f, -0.08f, 0.17f), new Vector3(0.08f, 0.05f, 0.04f), Pink);
                 // Orelha: cone cinza com miolo escuro.
-                var ear = Art.Cone(head, new Vector3(side * 0.18f, 0.17f, -0.02f), new Vector3(0.17f, 0.2f, 0.12f), Fur);
+                var ear = Vida.On
+                    ? Shapes.Spike(ears, new Vector3(side * 0.18f, 0.17f, -0.02f), 1f, 0.5f, Fur)
+                    : Art.Cone(head, new Vector3(side * 0.18f, 0.17f, -0.02f), new Vector3(0.17f, 0.2f, 0.12f), Fur);
+                if (Vida.On) ear.transform.localScale = new Vector3(0.17f, 0.2f, 0.12f);
                 ear.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 15f);
+                _ears[side < 0 ? 0 : 1] = ear.transform;
+                _earRest[side < 0 ? 0 : 1] = ear.transform.localRotation;
                 PartCount++;
                 Part(PrimitiveType.Sphere, head, new Vector3(side * 0.18f, 0.2f, 0.03f), new Vector3(0.08f, 0.1f, 0.04f), Dark);
             }
             HeightM = 1.12f + 0.17f + 0.2f;
+            if (Vida.On) Art.Merge(head, "zuca-face");
         }
 
-        private void BuildScarf(Transform p)
+        private void BuildScarf(Transform p, Transform still)
         {
-            Part(PrimitiveType.Cylinder, p, new Vector3(0f, 0.93f, 0.02f), new Vector3(0.4f, 0.04f, 0.34f), Scarf);
+            Part(PrimitiveType.Cylinder, still, new Vector3(0f, 0.93f, 0.02f), new Vector3(0.4f, 0.04f, 0.34f), Scarf);
             // Nó e ponta pendurada, de lado.
-            Part(PrimitiveType.Sphere, p, new Vector3(0.12f, 0.9f, 0.2f), Vector3.one * 0.11f, Scarf);
+            Part(PrimitiveType.Sphere, still, new Vector3(0.12f, 0.9f, 0.2f), Vector3.one * 0.11f, Scarf);
             var tip = Part(PrimitiveType.Cube, p, new Vector3(0.14f, 0.78f, 0.22f), new Vector3(0.08f, 0.2f, 0.03f), Scarf);
             tip.localRotation = Quaternion.Euler(0f, 0f, 10f);
+            _scarfTip = tip;
+            _scarfRest = tip.localRotation;
         }
 
         // Rabo grosso para trás e para cima, com anéis escuros e claros alternados.

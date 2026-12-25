@@ -608,7 +608,8 @@ namespace Bento.Mechanics
             var red = new Color(0.9f, 0.25f, 0.2f);
             var tracks = Pivot("Tracks", p, Vector3.zero);
             foreach (var s in new[] { -1f, 1f }) P(PrimitiveType.Cube, tracks, new Vector3(s * 0.45f, 0.2f, 0f), new Vector3(0.35f, 0.4f, 1.1f), new Color(0.25f, 0.25f, 0.3f));
-            P(PrimitiveType.Cube, p, new Vector3(0f, 0.95f, 0f), new Vector3(1.2f, 1f, 0.9f), c);
+            // Máquina: canto mole pequeno, senão a tela e os olhos ficam soltos na frente de uma almofada.
+            P(PrimitiveType.Cube, p, new Vector3(0f, 0.95f, 0f), new Vector3(1.2f, 1f, 0.9f), c, corner: MachineCornerFraction);
             P(PrimitiveType.Cube, p, new Vector3(0f, 1f, 0.46f), new Vector3(0.8f, 0.45f, 0.02f), new Color(0.2f, 0.25f, 0.35f));
             Eyes(p, 1.05f, 0.48f, 0.2f, 0.18f, red);
             foreach (var s in new[] { -1f, 1f })
@@ -618,6 +619,7 @@ namespace Bento.Mechanics
                 P(PrimitiveType.Cylinder, arm, new Vector3(0f, 0f, 0.7f), new Vector3(0.2f, 0.05f, 0.2f), red, rx: 90f);
             }
             var ant = Pivot("Antenna", p, new Vector3(0f, 1.45f, 0f));
+            if (Vida.On) _antenna = ant;
             P(PrimitiveType.Cylinder, ant, new Vector3(0f, 0.25f, 0f), new Vector3(0.05f, 0.25f, 0.05f), Steel);
             P(PrimitiveType.Sphere, ant, new Vector3(0f, 0.55f, 0f), Vector3.one * 0.18f, red);
             HeightM = 1.5f;
