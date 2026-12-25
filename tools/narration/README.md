@@ -34,6 +34,11 @@ Fala sem arquivo é silêncio, sem espera nenhuma. Os ids de fase e missão são
 - `text`: para quem gera a voz (e, no futuro, legenda em ícones). Nunca aparece para a criança.
 - `icons` (opcional): ícones de `Core/Hud/Icons.cs` que o balão do Bipe mostra enquanto ele fala, em partes iguais da fala.
 - `clip` (opcional): outro nome de arquivo; sem ele vale a convenção acima.
+- `cutscene` (opcional): id de uma cena de `docs/historia/cutscenes.json` que já diz esta fala. A narração não a toca
+  (a saída de `montanha-5` é a fala da `cena-mao-de-fumaca`) e ela não precisa de áudio próprio.
+
+As cenas (`docs/historia/cutscenes.json`) têm a fala do Bipe na mesma pasta: `<id da cena>.mp3`, por exemplo
+`Stories/nave-do-bipe/narration/cena-vale.mp3`. O `narracao.py` confere esses áudios também.
 
 ## Como o jogo toca
 
@@ -50,6 +55,18 @@ python3 tools/narration/narracao.py                 # confere todas as historinh
 python3 tools/narration/narracao.py nave-do-bipe    # só uma
 python3 tools/narration/narracao.py --lista         # arquivo<TAB>texto do que falta gravar
 ```
+
+## Gerar a voz (local, sem internet)
+
+```bash
+python3 tools/narration/gerar.py              # gera só o que falta ou cujo texto mudou (tools/narration/gerados.json)
+python3 tools/narration/gerar.py --voz "Flo (Português (Brasil))" --tudo   # outra voz para tudo
+python3 tools/narration/gerar.py --conferir   # só confere: duração por letra e volume (mudo ou estourado)
+```
+
+Usa o `say` do macOS (voz padrão na constante `VOICE` do `gerar.py`) e o efeito de robô do `voz.sh` (ffmpeg).
+O texto falado passa por uma tabelinha de pronúncia (`SPOKEN`: reticências viram pausa, "Grão-Capuz", "Bipe"...);
+o manifesto continua com o texto do documento `docs/historia/historia.md`. Termina com `VOZ OK`.
 
 Mostra `FALTA` (fala sem áudio), `SOBRA` (áudio que nenhuma fala usa), avisos de fase ou missão inexistente e de
 fala sem texto. Termina com `NARRACAO OK` quando está tudo certo. Não chama internet nem serviço nenhum: gerar a voz

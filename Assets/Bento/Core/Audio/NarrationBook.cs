@@ -45,6 +45,8 @@ namespace Bento.Core
         public string text;
         /// <summary>Ícones (de Icons) que o balão do Bipe mostra enquanto ele fala, em partes iguais da fala.</summary>
         public string[] icons = Array.Empty<string>();
+        /// <summary>Id da cena (cutscene) que já diz esta fala: a narração não a toca, para não repetir.</summary>
+        public string cutscene;
 
         /// <summary>O áudio que esta fala usa.</summary>
         public string Clip => string.IsNullOrEmpty(clip) ? Narration.ClipName(level, kind, mission) : clip;
