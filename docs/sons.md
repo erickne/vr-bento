@@ -91,9 +91,12 @@ Contagem: **38 linhas** na tabela (algumas juntam vários eventos); **16 tinham 
 
 ## Sem som ainda (de propósito ou por falta de gancho)
 
-Esteira (`Conveyor`), elevadores `LiftPads`/`VortexLift`/`Castle/Lift`, rolos (`roller`/`bigroller` têm voz, mas não ronco de rolar),
-cachoeira (o laço `waterfall` existe, falta uma peça que o chame), tochas e potes de fogo (podem estar apagados: falta saber quando acendem).
-Os sons `conveyor` e `lift` já existem para quem for ligar.
+Cartão 97 (rodada 3) ligou: esteira (`conveyor` a cada 0,55 s com a criança a até 9 m da beira), plataformas `LiftPads`
+(`lift` quando cada uma sai da parada, até 12 m) e elevador do castelo (`lift` quando sai). Tochas e potes de fogo já estalam
+(`crackle` perto, só acesos). A música de zona do castelo (`MoodDirector`) agora passa pelo × 0,35 como a do jogo.
+
+Ainda sem som: `VortexLift` (o redemoinho que ele monta tem o próprio vento), rolos (`roller`/`bigroller` têm voz, mas não ronco
+de rolar) e cachoeira: não há peça de cachoeira no jogo (o laço `waterfall` existe para quando houver).
 
 ## Gravações para conferir
 

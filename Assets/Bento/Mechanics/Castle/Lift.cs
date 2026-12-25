@@ -16,6 +16,7 @@ namespace Bento.Mechanics
         public const float WaitSeconds = 0.7f;
         private const float CallRadiusM = 1.6f;   // raio do ponto de chamada
         private const float DeckThickM = 0.25f;
+        private const float LiftVolume = 0.45f;
         private const float OnTopSlackM = 0.35f;  // altura do pé acima do tampo que ainda conta como "em cima"
 
         private Transform _deck, _weight, _rope, _ropeWeight, _wheel;
@@ -107,7 +108,11 @@ namespace Bento.Mechanics
                     || (atTop && PlayerWaiting(0f, _d * 0.5f + 1f))
                     || (!atTop && PlayerWaiting(_h, -_d * 0.5f - 1f));
                 _wait = want ? _wait + Time.deltaTime : 0f;
-                if (_wait >= WaitSeconds) { _target = atTop ? 0f : _h; _wait = 0f; }
+                if (_wait >= WaitSeconds)
+                {
+                    _target = atTop ? 0f : _h; _wait = 0f;
+                    Game.Audio.Play(Cue.Lift, _deck.position, LiftVolume);   // elevador saiu: "vuum" de corda e roda
+                }
                 return;
             }
             var carry = PlayerOnDeck();
