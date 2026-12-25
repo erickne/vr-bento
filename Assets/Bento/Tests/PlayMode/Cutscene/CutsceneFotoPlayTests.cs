@@ -19,7 +19,7 @@ namespace Bento.Tests
         private const float MaxWaitSeconds = 8f;
         private const float StandOffM = 7f;             // a criança fica a isto da peça da cena
         // Faixa de cinema na foto: a mesma fração da tela que CutsceneFrame usa (120 px em 1080).
-        private const float BarFraction = 120f / 1080f;
+        private const float BarFraction = CutsceneFrame.BarFraction;
         private static readonly Color32 BarColor = new Color32(12, 10, 16, 255);
 
         // Cena, historinha e o instante (s) da foto: o momento que conta a história.
@@ -34,6 +34,97 @@ namespace Bento.Tests
             ("cena-coelhinho", "nave-do-bipe", 7.5f),
             ("cena-turma-toda", "nave-do-bipe", 8.6f),
         };
+
+        // Revisão das cenas (cartão 108): cada tomada em três instantes, no formato do iPad e no largo.
+        private static readonly float[] ReviewAt = { 0.14f, 0.5f, 0.9f };            // fração da tomada
+        private static readonly string[] ReviewTag = { "a", "b", "c" };
+        private static readonly (string tag, int w, int h)[] ReviewSizes = { ("43", 2048, 1536), ("169", 1920, 1080) };
+        private const int FilmWidth = 800, FilmHeight = 600, FilmFps = 20;          // filme: quadros pequenos do iPad
+
+        /// <summary>
+        /// BENTO_CENA_REVISAO=pasta: todas as cenas das duas historinhas, três fotos por tomada, em 4:3 e 16:9 (PPM).
+        /// BENTO_CENA_FILME=id junto: grava também os quadros dessa cena (pasta/filme/NNNN.ppm) para montar um vídeo.
+        /// </summary>
+        [UnityTest, NUnit.Framework.Timeout(3600000)]
+        public IEnumerator Cutscene_revisao()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("BENTO_CENA_REVISAO");
+            if (string.IsNullOrEmpty(dir)) yield break;
+            Directory.CreateDirectory(dir);
+            var only = System.Environment.GetEnvironmentVariable("BENTO_CENA_ONLY");
+            var film = System.Environment.GetEnvironmentVariable("BENTO_CENA_FILME");
+            // BENTO_CENA_FORMATOS=43: só o iPad (metade do tempo).
+            var formats = System.Environment.GetEnvironmentVariable("BENTO_CENA_FORMATOS");
+            foreach (var story in new[] { "nave-do-bipe", "espaco" })
+                foreach (var def in CutsceneBook.FromJson(Resources.Load<TextAsset>(Cutscene.Path(story)).text).scenes)
+                {
+                    var id = def.id;
+                    if (!string.IsNullOrEmpty(only) && !only.Contains(id)) continue;
+                    for (var pass = 0; pass < 2; pass++)
+                    {
+                        var filming = pass == 1;
+                        if (filming && film != id) continue;
+                        var app = GameApp.Create(new MemorySaveStore(), story, LevelLoader.Levels(story));
+                        yield return null;
+                        app.Play(0, ViewMode.Screen);
+                        app.Enter(def.level);
+                        app.Story.Advance(999f);
+                        yield return new WaitForSeconds(1.5f);
+                        var director = app.Cutscenes;
+                        var near = NearSpot(def);
+                        if (near != null && director.Resolve(near, out var point, out _))
+                        {
+                            var player = app.Game.Player;
+                            var back = player.Body.position - point;
+                            back.y = 0f;
+                            back = back.sqrMagnitude < 0.01f ? Vector3.back : back.normalized;
+                            player.Teleport(Stand(point, back), Quaternion.LookRotation(-back).eulerAngles.y);
+                            yield return new WaitForSeconds(0.6f);
+                        }
+                        if (!director.Playing) director.Play(id);
+                        director.ClockSpeed = FastClock;
+                        for (var t = 0f; !director.Playing && t < MaxWaitSeconds; t += Time.deltaTime) yield return null;
+                        var cam = app.Game.Camera.Camera;
+                        if (filming)
+                        {
+                            var frames = Path.Combine(dir, "filme");
+                            Directory.CreateDirectory(frames);
+                            director.ClockSpeed = 1f;
+                            director.AspectOverride = FilmWidth / (float)FilmHeight;
+                            Time.captureFramerate = FilmFps;
+                            for (var n = 0; director.Playing && n < FilmFps * 40; n++)
+                            {
+                                Shoot(cam, director.Frame != null ? director.Frame.Amount : 0f, Path.Combine(frames, $"{n:0000}.ppm"), FilmWidth, FilmHeight, 2);
+                                yield return null;
+                            }
+                            Time.captureFramerate = 0;
+                        }
+                        else
+                        {
+                            var shots = director.ShotCount;
+                            for (var k = 0; k < shots; k++)
+                                for (var j = 0; j < ReviewAt.Length; j++)
+                                {
+                                    var at = director.ShotStart(k) + director.ShotLength(k) * ReviewAt[j];
+                                    director.ClockSpeed = FastClock;
+                                    for (var t = 0f; director.Playing && director.Elapsed < at && t < MaxWaitSeconds; t += Time.deltaTime) yield return null;
+                                    director.ClockSpeed = 0f;
+                                    foreach (var (tag, w, h) in ReviewSizes)
+                                    {
+                                        if (!string.IsNullOrEmpty(formats) && !formats.Contains(tag)) continue;
+                                        director.AspectOverride = w / (float)h;
+                                        yield return null;
+                                        yield return null;
+                                        Shoot(cam, director.Frame != null ? director.Frame.Amount : 0f, Path.Combine(dir, $"{id}-s{k}{ReviewTag[j]}-{tag}.ppm"), w, h, Samples);
+                                    }
+                                }
+                            Debug.Log($"REVISAO {id}: tomadas={shots} dura={director.Duration:0.0} falhas={director.Fallbacks}");
+                        }
+                        Object.Destroy(app.gameObject);
+                        yield return null;
+                    }
+                }
+        }
 
         [UnityTest]
         public IEnumerator Cutscene_fotos()
@@ -123,9 +214,11 @@ namespace Bento.Tests
             return null;
         }
 
-        private static void Shoot(Camera camera, float bars, string path)
+        private static void Shoot(Camera camera, float bars, string path) => Shoot(camera, bars, path, Width, Height, Samples);
+
+        private static void Shoot(Camera camera, float bars, string path, int Width, int Height, int samples)
         {
-            var target = new RenderTexture(Width, Height, 24) { antiAliasing = Samples };
+            var target = new RenderTexture(Width, Height, 24) { antiAliasing = samples };
             camera.targetTexture = target;
             camera.aspect = Width / (float)Height;
             camera.Render();

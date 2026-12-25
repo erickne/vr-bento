@@ -183,6 +183,7 @@ namespace Bento.App
             _cutscene.Bipe = () => _bipe != null ? _bipe.transform : null;
             _cutscene.StageBipe = (at, look) => _bipe.Stage(at, look);
             _cutscene.BuildProp = StoryProps.Build;
+            _cutscene.BipeIcon = icon => _bipe.ShowIcon(icon);
             _cutscene.Started += OnCutsceneStarted;
             _narration.OtherVoiceBusy = () => _voice.Busy || _cutscene.Busy;
             _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy;

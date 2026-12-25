@@ -9,8 +9,10 @@ namespace Bento.Core
     /// </summary>
     public sealed class CutsceneFrame
     {
-        private const float BarHeightPx = 120f;   // na referência 1920x1080
-        private static readonly Color BarColor = new Color(0.03f, 0.02f, 0.06f, 0.82f);
+        private const float BarHeightPx = 66f;    // na referência 1920x1080
+        /// <summary>Fração da altura da tela que cada faixa ocupa quando aberta (a tela casa pela altura: vale em qualquer formato).</summary>
+        public const float BarFraction = BarHeightPx / 1080f;
+        private static readonly Color BarColor = new Color(0.03f, 0.02f, 0.06f, 0.9f);
         private const int SortingOrder = 40;      // acima do HUD, abaixo do menu de pausa e dos cartões
 
         private readonly Canvas _canvas;

@@ -99,6 +99,28 @@
      "act": "glow",
      "actor": "prop:brilho3",
      "seconds": 5
+    },
+    {
+     "at": 0.9,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 4.2,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "kind:rocket"
+    },
+    {
+     "at": 6.6,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "star",
+     "seconds": 2
     }
    ]
   },
@@ -184,6 +206,21 @@
       "y": 0,
       "z": 6
      }
+    },
+    {
+     "at": 4.8,
+     "act": "emote",
+     "actor": "prop:cervo",
+     "prop": "heart",
+     "seconds": 2
+    },
+    {
+     "at": 6.2,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
     }
    ]
   },
@@ -273,6 +310,28 @@
      "actor": "prop:sapo",
      "amount": 0.4,
      "seconds": 1
+    },
+    {
+     "at": 2.4,
+     "act": "emote",
+     "actor": "prop:sapo",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 3.5,
+     "act": "gesture",
+     "actor": "prop:sapinho",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 8,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "star",
+     "seconds": 2
     }
    ]
   },
@@ -392,8 +451,34 @@
      "actor": "prop:saco",
      "seconds": 0.6,
      "color": "#8A3FC0"
+    },
+    {
+     "at": 1.8,
+     "act": "gesture",
+     "actor": "prop:capuz",
+     "prop": "laugh",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 3.2,
+     "act": "emote",
+     "actor": "prop:capuz",
+     "prop": "gear",
+     "seconds": 1.5
+    },
+    {
+     "at": 4.6,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cower",
+     "seconds": 1.6,
+     "target": "hero"
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 0,
+   "moodEnd": 6.3
   },
   {
    "id": "cena-capuz-conta",
@@ -418,7 +503,8 @@
      "target": "prop:coroa",
      "seconds": 4,
      "dist": 3,
-     "lift": 1.2
+     "lift": 1.2,
+     "cam": "autor"
     },
     {
      "type": "pan",
@@ -486,6 +572,29 @@
      "actor": "prop:capuz",
      "amount": 0.3,
      "seconds": 1.2
+    },
+    {
+     "at": 2.0,
+     "act": "gesture",
+     "actor": "prop:capuz",
+     "prop": "laugh",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 5.6,
+     "act": "emote",
+     "actor": "prop:coroa",
+     "prop": "star",
+     "seconds": 2
+    },
+    {
+     "at": 9.5,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "prop:capuz"
     }
    ]
   },
@@ -631,8 +740,49 @@
      "actor": "prop:saco",
      "amount": 10,
      "seconds": 3
+    },
+    {
+     "at": 2.7,
+     "act": "emote",
+     "actor": "prop:sombra",
+     "prop": "villain",
+     "seconds": 2
+    },
+    {
+     "at": 3.5,
+     "act": "gesture",
+     "actor": "prop:c1",
+     "prop": "cower",
+     "seconds": 2.4,
+     "target": "hero"
+    },
+    {
+     "at": 3.6,
+     "act": "gesture",
+     "actor": "prop:c2",
+     "prop": "cower",
+     "seconds": 2.4,
+     "target": "hero"
+    },
+    {
+     "at": 3.7,
+     "act": "gesture",
+     "actor": "prop:c3",
+     "prop": "cower",
+     "seconds": 2.4,
+     "target": "hero"
+    },
+    {
+     "at": 8.6,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "check",
+     "seconds": 2
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 0,
+   "moodEnd": 7
   },
   {
    "id": "cena-montanha-olha",
@@ -710,8 +860,26 @@
      "actor": "prop:olhos",
      "seconds": 1,
      "color": "#555555"
+    },
+    {
+     "at": 3.4,
+     "act": "emote",
+     "actor": "prop:olhos",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 4.2,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cower",
+     "seconds": 1.6,
+     "target": "hero"
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 3,
+   "moodEnd": 6.8
   },
   {
    "id": "cena-fabriquinha",
@@ -852,8 +1020,32 @@
      "actor": "prop:ferrugem",
      "amount": 7,
      "seconds": 3
+    },
+    {
+     "at": 1.4,
+     "act": "emote",
+     "actor": "prop:ferrugem",
+     "prop": "gear",
+     "seconds": 2
+    },
+    {
+     "at": 4.6,
+     "act": "gesture",
+     "actor": "prop:javali",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 7.4,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "laugh",
+     "seconds": 1.6,
+     "target": "hero"
     }
-   ]
+   ],
+   "cam": "autor"
   },
   {
    "id": "cena-passarona",
@@ -935,8 +1127,26 @@
       "y": 4,
       "z": 9
      }
+    },
+    {
+     "at": 2.5,
+     "act": "emote",
+     "actor": "prop:rainha",
+     "prop": "villain",
+     "seconds": 2
+    },
+    {
+     "at": 3.5,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cower",
+     "seconds": 1.6,
+     "target": "hero"
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 0,
+   "moodEnd": 6
   },
   {
    "id": "cena-retrato",
@@ -1085,6 +1295,28 @@
       "y": 14,
       "z": 12
      }
+    },
+    {
+     "at": 2.8,
+     "act": "emote",
+     "actor": "prop:alien",
+     "prop": "heart",
+     "seconds": 2
+    },
+    {
+     "at": 5.6,
+     "act": "gesture",
+     "actor": "prop:alien",
+     "prop": "laugh",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 9,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "star",
+     "seconds": 2
     }
    ]
   },
@@ -1178,6 +1410,28 @@
      "act": "glow",
      "actor": "kind:campfire",
      "seconds": 6
+    },
+    {
+     "at": 3.6,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "star",
+     "seconds": 2
+    },
+    {
+     "at": 8.2,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 12,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "heart",
+     "seconds": 2
     }
    ]
   },
@@ -1305,6 +1559,51 @@
      "act": "glow",
      "actor": "prop:p3",
      "seconds": 5
+    },
+    {
+     "at": 1.2,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "prop:p1"
+    },
+    {
+     "at": 1.8,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 6,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "prop:p2"
+    },
+    {
+     "at": 6.4,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 11,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "prop:p3"
+    },
+    {
+     "at": 11.4,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "eye",
+     "seconds": 2
     }
    ]
   },
@@ -1518,6 +1817,52 @@
      "actor": "prop:pai",
      "target": "hero:-20,0,40",
      "seconds": 0.8
+    },
+    {
+     "at": 4.0,
+     "act": "gesture",
+     "actor": "prop:k1",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 4.3,
+     "act": "gesture",
+     "actor": "prop:k2",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 4.6,
+     "act": "gesture",
+     "actor": "prop:k3",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 5.6,
+     "act": "gesture",
+     "actor": "prop:mae",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 6.5,
+     "act": "emote",
+     "actor": "prop:pai",
+     "prop": "heart",
+     "seconds": 2.5
+    },
+    {
+     "at": 12,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "heart",
+     "seconds": 2
     }
    ]
   },
@@ -1560,6 +1905,21 @@
       "y": -30,
       "z": 40
      }
+    },
+    {
+     "at": 6,
+     "act": "emote",
+     "actor": "bipe",
+     "prop": "star",
+     "seconds": 2
+    },
+    {
+     "at": 7,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
     }
    ]
   },
@@ -1586,7 +1946,8 @@
      "type": "closeup",
      "target": "prop:ferrugem",
      "seconds": 4,
-     "dist": 3
+     "dist": 3,
+     "cam": "autor"
     }
    ],
    "actions": [
@@ -1687,6 +2048,13 @@
      "actor": "prop:ferrugem",
      "amount": 7,
      "seconds": 3
+    },
+    {
+     "at": 2,
+     "act": "emote",
+     "actor": "prop:ferrugem",
+     "prop": "gear",
+     "seconds": 2
     }
    ]
   },
@@ -1936,8 +2304,50 @@
      "actor": "prop:mao",
      "seconds": 2,
      "color": "#444444"
+    },
+    {
+     "at": 8,
+     "act": "emote",
+     "actor": "prop:mao",
+     "prop": "villain",
+     "seconds": 2
+    },
+    {
+     "at": 8.2,
+     "act": "gesture",
+     "actor": "prop:cervo",
+     "prop": "cower",
+     "seconds": 2,
+     "target": "hero"
+    },
+    {
+     "at": 8.3,
+     "act": "gesture",
+     "actor": "prop:zuca",
+     "prop": "cower",
+     "seconds": 2,
+     "target": "hero"
+    },
+    {
+     "at": 8.4,
+     "act": "gesture",
+     "actor": "prop:alien",
+     "prop": "cower",
+     "seconds": 2,
+     "target": "hero"
+    },
+    {
+     "at": 11.4,
+     "act": "gesture",
+     "actor": "prop:alien",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 7,
+   "moodEnd": 14
   },
   {
    "id": "cena-disco-procura",
@@ -1987,6 +2397,21 @@
       "y": 0,
       "z": 8
      }
+    },
+    {
+     "at": 2,
+     "act": "emote",
+     "actor": "prop:disco",
+     "prop": "eye",
+     "seconds": 2
+    },
+    {
+     "at": 4.5,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "point",
+     "seconds": 2,
+     "target": "prop:disco"
     }
    ]
   },
@@ -2123,6 +2548,37 @@
      "actor": "prop:ferrugem",
      "amount": 6,
      "seconds": 3.5
+    },
+    {
+     "at": 0.3,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "dizzy",
+     "seconds": 2.5,
+     "target": "hero"
+    },
+    {
+     "at": 6.2,
+     "act": "emote",
+     "actor": "prop:ferrugem",
+     "prop": "gear",
+     "seconds": 2
+    },
+    {
+     "at": 4.7,
+     "act": "gesture",
+     "actor": "bipe",
+     "prop": "hop",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 8.9,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "laugh",
+     "seconds": 1.6,
+     "target": "hero"
     }
    ]
   },
@@ -2142,7 +2598,8 @@
     {
      "type": "look",
      "target": "prop:fogo",
-     "seconds": 3
+     "seconds": 3,
+     "cam": "autor"
     },
     {
      "type": "closeup",
@@ -2232,6 +2689,21 @@
       "y": 0.3,
       "z": 0.8
      }
+    },
+    {
+     "at": 3.2,
+     "act": "gesture",
+     "actor": "prop:ieti",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 4.5,
+     "act": "emote",
+     "actor": "prop:ieti",
+     "prop": "heart",
+     "seconds": 2
     }
    ]
   },
@@ -2249,13 +2721,29 @@
      "type": "closeup",
      "target": "kind:hooded",
      "seconds": 4,
-     "dist": 3.5
+     "dist": 3.5,
+     "also": [
+      "prop:h1",
+      "prop:h2",
+      "prop:h3",
+      "prop:b1",
+      "prop:b2",
+      "prop:b3"
+     ]
     },
     {
      "type": "orbit",
      "target": "kind:hooded",
      "seconds": 6,
-     "dist": 5.5
+     "dist": 5.5,
+     "also": [
+      "prop:h1",
+      "prop:h2",
+      "prop:h3",
+      "prop:b1",
+      "prop:b2",
+      "prop:b3"
+     ]
     },
     {
      "type": "closeup",
@@ -2459,8 +2947,43 @@
      "actor": "prop:b2",
      "amount": 1,
      "seconds": 1.5
+    },
+    {
+     "at": 6.4,
+     "act": "gesture",
+     "actor": "prop:b1",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 6.6,
+     "act": "gesture",
+     "actor": "prop:b2",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 6.8,
+     "act": "gesture",
+     "actor": "prop:b3",
+     "prop": "jump",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 8,
+     "act": "emote",
+     "actor": "prop:b2",
+     "prop": "heart",
+     "seconds": 2
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 0,
+   "moodEnd": 5.2,
+   "cam": "autor"
   },
   {
    "id": "cena-alavanca",
@@ -2472,13 +2995,15 @@
     {
      "type": "look",
      "target": "kind:conveyor",
-     "seconds": 6
+     "seconds": 6,
+     "cam": "autor"
     },
     {
      "type": "closeup",
      "target": "prop:ferrugem",
      "seconds": 4,
-     "dist": 3
+     "dist": 3,
+     "cam": "autor"
     },
     {
      "type": "closeup",
@@ -2629,6 +3154,29 @@
      "act": "shake",
      "amount": 0.08,
      "seconds": 1
+    },
+    {
+     "at": 1.8,
+     "act": "emote",
+     "actor": "prop:novo",
+     "prop": "heart",
+     "seconds": 2
+    },
+    {
+     "at": 7.7,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "point",
+     "seconds": 1.6,
+     "target": "prop:alavanca"
+    },
+    {
+     "at": 13,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
     }
    ]
   },
@@ -2782,6 +3330,37 @@
      "act": "appear",
      "actor": "prop:disco",
      "seconds": 1
+    },
+    {
+     "at": 5,
+     "act": "gesture",
+     "actor": "prop:cervo",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 6.2,
+     "act": "gesture",
+     "actor": "prop:zuca",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 8.4,
+     "act": "gesture",
+     "actor": "prop:coelho",
+     "prop": "cheer",
+     "seconds": 1.6,
+     "target": "hero"
+    },
+    {
+     "at": 11,
+     "act": "emote",
+     "actor": "prop:disco",
+     "prop": "eye",
+     "seconds": 2
     }
    ]
   },
@@ -2803,12 +3382,14 @@
      "type": "orbit",
      "target": "prop:rei",
      "seconds": 7,
-     "dist": 7
+     "dist": 7,
+     "cam": "autor"
     },
     {
      "type": "look",
      "target": "prop:rei",
-     "seconds": 3
+     "seconds": 3,
+     "cam": "autor"
     },
     {
      "type": "hero",
@@ -2964,8 +3545,43 @@
      "actor": "prop:rei",
      "seconds": 4,
      "color": "#80B0FF"
+    },
+    {
+     "at": 5.2,
+     "act": "gesture",
+     "actor": "prop:t1",
+     "prop": "hop",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 5.4,
+     "act": "gesture",
+     "actor": "prop:t2",
+     "prop": "hop",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 5.6,
+     "act": "gesture",
+     "actor": "prop:t3",
+     "prop": "hop",
+     "seconds": 1.2,
+     "target": "hero"
+    },
+    {
+     "at": 7.2,
+     "act": "gesture",
+     "actor": "prop:ferrugem",
+     "prop": "point",
+     "seconds": 1.6,
+     "target": "prop:rei"
     }
-   ]
+   ],
+   "mood": "tense",
+   "moodAt": 0,
+   "moodEnd": 2.4
   }
  ]
 }

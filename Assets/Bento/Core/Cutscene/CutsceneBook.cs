@@ -69,10 +69,16 @@ namespace Bento.Core
         public const string ActGlow = "glow";
         /// <summary>A câmera treme com um ronco grave.</summary>
         public const string ActShake = "shake";
+        /// <summary>Um balão de ícone (campo prop = nome do ícone, sem texto) sobre o ator, por seconds.</summary>
+        public const string ActEmote = "emote";
+        /// <summary>O ator faz um gesto (campo prop): hop, jump, cower, dizzy, laugh, point ou cheer. Vira para o alvo.</summary>
+        public const string ActGesture = "gesture";
+        /// <summary>Valor do campo cam (da tomada ou da cena): a câmera como era antes, sem solver.</summary>
+        public const string CamAuthor = "autor";
 
         /// <summary>As ações que o formato aceita.</summary>
         public static readonly string[] Actions =
-            { ActSpawn, ActAppear, ActHide, ActLookAt, ActWave, ActTilt, ActMove, ActRunAway, ActGlow, ActShake };
+            { ActSpawn, ActAppear, ActHide, ActLookAt, ActWave, ActTilt, ActMove, ActRunAway, ActGlow, ActShake, ActEmote, ActGesture };
 
         /// <summary>Caminho de Resources do arquivo de cenas de uma historinha.</summary>
         public static string Path(string story) => "Stories/" + story + "/" + FileName;
@@ -94,6 +100,10 @@ namespace Bento.Core
         public float lift;
         /// <summary>Fração da altura da tela que o alvo ocupa em look, closeup e orbit (0 = a do tipo). Bicho largo e fino pede mais.</summary>
         public float fill;
+        /// <summary>Outros alvos que entram no quadro junto com target (um grupo: os três coelhinhos). Quem ainda não apareceu fica de fora.</summary>
+        public string[] also = System.Array.Empty<string>();
+        /// <summary>"autor": a câmera desta tomada fica exatamente como era antes do cartão 108 (sem solver, sem recuo de formato).</summary>
+        public string cam;
     }
 
     /// <summary>Uma ação sobre um ator, num instante da cena.</summary>
@@ -112,7 +122,7 @@ namespace Bento.Core
         public Vector3 offset;
         /// <summary>Quanto dura, em segundos.</summary>
         public float seconds = 1f;
-        /// <summary>spawn: tipo do adereço (StoryProps).</summary>
+        /// <summary>spawn: tipo do adereço (StoryProps). emote: nome do ícone. gesture: nome do gesto.</summary>
         public string prop;
         /// <summary>spawn: nome para usar como "prop:nome".</summary>
         public string name;
@@ -150,6 +160,14 @@ namespace Bento.Core
         public float seconds = 8f;
         /// <summary>A fala desta cena é a fala do fim da fase: a do fim não toca (não falam as duas).</summary>
         public bool replacesOutro;
+        /// <summary>Clima da música: "tense" liga a música de tensão de moodAt até moodEnd (0 = o fim da cena); vazio = a música não muda.</summary>
+        public string mood;
+        /// <summary>"autor": todas as tomadas desta cena usam a câmera de antes do cartão 108 (como o campo cam da tomada).</summary>
+        public string cam;
+        /// <summary>Quando a música vira, em segundos de cena.</summary>
+        public float moodAt;
+        /// <summary>Quando a música volta ao normal, em segundos de cena (0 = só ao fim da cena).</summary>
+        public float moodEnd;
         /// <summary>Peças da fase que continuam vivas durante a pausa (ex.: "kind:hooded", cuja capa voa).</summary>
         public string[] keepAlive = Array.Empty<string>();
         /// <summary>As tomadas, em ordem.</summary>
