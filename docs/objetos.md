@@ -42,3 +42,13 @@ lugar dela no mundo dentro do shader (sem `MaterialPropertyBlock`).
 `BENTO_OBJETOS_FOTOS=pasta` liga `ObjetosFotoPlayTests` (antes, depois e Off das mesmas câmeras, e o custo).
 `ObjetosPlayTests` cobre: Off igual a hoje, troca que vai e volta, colisores iguais, orçamento em todas as fases
 e zero alocação por quadro.
+
+## Segunda volta
+
+| Parte | Como | Onde |
+|---|---|---|
+| Árvore e moita (modelos `tree_*`, `*bush*`) | copa de 3 a 5 bolas macias dentro da caixa da copa de antes (pinheiro: cones macios em pilha), tronco que afina e abre no pé; 8 lados de perto, 6 de longe; a sombra que a copa lança encolhe 14 cm para a bola não se sombrear em facetas | `ObjetosCopa.Tree`, passada `ShadowCaster` de `Toy.shader` |
+| Enfeites de primitivos (`@snowpine`, `@twisted`, `@bigshroom`, `@burnt`) | uma malha nova por enfeite num filho `ObjetosProp`; as partes de antes ficam escondidas só no nível cheio; o colisor é o das partes de antes | `ObjetosCopa.Prop`, `Objetos.Remake` |
+| Chão | textura pequena vista de cima (4 pontos por célula): trilha batida de onde a criança nasce até marcos, cercados e foguete (caminho mais curto), e sombra macia embaixo das árvores; grama mais alta só junto das paredes | `ObjetosChao`, `Terrain.shader` (`_ObMap`), `ObjetosDetail` |
+| Parede da caverna e do pântano | caverna: camadas finas, fios de água que brilham, pontas de estalactite na beirada; pântano: barranco de lama, raízes grossas, musgo pendurado | `Cliff.shader` |
+| Materiais | nenhum material novo por peça: o cenário é marcado na malha (quarto UV); só a folha do pinheiro de neve e da árvore torta ganha um material de folha por cor | `ObjetosEstilo.Scenery(Mesh)` |
