@@ -54,6 +54,8 @@ namespace Bento.Core
             variant = ((variant % count) + count) % count;
             var key = variant == 0 && !echo ? cue : cue + "#" + variant + (echo ? "e" : "");
             if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
+            var recorded = Recorded(cue, variant, echo);
+            if (recorded != null) { Cache[key] = recorded; return recorded; }
             var data = Samples(cue, variant, echo);
             if (data == null)
             {
@@ -64,6 +66,38 @@ namespace Bento.Core
             clip.SetData(data, 0);
             Cache[key] = clip;
             return clip;
+        }
+
+        // ---------- Sons gravados (Kenney, CC0; ver docs/licenses/sons-kenney.md) ----------
+
+        private const string RecordedRoot = "Sfx/";
+
+        /// <summary>Sons que têm gravação em Resources/Sfx (nome_0.wav, nome_1.wav...) e quantas versões. O resto é gerado por código.</summary>
+        public static readonly IReadOnlyDictionary<string, int> RecordedCues = new Dictionary<string, int>
+        {
+            { Cue.StepGrass, 4 }, { Cue.StepStone, 4 }, { Cue.StepWood, 4 }, { Cue.StepSnow, 4 },
+            { Cue.UiTap, 1 }, { Cue.UiOpen, 1 }, { Cue.UiClose, 1 }, { Cue.Door, 1 }, { Cue.Creak, 2 }
+        };
+
+        /// <summary>Caminho de Resources da gravação de um som (sem extensão).</summary>
+        public static string RecordedPath(string cue, int index) => RecordedRoot + cue + "_" + index;
+
+        /// <summary>O som tem gravação?</summary>
+        public static bool IsRecorded(string cue) => cue != null && RecordedCues.ContainsKey(cue);
+
+        // A gravação do som (com eco: cópia com o eco de caverna por cima). null = não há: usa o gerado.
+        private static AudioClip Recorded(string cue, int variant, bool echo)
+        {
+            if (!RecordedCues.TryGetValue(cue, out var files)) return null;
+            var clip = Resources.Load<AudioClip>(RecordedPath(cue, variant % files));
+            if (clip == null || !echo) return clip;
+            if (clip.channels != 1 || clip.frequency != Synth.SampleRate) return null;
+            var dry = new float[clip.samples];
+            if (!clip.GetData(dry, 0)) return null;
+            var wet = Synth.Limit(Synth.Echo(dry, EchoDelaySeconds, EchoFeedback, EchoTaps), Ceiling);
+            var made = AudioClip.Create("cue_" + cue + "_" + variant + "e", wet.Length, 1, Synth.SampleRate, false);
+            made.SetData(wet, 0);
+            return made;
         }
 
         /// <summary>As amostras do som (lógica pura, para testes e para gravar WAV). null se o nome não existe.</summary>
