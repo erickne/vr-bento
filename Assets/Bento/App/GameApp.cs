@@ -47,6 +47,7 @@ namespace Bento.App
         private TouchInput _touch;
         private CameraDirector _cameras;
         private PauseMenu _pause;
+        private LevelBrief _brief;
         private TitleScreen _title;
         private Lives _lives;
         private DifficultyPicker _difficulty;
@@ -159,6 +160,9 @@ namespace Bento.App
             _pause = PauseMenu.Create(Game, transform);
             _pause.HomeRequested += ShowTitle;
             _pause.ViewRequested += ChangeView;
+            _pause.RestartRequested += RestartFromCheckpoint;
+            _pause.SoundToggled += on => ApplySfx(on ? ParentsPanel.SavedSfx : 0f);
+            _pause.MusicToggled += on => _audio.MusicVolume = on ? ParentsPanel.SavedMusic : 0f;
             BubblerTool.Attach(Game, transform);
             ToyBelt.Attach(Game, transform); // mochila a jato e armas de brinquedo do cinto de itens
             _bipe = Bipe.Attach(Game, transform);
@@ -199,7 +203,7 @@ namespace Bento.App
             _clock = new SessionClock();
             _title.Parents.Bind(_clock);
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
-            _title.Parents.SfxChanged += v => { _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; _cutscene.Volume = v; };
+            _title.Parents.SfxChanged += ApplySfx;
 
             _map = WorldMap.Create(Game, transform);
             _map.LevelChosen += Enter;
@@ -434,6 +438,19 @@ namespace Bento.App
             _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
         }
 
+        // Volume dos efeitos e das vozes juntos (o controle dos pais e o botão de som da pausa usam o mesmo caminho).
+        private void ApplySfx(float v)
+        {
+            _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; _cutscene.Volume = v;
+        }
+
+        // "Recomeçar" da pausa: volta ao último ponto salvo sem perder coração (não é queda).
+        private void RestartFromCheckpoint()
+        {
+            Game.Player.Teleport(Game.Player.RespawnPoint, 0f);
+            Game.Camera.Snap();
+        }
+
         // Troca de vista pela pausa: vale na hora e fica no perfil.
         private void ChangeView(ViewMode mode)
         {
@@ -585,6 +602,10 @@ namespace Bento.App
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
             if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
+            _brief?.Dispose();
+            _brief = new LevelBrief(Game, _level, _missions, Difficulty.Load(_store, _slot));
+            _brief.SetHearts(_lives.Left, _lives.Max);
+            _pause.Bind(_brief);
             _hud.SetChecklist(System.Array.ConvertAll(def.missions, m => m.steps.Length > 0 ? m.steps[0].icon : "star"), _missions.MissionIndex);
             _missions.Start();
             // Ponto de volta salvo sem chão embaixo (a fase mudou de desenho): fica o começo da fase.
