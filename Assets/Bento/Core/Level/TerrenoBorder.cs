@@ -141,7 +141,7 @@ namespace Bento.Core
                 }
 
             data.SmoothNormals();
-            Paint(data, rockEnd, style, theme, top, seed);
+            Paint(data, rockEnd, style, theme, themeName, top, seed);
             foreach (var (from, to, color) in extras)
                 for (var v = from; v < to; v++)
                 {
@@ -153,13 +153,14 @@ namespace Bento.Core
         }
 
         // Cor de cada vértice da rocha, pela altura e por quanto a face deita: rocha no íngreme, chão ou neve no degrau.
-        private static void Paint(TerrenoMeshData data, int count, BorderStyle s, LevelTheme theme, float top, float seed)
+        private static void Paint(TerrenoMeshData data, int count, BorderStyle s, LevelTheme theme, string themeName, float top, float seed)
         {
             var span = Border.BackPeakMax + s.Extra;
             Color.RGBToHSV(s.Low, out var h, out var sat, out _);
             var grassy = h > 0.18f && h < 0.45f && sat > 0.3f;
             var rockLow = grassy ? Color.Lerp(theme.Side, s.High, 0.6f) * 1.12f : s.Low;
             var rock = s.Puffy ? 0.12f : 1f;
+            var glows = ThemeRegistry.Get(themeName).Ground.Veins > 0f;
             for (var v = 0; v < count; v++)
             {
                 var p = data.Position(v);
@@ -189,10 +190,11 @@ namespace Bento.Core
                 }
                 var color = Color.Lerp(steep, ledge, flat);
                 var strength = rock * Mathf.Lerp(1f, 0.4f, flat);
-                if (s.Vein.HasValue && t > -0.2f && flat < 0.5f)
+                // No vulcão quem acende é a rachadura do shader; aqui só os veios dos outros temas, finos.
+                if (s.Vein.HasValue && !glows && t > -0.2f && flat < 0.5f)
                 {
                     var vein = Mathf.PerlinNoise(p.x * 0.33f + seed * 1.3f, p.y * 0.4f + p.z * 0.33f);
-                    var line = 1f - Mathf.SmoothStep(0f, 0.035f + s.VeinChance * 0.25f, Mathf.Abs(vein - 0.5f));
+                    var line = 1f - Mathf.SmoothStep(0f, 0.02f + s.VeinChance * 0.1f, Mathf.Abs(vein - 0.5f));
                     color = Color.Lerp(color, s.Vein.Value, line);
                     strength *= 1f - line;
                 }
