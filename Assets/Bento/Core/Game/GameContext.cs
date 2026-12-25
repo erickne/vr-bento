@@ -14,6 +14,7 @@ namespace Bento.Core
             Inventory = new Inventory(Events);
             Mechanics = new MechanicRegistry();
             Items = new ItemBelt(Events);
+            Pause = new GamePause(() => LevelRoot);
         }
 
         public EventBus Events { get; }
@@ -21,6 +22,8 @@ namespace Bento.Core
         public MechanicRegistry Mechanics { get; }
         /// <summary>O cinto de itens de uso (bolha, mochila a jato, armas de brinquedo).</summary>
         public ItemBelt Items { get; }
+        /// <summary>Pausa do mundo das cenas de história (sem Time.timeScale): mecânicas e projéteis param.</summary>
+        public GamePause Pause { get; }
         public IAudio Audio { get; set; } = new NullAudio();
         public IInput Input { get; set; }
         public IPlayer Player { get; set; }
