@@ -11,6 +11,12 @@ namespace Bento.Mechanics
 
         protected override float SpeedFactor => SpeedPercent;
         protected override float JumpFactor => JumpPercent;
+        public override PatchLook Look => PatchLook.For("sticky", new PatchLook.Spec
+        {
+            Core = new Color(0.9f, 0.54f, 0.3f), Deep = new Color(0.66f, 0.33f, 0.16f), Lip = new Color(0.98f, 0.72f, 0.46f),
+            Band = new Color(0.62f, 0.3f, 0.14f, 0.35f), Swirl = 0.45f, Gloss = 0.85f, Speed = 0.5f,
+            LipWidth = 0.35f, LipHeight = 0.05f, BandWidth = 0.4f,
+        });
         protected override Color SlabColor => new Color(0.86f, 0.5f, 0.32f);
 
         protected override void Decorate(Params args)

@@ -72,6 +72,17 @@ namespace Bento.Tests
                 cam.transform.SetPositionAndRotation(wide.Item1, Quaternion.LookRotation(wide.Item2 - wide.Item1));
                 var all = StyleMeter.Measure(game.LevelRoot, cam, 20);
                 Debug.Log($"CHAO {level} {kind} {tag}: fase {all} manchas={game.LevelRoot.GetComponentsInChildren<SurfacePatch>().Length}");
+                int pieces = 0, tris = 0;
+                foreach (var p in game.LevelRoot.GetComponentsInChildren<SurfacePatch>())
+                {
+                    var m = StyleMeter.Measure(p.transform);
+                    pieces += m.Renderers; tris += m.Triangles;
+                }
+                var field = game.LevelRoot.GetComponent<PatchField>();
+                if (field != null)
+                    foreach (Transform child in field.transform)
+                        if (child.name.StartsWith("Patches_")) { var m = StyleMeter.Measure(child); pieces += m.Renderers; tris += m.Triangles; }
+                Debug.Log($"CHAO {level} {kind} {tag}: so manchas pecas={pieces} tris={tris}");
                 game.Player.Frozen = false;
                 Object.Destroy(app.gameObject);
                 yield return null;
