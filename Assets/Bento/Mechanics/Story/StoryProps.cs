@@ -372,21 +372,16 @@ namespace Bento.Mechanics
         }
 
         // A mão de fumaça do Rei Magma: palma, quatro dedos e polegar de fumaça, com dois olhos de brasa.
+        // Mão do Rei Magma: a mão de fumaça do kit de efeitos (cartão 97). A cena move e escala o objeto;
+        // SmokeHandProp abre a mão enquanto ela anda e fecha quando ela para (agarra a nave).
         private static void SmokeHand(Transform t)
         {
-            var hand = Group("Hand", t, new Vector3(0f, 4f, 0f));
-            P(PrimitiveType.Sphere, hand, Vector3.zero, new Vector3(3.2f, 3.4f, 1.4f), DarkSmoke);
-            for (var i = 0; i < 4; i++)
-            {
-                var x = -1.2f + i * 0.8f;
-                var finger = P(PrimitiveType.Capsule, hand, new Vector3(x, 2.4f, 0.3f), new Vector3(0.7f, 1.3f, 0.7f), Smoke);
-                finger.transform.localRotation = Quaternion.Euler(-25f, 0f, x * -6f);
-            }
-            var thumb = P(PrimitiveType.Capsule, hand, new Vector3(-2f, 0.4f, 0.4f), new Vector3(0.75f, 1.1f, 0.75f), Smoke);
-            thumb.transform.localRotation = Quaternion.Euler(-20f, 0f, 55f);
-            P(PrimitiveType.Capsule, t, new Vector3(0f, 1.2f, -0.3f), new Vector3(2f, 2.4f, 1.2f), DarkSmoke);
-            EmberEyes(hand, new Vector3(0f, -0.2f, 0.75f), 0.6f);
+            var hand = Bento.Core.SmokeHand.Create(t, Vector3.zero, SmokeHandM);
+            hand.DestroyWhenGone = false;
+            t.gameObject.AddComponent<SmokeHandProp>().Hand = hand;
         }
+
+        private const float SmokeHandM = 4.2f; // m da base da palma à ponta do dedo do meio (antes da escala da cena)
 
         // A nave do Bipe: branca com bico vermelho e foguinho embaixo.
         private static void Ship(Transform t)

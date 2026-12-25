@@ -35,6 +35,7 @@ namespace Bento.Core
 
             AddSun(root, theme);
             GlowField.Apply(game, root, theme.Dark);
+            FxField.Apply(game, root);
 
             var dome = SkyDome.Create(root, theme.Fog, Zenith(theme.Sky));
             // Troca o material liso do domo pelo céu da hora; o domo continua dono do material (e o destrói).

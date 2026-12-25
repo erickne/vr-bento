@@ -9,6 +9,10 @@ namespace Bento.Core
     {
         /// <summary>Teto de efeitos vivos; o que passar disso é ignorado.</summary>
         public const int MaxLive = 6;
+        private const int ConfettiPieces = 36;        // papeizinhos da festa
+        private const float RunDustMps = 4.5f;        // m/s de corrida a partir da qual o pé levanta poeira
+        private const float RunDustEveryS = 0.14f;    // s entre duas nuvenzinhas de corrida
+        private float _runDust;
         private const float MinLandFallSpeed = 3f; // m/s: abaixo disso o pouso não levanta poeira
 
         private static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
@@ -120,6 +124,8 @@ namespace Bento.Core
             var feet = _game.Player != null ? _game.Player.Body.position : Vector3.zero;
             Ring_(feet, Gold, 2.5f, 1f);
             Burst_(Center(), Gold, 20, 4f, 1f);
+            // Festa: chuva de confete colorido por cima (fora da conta de Live, é só enfeite).
+            Fx.Confetti(_fx, Center() + Vector3.up * 0.8f, ConfettiPieces);
         }
 
         private Vector3 Center() => _game.Player != null ? _game.Player.Center : Vector3.zero;
@@ -151,7 +157,26 @@ namespace Bento.Core
             _sparkles.RemoveAll(x => x == null || x.Finished);
         }
 
-        private void Update() => Prune();
+        private void Update()
+        {
+            Prune();
+            RunDust();
+        }
+
+        // Correndo no chão: nuvenzinha macia atrás do pé, de tempos em tempos (pelo pool, sem objeto novo).
+        private void RunDust()
+        {
+            var p = _game != null ? _game.Player : null;
+            if (p == null || p.Body == null || !p.Grounded || Fx.Paused || Fx.Quality < 1) return;
+            var v = p.Velocity; v.y = 0f;
+            if (v.magnitude < RunDustMps) { _runDust = 0f; return; }
+            _runDust -= Time.deltaTime;
+            if (_runDust > 0f) return;
+            _runDust = RunDustEveryS;
+            var field = FxField.For(_fx);
+            field.Emit(FxField.Shot.Dust, p.Body.position - v.normalized * 0.25f + Vector3.up * 0.12f, -v * 0.08f + Vector3.up * 0.35f,
+                UnityEngine.Random.Range(0.3f, 0.45f), UnityEngine.Random.Range(0.4f, 0.6f), field.DustTint);
+        }
 
         private void OnDestroy()
         {

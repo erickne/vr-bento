@@ -9,8 +9,8 @@ namespace Bento.Core
     /// </summary>
     public static class DecorProps
     {
-        private const int SmokeMax = 10;             // partículas de fumaça por chaminé (iPad)
-        private const float SmokeRate = 3f;          // por segundo
+        private const float SmokeScale = 1f;         // tamanho da fumaça da chaminé (1 = casinha)
+        private const float SmokeStrength = 0.8f;    // nuvens por segundo, relativo ao padrão do kit
 
         /// <summary>Nomes dos enfeites daqui (todos com "@").</summary>
         public static readonly string[] Names =
@@ -316,43 +316,9 @@ namespace Bento.Core
             return false;
         }
 
-        // Fumacinha subindo devagar (chaminé, buraco de vapor). Poucas partículas.
-        internal static void Smoke(Transform parent, Vector3 at, Color color)
-        {
-            var go = new GameObject("Smoke", typeof(ParticleSystem));
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = at;
-            var ps = go.GetComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.maxParticles = SmokeMax;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = 3f;
-            main.startSpeed = 0.4f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
-            main.startColor = new Color(color.r, color.g, color.b, 0.7f);
-            var emission = ps.emission;
-            emission.rateOverTime = SmokeRate;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 8f;
-            shape.radius = 0.05f;
-            shape.rotation = new Vector3(-90f, 0f, 0f);
-            var grow = ps.sizeOverLifetime;
-            grow.enabled = true;
-            grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2f));
-            var fade = ps.colorOverLifetime;
-            fade.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.8f, 0.2f), new GradientAlphaKey(0f, 1f) });
-            fade.color = g;
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            ps.Play();
-        }
+        // Fumaça de chaminé e buraco de vapor: nuvens fofas do kit de efeitos (sobem, crescem, vão com o vento).
+        internal static void Smoke(Transform parent, Vector3 at, Color color) =>
+            Fx.Smoke(parent, at, color, SmokeScale, SmokeStrength);
 
         /// <summary>Enfeites pequenos (moitas) por 100 células.</summary>
         public const int SmallPer100Cells = 8;

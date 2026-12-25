@@ -6,7 +6,7 @@ namespace Bento.Core
     public sealed class Sparkle : MonoBehaviour
     {
         private const float LifeS = 0.9f;           // vida de cada estrelinha
-        private const float SizeM = 0.2f;           // largura do losango
+        private const float SizeM = 0.34f;          // m da estrela (as pontas finas comem a borda)
         private const float RiseMps = 2.2f;         // subida inicial
         private static readonly Color[] Palette =
         {
@@ -51,10 +51,11 @@ namespace Bento.Core
             // Brilha e some: cresce rápido, pisca no meio e encolhe.
             size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
                 new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.5f, 0.55f), new Keyframe(0.7f, 1f), new Keyframe(1f, 0f)));
-            var renderer = _system.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            // Estrela de quatro pontas que brilha (escreve alfa: o brilho de tela acende ela).
+            Fx.Style(_system, Fx.Look.Star, false, true, Fx.NoGround, 0.4f, 1.4f);
+            var spin = _system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-2f, 2f);
             for (var i = 0; i < count; i++)
             {
                 var angle = Random.value * Mathf.PI * 2f;
@@ -66,7 +67,7 @@ namespace Bento.Core
                     startColor = Palette[i % Palette.Length],
                     startSize = SizeM * Random.Range(0.8f, 1.3f),
                     startLifetime = LifeS * Random.Range(0.7f, 1f),
-                    rotation = 45f, // quadrado em pé sobre a ponta = losango
+                    rotation = Random.Range(0f, 90f),
                 };
                 _system.Emit(p, 1);
             }
@@ -75,7 +76,7 @@ namespace Bento.Core
 
         private void Update()
         {
-            if (Finished) return;
+            if (Finished || Fx.Hold(_system)) return;
             _age += Time.deltaTime;
             if (_age <= LifeS + 0.1f) return;
             Finished = true;

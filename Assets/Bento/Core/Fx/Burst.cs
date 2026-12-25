@@ -2,19 +2,19 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Explosão de pecinhas sem ParticleSystem: saem do centro, caem, encolhem e somem.</summary>
+    /// <summary>
+    /// Explosão de pedacinhos: saem do centro, caem, encolhem e somem. Desde o cartão 97 os pedacinhos são pontos
+    /// macios que brilham no pool do FxField (sem um GameObject por peça); flat = poeira rasteira em nuvens.
+    /// </summary>
     public sealed class Burst : MonoBehaviour
     {
         /// <summary>Teto de peças por explosão, para não pesar no celular.</summary>
         public const int MaxPieces = 24;
+        private const float DotGrow = 1.7f;   // o ponto macio parece menor que a bola antiga do mesmo tamanho
+        private const float PuffGrow = 2.6f;  // a poeira rasteira vira nuvem
 
-        private Transform[] _pieces;
-        private Vector3[] _velocities;
-        private float _size;
-        private float _gravity;
         private float _seconds;
         private float _age;
-        private bool _flat;
 
         /// <summary>Peças ainda visíveis.</summary>
         public int Alive { get; private set; }
@@ -38,40 +38,42 @@ namespace Bento.Core
 
         private void Setup(Color color, int count, float speed, float seconds, float size, float gravity, bool flat)
         {
-            _size = size;
-            _gravity = gravity;
             _seconds = seconds;
-            _flat = flat;
-            _pieces = new Transform[count];
-            _velocities = new Vector3[count];
             // Seed da posição: a mesma explosão no mesmo lugar sai igual, o que deixa o teste estável.
             var p = transform.position;
             var random = new System.Random(Mathf.RoundToInt(p.x * 100f) * 73856093 ^ Mathf.RoundToInt(p.y * 100f) * 19349663 ^ Mathf.RoundToInt(p.z * 100f) * 83492791);
+            var field = FxField.For(transform);
+            var shot = flat ? FxField.Shot.Dust : FxField.BitsFor(gravity);
+            // Qualidade baixa: menos peças (a explosão continua lá, só mais rala).
+            var shown = Mathf.Max(3, Mathf.RoundToInt(count * Mathf.Lerp(0.5f, 1f, Fx.RateScale)));
+            if (flat) color = Color.Lerp(color, Color.white, 0.15f);
             for (var i = 0; i < count; i++)
             {
                 var angle = (float)random.NextDouble() * Mathf.PI * 2f;
                 var spread = 0.4f + (float)random.NextDouble() * 0.6f;
                 var up = flat ? 0f : 0.5f + (float)random.NextDouble() * 0.8f;
-                _velocities[i] = new Vector3(Mathf.Cos(angle) * spread, up, Mathf.Sin(angle) * spread) * speed;
-                _pieces[i] = Art.Part(PrimitiveType.Sphere, transform, Vector3.zero, Vector3.one * size, color).transform;
+                var v = new Vector3(Mathf.Cos(angle) * spread, up, Mathf.Sin(angle) * spread) * speed;
+                if (i == 0) FirstVelocity = v;
+                if (i >= shown || field == null) continue;
+                var life = seconds * (0.75f + 0.25f * (float)random.NextDouble());
+                var s = size * (flat ? PuffGrow : DotGrow) * (0.8f + 0.4f * (float)random.NextDouble());
+                // Poeira: rente ao chão, devagar, e só um tico para cima.
+                if (flat) field.Emit(shot, p + v.normalized * 0.15f + Vector3.up * s * 0.3f, v * 0.6f + Vector3.up * 0.25f, s, life * 1.4f, color);
+                else field.Emit(shot, p, v, s, life, color);
             }
-            FirstVelocity = _velocities[0];
+            // Explosão grande e colorida ganha estrelinhas por cima.
+            if (!flat && count >= 10 && field != null)
+                for (var i = 0; i < count / 5; i++)
+                    field.Emit(FxField.Shot.Stars, p + Random.insideUnitSphere * 0.2f, Random.insideUnitSphere * speed * 0.5f + Vector3.up * speed * 0.6f,
+                        size * 2.4f, seconds * 1.1f, Color.Lerp(color, Color.white, 0.5f));
             Alive = count;
         }
 
         private void Update()
         {
-            if (Finished) return;
+            if (Finished || Fx.Paused) return;
             _age += Time.deltaTime;
-            if (_age >= _seconds) { Finish(); return; }
-            var scale = _size * (1f - _age / _seconds);
-            for (var i = 0; i < _pieces.Length; i++)
-            {
-                _pieces[i].localPosition += _velocities[i] * Time.deltaTime;
-                // Poeira rasteira não cai: ficaria debaixo do chão.
-                if (!_flat) _velocities[i].y -= _gravity * Time.deltaTime;
-                _pieces[i].localScale = Vector3.one * scale;
-            }
+            if (_age >= _seconds) Finish();
         }
 
         private void Finish()
