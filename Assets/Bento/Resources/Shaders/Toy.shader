@@ -26,6 +26,9 @@ Shader "Bento/Toy"
         // para a criança reconhecer o robô, o Bipe e o amarelo de mexer em qualquer bioma.
         _Neutral ("Neutral light", Range(0,1)) = 0
         _TexAmount ("Texture Amount", Range(0,1)) = 1
+        // Cartão 98: 1 = peça de cenário (árvore, pedra, casa). Ganha tom próprio pelo lugar, copa com gomos de cor,
+        // pé mais fundo e rajadas de vento. Só os materiais que o Objetos troca no cenário ligam isto.
+        _Scenery ("Scenery volume", Float) = 0
     }
     SubShader
     {
@@ -54,6 +57,19 @@ Shader "Bento/Toy"
             fixed4 _VrShadowTint;
             fixed4 _VrFillTint;
             sampler2D _VrToyNoise;
+            // Cartão 98: 0 = objetos de antes, 1 = só cor (nível Leve), 2 = cor, malha e vento.
+            float _Scenery, _VrFxObjetos;
+            static const float GustM = 0.075;        // m de balanço a mais da copa nas rajadas
+            static const float FlutterM = 0.012;     // m de tremor fino das folhas
+            static const float VaryLeaf = 0.13;      // quanto o tom da copa muda de uma árvore para outra
+            static const float VaryOther = 0.07;     // tronco, pedra e casa mudam menos
+            static const float3 VaryWarm = float3(1.10, 1.02, 0.82);
+            static const float3 VaryCool = float3(0.90, 1.00, 1.08);
+            static const float LeafUnder = 0.70;     // copa vista por baixo
+            static const float LeafBack = 0.22;      // sol atravessando a folha, visto contra a luz
+            static const float3 LeafBackTint = float3(1.15, 1.20, 0.55);
+            static const float SceneryGrad = 1.3;    // quanto o degradê do pé cresce no cenário
+            static const float SceneryRim = 0.7;     // borda clara a mais nas peças de quina
             // _VrCave (caverna, cartão 77) e as luzes de ponto (cartão 79) vêm do BentoLight.cginc.
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -65,6 +81,7 @@ Shader "Bento/Toy"
                 float3 world : TEXCOORD2;
                 fixed fog : TEXCOORD3;
                 SHADOW_COORDS(4)
+                fixed2 vary : TEXCOORD5;    // cartão 98: claro/escuro e quente/frio da peça, de -1 a 1
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -78,12 +95,24 @@ Shader "Bento/Toy"
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.color = fixed4(v.color.rgb * _Color.rgb, v.color.a);
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z) * (1.0 - _NoFog);
+                o.vary = 0;
                 #ifdef BENTO_FX
                 // Folhas balançam: mais no alto da peça (o alfa do vértice é a altura), nada no pé.
                 float leaf = step(3.5, _Kind) * step(_Kind, 4.5) * v.color.a * v.color.a * _VrFxAo.z;
                 float3 moved = o.world;
                 moved.x += sin(_Time.y * 1.3 + o.world.x * 0.35 + o.world.z * 0.27) * leaf;
                 moved.z += sin(_Time.y * 1.05 + o.world.x * 0.22 - o.world.z * 0.31 + 1.7) * leaf * 0.7;
+                // Cartão 98: o tom sai do lugar da peça no mundo (ondas largas: vizinhas de uma mesma casa ficam iguais).
+                float3 origin = float3(unity_ObjectToWorld[0].w, unity_ObjectToWorld[1].w, unity_ObjectToWorld[2].w);
+                float scenery = _Scenery * step(0.5, _VrFxObjetos);
+                o.vary = fixed2(sin(origin.x * 0.83 + sin(origin.z * 0.61) * 1.7) * sin(origin.z * 0.77 + origin.x * 0.29 + 0.6),
+                                sin(origin.x * 0.47 - origin.z * 0.71 + 2.3)) * scenery;
+                // Rajadas: a copa inteira vai e volta devagar, cada árvore no seu tempo, e a folha treme fino.
+                float gust = _Scenery * step(1.5, _VrFxObjetos) * step(3.5, _Kind) * step(_Kind, 4.5) * v.color.a;
+                float phase = origin.x * 0.9 + origin.z * 1.3;
+                float push = sin(_Time.y * 0.8 + phase) * (0.6 + 0.4 * sin(_Time.y * 0.23 + phase * 0.37));
+                moved.x += (push * GustM + sin(_Time.y * 3.1 + o.world.y * 2.3 + o.world.z * 1.9) * FlutterM) * gust;
+                moved.z += (push * GustM * 0.6 + sin(_Time.y * 2.7 + o.world.x * 2.1 + 0.8) * FlutterM) * gust;
                 o.pos = mul(UNITY_MATRIX_VP, float4(moved, 1.0));
                 #endif
                 TRANSFER_SHADOW(o);
@@ -161,7 +190,32 @@ Shader "Bento/Toy"
                 float grain = Grain(i.world, n);
                 float3 albedo = i.color.rgb * (1.0 + grain);
                 float grad = lerp(1.0 - _Grad, 1.0 + _Grad * 0.2, i.color.a);
+                #ifdef BENTO_FX
+                float scenery = _Scenery * step(0.5, _VrFxObjetos);
+                float leafy = scenery * step(3.5, _Kind) * step(_Kind, 4.5);
+                float boxy = scenery - leafy;
+                if (scenery > 0.5)
+                {
+                    // Tom da peça: mais claro ou escuro, e puxado para o quente ou para o frio.
+                    float amount = lerp(VaryOther, VaryLeaf, leafy);
+                    albedo *= 1.0 + i.vary.x * amount;
+                    float3 hue = lerp(VaryCool, VaryWarm, i.vary.y * 0.5 + 0.5);
+                    albedo *= lerp(float3(1, 1, 1), hue, abs(i.vary.y) * lerp(0.35, 1.0, leafy));
+                    // Copa: gomos largos de tom, o lado de baixo mais fundo e o alto mais claro.
+                    float3 a = abs(n);
+                    float2 uv = a.y > max(a.x, a.z) ? i.world.xz : (a.x > a.z ? i.world.zy : i.world.xy);
+                    float clump = tex2D(_VrToyNoise, uv * 0.07).g;
+                    float under = smoothstep(-0.7, 0.3, normalize(i.normal).y);
+                    albedo *= lerp(1.0, lerp(0.86, 1.10, clump) * lerp(LeafUnder, 1.0, under) * lerp(0.92, 1.08, i.color.a), leafy);
+                    // Peça de quina (casa, cerca, caixote): pé mais fundo, para assentar no chão.
+                    grad = lerp(grad, lerp(1.0 - _Grad * (1.0 + SceneryGrad), 1.0 + _Grad * 0.3, i.color.a), boxy);
+                }
+                #endif
                 float3 col = albedo * light * grad;
+                #ifdef BENTO_FX
+                // Copa contra a luz: o sol atravessa a folha.
+                col += albedo * LeafBackTint * lightCol * (leafy * LeafBack * pow(saturate(dot(v, -l)), 2.0) * (1.0 - sun) * shadow);
+                #endif
 
                 // Plástico: mancha de reflexo do sol, com borda macia; metal: reflete o céu.
                 float3 h = normalize(l + v);
@@ -175,6 +229,11 @@ Shader "Bento/Toy"
                 float glow;
                 float3 points = BentoPoints(i.world, n, glow);
                 float rim = pow(1.0 - ndv, RimPower) * RimAmount * lerp(0.55, 1.0, sun) * lerp(1.0, CaveRim + (1.0 - CaveRim) * glow, cave);
+                #ifdef BENTO_FX
+                rim *= 1.0 + boxy * SceneryRim;
+                // Luz do céu por cima: tampo de caixote e telhado destacam das paredes.
+                col += albedo * _VrSkyTint.rgb * (boxy * 0.08 * saturate(normalize(i.normal).y));
+                #endif
                 col += lerp(albedo, float3(1, 1, 1), 0.5) * rim;
 
                 // Escuro: longe das luzes, a luz da lua (ou o breu da caverna).

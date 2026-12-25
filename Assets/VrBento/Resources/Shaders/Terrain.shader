@@ -25,6 +25,8 @@ Shader "VrBento/Terrain"
         // Vulcão: veios finos que brilham sozinhos (não escurecem na sombra).
         _Veins ("Glowing veins", Range(0,1)) = 0
         _VeinColor ("Vein colour", Color) = (1, 0.45, 0.1, 1)
+        // Cartão 98 (só com os objetos novos ligados): tom largo, ondas de areia, brilho de neve e manchas úmidas.
+        _ObGround ("Tom largo, ondas de areia, brilho de neve, manchas umidas", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -59,6 +61,15 @@ Shader "VrBento/Terrain"
             static const float SoftKnee = 0.78;      // acima disto o claro comprime
             static const float SoftShoulder = 2.4;   // quanto comprime
             static const fixed3 SnowShadowFx = fixed3(0.74, 0.86, 1.06);
+            // Cartão 98: o chão de andar deixa de ser um tapete liso. Tudo de baixo contraste: nada parece coisa de pegar.
+            float4 _ObGround;
+            float _VrFxObjetos;
+            static const float WideTone = 0.15;      // claro e escuro das manchas de uns 40 m
+            static const float MidTone = 0.07;       // e das de uns 5 m
+            static const float RippleTone = 0.04;    // ondas de areia
+            static const float DampDark = 0.20;      // mancha úmida
+            static const float SparkleNearM = 10.0;  // m: o brilho da neve só existe de perto (longe vira chiado)
+            static const float SparkleGain = 0.10;
 
             // Ruído suave de senos aninhados (sem textura nem laço): manchas de ~15 m.
             inline float Blobs(float2 p)
@@ -114,7 +125,22 @@ Shader "VrBento/Terrain"
                 albedo *= lerp(fixed3(1, 1, 1), lerp(_PatchDark.rgb, _PatchLight.rgb, blob), _Patches * saturate(n.y));
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float sun = saturate(dot(n, BentoSunDir)) * shadow;
+                float damp = 0.0;
                 #ifdef BENTO_FX
+                float4 og = _ObGround * (step(0.5, _VrFxObjetos) * saturate(n.y * 2.0 - 1.0));
+                if (og.x + og.y + og.z + og.w > 0.001)
+                {
+                    float wide = Blobs(i.world.xz * 0.37 + 11.0);
+                    float mid = Blobs(i.world.zx * 2.9 + 3.0);
+                    albedo *= 1.0 + ((wide - 0.5) * 2.0 * WideTone + (mid - 0.5) * 2.0 * MidTone) * og.x;
+                    albedo *= lerp(fixed3(1, 1, 1), lerp(fixed3(0.94, 1.0, 1.05), fixed3(1.05, 1.0, 0.92), wide), og.x);
+                    // Areia: ondas finas de vento, que somem nas manchas mais batidas.
+                    float ripple = sin(dot(i.world.xz, float2(5.2, 2.1)) + sin(dot(i.world.xz, float2(0.7, -1.1))) * 2.2 + mid * 3.0);
+                    albedo *= 1.0 + ripple * RippleTone * og.y * smoothstep(0.25, 0.6, wide);
+                    // Caverna e pântano: manchas úmidas, mais escuras, que refletem um pouco.
+                    damp = smoothstep(0.56, 0.70, Blobs(i.world.xz * 4.3 + 5.0)) * og.w;
+                    albedo *= 1.0 - damp * DampDark;
+                }
                 albedo = lerp(albedo, min(albedo, SnowMax) * lerp(lerp(SnowShadow, SnowShadowFx, _VrFxTerreno), fixed3(1, 1, 1), sun), _Snow);
                 float3 lit = albedo * BentoFxShade(n, shadow, i.world);
                 float peak = max(lit.r, max(lit.g, lit.b));
@@ -129,6 +155,14 @@ Shader "VrBento/Terrain"
                 float spec = pow(saturate(dot(n, normalize(BentoSunDir + view))), GlossPower) * GlossSun * shadow;
                 float rim = pow(1.0 - saturate(dot(n, view)), 3.0) * GlossRim;
                 lit += (spec + rim * _VrSkyTint.rgb) * _Gloss;
+                #ifdef BENTO_FX
+                lit += (spec * 0.6 + rim * 0.5 * _VrSkyTint.rgb) * damp;
+                // Neve: pontinhos de brilho no sol, só de perto e bem fracos.
+                float2 flake = floor(i.world.xz * 14.0);
+                float twinkle = step(0.965, frac(sin(dot(flake, float2(12.9898, 78.233))) * 43758.5453))
+                              * pow(saturate(dot(n, normalize(BentoSunDir + view))), 6.0);
+                lit += twinkle * SparkleGain * og.z * shadow * saturate(1.0 - length(_WorldSpaceCameraPos - i.world) / SparkleNearM);
+                #endif
                 // Vulcão: veios quentes nas linhas onde o ruído passa pelo meio.
                 float vein = 1.0 - smoothstep(VeinWidth * 0.4, VeinWidth, abs(Blobs(i.world.xz * VeinScale + 7.0) - 0.5));
                 lit = lerp(lit, _VeinColor.rgb, vein * _Veins * 0.85);

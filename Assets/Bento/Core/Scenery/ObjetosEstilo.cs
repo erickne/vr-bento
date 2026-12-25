@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bento.Core
+{
+    /// <summary>
+    /// Jeito de cada bioma nos objetos com volume (cartão 98): a parede (basalto, arenito, gelo, nuvem), o chão de
+    /// andar (ondas de areia, manchas úmidas) e o material de cenário. Tudo sai do ThemeDef, sem citar tema pelo nome.
+    /// </summary>
+    public static class ObjetosEstilo
+    {
+        private static readonly int BaseId = Shader.PropertyToID("_ObBase"), AId = Shader.PropertyToID("_ObA"), BId = Shader.PropertyToID("_ObB");
+        private static readonly int TintId = Shader.PropertyToID("_ObTint"), SizeId = Shader.PropertyToID("_ObSize");
+        private static readonly int GroundId = Shader.PropertyToID("_ObGround"), SceneryId = Shader.PropertyToID("_Scenery");
+        private static readonly int EmitId = Shader.PropertyToID("_Emit"), NoFogId = Shader.PropertyToID("_NoFog");
+        private static readonly Color IceDeep = new Color(0.20f, 0.46f, 0.88f);     // fundo de cada bloco de gelo
+        private static readonly Color CloudShade = new Color(0.80f, 0.82f, 1.00f);  // sombra entre os gomos da nuvem
+
+        private static readonly Dictionary<Material, Material> Sceneries = new Dictionary<Material, Material>();
+        private static readonly HashSet<string> Styled = new HashSet<string>();
+
+        /// <summary>Qual desenho de parede o tema pede.</summary>
+        public enum Wall { None, Moss, Sandstone, Ice, Wet, Basalt, Cloud, Roots, Granite }
+
+        /// <summary>O desenho de parede do tema, pelo que o ThemeDef diz dele.</summary>
+        public static Wall WallOf(string themeName)
+        {
+            var def = ThemeRegistry.Get((themeName ?? "").ToLowerInvariant());
+            if (def.Border.Puffy) return Wall.Cloud;
+            if (def.Ground.Veins > 0f && def.Border.Vein.HasValue) return Wall.Basalt;
+            if (def.Ground.Gloss > 0f) return Wall.Ice;
+            if (Palette.For(themeName).Underground) return Wall.Wet;
+            if (def.Border.Mesa) return Wall.Sandstone;
+            if (def.Border.Trees) return Wall.Roots;
+            if (def.Border.Cap.HasValue) return Wall.Granite;
+            Color.RGBToHSV(def.Look.Top, out var h, out var s, out _);
+            return h > 0.18f && h < 0.45f && s > 0.3f ? Wall.Moss : Wall.None;
+        }
+
+        /// <summary>Põe no material do paredão e no do chão do tema os números do bioma (uma vez por tema).</summary>
+        public static void Theme(string themeName)
+        {
+            var key = (themeName ?? "").ToLowerInvariant();
+            var rock = TerrenoRock.Material(key);
+            var ground = Art.Ground(key);
+            // O material pode ter sido refeito (troca de cena nos testes): sem a marca, pinta de novo.
+            if (Styled.Contains(key) && rock.GetVector(BaseId).w > 0.5f && ground.GetVector(GroundId).sqrMagnitude > 0f) return;
+            Styled.Add(key);
+            var def = ThemeRegistry.Get(key);
+            var wall = WallOf(key);
+            // base = rachadura, camadas, relevo; a = basalto, arenito, gelo, molhado; b = nuvem, raízes, granito, musgo.
+            Vector4 @base = new Vector4(1f, 0.6f, 0.8f, 0f), a = Vector4.zero, b = Vector4.zero, size = new Vector4(2.6f, 1.9f, 0.9f, 1f);
+            var tint = Color.white;
+            // chão = tom largo, ondas de areia, brilho de neve, manchas úmidas.
+            var floor = new Vector4(1f, 0f, 0f, 0f);
+            switch (wall)
+            {
+                case Wall.Cloud:
+                    @base = new Vector4(0f, 0f, 0f, 1f); b.x = 1f; size = new Vector4(1.7f, 1.25f, 0.9f, 0f);   // w = 0: sem textura de pedra
+                    tint = Color.Lerp(def.Look.Side, CloudShade, 0.55f); floor = new Vector4(0.6f, 0f, 0f, 0f);
+                    break;
+                case Wall.Basalt:
+                    @base = new Vector4(0.35f, 0.12f, 0.9f, 1f); a.x = 1f; size.z = 0.95f; floor = new Vector4(1f, 0f, 0f, 0.35f);
+                    break;
+                case Wall.Ice:
+                    // Menos rachadura e menos camada que antes: o gelo estava agitado demais.
+                    @base = new Vector4(0.06f, 0.05f, 0.10f, 1f); a.z = 1f; size = new Vector4(2.8f, 2.0f, 0.9f, 0.22f);
+                    tint = IceDeep; floor = new Vector4(0.55f, 0f, 1f, 0f);
+                    break;
+                case Wall.Wet:
+                    @base = new Vector4(0.8f, 0.5f, 1.0f, 1f); a.w = 1f; floor = new Vector4(0.8f, 0f, 0f, 1f);
+                    break;
+                case Wall.Sandstone:
+                    @base = new Vector4(0.3f, 0.2f, 0.7f, 1f); a.y = 1f; tint = def.Border.Band; floor = new Vector4(0.8f, 1f, 0f, 0f);
+                    break;
+                case Wall.Roots:
+                    @base = new Vector4(0.5f, 0.35f, 0.8f, 1f); b.y = 1f; b.w = 0.5f; tint = def.Border.Trunk * 0.85f; floor = new Vector4(1f, 0f, 0f, 0.8f);
+                    break;
+                case Wall.Granite:
+                    @base = new Vector4(0.28f, 0.18f, 1.0f, 1f); b.z = 1f; size = new Vector4(3.4f, 2.4f, 0.9f, 0.8f); floor = new Vector4(0.55f, 0f, 1f, 0f);
+                    break;
+                case Wall.Moss:
+                    @base = new Vector4(0.9f, 0.8f, 0.9f, 1f); b.w = 1f;
+                    break;
+            }
+            rock.SetVector(BaseId, @base); rock.SetVector(AId, a); rock.SetVector(BId, b); rock.SetVector(SizeId, size);
+            tint.a = 1f;
+            rock.SetColor(TintId, tint);
+            ground.SetVector(GroundId, floor);
+        }
+
+        /// <summary>
+        /// O material de cenário de um material do estilo: igual, com o tom por lugar, a copa e o vento ligados.
+        /// Um por material de origem, em cache. Devolve o próprio source se ele não é do estilo ou brilha sozinho.
+        /// </summary>
+        public static Material Scenery(Material source)
+        {
+            if (source == null || source.shader == null || source.shader.name != "Bento/Toy") return source;
+            if (source.GetFloat(EmitId) > 0.5f || source.GetFloat(NoFogId) > 0.5f || source.GetFloat(SceneryId) > 0.5f) return source;
+            if (Sceneries.TryGetValue(source, out var made) && made != null) return made;
+            made = new Material(source) { name = source.name + ":cenario" };
+            made.SetFloat(SceneryId, 1f);
+            made.SetShaderPassEnabled("Always", source.GetShaderPassEnabled("Always"));
+            Sceneries[source] = made;
+            return made;
+        }
+    }
+}
