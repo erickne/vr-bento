@@ -61,14 +61,15 @@ namespace Bento.Core
         {
             bounds = default;
             var any = false;
-            foreach (var r in parent.GetComponentsInChildren<Renderer>())
+            // Pela malha e não por Renderer.bounds: sem placa de vídeo (testes) a caixa do desenho vem vazia na origem.
+            foreach (var f in parent.GetComponentsInChildren<MeshFilter>())
             {
-                if (r is ParticleSystemRenderer) continue;
-                var b = r.bounds;
+                if (f.sharedMesh == null) continue;
+                var b = f.sharedMesh.bounds;
                 for (var i = 0; i < 8; i++)
                 {
                     var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var local = parent.InverseTransformPoint(corner);
+                    var local = parent.InverseTransformPoint(f.transform.TransformPoint(corner));
                     if (!any) { bounds = new Bounds(local, Vector3.zero); any = true; }
                     else bounds.Encapsulate(local);
                 }
