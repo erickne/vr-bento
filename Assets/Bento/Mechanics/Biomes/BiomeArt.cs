@@ -272,15 +272,54 @@ namespace Bento.Mechanics
             var grow = ps.sizeOverLifetime;
             grow.enabled = true;
             grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.3f));
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            // Bolinhas em vez de quadradinhos: fumaça, vapor e respingo ficam redondos.
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = BallMesh();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            Soften(ps, color, size, gravity);
             ps.Play();
             return ps;
+        }
+
+        private const float EmberMaxM = 0.2f;     // até este tamanho, cor quente vira brasa que brilha
+        private const float PuffMinM = 0.2f;      // deste tamanho para cima, sem gravidade, vira nuvem (fumaça, vapor)
+        private const float PuffGrow = 1.6f;      // a nuvem macia parece menor que a bola antiga: cresce um pouco
+        private const float DotGrow = 1.5f;       // idem para o ponto macio
+
+        // Desenho do kit de efeitos (cartão 97), escolhido pelo jeito da partícula: brasa quente brilha,
+        // fumaça e vapor viram nuvem fofa que pega a luz do nível e vai com o vento, o resto vira ponto macio.
+        private static void Soften(ParticleSystem ps, Color color, float size, float gravity)
+        {
+            var main = ps.main;
+            var ember = color.r > 0.9f && color.g < 0.85f && color.b < 0.5f && size < EmberMaxM;
+            var puff = !ember && size >= PuffMinM && Mathf.Abs(gravity) < 0.5f;
+            if (ember)
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f * DotGrow, size * 1.2f * DotGrow);
+                Fx.Style(ps, Fx.Look.Dot, false, true, Fx.NoGround, 0.3f, 1.5f);
+                FxEmitter.Attach(ps, windy: true);
+                return;
+            }
+            if (puff)
+            {
+                main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f * PuffGrow, size * 1.2f * PuffGrow);
+                var spin = ps.rotationOverLifetime;
+                spin.enabled = true;
+                spin.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
+                var noise = ps.noise;
+                noise.enabled = true;
+                noise.strength = 0.2f + size * 0.3f;
+                noise.frequency = 0.5f;
+                noise.damping = true;
+                noise.quality = ParticleSystemNoiseQuality.Low;
+                // Cresce mais devagar no fim e some mais cedo: nuvem que se desfaz, não bola que estoura.
+                var grow = ps.sizeOverLifetime;
+                grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.4f, 1.1f), new Keyframe(1f, 1.6f)));
+                var fade = ps.colorOverLifetime;
+                fade.color = Fx.Fade(1f, 0.15f, 0.5f);
+                Fx.Style(ps, Fx.Look.Puff, true, false);
+                FxEmitter.Attach(ps, windy: true);
+                return;
+            }
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f * DotGrow, size * 1.2f * DotGrow);
+            Fx.Style(ps, Fx.Look.Dot, true, false, Fx.NoGround, 0f, 1.1f);
+            FxEmitter.Attach(ps);
         }
 
         private static readonly System.Collections.Generic.Dictionary<Color, Material> Mists = new System.Collections.Generic.Dictionary<Color, Material>();
@@ -313,6 +352,9 @@ namespace Bento.Mechanics
         public static void Rate(ParticleSystem ps, float perSecond)
         {
             if (ps == null) return;
+            // Emissor do kit: o pedido passa pela qualidade e pelo teto de partículas do nível.
+            var fx = ps.GetComponent<FxEmitter>();
+            if (fx != null) { fx.BaseRate = perSecond; return; }
             var emission = ps.emission;
             emission.rateOverTime = perSecond;
         }

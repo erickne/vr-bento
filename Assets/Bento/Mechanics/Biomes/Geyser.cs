@@ -18,6 +18,10 @@ namespace Bento.Mechanics
         private const float CraterSize = 2.3f;       // m, diâmetro da boca de pedra
         private const float PoolRise = 0.12f;        // m que a água sobe no aviso
         private const float ShakeMeters = 0.05f;     // m de tremor da boca
+        private const float JetLifeS = 0.75f;        // s que uma nuvem do jato leva da boca ao topo
+        private const float JetPuffM = 1.1f;         // m de cada nuvem de água do jato
+        private const float JetRate = 34f;           // nuvens por segundo no jato
+        private const float CapRate = 16f;           // nuvens por segundo na espuma do topo
 
         private static readonly Color Rock = new Color(0.36f, 0.3f, 0.3f);
         private static readonly Color RockDark = new Color(0.22f, 0.18f, 0.19f);
@@ -42,6 +46,9 @@ namespace Bento.Mechanics
         private ParticleSystem _steam;
         private ParticleSystem _spray;
         private ParticleSystem _bubbles;
+        private ParticleSystem _jet;                 // nuvens brancas que sobem pela coluna (água batida)
+        private ParticleSystem _capFoam;             // espuma que estoura para os lados no topo
+        private ParticleSystem _mist;                // névoa baixa em volta da boca durante o jato
         private bool _wasWarning;
         private bool _wasErupting;
 
@@ -79,20 +86,54 @@ namespace Bento.Mechanics
             var jet = BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, Vector3.one, Water));
             // Água é clara e meio transparente: a coluna não pode parecer um poste cinza.
             jet.GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(JetColor);
-            BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, new Vector3(0.6f, 1.04f, 0.6f), Foam));
+            // Miolo mais branco, também translúcido: o volume da coluna vem das nuvens do jato (cartão 97).
+            BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, new Vector3(0.55f, 1.04f, 0.55f), Foam))
+                .GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(new Color(Foam.r, Foam.g, Foam.b, 0.55f));
             _cap = new GameObject("Cap").transform;
             _cap.SetParent(transform, false);
-            _capPuffs = new Transform[5];
-            for (var i = 0; i < _capPuffs.Length; i++)
-                _capPuffs[i] = BiomeArt.NoShadow(BiomeArt.Puff(_cap, Vector3.zero, 0.8f, i % 2 == 0 ? Foam : Water)).transform;
-
-            _risers = new Transform[8];
-            for (var i = 0; i < _risers.Length; i++)
-                _risers[i] = BiomeArt.NoShadow(BiomeArt.Puff(_cap.parent, Vector3.zero, 0.5f, Foam)).transform;
+            // As bolas de espuma de plástico viraram nuvens macias (jato e topo); os vetores ficam vazios.
+            _capPuffs = new Transform[0];
+            _risers = new Transform[0];
+            _jet = JetCloud("GeyserJet", transform, new Vector3(0f, 0.2f, 0f), ColumnRadius * 0.55f, 4f, 40);
+            _capFoam = JetCloud("GeyserCap", _cap, Vector3.zero, 0.5f, 70f, 16);
+            _mist = Fx.Mist(transform, new Vector3(0f, 0.4f, 0f), new Vector3(CraterSize * 1.6f, 0.4f, CraterSize * 1.6f), new Color(0.95f, 0.98f, 1f, 0.35f), 0.6f);
             _steam = BiomeArt.Particles(transform, new Vector3(0f, 0.25f, 0f), new Color(1f, 1f, 1f, 0.7f), 0.7f, 1.6f, 3f, new Vector3(0.25f, 1.4f, 0.25f), 0.5f);
             _spray = BiomeArt.Particles(transform, Vector3.zero, Foam, 0.28f, 1f, 0f, new Vector3(2.2f, 1.5f, 2.2f), 0.4f, Gravity * 0.5f);
             _bubbles = BiomeArt.Particles(transform, new Vector3(0f, 0.2f, 0f), Foam, 0.22f, 0.4f, 0f, new Vector3(0.4f, 1.6f, 0.4f), 0.5f, 6f);
+            // O aviso (bolhas e vapor) é sinal de jogo: aparece até na qualidade mais baixa.
+            FxEmitter.Attach(_bubbles, signal: true);
+            FxEmitter.Attach(_steam, signal: true);
             Apply();
+        }
+
+        // Nuvens de água que saem da boca num cone (jato: estreito, topo: aberto) e se desfazem.
+        private static ParticleSystem JetCloud(string name, Transform parent, Vector3 at, float radius, float angle, int max)
+        {
+            var ps = Fx.NewSystem(name, parent, at, max);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(JetLifeS * 0.8f, JetLifeS);
+            main.startSize = new ParticleSystem.MinMaxCurve(JetPuffM * 0.75f, JetPuffM * 1.2f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.85f), new Color(0.85f, 0.95f, 1f, 0.8f));
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = angle;
+            shape.radius = radius;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.5f, 1f), new Keyframe(1f, 1.3f)));
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = Fx.Fade(1f, 0.08f, 0.55f);
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+            Fx.Style(ps, Fx.Look.Puff, true, false);
+            FxEmitter.Attach(ps);
+            ps.Play();
+            return ps;
         }
 
         private void Update()
@@ -139,6 +180,9 @@ namespace Bento.Mechanics
             BiomeArt.Rate(_bubbles, Warning ? 8f + 20f * warn : 0f);
             BiomeArt.Rate(_steam, Warning ? 6f + 6f * warn : Erupting ? 14f : 2.5f);
             BiomeArt.Rate(_spray, Erupting ? 22f : 0f);
+            BiomeArt.Rate(_jet, Erupting ? JetRate : 0f);
+            BiomeArt.Rate(_capFoam, _show > 0.3f ? CapRate : 0f);
+            BiomeArt.Rate(_mist, Erupting ? 4f : 0f);
             Apply();
         }
 
@@ -156,6 +200,11 @@ namespace Bento.Mechanics
             _column.localPosition = new Vector3(Mathf.Sin(Time.time * 5f) * 0.05f, 0.1f, 0f);
             _cap.localPosition = new Vector3(0f, top + 0.1f, 0f);
             _spray.transform.localPosition = new Vector3(0f, top, 0f);
+            // O jato chega ao topo da coluna no tempo de vida de cada nuvem.
+            var jetMain = _jet.main;
+            jetMain.startSpeed = top / JetLifeS;
+            var capMain = _capFoam.main;
+            capMain.startSpeed = 2.2f;
             // Espuma que sobe colada na coluna: mostra a direção do jato num quadro parado.
             for (var i = 0; i < _risers.Length; i++)
             {

@@ -83,6 +83,27 @@ namespace Bento.Tests
             }
             var lava = Nearest<Lava>(app, _ => true);
             if (lava != null) Near(app, lava.transform.position + Vector3.up * 0.5f, 5f, 2f, "lava");
+            // Mão de fumaça (cena do montanha-5) em três poses: esticando aberta, agarrando, se desfazendo.
+            var cam = app.Game.Camera.Camera.transform;
+            var flat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+            var wrist = cam.position + flat * 9f + Vector3.down * 3f;
+            var prey = new GameObject("Alvo").transform;
+            prey.position = cam.position + flat * 6f + Vector3.up * 1.5f + Vector3.Cross(Vector3.up, flat) * 1.5f;
+            var hand = SmokeHand.Create(null, wrist, 4f);
+            hand.transform.rotation = Quaternion.LookRotation(-flat);
+            hand.Reach(prey, 1.2f);
+            var eye = cam.position + Vector3.up * 0.5f;
+            var at = wrist + Vector3.up * 3.5f;
+            yield return new WaitForSeconds(1.3f);
+            Shoot(app.Game.Camera.Camera, (eye, at), "mao-aberta");
+            hand.Grab();
+            yield return new WaitForSeconds(0.7f);
+            Shoot(app.Game.Camera.Camera, (eye, at), "mao-fechada");
+            hand.Dissolve(1.5f);
+            yield return new WaitForSeconds(0.8f);
+            Shoot(app.Game.Camera.Camera, (eye, at), "mao-desfazendo");
+            if (hand != null) Object.Destroy(hand.gameObject);
+            Object.Destroy(prey.gameObject);
             Close(app);
             yield return null;
 

@@ -205,6 +205,7 @@ namespace Bento.Core
                 renderer.lengthScale = 1f;
             }
             if (spec.Shape != Look.Square) Shaped(ps, renderer, spec);
+            else Soft(ps, spec);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
@@ -215,6 +216,22 @@ namespace Bento.Core
             ps.Simulate(spec.Life * 0.6f, true, true, true);
             ps.Play();
         }
+
+        // Figura macia do kit (cartão 97): folha que gira, gota de chuva, estrela que pisca, ponto macio.
+        // O que pisca ou é fogo brilha (escreve alfa); neve, areia, cinza e pólen pegam a luz do nível.
+        private static void Soft(ParticleSystem ps, Spec spec)
+        {
+            var star = spec.Name == "Glitter" || spec.Name == "Glints" || spec.Name == "Sparkles";
+            var look = spec.Spin ? Fx.Look.Leaf : spec.Stretch ? Fx.Look.Drop : star ? Fx.Look.Star : Fx.Look.Dot;
+            var glow = spec.Blink || spec.Name == "Sparks" || spec.Name == "Motes";
+            Fx.Style(ps, look, !glow, glow, Fx.NoGround, glow ? 0.4f : 0f, glow ? 1.3f : 1f);
+            if (look != Fx.Look.Dot && look != Fx.Look.Star) return;
+            // O ponto macio some na borda: um pouco maior para ocupar o mesmo lugar do quadradinho antigo.
+            var main = ps.main;
+            main.startSize = new ParticleSystem.MinMaxCurve(spec.MinSize * SoftGrow, spec.MaxSize * SoftGrow);
+        }
+
+        private const float SoftGrow = 1.7f;
 
         // Anel e disco deitados no chão (respingo, ondinha, sombra de nuvem) e pássaro que bate asa.
         private static void Shaped(ParticleSystem ps, ParticleSystemRenderer renderer, Spec spec)
@@ -314,6 +331,11 @@ namespace Bento.Core
         {
             // Entrou ou saiu do óculos: refaz as camadas com o teto certo.
             if (_goggles != GogglesDisplay.Running && Theme.Length > 0) SetTheme(Theme);
+            // Pausa (Fx.Paused): neve e folhas congelam no ar e seguem depois.
+            var held = false;
+            foreach (var layer in _layers)
+                if (layer != null) held |= Fx.Hold(layer);
+            if (held) return;
             foreach (var layer in _layers)
                 if (layer != null) Place(layer, _heights[layer]);
         }

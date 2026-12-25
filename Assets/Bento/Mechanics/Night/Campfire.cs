@@ -99,7 +99,7 @@ namespace Bento.Mechanics
             main.maxParticles = MaxSparks;
             main.startLifetime = new ParticleSystem.MinMaxCurve(SparkLifeS * 0.6f, SparkLifeS);
             main.startSpeed = new ParticleSystem.MinMaxCurve(SparkRiseMps * 0.6f, SparkRiseMps * 1.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.15f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.1f), new Color(1f, 0.9f, 0.3f));
             var shape = _sparks.shape;
@@ -121,10 +121,8 @@ namespace Bento.Mechanics
             var size = _sparks.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.2f));
-            var renderer = _sparks.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            // Faísca do kit: ponto macio que brilha (cartão 97).
+            Fx.Style(_sparks, Fx.Look.Dot, false, true, Fx.NoGround, 0.3f, 1.6f);
             _sparks.Play();
         }
 

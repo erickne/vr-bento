@@ -2,14 +2,15 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    /// <summary>Anel de esferinhas que se afasta do centro, encolhe e some.</summary>
+    /// <summary>
+    /// Anel que se abre do centro e some: desde o cartão 97 é um anel macio deitado no chão com estrelinhas na
+    /// borda, soltos no pool do FxField (sem 12 esferas por anel).
+    /// </summary>
     public sealed class Ring : MonoBehaviour
     {
-        private const int Beads = 12;
-        private const float BeadSize = 0.14f; // metros
+        private const int Beads = 12;          // estrelinhas na borda
+        private const float BeadSize = 0.22f;  // m de cada estrelinha
 
-        private Transform[] _beads;
-        private float _radius;
         private float _seconds;
         private float _age;
 
@@ -23,33 +24,27 @@ namespace Bento.Core
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.position = position;
             var ring = go.AddComponent<Ring>();
-            ring._radius = radius;
             ring._seconds = Mathf.Max(0.05f, seconds);
-            ring._beads = new Transform[Beads];
-            for (var i = 0; i < Beads; i++)
-                ring._beads[i] = Art.Part(PrimitiveType.Sphere, go.transform, Vector3.zero, Vector3.one * BeadSize, color).transform;
-            ring.Layout(0f);
-            return ring;
-        }
-
-        private void Layout(float t)
-        {
-            var r = _radius * (0.2f + 0.8f * t);
-            var scale = BeadSize * (1f - t);
-            for (var i = 0; i < Beads; i++)
+            var field = FxField.For(go.transform);
+            var c = color; c.a = Mathf.Max(0.6f, c.a);
+            field.Emit(FxField.Shot.Ring, position + Vector3.up * 0.05f, Vector3.zero, radius * 2.2f, ring._seconds, c);
+            // As estrelinhas saem do raio pequeno para o grande no mesmo tempo do anel.
+            var beads = Mathf.Max(4, Mathf.RoundToInt(Beads * Mathf.Lerp(0.5f, 1f, Fx.RateScale)));
+            var speed = radius * 0.8f / ring._seconds;
+            for (var i = 0; i < beads; i++)
             {
-                var a = i * Mathf.PI * 2f / Beads;
-                _beads[i].localPosition = new Vector3(Mathf.Cos(a) * r, 0.05f, Mathf.Sin(a) * r);
-                _beads[i].localScale = Vector3.one * scale;
+                var a = i * Mathf.PI * 2f / beads;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                field.Emit(FxField.Shot.Bits, position + dir * radius * 0.2f + Vector3.up * 0.12f, dir * speed, BeadSize, ring._seconds, Color.Lerp(color, Color.white, 0.3f));
             }
+            return ring;
         }
 
         private void Update()
         {
-            if (Finished) return;
+            if (Finished || Fx.Paused) return;
             _age += Time.deltaTime;
-            if (_age >= _seconds) { Finished = true; Destroy(gameObject); return; }
-            Layout(_age / _seconds);
+            if (_age >= _seconds) { Finished = true; Destroy(gameObject); }
         }
     }
 }
