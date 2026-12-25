@@ -32,7 +32,11 @@ namespace Bento.Mechanics
         private const float ChimneyM = 0.55f;        // m de lado da chaminé
         private const float ChimneySinkM = 0.2f;     // m que o pé da chaminé entra na água do telhado
         private const float ChimneyOverM = 0.5f;     // m que a chaminé passa da cumeeira
-        private const float ChimneyAlongZ = 0.22f;   // fração do comprimento da casa, do meio até a chaminé (para longe da porta)
+        private const float ChimneyAcross = 0.55f;   // fração da meia largura do telhado, da cumeeira até a chaminé
+        private const float ChimneyFromEndM = 0.75f; // m da ponta do telhado até o meio da chaminé (fica num canto)
+        private const float ChimneyClearM = 0.9f;    // m livres em volta da chaminé: nada da fase mais perto, nem caminho passando
+        private const float RoofNearM = 3f;          // m em volta do telhado onde uma peça da fase conta como vizinha dele
+        private const float RoofBelowM = 1f;         // m abaixo do pé do telhado até onde a vizinha ainda conta (topo de escada, deque)
         private const float WholeAlpha = 0.999f;     // opacidade a partir da qual a peça conta como inteira
         private static Shader _clearShader;
 
@@ -53,7 +57,11 @@ namespace Bento.Mechanics
         // Enfeite só de desenho (telhas, portas, janelas, placa): some enquanto alguma peça do grupo está transparente.
         private GameObject _roofTrim;
         private GameObject _wallTrim;
-        private Vector3 _chimneyTop;
+        private string _door = "s";
+        private bool _cabin;
+
+        /// <summary>Verdadeiro se a casa ganhou a chaminé firme no telhado (falso: sem lugar livre, ou não é cabana).</summary>
+        public bool SolidChimney { get; private set; }
         private Collider _upperFloor;
 
         private Transform _roof;
@@ -101,6 +109,8 @@ namespace Bento.Mechanics
             var look = args.GetString("look", "cabin");
             var door = args.GetString("door", "s").ToLowerInvariant();
             _wallHeight = _h * floors;
+            _door = door;
+            _cabin = look != "ruin" && look != "tent";
             _hasRoof = look != "ruin";
 
             var wallColor = look == "tent" ? new Color(0.9f, 0.55f, 0.3f) : look == "ruin" ? new Color(0.6f, 0.6f, 0.58f) : new Color(0.85f, 0.7f, 0.5f);
@@ -184,17 +194,16 @@ namespace Bento.Mechanics
                 _roofPieces.Add(MakePiece(slab, slab.AddComponent<BoxCollider>(), red));
             }
             if (Objetos.Off) return;   // BENTO_OBJETOS=0 é a casa de antes, sem empena nem chaminé
-            Closings(door, wallColor, half);
-            if (Vida.On)
-                _roofTrim = HouseTrim.Roof(_roof, half, RoofRise, _d + 2f * RoofOverhang, RoofThickness, _chimneyTop, ChimneyM, red, Stone);
+            Gables(wallColor);
+            if (Vida.On) _roofTrim = HouseTrim.Roof(_roof, half, RoofRise, _d + 2f * RoofOverhang, RoofThickness, red);
         }
 
         private static readonly Color Stone = new Color(0.62f, 0.6f, 0.58f);
 
-        // Cartão 98: empenas (o telhado era aberto nas pontas) e chaminé. São firmes como parecem e são peças do
-        // telhado: ficam transparentes com ele e a câmera passa. Valem em todo nível de gráfico, para a colisão
-        // não depender do desenho.
-        private void Closings(string door, Color wallColor, float half)
+        // Cartão 98: empenas (o telhado era aberto nas pontas). São firmes como parecem e são peças do telhado:
+        // ficam transparentes com ele e a câmera passa. Valem em todo nível de gráfico, para a colisão não
+        // depender do desenho.
+        private void Gables(Color wallColor)
         {
             var gable = RoundMesh.Roof(_w, RoofRise - GableGapM, WallThickness, 0.05f);
             for (var end = -1; end <= 1; end += 2)
@@ -206,18 +215,100 @@ namespace Bento.Mechanics
                 hull.convex = true;
                 _roofPieces.Add(MakePiece(wall, hull, wallColor));
             }
-            // Chaminé na água da direita, na metade longe da porta; o pé entra no telhado e o topo passa da cumeeira.
-            var x = half * 0.5f;
-            var z = (door == "n" ? -1f : 1f) * _d * ChimneyAlongZ;
-            var foot = RoofRise * 0.5f - ChimneySinkM;
+        }
+
+        // A chaminé é firme e fica em cima de onde se anda, então só entra depois que a fase inteira está montada
+        // (no primeiro quadro) e só num canto do telhado que não atrapalha ninguém.
+        private void Start()
+        {
+            if (!_cabin || Objetos.Off || _roof == null) return;
+            if (FreeChimneySpot(out var spot)) Chimney(spot);
+            else if (_wallTrim != null) HouseTrim.Flue(_wallTrim.transform, _w, _d, _wallHeight, _door, WallThickness, Stone);
+        }
+
+        // Os quatro cantos do telhado, primeiro os de trás (longe da porta). Um canto serve se nenhuma peça da fase
+        // que está no telhado ou encostada nele (coletável, item, bandeira, mola, ponta de tirolesa, topo de
+        // escada, beira de deque) fica a menos de ChimneyClearM, e se a chaminé não fica na linha entre duas delas
+        // (o caminho de quem sobe até o que está lá em cima).
+        private bool FreeChimneySpot(out Vector3 spot)
+        {
+            spot = Vector3.zero;
+            var half = _w * 0.5f + RoofOverhang;
+            var x = half * ChimneyAcross;
+            var z = _d * 0.5f + RoofOverhang - ChimneyFromEndM;
+            var backX = _door == "l" ? -1f : 1f;
+            var backZ = _door == "n" ? -1f : 1f;
+            var near = Neighbours(half);
+            foreach (var side in new[] { new Vector2(backX, backZ), new Vector2(-backX, backZ), new Vector2(backX, -backZ), new Vector2(-backX, -backZ) })
+            {
+                var local = new Vector3(side.x * x, 0f, side.y * z);
+                if (!Clear(_roof.TransformPoint(local), near)) continue;
+                spot = local;
+                return true;
+            }
+            return false;
+        }
+
+        // Caixas (no mundo) das outras peças da fase perto do telhado, da altura dele para cima.
+        private List<Bounds> Neighbours(float half)
+        {
+            var near = new List<Bounds>();
+            if (Game == null || Game.LevelRoot == null) return near;
+            Physics.SyncTransforms();
+            var center = _roof.position;
+            var reach = Mathf.Max(half, _d * 0.5f + RoofOverhang);
+            foreach (var other in Game.LevelRoot.GetComponentsInChildren<MechanicBehaviour>())
+            {
+                if (other == this || other.transform.IsChildOf(transform)) continue;
+                var box = new Bounds(other.transform.position, Vector3.zero);
+                foreach (var collider in other.GetComponentsInChildren<Collider>()) box.Encapsulate(collider.bounds);
+                if (box.max.y < center.y - RoofBelowM) continue;
+                // Zona, clima e arena cobrem a casa inteira: são lugar, não coisa no telhado.
+                if (box.extents.x > reach + RoofNearM && box.extents.z > reach + RoofNearM) continue;
+                if (Flat(box.ClosestPoint(new Vector3(center.x, Mathf.Clamp(center.y, box.min.y, box.max.y), center.z)) - center) > reach + RoofNearM) continue;
+                near.Add(box);
+            }
+            return near;
+        }
+
+        private static bool Clear(Vector3 at, List<Bounds> near)
+        {
+            var keep = ChimneyClearM + ChimneyM * 0.5f;
+            for (var i = 0; i < near.Count; i++)
+            {
+                var a = Touch(near[i], at);
+                if (Flat(a - at) < keep) return false;
+                for (var j = i + 1; j < near.Count; j++)
+                {
+                    // Distância da chaminé ao segmento entre as duas peças, vista de cima.
+                    var b = Touch(near[j], at);
+                    Vector2 from = new Vector2(a.x, a.z), along = new Vector2(b.x - a.x, b.z - a.z), to = new Vector2(at.x, at.z);
+                    var t = along.sqrMagnitude < 0.0001f ? 0f : Mathf.Clamp01(Vector2.Dot(to - from, along) / along.sqrMagnitude);
+                    if ((from + along * t - to).magnitude < keep) return false;
+                }
+            }
+            return true;
+        }
+
+        // Ponto da caixa mais perto de at (na altura da caixa).
+        private static Vector3 Touch(Bounds box, Vector3 at) => box.ClosestPoint(new Vector3(at.x, Mathf.Clamp(at.y, box.min.y, box.max.y), at.z));
+
+        private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        // Chaminé num canto do telhado: o pé entra na água e o topo passa da cumeeira. Firme, e peça do telhado.
+        private void Chimney(Vector3 spot)
+        {
+            var half = _w * 0.5f + RoofOverhang;
+            var foot = RoofRise * (1f - Mathf.Abs(spot.x) / half) - ChimneySinkM;
             var top = RoofRise + ChimneyOverM;
             var size = new Vector3(ChimneyM, top - foot, ChimneyM);
-            var chimney = Art.Soft(RoundMesh.SoftBox(size, 0.04f, 1), _roof, new Vector3(x, (foot + top) * 0.5f, z), Stone);
+            var chimney = Art.Soft(RoundMesh.SoftBox(size, 0.04f, 1), _roof, new Vector3(spot.x, (foot + top) * 0.5f, spot.z), Stone);
             chimney.name = "Chimney";
             var box = chimney.AddComponent<BoxCollider>();
             box.size = size;
             _roofPieces.Add(MakePiece(chimney, box, Stone));
-            _chimneyTop = new Vector3(x, top, z);
+            SolidChimney = true;
+            if (_roofTrim != null) HouseTrim.ChimneyTop(_roofTrim.transform, new Vector3(spot.x, top, spot.z), ChimneyM, Stone);
         }
 
         /// <summary>Piso a altura h com um vão junto a uma parede, onde mora a escada que sobe por dentro.</summary>

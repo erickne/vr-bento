@@ -11,6 +11,8 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class Pyramid : CastlePiece
     {
+        private const float WornCornerM = 0.3f;   // m de quina gasta nos degraus grandes (só no desenho)
+
         /// <summary>Altura de cada degrau da pirâmide, em metros.</summary>
         public const float TierM = CastleKit.StoreyM;
         /// <summary>Largura de cada terraço, em metros.</summary>
@@ -95,7 +97,14 @@ namespace Bento.Mechanics
             for (var k = 1; k < Tiers; k++)
             {
                 var s = s0 - k * InsetM;
-                Site.Block(new Vector3(0f, k * H + (H - 0.3f) * 0.5f, 0f), new Vector3(2f * s, H - 0.3f, 2f * s), Style.Vary(Style.Wall, k % 2 * 0.5f), 0f, upper);
+                var tierSize = new Vector3(2f * s, H - 0.3f, 2f * s);
+                var tier = Site.Block(new Vector3(0f, k * H + (H - 0.3f) * 0.5f, 0f), tierSize, Style.Vary(Style.Wall, k % 2 * 0.5f), 0f, upper);
+                if (Vida.On)
+                {
+                    // Cartão 98: quinas gastas pelo vento. Só o desenho arredonda (para dentro); o colisor é a caixa de antes.
+                    tier.transform.localScale = Vector3.one;
+                    tier.GetComponent<MeshFilter>().sharedMesh = RoundMesh.SoftBox(tierSize, WornCornerM, 2);
+                }
                 CastleParts.Floor(Site, new Vector3(0f, (k + 1) * H, 0f), 2f * s, 2f * s, Style.Trim, upper, "", 0f, false);
             }
             for (var k = 0; k < Tiers - 1; k++) Terrace(k, s0, upper);

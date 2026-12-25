@@ -144,7 +144,10 @@ modelos postos pela fase (`prop`: palmeira, árvore, cogumelo) balançam ou resp
 
 `House` ganhou duas coisas firmes e um enfeite. Firmes (peças do telhado, com colisor, ficam transparentes com
 ele; valem em todo nível de gráfico e só saem com `BENTO_OBJETOS=0`): as duas empenas, que fecham as pontas do
-telhado, e a chaminé. Os colisores de antes (paredes, lajes, piso de cima) não mudaram. Enfeite (`HouseTrim`, só
+telhado, e a chaminé. A chaminé entra no primeiro quadro, com a fase já montada, num canto do telhado (primeiro
+os de trás) onde nenhuma outra peça da fase fica a menos de 0,9 m nem tem o caminho entre duas delas passando por
+ali (`House.FreeChimneySpot`); sem canto livre a casa ganha uma boca de fogão só de desenho na parede de trás,
+acima da cabeça. Os colisores de antes (paredes, lajes, piso de cima) não mudaram. Enfeite (`HouseTrim`, só
 com `Vida.On`, sem colisor): telhas sobre as lajes no mesmo beiral, cumeeira, chapéu e fumaça da chaminé, cantos
 roliços, viga no alto, batentes e verga, porta de duas folhas abertas e encostadas na parede (8 cm), janelas
 acesas e a placa pendurada que balança, com o braço a 2,5 m e a ponta de baixo acima da cabeça do robô (1,2 m).
@@ -157,3 +160,23 @@ amassa (`Balanco`) na troca e quando faltam porcas.
 
 Vídeo com volta em torno do alvo: `BENTO_OBJETOS_ORBITA=150 BENTO_OBJETOS_ANGULO=105 BENTO_OBJETOS_PERTO=1`
 (graus da volta, de onde começa, e a criança vai para perto do alvo para os efeitos saírem).
+
+### Grupo 1, parte (c): construções grandes (Mechanics/Castle)
+
+Tudo só no desenho e só com `Vida.On`; sem gráfico (ou com `BENTO_OBJETOS=0`) volta a montagem antiga, com o
+movimento por script. Nenhum colisor mudou e nenhuma peça firme nova entrou.
+
+- **Peças paradas juntadas**: `CastlePiece` chama `Art.Merge(Site.Art)` depois de `Make`. O grupo `Art` (o que
+  não esmaece) vira uma malha por cor em cada construção. Quem cria peça em `Site.Art` não deve guardar a
+  referência para mexer depois: ponha em `Site.Live` ou num `Site.Group`.
+- **Bandeira** (`CastleFlag`): um `RoundMesh.Cloth` com `Vida.Kind.Cloth`; o script das faixas fica desligado.
+- **Moinho**: armação das pás juntada, pano de verdade em cada pá (ondula na beira); o giro continua do `CastleMotion`.
+- **Farol**: o facho são dois cones de luz (`RoundMesh.Lathe`) no lugar das duas ripas; mesmo giro, mesmo alcance.
+- **Navio**: velas de pano presas na verga, a barra de baixo ondula devagar; o balanço do conjunto continua.
+- **Fábrica**: engrenagem com aro, raios, miolo e dentes (uma malha por cor), girando como antes.
+- **Pirâmide**: os degraus grandes ganham quina gasta (`SoftBox` do mesmo tamanho, arredondado para dentro).
+- **Vila na árvore**: as copas balançam no vento (`Vida.Kind.Sway`); o colisor da copa fica parado.
+- **Pano visto de frente**: a onda do `Vida.Kind.Cloth` ia só na direção da normal e de frente não aparecia;
+  agora a beira solta também sobe e desce (`VidaClothFlap` em `Vida.cginc`). Vale para todo pano do jogo.
+
+Vídeo de construção alta: `BENTO_OBJETOS_RECUO=1.5` afasta a câmera da volta (com `BENTO_OBJETOS_ORBITA`).

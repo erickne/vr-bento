@@ -11,6 +11,9 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class Ship : CastlePiece
     {
+        private const float SailBillowM = 0.1f;       // m de onda na beira de baixo da vela de pano (cartão 98)
+        private const float SailBillowSpeed = 0.35f;  // vela grande ondula devagar (1 = bandeirola)
+
         /// <summary>Altura do convés, em metros.</summary>
         public const float DeckM = 3f;
         /// <summary>Largura do casco, em metros.</summary>
@@ -226,14 +229,25 @@ namespace Bento.Mechanics
                 var y = i * 2.6f;
                 var w = 5.6f - i * 1.4f;
                 Art.Part(PrimitiveType.Cube, sails, new Vector3(0f, y + 2.3f, -0.2f), new Vector3(w + 0.6f, 0.15f, 0.15f), Style.Wood);
-                var cloth = Art.Part(PrimitiveType.Cube, sails, new Vector3(0f, y + 1.15f, 0.1f), new Vector3(w, Wreck ? 1.2f : 2.2f, 0.08f), sail);
+                var drop = Wreck ? 1.2f : 2.2f;
+                if (Vida.On)
+                {
+                    // Cartão 98: vela de pano presa na verga (o lado preso do pano fica em cima), que enfuna devagar.
+                    var soft = Art.Soft(RoundMesh.Cloth(drop, w, 6, 6), sails, new Vector3(0f, y + 1.15f + drop * 0.5f, 0.1f), sail);
+                    soft.transform.localRotation = Quaternion.Euler(0f, 0f, (Wreck ? 12f : 0f) - 90f);
+                    Vida.Mark(soft, Vida.Kind.Cloth, SailBillowM, SailBillowSpeed);
+                    continue;
+                }
+                var cloth = Art.Part(PrimitiveType.Cube, sails, new Vector3(0f, y + 1.15f, 0.1f), new Vector3(w, drop, 0.08f), sail);
                 if (Wreck) cloth.transform.localRotation = Quaternion.Euler(0f, 0f, 12f);
             }
             if (!Wreck)   // caveira simpática: um círculo e dois olhos
             {
-                Art.Part(PrimitiveType.Cylinder, sails, new Vector3(0f, 1.2f, 0.16f), new Vector3(1f, 0.02f, 1f), new Color(0.2f, 0.2f, 0.25f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                // Com a vela de pano a caveira fica um palmo à frente, para a onda do pano não engolir.
+                var front = Vida.On ? SailBillowM : 0f;
+                Art.Part(PrimitiveType.Cylinder, sails, new Vector3(0f, 1.2f, 0.16f + front), new Vector3(1f, 0.02f, 1f), new Color(0.2f, 0.2f, 0.25f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 foreach (var x in new[] { -0.2f, 0.2f })
-                    Art.Part(PrimitiveType.Sphere, sails, new Vector3(x, 1.3f, 0.2f), Vector3.one * 0.18f, Color.white);
+                    Art.Part(PrimitiveType.Sphere, sails, new Vector3(x, 1.3f, 0.2f + front), Vector3.one * 0.18f, Color.white);
             }
             var billow = sails.gameObject.AddComponent<CastleMotion>();
             billow.Mode = CastleMotion.Kind.Swing; billow.Axis = Vector3.right; billow.Speed = 0.35f; billow.Amount = 4f;

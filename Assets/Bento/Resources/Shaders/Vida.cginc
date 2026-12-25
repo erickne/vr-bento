@@ -7,6 +7,7 @@
 
 static const float VidaSwayHz = 0.8;      // idas e voltas do vento por segundo (vezes 2 pi no seno)
 static const float VidaClothHz = 5.0;     // batidas do pano
+static const float VidaClothFlap = 0.9;   // quanto a beira solta sobe e desce, em partes da queda do pano
 static const float VidaClothWaves = 7.0;  // radianos de onda do lado preso até a ponta solta
 static const float VidaBreatheHz = 2.0;
 static const float VidaSpinRad = 1.5708;  // radianos por segundo do giro (um quarto de volta)
@@ -35,7 +36,9 @@ void VidaMove(inout float4 vertex, inout float3 normal, float4 mark, float alpha
         // Pano: a onda corre do lado preso para a ponta solta, que também cai um pouco.
         float wave = sin(t * VidaClothHz - alpha * VidaClothWaves) + 0.4 * sin(t * VidaClothHz * 0.37 - alpha * 3.1);
         vertex.xyz += normal * (wave * amount * alpha);
-        vertex.xyz += mul((float3x3)unity_WorldToObject, float3(0.0, -amount * 0.5 * alpha * (0.5 + 0.5 * sin(t * 1.3)), 0.0));
+        // De frente a onda acima quase não aparece (vai na direção de quem olha): a beira solta também sobe e desce.
+        float flap = 0.5 + 0.5 * sin(t * 1.3) - VidaClothFlap * sin(t * VidaClothHz * 0.7 - alpha * 4.0);
+        vertex.xyz += mul((float3x3)unity_WorldToObject, float3(0.0, -amount * 0.5 * alpha * flap, 0.0));
     }
     else if (kind < 3.5)
     {

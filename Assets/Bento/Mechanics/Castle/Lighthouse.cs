@@ -11,6 +11,9 @@ namespace Bento.Mechanics
     {
         private const float BeamSpinDegPerS = 40f;
         private const float CageRM = 2.3f;
+        private const float BeamNearM = 0.15f;   // raio do facho junto da lâmpada
+        private const float BeamFarM = 0.55f;    // raio do facho na ponta
+        private const float BeamLenM = 6.5f;     // comprimento do facho, o mesmo de antes
 
         protected override string DefaultLook => "red";
         protected override int MaxFloors => 6;
@@ -41,8 +44,19 @@ namespace Bento.Mechanics
             lamp.SetParent(Site.Live, false);
             lamp.localPosition = Vector3.up * (y + 1.9f);
             Art.Part(PrimitiveType.Sphere, lamp, Vector3.zero, Vector3.one * 0.8f, Style.Glow);
-            Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, 3.5f), new Vector3(0.5f, 0.35f, 6f), Color.Lerp(Style.Glow, Color.white, 0.4f));
-            Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, -3.5f), new Vector3(0.5f, 0.35f, 6f), Color.Lerp(Style.Glow, Color.white, 0.4f));
+            var light = Color.Lerp(Style.Glow, Color.white, 0.4f);
+            if (Vida.On)
+            {
+                // Cartão 98: o facho abre para longe (um cone de luz de cada lado), em vez de duas ripas.
+                var beam = RoundMesh.Lathe(new[] { new Vector2(0f, 0f), new Vector2(BeamNearM, 0f), new Vector2(BeamFarM, BeamLenM), new Vector2(0f, BeamLenM) }, 8);
+                for (var side = 0; side < 2; side++)
+                    Art.Soft(beam, lamp, Vector3.zero, light, false).transform.localRotation = Quaternion.Euler(90f, side * 180f, 0f);
+            }
+            else
+            {
+                Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, 3.5f), new Vector3(0.5f, 0.35f, 6f), light);
+                Art.Part(PrimitiveType.Cube, lamp, new Vector3(0f, 0f, -3.5f), new Vector3(0.5f, 0.35f, 6f), light);
+            }
             lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0f).Radius = 10f;
             var spin = lamp.gameObject.AddComponent<CastleMotion>();
             spin.Speed = BeamSpinDegPerS;
