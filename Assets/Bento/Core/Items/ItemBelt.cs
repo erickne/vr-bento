@@ -36,6 +36,8 @@ namespace Bento.Core
         public string Preferred => _preferred;
         /// <summary>Itens que dá para usar nesta fase, na ordem em que foram registrados (a bolha primeiro).</summary>
         public IReadOnlyList<string> Available => _available;
+        /// <summary>Todos os itens de uso que existem no jogo, na ordem de registro (a bolha primeiro).</summary>
+        public IReadOnlyList<string> Registered => _registered;
         /// <summary>Itens que a criança tem, em qualquer fase (sem a bolha), em ordem de registro e depois de nome.</summary>
         public string[] Owned
         {

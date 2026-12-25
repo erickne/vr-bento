@@ -15,6 +15,7 @@ namespace Bento.Core
         private const float GapPx = 14f;
         private const float BelowTopPx = 140f;       // abaixo do cartão da missão; embaixo ficam os botões do polegar
         private const float PadPx = 10f;
+        private const float MaxRowPx = 780f;         // fileira mais larga que isto encolhe os ícones (cinto cheio, cartão 105)
         private const float TapSlackPx = 12f;        // folga do toque em volta de cada ícone (pixels de referência)
         private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
         private static readonly Color ActiveBack = new Color(1f, 0.85f, 0.2f, 0.95f);
@@ -109,19 +110,22 @@ namespace Bento.Core
             var width = PadPx * 2f;
             foreach (var item in items) width += (belt.IsActive(item) ? IconPx : SmallIconPx) + GapPx;
             width -= GapPx;
+            // Cinto cheio: todos os ícones encolhem juntos para a fileira não passar por baixo dos cantos do HUD.
+            var fit = Mathf.Min(1f, MaxRowPx / width);
+            width *= fit;
             _back.rectTransform.sizeDelta = new Vector2(width, IconPx + PadPx * 2f);
             var left = new Vector2(0f, 0.5f);
             var middle = new Vector2(0.5f, 0.5f);
-            var x = -width * 0.5f + PadPx;
+            var x = -width * 0.5f + PadPx * fit;
             foreach (var item in items)
             {
                 var active = belt.IsActive(item);
-                var size = active ? IconPx : SmallIconPx;
+                var size = (active ? IconPx : SmallIconPx) * fit;
                 var chip = UiKit.Panel("Item_" + item, _row, active ? ActiveBack : IdleBack, middle, left, new Vector2(x, 0f), Vector2.one * size);
                 var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(belt.IconOf(item)), middle, middle, Vector2.zero, Vector2.one * size * 0.8f);
                 if (!active) icon.color = new Color(1f, 1f, 1f, 0.7f);
                 _chips.Add((item, chip.rectTransform));
-                x += size + GapPx;
+                x += size + GapPx * fit;
             }
         }
     }

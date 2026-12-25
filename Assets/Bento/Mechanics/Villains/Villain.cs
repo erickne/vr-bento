@@ -576,6 +576,8 @@ namespace Bento.Mechanics
 
         private void Catch()
         {
+            // A bolha-escudo segurou: o vilão desiste e volta para casa.
+            if (ShieldTool.Absorb(Game)) { State = VillainState.Return; return; }
             Game.Events.Publish(new PlayerCaught { By = _look, Position = Player.Body.position });
             var lost = Mathf.Min(NutsLostMax, Game.Inventory.Get(NutKind));
             if (lost > 0) Game.Inventory.Spend(NutKind, lost);

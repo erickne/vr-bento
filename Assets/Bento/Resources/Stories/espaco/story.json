@@ -50,7 +50,8 @@
     "mirror",
     "secret",
     "arena",
-    "boss_armadillo"
+    "boss_armadillo",
+    "itempickup"
   ],
   "characters": [
     {

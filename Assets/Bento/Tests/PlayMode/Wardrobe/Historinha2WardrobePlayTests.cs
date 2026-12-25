@@ -55,7 +55,7 @@ namespace Bento.Tests
                 Assert.IsTrue(app.Wardrobe.Owns("lua_aneis"));
                 Assert.IsFalse(app.Wardrobe.Owns("lua_botas"));
                 Assert.Greater(app.WardrobeScreen.Avatar.HeadAnchor.childCount, 0, "o anel vestido aparece na cabeça");
-                Assert.AreEqual("1/3", app.WardrobeScreen.GetComponentsInChildren<UnityEngine.UI.Text>(true)
+                Assert.AreEqual("1/5", app.WardrobeScreen.GetComponentsInChildren<UnityEngine.UI.Text>(true)
                     .First(t => t.name == "Count_" + CosmeticWorld.Moon).text);
                 app.WardrobeScreen.BackButton.onClick.Invoke();
                 yield return null;

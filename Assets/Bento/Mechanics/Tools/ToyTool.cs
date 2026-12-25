@@ -28,6 +28,9 @@ namespace Bento.Mechanics
         /// <summary>Segundos de recarga depois de usar.</summary>
         protected abstract float CooldownS { get; }
 
+        /// <summary>Dá para usar agora? Falso segura o toque por um instante sem gastar a recarga (bota de mola no ar).</summary>
+        protected virtual bool Ready => true;
+
         /// <summary>Quanto falta da recarga: 1 logo depois de usar, 0 pronta.</summary>
         public float RechargeLeft => Mathf.Clamp01(_cooldown / CooldownS);
 
@@ -57,6 +60,7 @@ namespace Bento.Mechanics
             else _queuedFor -= Time.deltaTime;
             if (_queuedFor <= 0f || _cooldown > 0f) return;
             if (Game.Player == null || Game.Camera == null || Game.Player.Frozen) return;
+            if (!Ready) return;
             _queuedFor = 0f;
             _cooldown = CooldownS;
             Game.Events.Publish(new ToolRecharge { Tool = Item, Left = 1f });

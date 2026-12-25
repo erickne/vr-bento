@@ -37,6 +37,8 @@ namespace Bento.Core
             ["antenna"] = Antenna, ["door"] = Door, ["cross"] = Cross,
             ["eye"] = Eye, ["robot-back"] = RobotBack,
             ["icegun"] = IceGun, ["boomerang"] = Boomerang, ["paint"] = PaintBall, ["blower"] = Blower, ["saucer"] = SaucerIcon,
+            ["springboots"] = SpringBootsIcon, ["umbrella"] = UmbrellaIcon, ["lantern"] = LanternIcon,
+            ["shield"] = ShieldIcon, ["skate"] = SkateIcon,
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
