@@ -73,6 +73,8 @@ namespace Bento.Core
         public const string ActEmote = "emote";
         /// <summary>O ator faz um gesto (campo prop): hop, jump, cower, dizzy, laugh, point ou cheer. Vira para o alvo.</summary>
         public const string ActGesture = "gesture";
+        /// <summary>Valor do campo cam (da tomada ou da cena): a câmera como era antes, sem solver.</summary>
+        public const string CamAuthor = "autor";
 
         /// <summary>As ações que o formato aceita.</summary>
         public static readonly string[] Actions =
@@ -100,6 +102,8 @@ namespace Bento.Core
         public float fill;
         /// <summary>Outros alvos que entram no quadro junto com target (um grupo: os três coelhinhos). Quem ainda não apareceu fica de fora.</summary>
         public string[] also = System.Array.Empty<string>();
+        /// <summary>"autor": a câmera desta tomada fica exatamente como era antes do cartão 108 (sem solver, sem recuo de formato).</summary>
+        public string cam;
     }
 
     /// <summary>Uma ação sobre um ator, num instante da cena.</summary>
@@ -158,6 +162,8 @@ namespace Bento.Core
         public bool replacesOutro;
         /// <summary>Clima da música: "tense" liga a música de tensão de moodAt até moodEnd (0 = o fim da cena); vazio = a música não muda.</summary>
         public string mood;
+        /// <summary>"autor": todas as tomadas desta cena usam a câmera de antes do cartão 108 (como o campo cam da tomada).</summary>
+        public string cam;
         /// <summary>Quando a música vira, em segundos de cena.</summary>
         public float moodAt;
         /// <summary>Quando a música volta ao normal, em segundos de cena (0 = só ao fim da cena).</summary>

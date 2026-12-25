@@ -503,7 +503,8 @@
      "target": "prop:coroa",
      "seconds": 4,
      "dist": 3,
-     "lift": 1.2
+     "lift": 1.2,
+     "cam": "autor"
     },
     {
      "type": "pan",
@@ -1043,7 +1044,8 @@
      "seconds": 1.6,
      "target": "hero"
     }
-   ]
+   ],
+   "cam": "autor"
   },
   {
    "id": "cena-passarona",
@@ -1944,7 +1946,8 @@
      "type": "closeup",
      "target": "prop:ferrugem",
      "seconds": 4,
-     "dist": 3
+     "dist": 3,
+     "cam": "autor"
     }
    ],
    "actions": [
@@ -2595,7 +2598,8 @@
     {
      "type": "look",
      "target": "prop:fogo",
-     "seconds": 3
+     "seconds": 3,
+     "cam": "autor"
     },
     {
      "type": "closeup",
@@ -2978,7 +2982,8 @@
    ],
    "mood": "tense",
    "moodAt": 0,
-   "moodEnd": 5.2
+   "moodEnd": 5.2,
+   "cam": "autor"
   },
   {
    "id": "cena-alavanca",
@@ -2990,13 +2995,15 @@
     {
      "type": "look",
      "target": "kind:conveyor",
-     "seconds": 6
+     "seconds": 6,
+     "cam": "autor"
     },
     {
      "type": "closeup",
      "target": "prop:ferrugem",
      "seconds": 4,
-     "dist": 3
+     "dist": 3,
+     "cam": "autor"
     },
     {
      "type": "closeup",
@@ -3375,12 +3382,14 @@
      "type": "orbit",
      "target": "prop:rei",
      "seconds": 7,
-     "dist": 7
+     "dist": 7,
+     "cam": "autor"
     },
     {
      "type": "look",
      "target": "prop:rei",
-     "seconds": 3
+     "seconds": 3,
+     "cam": "autor"
     },
     {
      "type": "hero",

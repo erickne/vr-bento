@@ -170,5 +170,26 @@ namespace Bento.Tests
             Assert.AreEqual(-CutsceneShotSolver.Side(q, new Vector3(-3f, 0f, -4f)), CutsceneShotSolver.Side(q, new Vector3(3f, 0f, -4f)));
             Assert.AreEqual(0, CutsceneShotSolver.Side(q, new Vector3(0f, 0f, -4f)));
         }
+
+        [Test]
+        public void CamAutorUsesTheHeroShotFromBefore()
+        {
+            var hero = Vector3.zero;
+            var now = CutsceneCamera.Hero(1f, hero, Vector3.forward, Vector3.right);
+            var before = CutsceneCamera.Hero(1f, hero, Vector3.forward, Vector3.right, 0f, 0f, true);
+            Assert.AreEqual(4.2f, before.position.z, 1e-3f, "a tomada de criança de antes ficava a 4,2 m");
+            Assert.AreEqual(1.5f, before.position.y, 1e-3f);
+            Assert.Greater(before.position.z, now.position.z);
+            var shot = CutsceneCamera.Shot(Cutscene.ShotHero, 1f, hero, Vector3.forward, Vector3.right, hero, 0f, 0f, true);
+            Assert.AreEqual(before.position, shot.position);
+        }
+
+        [Test]
+        public void CamAutorIsReadFromTheShotAndTheScene()
+        {
+            var def = JsonUtility.FromJson<CutsceneDef>("{\"id\":\"x\",\"cam\":\"autor\",\"shots\":[{\"type\":\"look\",\"cam\":\"autor\"}]}");
+            Assert.AreEqual(Cutscene.CamAuthor, def.cam);
+            Assert.AreEqual(Cutscene.CamAuthor, def.shots[0].cam);
+        }
     }
 }

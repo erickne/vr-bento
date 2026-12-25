@@ -67,6 +67,10 @@ Look, closeup e orbit escolhem o lugar da câmera uma vez no começo da tomada (
 
 O lugar do autor fica se a melhor nota não for claramente melhor (1,5 vez mais 1 ponto). Alvo do tamanho de um mundo (mapa, arena) fica com o enquadramento de antes. A passagem entre tomadas corta seco se atravessaria um ator, a criança, o Bipe ou uma parede.
 
+## Câmera "autor" (sem solver)
+
+O campo `"cam": "autor"` numa tomada (ou na cena inteira) faz a câmera daquela tomada ser exatamente a de antes do cartão 108: a distância e a altura de antes na tomada de criança, o enquadramento só pela altura (sem recuo de formato nem grupo `also`), o giro de 7 lados que foge de cacto e de ator na lente, e a passagem sempre misturando. Luz, gestos, balões, clima da música e faixas finas continuam. Está ligado em cena-coelhinho e cena-fabriquinha (a cena toda), cena-capuz-conta s2, cena-ieti-fogueira s1, cena-alavanca s0 e s1, cena-magma-dorme s1 e s2, cena-ferrugem-range s2: nelas o solver ficava pior que o original.
+
 ## Ainda fraco
 
 - cena-alavanca, cena-ferrugem-range, cena-fabriquinha: cactos e pilares ainda cortam o quadro em algumas tomadas (as peças sem colisor só somem quando tampam o alvo).

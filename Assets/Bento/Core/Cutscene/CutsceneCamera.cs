@@ -12,6 +12,10 @@ namespace Bento.Core
         private const float HeroDistanceM = 3.1f;     // mais perto que antes: a criança ocupava só 15% da altura
         private const float HeroHeightM = 1.25f;
         private const float HeroSideM = 1.0f;
+        // A tomada "hero" de antes do cartão 108 (cam "autor"): mais longe, mais alta, mais de lado.
+        private const float ClassicHeroDistanceM = 4.2f;
+        private const float ClassicHeroHeightM = 1.5f;
+        private const float ClassicHeroSideM = 1.3f;
         // "look": por cima do ombro.
         private const float LookBackM = 3.6f;
         private const float LookHeightM = 2.1f;
@@ -65,7 +69,7 @@ namespace Bento.Core
         /// bipe onde o Bipe está, target o ponto do alvo. dist e height trocam os números do tipo (0 = do tipo).
         /// </summary>
         public static Pose Shot(string type, float u, Vector3 hero, Vector3 heroForward, Vector3 bipe, Vector3 target,
-            float dist = 0f, float height = 0f)
+            float dist = 0f, float height = 0f, bool classic = false)
         {
             u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u));
             var up = Vector3.up;
@@ -118,19 +122,21 @@ namespace Bento.Core
                     return Aim(pos, target);
                 }
                 default:
-                    return Hero(u, hero, heroForward, bipe, dist, height);
+                    return Hero(u, hero, heroForward, bipe, dist, height, classic);
             }
         }
 
-        /// <summary>A tomada de reserva: a criança e o Bipe, de frente.</summary>
-        public static Pose Hero(float u, Vector3 hero, Vector3 heroForward, Vector3 bipe, float dist = 0f, float height = 0f)
+        /// <summary>A tomada de reserva: a criança e o Bipe, de frente. classic: com os números de antes do cartão 108.</summary>
+        public static Pose Hero(float u, Vector3 hero, Vector3 heroForward, Vector3 bipe, float dist = 0f, float height = 0f,
+            bool classic = false)
         {
             var up = Vector3.up;
             heroForward.y = 0f;
             var front = heroForward.sqrMagnitude > 1e-6f ? heroForward.normalized : Vector3.forward;
             var side = Vector3.Cross(up, front);
-            var d = (dist > 0f ? dist : HeroDistanceM) * Mathf.Lerp(1.1f, 1f, u);
-            var pos = hero + front * d + side * HeroSideM + up * (height > 0f ? height : HeroHeightM);
+            var d = (dist > 0f ? dist : classic ? ClassicHeroDistanceM : HeroDistanceM) * Mathf.Lerp(1.1f, 1f, u);
+            var pos = hero + front * d + side * (classic ? ClassicHeroSideM : HeroSideM)
+                + up * (height > 0f ? height : classic ? ClassicHeroHeightM : HeroHeightM);
             var mid = Vector3.Lerp(hero, bipe, 0.35f) + up * HeroLookUpM;
             return Aim(pos, mid);
         }
