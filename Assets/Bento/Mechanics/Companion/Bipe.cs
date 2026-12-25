@@ -29,6 +29,8 @@ namespace Bento.Mechanics
         // Balão
         private const float BalloonSizeM = 0.5f;
         private const float BalloonAboveHeadM = 0.55f;
+        private const float StagedBalloonScreen = 0.14f;   // em cena de história: o balão ocupa esta fração da altura da tela, de qualquer distância (teto de 18%)
+        private const float StagedBalloonMinScale = 0.3f;
         private const float IconSizeM = 0.3f;
         private const float DotSizeM = 0.06f;
         private const float DotSpacingM = 0.09f;
@@ -383,6 +385,11 @@ namespace Bento.Mechanics
             if (cam == null || _balloon == null || !_balloon.gameObject.activeSelf) return;
             var away = _balloon.position - cam.transform.position;
             if (away.sqrMagnitude > 0.0001f) _balloon.rotation = Quaternion.LookRotation(away);
+            // A câmera da cena fica perto do Bipe: o balão de 0,5 m enchia a tela. Na cena ele tem tamanho constante na tela.
+            var scale = 1f;
+            if (Staged && cam.fieldOfView > 1f)
+                scale = Mathf.Max(StagedBalloonMinScale, StagedBalloonScreen * 2f * away.magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / BalloonSizeM);
+            _balloon.localScale = Vector3.one * scale;
         }
     }
 }

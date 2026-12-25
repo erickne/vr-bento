@@ -15,6 +15,8 @@ namespace Bento.Core
         private const float BobHz = 1.6f;
         private const float OvershootScale = 1.18f;
         private const float AboveM = 0.45f;           // acima do topo do ator
+        private const float ScreenFraction = 0.12f;       // altura do balão na tela, de qualquer distância (teto de 18%)
+        private const float MinScale = 0.3f;
 
         private readonly Transform _root;
         private readonly Transform _follow;
@@ -58,7 +60,10 @@ namespace Bento.Core
                 : _age < PopSeconds * 1.6f ? Mathf.Lerp(OvershootScale, 1f, (_age - PopSeconds) / (PopSeconds * 0.6f)) : 1f;
             var left = _life - _age;
             if (left < OutSeconds) pop *= Mathf.Clamp01(left / OutSeconds);
-            _root.localScale = Vector3.one * pop;
+            var fit = 1f;
+            if (cam != null && cam.fieldOfView > 1f)
+                fit = Mathf.Max(MinScale, ScreenFraction * 2f * (_root.position - cam.transform.position).magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / SizeM);
+            _root.localScale = Vector3.one * (pop * fit);
         }
 
         /// <summary>Apaga o balão.</summary>

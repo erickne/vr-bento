@@ -117,5 +117,25 @@ namespace Bento.Tests
                 Assert.IsEmpty(late, s.id);
             }
         }
+
+        [Test]
+        public void GroupShotsOnlyNameActorsTheSceneSpawns([ValueSource(nameof(Stories))] string story)
+        {
+            foreach (var s in Book(story).scenes)
+            {
+                var spawned = s.actions.Where(a => a.act == Cutscene.ActSpawn && !string.IsNullOrEmpty(a.name)).Select(a => "prop:" + a.name).ToList();
+                foreach (var shot in s.shots)
+                    foreach (var member in shot.also)
+                        Assert.Contains(member, spawned, s.id + " usa " + member + " no grupo da tomada sem criar o ator");
+            }
+        }
+
+        [Test]
+        public void RabbitsSceneFramesAllThreeRabbits()
+        {
+            var scene = Book("nave-do-bipe").scenes.First(s => s.id == "cena-coelhinho");
+            Assert.That(scene.shots[0].also, Is.EquivalentTo(new[] { "prop:h1", "prop:h2", "prop:h3", "prop:b1", "prop:b2", "prop:b3" }));
+            Assert.That(scene.shots[1].also, Is.EquivalentTo(scene.shots[0].also));
+        }
     }
 }

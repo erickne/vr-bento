@@ -2717,13 +2717,29 @@
      "type": "closeup",
      "target": "kind:hooded",
      "seconds": 4,
-     "dist": 3.5
+     "dist": 3.5,
+     "also": [
+      "prop:h1",
+      "prop:h2",
+      "prop:h3",
+      "prop:b1",
+      "prop:b2",
+      "prop:b3"
+     ]
     },
     {
      "type": "orbit",
      "target": "kind:hooded",
      "seconds": 6,
-     "dist": 5.5
+     "dist": 5.5,
+     "also": [
+      "prop:h1",
+      "prop:h2",
+      "prop:h3",
+      "prop:b1",
+      "prop:b2",
+      "prop:b3"
+     ]
     },
     {
      "type": "closeup",

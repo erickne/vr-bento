@@ -98,6 +98,8 @@ namespace Bento.Core
         public float lift;
         /// <summary>Fração da altura da tela que o alvo ocupa em look, closeup e orbit (0 = a do tipo). Bicho largo e fino pede mais.</summary>
         public float fill;
+        /// <summary>Outros alvos que entram no quadro junto com target (um grupo: os três coelhinhos). Quem ainda não apareceu fica de fora.</summary>
+        public string[] also = System.Array.Empty<string>();
     }
 
     /// <summary>Uma ação sobre um ator, num instante da cena.</summary>
