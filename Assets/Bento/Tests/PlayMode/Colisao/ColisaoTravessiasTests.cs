@@ -80,8 +80,6 @@ namespace Bento.Tests
         {
             ["birdline"] = new[] { "Bird" },                  // caixa das costas passa um pouco do corpo oval
             ["leafride"] = new[] { "Leaf" },                  // quinas da caixa passam da folha oval (< 0,4 m²)
-            ["liftpads"] = new[] { "Lift0" },                 // não explicado (< 0,5 m²; o corpo largado fica de pé)
-            ["gustcorridor"] = new[] { "Hop", "Pillar" },     // não explicado (< 0,5 m²; o corpo largado fica de pé)
         };
 
         // Peças que levam o corpo de propósito (pula, venta): corpo largado não precisa ficar parado.
