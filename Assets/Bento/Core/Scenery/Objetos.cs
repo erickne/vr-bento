@@ -53,8 +53,8 @@ namespace Bento.Core
         {
             public MeshRenderer Renderer;
             public MeshFilter Filter;
-            public Material[] OldMaterials, NewMaterials;
-            public Mesh OldMesh, NewMesh;
+            public Mesh PlainMesh, MarkedMesh;   // a malha de antes e a cópia marcada como cenário (só a cor)
+            public Mesh OldMesh, NewMesh;        // de antes e a redonda, só nas peças que arredondam
             public int Leaves;
             public float Far;
             public int Crown;       // 0 = só arredonda, 1 = copa de bolas, 2 = pinheiro de cones
@@ -127,8 +127,8 @@ namespace Bento.Core
                 if (piece.Renderer == null) continue;
                 if (piece.HideAtFull || piece.OnlyAtFull) piece.Renderer.enabled = piece.OnlyAtFull == (state == 2);
                 if (piece.OnlyAtFull) continue;
-                piece.Renderer.sharedMaterials = state > 0 ? piece.NewMaterials : piece.OldMaterials;
-                if (piece.NewMesh != null && piece.Filter != null) piece.Filter.sharedMesh = state == 2 ? piece.NewMesh : piece.OldMesh;
+                if (piece.Filter == null) continue;
+                piece.Filter.sharedMesh = state == 0 ? piece.PlainMesh : state == 2 && piece.NewMesh != null ? piece.NewMesh : piece.MarkedMesh;
             }
             if (_detail != null) _detail.enabled = state == 2;
             Shader.SetGlobalFloat(FlagId, state);
@@ -176,27 +176,26 @@ namespace Bento.Core
             foreach (var renderer in _scenery.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (Skipped(renderer.transform) || renderer.name == PropName) continue;
-                var olds = renderer.sharedMaterials;
-                var news = new Material[olds.Length];
-                var changed = false;
-                var leaves = 0;
-                for (var i = 0; i < olds.Length; i++)
-                {
-                    news[i] = ObjetosEstilo.Scenery(olds[i]);
-                    changed |= news[i] != olds[i];
-                    if (i < 31 && news[i] != olds[i] && Mathf.Abs(olds[i].GetFloat(KindId) - (float)ToyLook.Kind.Leaf) < 0.5f) leaves |= 1 << i;
-                }
-                var hidden = replaced.Contains(renderer);
-                if (!changed && !hidden) continue;
-                var piece = new Piece { Renderer = renderer, OldMaterials = olds, NewMaterials = news, HideAtFull = hidden };
                 var filter = renderer.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) continue;
+                var materials = renderer.sharedMaterials;
+                int paints = 0, leaves = 0;
+                for (var i = 0; i < materials.Length && i < 31; i++)
+                {
+                    if (!ObjetosEstilo.Paints(materials[i])) continue;
+                    paints |= 1 << i;
+                    if (Mathf.Abs(materials[i].GetFloat(KindId) - (float)ToyLook.Kind.Leaf) < 0.5f) leaves |= 1 << i;
+                }
+                var marked = ObjetosEstilo.Scenery(filter.sharedMesh, paints);
+                var hidden = replaced.Contains(renderer);
+                if (marked == filter.sharedMesh && !hidden) continue;
+                var piece = new Piece { Renderer = renderer, Filter = filter, PlainMesh = filter.sharedMesh, MarkedMesh = marked, HideAtFull = hidden };
                 if (!hidden && filter != null && filter.sharedMesh != null && IsOrganic(renderer.transform, filter.sharedMesh))
                 {
                     var crown = leaves == 0 ? 0 : CrownOf(renderer.transform, filter.sharedMesh);
                     var probe = crown > 0 ? ObjetosCopa.Tree(filter.sharedMesh, leaves, crown == 2, false, 0) : ObjetosMesh.Volume(filter.sharedMesh, leaves);
                     if (probe != filter.sharedMesh)
                     {
-                        piece.Filter = filter;
                         piece.OldMesh = filter.sharedMesh;
                         piece.Leaves = leaves;
                         piece.Crown = crown;
@@ -275,18 +274,20 @@ namespace Bento.Core
         // Materiais da malha nova, pelas cores das partes de antes: sem contorno, folha como folha.
         private static Material[] PropMaterials(string name, List<MeshRenderer> parts)
         {
-            Material Of(int part, ToyLook.Kind kind) =>
-                ObjetosEstilo.Scenery(ToyLook.Paint(parts[part].sharedMaterial.color, ToyLook.Finish.Matte, kind, false));
+            // O material da parte de antes serve como está (nenhum material novo); só a folha precisa ser folha
+            // para balançar: um material por cor de folha, o mesmo para todos os enfeites iguais.
+            Material Of(int part) => parts[part].sharedMaterial;
+            Material Leaf(int part) => ToyLook.Paint(parts[part].sharedMaterial.color, ToyLook.Finish.Matte, ToyLook.Kind.Leaf, false);
             switch (name)
             {
                 case "snowpine":
-                    return parts.Count < 3 ? null : new[] { Of(0, ToyLook.Kind.Wood), Of(1, ToyLook.Kind.Leaf), Of(2, ToyLook.Kind.Leaf) };
+                    return parts.Count < 3 ? null : new[] { Of(0), Leaf(1), Of(2) };
                 case "twisted":
-                    return parts.Count < 4 ? null : new[] { Of(0, ToyLook.Kind.Wood), Of(2, ToyLook.Kind.Leaf) };
+                    return parts.Count < 4 ? null : new[] { Of(0), Leaf(2) };
                 case "bigshroom":
-                    return parts.Count < 2 ? null : new[] { Of(0, ToyLook.Kind.Plastic), Of(1, ToyLook.Kind.Plastic) };
+                    return parts.Count < 2 ? null : new[] { Of(0), Of(1) };
                 case "burnt":
-                    return parts.Count < 1 ? null : new[] { Of(0, ToyLook.Kind.Wood) };
+                    return parts.Count < 1 ? null : new[] { Of(0) };
                 default:
                     return null;
             }

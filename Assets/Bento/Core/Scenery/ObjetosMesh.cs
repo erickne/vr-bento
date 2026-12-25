@@ -159,6 +159,7 @@ namespace Bento.Core
             mesh.subMeshCount = subs.Length;
             for (var s = 0; s < subs.Length; s++) mesh.SetTriangles(subs[s], s, false);
             mesh.RecalculateBounds();
+            ObjetosEstilo.Mark(mesh);
             return mesh;
         }
 

@@ -190,6 +190,9 @@ namespace Bento.Tests
             Assert.Greater(objetos.Volumes, 0, "floresta: há árvores para arredondar");
             var scenery = level.Root.Find("Scenery");
             int volumes = 0, sceneries = 0;
+            var materialsBefore = new HashSet<Material>();
+            foreach (var renderer in level.Root.GetComponentsInChildren<MeshRenderer>(true))
+                foreach (var material in renderer.sharedMaterials) materialsBefore.Add(material);
             foreach (var renderer in scenery.GetComponentsInChildren<MeshRenderer>())
             {
                 var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
@@ -199,8 +202,16 @@ namespace Bento.Tests
                     foreach (var n in mesh.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
                     Assert.AreEqual(mesh.vertexCount, mesh.colors32.Length);
                 }
-                foreach (var material in renderer.sharedMaterials)
-                    if (material != null && material.HasProperty("_Scenery") && material.GetFloat("_Scenery") > 0.5f) sceneries++;
+                // Cenário é marcado na malha (quarto UV), não no material: nenhum material novo por causa da cor.
+                if (mesh != null && mesh.isReadable)
+                {
+                    var marks = new List<Vector2>();
+                    mesh.GetUVs(ObjetosEstilo.MarkChannel, marks);
+                    if (marks.Count == mesh.vertexCount && marks.Exists(m => m.x > 0.5f)) sceneries++;
+                }
+                if (renderer.name != "ObjetosProp")
+                    foreach (var material in renderer.sharedMaterials)
+                        Assert.IsTrue(material == null || materialsBefore.Contains(material), renderer.name + ": o material é o de antes");
             }
             Assert.AreEqual(objetos.Volumes, volumes);
             Assert.Greater(sceneries, 0);

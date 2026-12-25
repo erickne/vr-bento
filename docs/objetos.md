@@ -8,7 +8,7 @@ Terceira etapa do gráfico novo. Mora em `Assets/Bento/Core/Scenery/Objetos*.cs`
 | Parte | Como | Onde |
 |---|---|---|
 | Árvore, moita, pedra, toco (modelos do Kenney e `Art.Rock`) | subdivisão de Loop por casca: a copa fica redonda e com gomos, o tronco fica como está; cor do vértice mais escura embaixo e entre os gomos | `ObjetosMesh` |
-| Todo o cenário (filho `Scenery`) | material de cenário (`_Scenery = 1`, um por material de origem): tom próprio pelo lugar da peça, copa com manchas largas, lado de baixo mais fundo, sol atravessando a folha, pé mais fundo e borda mais clara nas peças de quina, rajadas de vento | `ObjetosEstilo.Scenery`, `Toy.shader` |
+| Todo o cenário (filho `Scenery`) | malha marcada como cenário (quarto UV, x = 1; o material é o mesmo de antes, nenhum material novo): tom próprio pelo lugar da peça, copa com manchas largas, lado de baixo mais fundo, sol atravessando a folha, pé mais fundo e borda mais clara nas peças de quina, rajadas de vento | `ObjetosEstilo.Scenery(Mesh)`, `Toy.shader` |
 | Chão de andar | manchas largas de tom, ondas de areia, manchas úmidas, brilho fraco de neve (só de perto) | `Terrain.shader` (`_ObGround`) |
 | Miudezas do chão | tufos baixos e pedrinhas da cor do chão, numa malha só, sem colisor | `ObjetosDetail` |
 | Parede de cada bioma | musgo nas camadas (floresta), faixas de arenito (deserto), blocos lisos de gelo, pedra molhada (caverna), colunas de basalto com lava nas juntas (vulcão), gomos de nuvem, lama e raízes (pântano), granito (montanha) | `Cliff.shader` (`_ObBase`, `_ObA`, `_ObB`), `ObjetosEstilo.Theme` |
