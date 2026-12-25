@@ -59,7 +59,8 @@ namespace Bento.Core
         public static Level Next(Level level) => level == Level.Off ? Level.Completo : level - 1;
 
         /// <summary>Qualidade dos efeitos de partícula (Fx.Quality, 0 a 3) que combina com o nível.</summary>
-        public static int FxQuality(Level level) => (int)level;
+        // No celular e no tablet o teto é 2: o nível 3 de efeitos nunca foi medido num aparelho.
+        public static int FxQuality(Level level) => Application.isMobilePlatform ? Mathf.Min((int)level, 2) : (int)level;
 
         /// <summary>Verdadeiro trava o nível: a queda automática por quadros lentos não mexe.</summary>
         public static bool Locked { get => _locked; set => _locked = value; }
