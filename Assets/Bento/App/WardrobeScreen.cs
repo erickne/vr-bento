@@ -32,11 +32,12 @@ namespace Bento.App
         private const float CursorScale = 1.1f;
         // Contadores por mundo: duas fileiras (5 e 4) no alto
         private const int CountersPerRow = 5;
-        private const float CounterWidthPx = 200f;
-        private const float CounterRowPx = 86f;
+        private const float CounterWidthPx = 150f;
+        private const float CounterRowPx = 70f;
         private const float CountersTopPx = 28f;
-        private const float CounterIconPx = 70f;
-        private const int CounterFontPx = 52;
+        private const float CounterIconPx = 56f;
+        private const int CounterFontPx = 44;
+        private const float PlatePadPx = 22f;
         private const float StickThreshold = 0.6f;
         // Prateleira dos itens de uso (cartão 105), embaixo do boneco: até duas fileiras de seis.
         private const float ShelfChipPx = 58f;
@@ -46,9 +47,9 @@ namespace Bento.App
         // Retrato do boneco
         private const int AvatarTexW = 512;
         private const int AvatarTexH = 768;
-        private const float AvatarPanelW = 427f;         // 2:3, como a textura
-        private const float AvatarPanelH = 640f;
-        private const float AvatarCenterY = -60f;
+        private const float AvatarPanelW = 467f;         // 2:3, como a textura
+        private const float AvatarPanelH = 700f;
+        private const float AvatarCenterY = -25f;
         private const float AvatarOrthoSize = 0.85f;
         private const float AvatarFocusY = 0.62f;
         private const float AvatarSpinDegPerSec = 25f;
@@ -338,18 +339,28 @@ namespace Bento.App
             // Os mundos da historinha da partida: na Viagem ao espaço são lua, marte e doces.
             var worlds = _wardrobe.Worlds;
             var n = worlds.Length;
+            if (n == 0) return;
+            // Uma placa só, com os contadores em colunas alinhadas: tudo numa fileira se couber, senão em duas.
+            var regionW = _gridX + (_columns * TilePx + (_columns - 1) * TileGapPx) / 2f - (_avatarX - AvatarPanelW / 2f);
+            var perRow = Mathf.Min(n, Mathf.Max(1, Mathf.FloorToInt((regionW - 2f * PlatePadPx) / CounterWidthPx)));
+            var rows = (n + perRow - 1) / perRow;
+            perRow = (n + rows - 1) / rows;
+            var plateW = perRow * CounterWidthPx + 2f * PlatePadPx;
+            var plateH = rows * CounterRowPx + 2f * PlatePadPx * 0.6f;
+            var plate = MenuKit.Toy("Counters", _content, new Color(MenuKit.PanelDark.r, MenuKit.PanelDark.g, MenuKit.PanelDark.b, 0.85f), top, top,
+                new Vector2(_countersX, -CountersTopPx + 8f), new Vector2(plateW, plateH), false);
+            var topLeft = new Vector2(0f, 1f);
             for (var i = 0; i < n; i++)
             {
                 var world = worlds[i];
                 _counterWorlds.Add(world);
-                var row = i / CountersPerRow;
-                var inRow = Mathf.Min(CountersPerRow, n - row * CountersPerRow);
-                var x = _countersX + (i % CountersPerRow - (inRow - 1) / 2f) * CounterWidthPx;
-                var y = -CountersTopPx - row * CounterRowPx;
-                var icon = Picture("World_" + world, _content, Icons.Get(WorldIcon(world)), top, new Vector2(0.5f, 1f),
-                    new Vector2(x - 55f, y), new Vector2(CounterIconPx, CounterIconPx));
+                var x = PlatePadPx + (i % perRow) * CounterWidthPx;
+                var y = -PlatePadPx * 0.6f - (i / perRow) * CounterRowPx - CounterRowPx / 2f;
+                var icon = Picture("World_" + world, plate.transform, Icons.Get(WorldIcon(world)), topLeft, new Vector2(0f, 0.5f),
+                    new Vector2(x, y), new Vector2(CounterIconPx, CounterIconPx));
                 icon.color = WorldColor(world);
-                var label = Label("Count_" + world, _content, top, new Vector2(0f, 1f), new Vector2(x - 12f, y), new Vector2(120f, CounterIconPx), CounterFontPx);
+                var label = Label("Count_" + world, plate.transform, topLeft, new Vector2(0f, 0.5f), new Vector2(x + CounterIconPx + 6f, y),
+                    new Vector2(CounterWidthPx - CounterIconPx - 10f, CounterIconPx), CounterFontPx);
                 _counters.Add(label);
             }
             RefreshCounters();

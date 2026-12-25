@@ -161,9 +161,12 @@ namespace Bento.Core
         }
 
         /// <summary>Céu de noite: degradê, estrelas e nebulosas suaves. Devolve o pai das estrelas para quem quiser pôr planetas por cima.</summary>
-        public static RectTransform NightSky(Transform parent, int seed, int stars = 60)
+        public static RectTransform NightSky(Transform parent, int seed, int stars = 60) => NightSky(parent, seed, stars, out _);
+
+        /// <summary>Igual ao outro, devolvendo também a imagem do céu (quem quiser pôr um toque nela).</summary>
+        public static RectTransform NightSky(Transform parent, int seed, int stars, out RawImage sky)
         {
-            Sky("Night", parent, NightTop, NightBottom);
+            sky = Sky("Night", parent, NightTop, NightBottom);
             var holder = Stretch("Stars", parent);
             var rng = new System.Random(seed);
             for (var i = 0; i < 3; i++)
@@ -181,6 +184,29 @@ namespace Bento.Core
                 dot.color = new Color(1f, 1f, 1f, 0.35f + (float)rng.NextDouble() * 0.65f);
             }
             return holder;
+        }
+
+        /// <summary>
+        /// Dá ao círculo ball cara de planeta: sombra de um lado e brilho do outro, recortados pela bola. As peças seguem o
+        /// tamanho da bola (âncoras em fração), então serve para quem muda de tamanho a cada quadro.
+        /// </summary>
+        public static void PlanetLook(Image ball)
+        {
+            ball.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var shade = FractionPicture("Shade", ball.transform, new Vector2(0.28f, -0.2f), new Vector2(1.3f, 1.2f));
+            shade.color = new Color(Ink.r, Ink.g, Ink.b, 0.38f);
+            var spot = FractionPicture("Spot", ball.transform, new Vector2(0.18f, 0.55f), new Vector2(0.48f, 0.8f));
+            spot.color = new Color(1f, 1f, 1f, 0.3f);
+        }
+
+        private static Image FractionPicture(string name, Transform parent, Vector2 min, Vector2 max)
+        {
+            var image = UiKit.Picture(name, parent, Icons.Get("circle"), Center, Center, Vector2.zero, Vector2.zero);
+            image.rectTransform.anchorMin = min;
+            image.rectTransform.anchorMax = max;
+            image.rectTransform.offsetMin = Vector2.zero;
+            image.rectTransform.offsetMax = Vector2.zero;
+            return image;
         }
 
         /// <summary>Planeta de desenho: bola com sombra de um lado, brilho do outro e (se ring) um anel inclinado. Cor e posição dadas.</summary>

@@ -214,9 +214,10 @@ namespace Bento.Core
 
         private void BuildStories()
         {
-            var top = new Vector2(0.5f, 1f);
             var width = _stories.Length * StoryPx + (_stories.Length - 1) * StoryGapPx;
-            _storyRow = UiKit.Anchored("Stories", transform, top, new Vector2(0.5f, 0.5f), new Vector2(0f, -StoryDownPx),
+            // No canto de cima à esquerda da área segura, longe do robô grande e dos botões do canto direito.
+            _storyRow = UiKit.Anchored("Stories", _safe, new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+                new Vector2(MenuKit.MarginPx + StoryRingPx * 0.5f, -MenuKit.MarginPx - (StoryPx + StoryRingPx) * 0.5f),
                 new Vector2(width, StoryPx));
             var c = new Vector2(0.5f, 0.5f);
             StoryButtons = new Button[_stories.Length];

@@ -107,6 +107,7 @@ namespace Bento.Core
         private readonly List<Transform> _stars = new List<Transform>();
         private readonly List<(Transform T, Vector3 Home, float Phase)> _motes = new List<(Transform, Vector3, float)>();
         private Transform _scenery;
+        private Transform _flora;   // árvores, moitas, flores e pedras: o que ganha o desenho dos níveis
         private LevelTheme _theme;
         private Grafico.Level _sceneTier;
         private bool _sceneRich;
@@ -279,9 +280,18 @@ namespace Bento.Core
             BuildHill(theme);
             BuildShip(new Vector3(HillAt.x - 4.6f, 2.0f, HillAt.z + 2.6f), 0.15f);
             BuildBigRobot(HillAt + new Vector3(0f, HillSize.y * 0.5f - 0.08f, -0.4f), 0.3f);
+            _flora = new GameObject("Flora").transform;
+            _flora.SetParent(_scenery, false);
             BuildTrees();
             BuildClouds();
-            if (_sceneRich) BuildExtras(theme);
+            if (_sceneRich)
+            {
+                BuildExtras(theme);
+                // O mesmo desenho dos níveis: copa de bolas, pinheiro de cones, pedra redonda e cor de cenário (malha redonda só do Medio para cima).
+                Objetos.Soften(_flora, Theme, Grafico.Tier >= Objetos.FullFrom);
+                ApplyMotion();
+            }
+            Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
         }
 
         // Troca o cenário pelo do nível do gráfico novo (o jogador mexeu no botão do visual com o palco ligado).
@@ -357,10 +367,10 @@ namespace Bento.Core
                 AddPop(old, 0f);
                 return;
             }
-            // Morro: meia bola macia com o material do chão, achatada para trás.
-            var dome = Soft("Hill", Tinted(RoundMesh.Dome(HillSize.x * 0.5f, HillSize.y * 0.5f), color), Art.Ground(Theme), _scenery,
-                HillAt, new Vector3(1f, 1f, HillSize.z / HillSize.x));
-            AddPop(dome.transform, 0f);
+            // Morro: meia bola lisa e clara (material de brinquedo, sem textura de chão que suja), achatada para trás.
+            var bright = Color.Lerp(theme.Top, new Color(0.62f, 0.92f, 0.38f), 0.45f);
+            var dome = Art.Part(PrimitiveType.Sphere, _scenery, HillAt, HillSize, bright).transform;
+            AddPop(dome, 0f);
         }
 
         // Só no visual novo: lago com a água dos níveis, moitas macias, flores, pedras e vaga-lumes.
@@ -374,35 +384,39 @@ namespace Bento.Core
             var pond = Soft("Pond", mesh, water, _scenery, PondAt, Vector3.one);
             AddPop(pond.transform, 0.35f);
 
+            // Moitas, flores, cogumelos e pedras: os mesmos modelos que a fase "forest" sorteia (ScenerySet), nas mesmas cores.
+            var set = ScenerySet.For(Theme);
             var bushes = new (Vector3 at, float size)[]
             {
                 (new Vector3(-4.8f, 0f, 2.6f), 1.5f), (new Vector3(5.6f, 0f, 1.8f), 1.8f), (new Vector3(-13f, 0f, 6f), 2.4f),
                 (new Vector3(14f, 0f, 5f), 2.2f), (new Vector3(9.5f, 0f, 9f), 2.8f), (new Vector3(-17f, 0f, 12f), 2.6f),
             };
+            // As moitas do modelo vêm verde-água: o tom de árvore do bioma puxa para o verde, como a mata dos níveis.
+            var tint = set.TreeTints.Length > 1 ? set.TreeTints[1] : set.UnderTint;
             for (var i = 0; i < bushes.Length; i++)
             {
-                var b = bushes[i];
-                var mat = Art.Paint(Color.Lerp(theme.Top, Color.black, 0.18f + 0.05f * (i % 3)));
-                var bush = Soft("Bush", RoundMesh.Dome(0.5f, 0.38f), mat, _scenery, b.at, Vector3.one * b.size);
-                Vida.Mark(bush, Vida.Kind.Breathe, 0.03f, 0.7f + 0.1f * i);
-                AddPop(bush.transform, 0.2f + i * 0.05f);
+                var model = Art.Model(set.Under[i % 2 == 0 ? 0 : 1], _flora, bushes[i].at, bushes[i].size, i * 61f, tint);
+                if (model == null) continue;
+                _motion.Add((model, Vida.Kind.Breathe, 0.03f, 0.7f + 0.1f * i));
+                AddPop(model.transform, 0.2f + i * 0.05f);
+                Shadow(bushes[i].at, bushes[i].size * 0.7f);
             }
             if (Grafico.Tier < Grafico.Level.Medio) return;
 
-            var flowerColors = new[] { new Color(1f, 0.55f, 0.7f), new Color(1f, 0.92f, 0.35f), new Color(0.75f, 0.6f, 1f), Color.white };
             var rng = new System.Random(17);
-            for (var i = 0; i < 16; i++)
+            var smalls = new[] { "flower_redA", "flower_yellowB", "flower_purpleB", "mushroom_red", "flower_yellowB", "mushroom_tanGroup", "grass_leafs" };
+            for (var i = 0; i < 18; i++)
             {
                 var x = (float)(rng.NextDouble() * 2 - 1) * 15f;
                 var z = 1.8f + (float)rng.NextDouble() * 7f;
                 if (Mathf.Abs(x) < 3.8f && z < 3f) continue;               // não tapa os pedestais
                 if (Mathf.Abs(x - PondAt.x) < 4f && Mathf.Abs(z - PondAt.z) < 3f) continue;   // nem entra no lago
-                var color = flowerColors[i % flowerColors.Length];
-                var stem = Soft("Flower", RoundMesh.Capsule(0.05f, 0.5f), Art.Paint(new Color(0.3f, 0.65f, 0.3f)), _scenery, new Vector3(x, 0f, z), Vector3.one);
-                Vida.Mark(stem, Vida.Kind.Sway, 0.08f, 0.9f);
-                var head = Soft("Head", RoundMesh.Dome(0.14f, 0.1f), Art.Paint(color), stem.transform, new Vector3(0f, 0.5f, 0f), Vector3.one);
-                Vida.Mark(head, Vida.Kind.Sway, 0.08f, 0.9f);
+                var flower = Art.Model(smalls[i % smalls.Length], _flora, new Vector3(x, 0f, z), 0.5f + 0.2f * (i % 3), i * 37f, set.SmallTint);
+                if (flower != null) _motion.Add((flower, Vida.Kind.Sway, 0.08f, 0.9f));
             }
+            var rocks = new[] { new Vector3(-8f, 0f, 3.2f), new Vector3(8.4f, 0f, 3f), new Vector3(15.5f, 0f, 11f) };
+            for (var i = 0; i < rocks.Length; i++)
+                Art.Model(set.Rocks[i % set.Rocks.Length], _flora, rocks[i], 1.2f + 0.3f * i, i * 90f, set.RockTint);
             // Vaga-lumes: bolinhas claras que sobem e descem (a conta é feita aqui, no Update).
             var motes = Grafico.Tier >= Grafico.Level.Completo ? 14 : 6;
             for (var i = 0; i < motes; i++)
@@ -523,17 +537,62 @@ namespace Bento.Core
                     ("tree_default", new Vector3(14f, 0f, 20f), 5.5f), ("tree_oak", new Vector3(-12f, 0f, 21f), 6f),
                     ("tree_pineRoundA", new Vector3(26f, 0f, 22f), 7f), ("tree_fat", new Vector3(-27f, 0f, 24f), 6.5f),
                 }.ToArray();
+            var set = ScenerySet.For(Theme);
             for (var i = 0; i < trees.Length; i++)
             {
-                var tree = Art.Model(trees[i].model, _scenery, trees[i].at, trees[i].size, i * 47f);
+                // No visual novo: o modelo e o tom vêm do ScenerySet do bioma, como na fase; no antigo, os de sempre.
+                var model = _sceneRich ? set.Trees[(i * 5) % set.Trees.Length] : trees[i].model;
+                Color? tint = _sceneRich && set.TreeTints.Length > 0 ? set.TreeTints[i % set.TreeTints.Length] : (Color?)null;
+                var tree = Art.Model(model, _flora, trees[i].at, trees[i].size, i * 47f, tint);
                 if (tree == null) continue;
                 AddPop(tree.transform, 0.1f + i * 0.06f);
                 SwayTree(tree);
+                if (_sceneRich) Shadow(trees[i].at, trees[i].size * 0.42f);
+            }
+            if (!_sceneRich)
+            {
+                var plain = new[] { new Vector3(-1.25f, 0f, -1.4f), new Vector3(1.25f, 0f, -1.2f), new Vector3(4.2f, 0f, -0.4f), new Vector3(-4.2f, 0f, 0.6f) };
+                foreach (var at in plain) Art.Model("flower_yellowA", _flora, at, 0.5f);
+                Art.Model("rock_smallA", _flora, new Vector3(-3.6f, 0f, -0.8f), 0.6f);
+                Art.Model("rock_smallB", _flora, new Vector3(4.4f, 0f, 1.2f), 0.7f);
+                return;
             }
             var flowers = new[] { new Vector3(-1.25f, 0f, -1.4f), new Vector3(1.25f, 0f, -1.2f), new Vector3(4.2f, 0f, -0.4f), new Vector3(-4.2f, 0f, 0.6f) };
-            foreach (var at in flowers) Art.Model("flower_yellowA", _scenery, at, 0.5f);
-            Art.Model("rock_smallA", _scenery, new Vector3(-3.6f, 0f, -0.8f), 0.6f);
-            Art.Model("rock_smallB", _scenery, new Vector3(4.4f, 0f, 1.2f), 0.7f);
+            foreach (var at in flowers) Art.Model("flower_yellowB", _flora, at, 0.5f, 0f, set.SmallTint);
+            Art.Model(set.Rocks[0], _flora, new Vector3(-3.6f, 0f, -0.8f), 0.9f, 0f, set.RockTint);
+            Art.Model(set.Rocks[1], _flora, new Vector3(4.4f, 0f, 1.2f), 1.0f, 0f, set.RockTint);
+        }
+
+        private static Texture2D _softShadow;
+        private static Material _shadowMaterial;
+
+        // Sombra macia no chão, embaixo de árvore e moita: mancha escura que esmaece até a borda.
+        private void Shadow(Vector3 at, float radius)
+        {
+            if (_softShadow == null)
+            {
+                const int n = 64;
+                _softShadow = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "PalcoSombra", hideFlags = HideFlags.DontUnloadUnusedAsset };
+                for (var y = 0; y < n; y++)
+                    for (var x = 0; x < n; x++)
+                    {
+                        var d = Mathf.Clamp01(new Vector2(x - n / 2f + 0.5f, y - n / 2f + 0.5f).magnitude / (n / 2f));
+                        _softShadow.SetPixel(x, y, new Color(0.05f, 0.1f, 0.05f, 0.42f * (1f - d) * (1f - d)));
+                    }
+                _softShadow.Apply(false, false);
+            }
+            if (_shadowMaterial == null) _shadowMaterial = new Material(Shader.Find("Sprites/Default")) { name = "PalcoSombra", mainTexture = _softShadow };
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(quad.GetComponent<Collider>());
+            quad.name = "Sombra";
+            quad.transform.SetParent(_flora, false);
+            quad.transform.localPosition = at + new Vector3(0f, 0.035f, 0f);
+            quad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            quad.transform.localScale = new Vector3(radius * 2.4f, radius * 2.4f, 1f);
+            var renderer = quad.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = _shadowMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private void BuildClouds()
@@ -614,9 +673,21 @@ namespace Bento.Core
         // Árvore balançando com o vento, como nos níveis (só no visual novo; a marca é um atributo da malha).
         private void SwayTree(GameObject tree)
         {
-            if (!_sceneRich) return;
-            foreach (var filter in tree.GetComponentsInChildren<MeshFilter>())
-                Vida.Mark(filter.gameObject, Vida.Kind.Sway, 0.18f, 0.7f);
+            if (_sceneRich) _motion.Add((tree, Vida.Kind.Sway, 0.18f, 0.7f));
+        }
+
+        // O vento só entra depois do desenho dos níveis (Objetos.Soften troca a malha; a marca de vida vai na malha nova).
+        private readonly List<(GameObject Root, Vida.Kind Kind, float Amount, float Speed)> _motion = new List<(GameObject, Vida.Kind, float, float)>();
+
+        private void ApplyMotion()
+        {
+            foreach (var m in _motion)
+            {
+                if (m.Root == null) continue;
+                foreach (var filter in m.Root.GetComponentsInChildren<MeshFilter>())
+                    Vida.Mark(filter.gameObject, m.Kind, m.Amount, m.Speed);
+            }
+            _motion.Clear();
         }
 
         private void AddPop(Transform t, float delay) =>
@@ -647,6 +718,11 @@ namespace Bento.Core
             var eye = transform.TransformPoint(CameraAt + offset);
             _camera.transform.position = eye;
             _camera.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(LookAt) - eye);
+        }
+
+        private void OnEnable()
+        {
+            if (_flora != null) Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
         }
 
         private void Update()
