@@ -110,6 +110,55 @@ namespace Bento.Core
             return objetos;
         }
 
+        /// <summary>
+        /// Dá o desenho dos níveis a árvores, moitas e pedras montadas fora de uma fase (o palco do título): copa de bolas,
+        /// pinheiro de cones, pedra redonda e a cor de cenário. Sem teto de triângulos: quem chama escolhe o que passa aqui.
+        /// </summary>
+        public static void Soften(Transform root, string theme, bool round)
+        {
+            ObjetosEstilo.Theme(theme);
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var filter = renderer.GetComponent<MeshFilter>();
+                if (filter == null || filter.sharedMesh == null) continue;
+                var mesh = filter.sharedMesh;
+                var materials = renderer.sharedMaterials;
+                int paints = 0, leaves = 0;
+                for (var i = 0; i < materials.Length && i < 31; i++)
+                {
+                    if (!ObjetosEstilo.Paints(materials[i])) continue;
+                    paints |= 1 << i;
+                    if (Mathf.Abs(materials[i].GetFloat(KindId) - (float)ToyLook.Kind.Leaf) < 0.5f) leaves |= 1 << i;
+                }
+                var made = ObjetosEstilo.Scenery(mesh, paints);
+                if (round && mesh.name.StartsWith("smooth_") && InOrganic(renderer.transform, root, mesh.name, out var crownName))
+                {
+                    var crown = leaves == 0 ? 0 : Has(crownName, "palm") || !(Has(crownName, "tree") || Has(crownName, "bush")) ? 0
+                        : Has(crownName, "pine") || Has(crownName, "cone") ? 2 : 1;
+                    var variant = Variant(renderer.transform.position);
+                    var volume = crown > 0 ? ObjetosCopa.Tree(mesh, leaves, crown == 2, true, variant) : ObjetosMesh.Volume(mesh, leaves, true);
+                    if (volume != mesh) made = volume;
+                }
+                filter.sharedMesh = made;
+            }
+        }
+
+        private static bool InOrganic(Transform piece, Transform root, string meshName, out string name)
+        {
+            name = meshName;
+            var organic = Named(meshName);
+            for (var t = piece; t != null && t != root.parent; t = t.parent)
+            {
+                if (Named(t.name)) organic = true;
+                if (Has(t.name, "tree") || Has(t.name, "bush")) { name = t.name; break; }
+            }
+            return organic;
+        }
+
+        /// <summary>Liga (state 1 = só cor, 2 = cor e malha, 0 = de antes) o desenho novo no shader, como a fase faz; o título usa fora de uma fase.</summary>
+        public static void SetFlag(Grafico.Level level) =>
+            Shader.SetGlobalFloat(FlagId, _off || level <= Grafico.Level.Off ? 0 : level >= FullFrom ? 2 : 1);
+
         private void Update() => Tick();
 
         /// <summary>Põe em uso o que o nível do gráfico pede agora. Sem mudança, não faz nada (nem aloca).</summary>

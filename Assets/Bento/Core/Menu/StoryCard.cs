@@ -75,7 +75,9 @@ namespace Bento.Core
         private static readonly float[] CruisePlanetPx = { 230f, 150f, 190f, 120f };
 
         private static readonly Color Sky = new Color(0.05f, 0.08f, 0.25f);
-        private static readonly Color Grass = new Color(0.25f, 0.7f, 0.35f);
+        private static readonly Color Grass = new Color(0.3f, 0.74f, 0.38f);
+        private static readonly Color GrassDark = new Color(0.18f, 0.55f, 0.32f);
+        private static readonly Color GrassLight = new Color(0.45f, 0.84f, 0.45f);
         private static readonly Color Red = new Color(0.9f, 0.2f, 0.2f);
         private static readonly Color GearYellow = new Color(1f, 0.85f, 0.15f);
         private static readonly Color BipeBlue = new Color(0.55f, 0.82f, 1f);
@@ -243,15 +245,13 @@ namespace Bento.Core
             _eventSystem = MenuKit.EnsureEventSystem(transform);
 
             var c = new Vector2(0.5f, 0.5f);
-            var sky = MenuKit.Stretch("Sky", transform).gameObject.AddComponent<Image>();
-            sky.color = Sky;
-            sky.raycastTarget = true;
+            // Céu de noite do mesmo jeito das outras telas (degradê, estrelas, nebulosas); tocar nele pula.
+            MenuKit.NightSky(transform, StarSeed, StarCount, out var sky);
             var tap = sky.gameObject.AddComponent<Button>();
             tap.targetGraphic = sky;
             tap.transition = Selectable.Transition.None;
             tap.onClick.AddListener(Skip);
 
-            BuildStars();
             BuildGround();
 
             _worlds = new Image[4];
@@ -259,6 +259,7 @@ namespace Bento.Core
             {
                 _worlds[i] = UiKit.Picture("World" + i, transform, Icons.Get("circle"), c, c, Vector2.zero, Vector2.one * WorldPx);
                 _worlds[i].color = WorldColors[i];
+                MenuKit.PlanetLook(_worlds[i]);
             }
             _smoke = Pool("Smoke", SmokeCount, "circle", new Color(0.75f, 0.77f, 0.82f));
             BuildRocket();
@@ -288,31 +289,25 @@ namespace Bento.Core
             return list;
         }
 
-        private void BuildStars()
-        {
-            var rng = new System.Random(StarSeed);
-            var holder = MenuKit.Stretch("Stars", transform);
-            for (var i = 0; i < StarCount; i++)
-            {
-                var anchor = new Vector2((float)rng.NextDouble(), 0.25f + 0.75f * (float)rng.NextDouble());
-                var size = 4f + (float)rng.NextDouble() * 10f;
-                var dot = UiKit.Picture("Spark" + i, holder, Icons.Get("circle"), anchor, new Vector2(0.5f, 0.5f), Vector2.zero,
-                    new Vector2(size, size));
-                dot.color = new Color(1f, 1f, 1f, 0.5f + (float)rng.NextDouble() * 0.5f);
-            }
-        }
-
+        // Chão: morro largo e macio (duas elipses de grama, a de trás mais escura) com a beirada clara no alto.
         private void BuildGround()
         {
-            var ground = UiKit.Panel("Ground", transform, Grass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                new Vector2(0f, GroundPx * 2f));
-            _ground = ground.gameObject;
-            var rt = ground.rectTransform;
-            // Estica na largura toda; a metade de baixo do painel arredondado fica fora da tela.
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(1f, 0f);
-            rt.offsetMin = new Vector2(-60f, -GroundPx);
-            rt.offsetMax = new Vector2(60f, GroundPx);
+            var bottom = new Vector2(0.5f, 0f);
+            _ground = UiKit.Anchored("Ground", transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero).gameObject;
+            var holder = (RectTransform)_ground.transform;
+            holder.anchorMin = Vector2.zero;
+            holder.anchorMax = Vector2.one;
+            holder.offsetMin = holder.offsetMax = Vector2.zero;
+            var width = MenuKit.CanvasSize().x;
+            var back = UiKit.Picture("Back", holder, Icons.Get("circle"), bottom, new Vector2(0.5f, 0.5f), new Vector2(width * 0.28f, GroundPx + 50f - GroundPx * 1.3f),
+                new Vector2(width * 1.3f, GroundPx * 2.6f));
+            back.color = GrassDark;
+            var front = UiKit.Picture("Front", holder, Icons.Get("circle"), bottom, new Vector2(0.5f, 0.5f), new Vector2(-width * 0.12f, GroundPx - GroundPx * 1.55f),
+                new Vector2(width * 1.9f, GroundPx * 3.1f));
+            front.color = Grass;
+            var rim = UiKit.Picture("Rim", front.transform, Icons.Get("circle"), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 18f),
+                front.rectTransform.sizeDelta - new Vector2(60f, 90f));
+            rim.color = GrassLight;
         }
 
         /// <summary>O foguete das duas cenas: aletas, bico, corpo, janela e a chama (escondida).</summary>
@@ -335,11 +330,20 @@ namespace Bento.Core
 
             var nose = UiKit.Picture("Nose", _rocket, Icons.Get("circle"), c, c, new Vector2(0f, 150f), new Vector2(150f, 150f));
             nose.color = Red;
-            UiKit.Panel("Body", _rocket, Color.white, c, c, Vector2.zero, new Vector2(150f, 300f));
+            var body = UiKit.Panel("Body", _rocket, Color.white, c, c, Vector2.zero, new Vector2(150f, 300f));
+            var edge = body.gameObject.AddComponent<Shadow>();
+            edge.effectColor = new Color(0.1f, 0.08f, 0.3f, 0.45f);
+            edge.effectDistance = new Vector2(0f, -8f);
+            // Lado de sombra, faixa vermelha e brilho: o mesmo jeito de brinquedo dos botões.
+            var shade = UiKit.Panel("Shade", body.transform, new Color(0.35f, 0.4f, 0.7f, 0.28f), c, c, new Vector2(52f, 0f), new Vector2(40f, 280f));
+            shade.raycastTarget = false;
+            UiKit.Panel("Band", body.transform, Red, c, c, new Vector2(0f, -70f), new Vector2(150f, 26f)).raycastTarget = false;
+            UiKit.Panel("Gloss", body.transform, new Color(1f, 1f, 1f, 0.7f), c, c, new Vector2(-44f, 20f), new Vector2(14f, 190f)).raycastTarget = false;
             UiKit.Picture("WindowRim", _rocket, Icons.Get("circle"), c, c, new Vector2(0f, 60f), new Vector2(92f, 92f)).color =
                 new Color(0.75f, 0.78f, 0.85f);
-            UiKit.Picture("Window", _rocket, Icons.Get("circle"), c, c, new Vector2(0f, 60f), new Vector2(72f, 72f)).color =
-                new Color(0.25f, 0.55f, 0.95f);
+            var window = UiKit.Picture("Window", _rocket, Icons.Get("circle"), c, c, new Vector2(0f, 60f), new Vector2(72f, 72f));
+            window.color = new Color(0.25f, 0.55f, 0.95f);
+            UiKit.Picture("Glint", window.transform, Icons.Get("circle"), c, c, new Vector2(-14f, 14f), new Vector2(22f, 14f)).color = new Color(1f, 1f, 1f, 0.6f);
         }
 
         private void Flame(string name, Color color, Vector2 size, Vector2 pivot)
