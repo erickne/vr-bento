@@ -8,6 +8,14 @@ namespace Bento.Core
     {
         /// <summary>Teto de partículas vivas somando todas as camadas do tema.</summary>
         public const int MaxParticles = 120;
+        private const float RainMinM = 0.09f;         // m: largura do quadro do risco de chuva de longe (o miolo é um terço disso)
+        private const float RainMaxM = 0.12f;
+        private const float RainNearMinM = 0.08f;     // m: a chuva de perto fica a 2 ou 3 m da lente, pode ser mais fina
+        private const float RainNearMaxM = 0.1f;
+        private const float StreakPerSpeedS = 0.05f;  // s: o que a velocidade soma ao comprimento (na prática quase nada: a queda vem do velocityOverLifetime)
+        private const float StreakLengths = 7f;       // comprimento do risco, em larguras do quadro (9 cm dão 63 cm)
+        private const float StreakAdditive = 0.2f;    // quanto o risco soma luz (0 cobre, 1 soma)
+        private const float StreakBoost = 1.2f;       // força da cor do risco
         private const float Calmness = 0.55f;        // fração das partículas de ambiente: muitas confundiam a vista
         private const float GogglesShare = 0.5f;     // no óculos cada camada tem metade do teto (custa quadros)
         private const float BoxWidthM = 15f;       // largura e fundo da caixa, em metros
@@ -115,10 +123,12 @@ namespace Bento.Core
             ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
             // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
             // pássaros cruzando o céu e sombra de nuvem passando no chão.
-            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.06f, 0.09f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.9f, new Color(0.62f, 0.7f, 0.86f), new Color(0.86f, 0.9f, 1f)))
+            // Cartão 102: o risco era um tracinho de 1 cm por 6 cm (sumia a 5 m). Mesma conta de partículas, risco
+            // mais largo e bem mais comprido.
+            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, RainMinM, RainMaxM, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(1f, new Color(0.62f, 0.7f, 0.86f), new Color(0.86f, 0.9f, 1f)))
             {
                 Stretch = true, Wind = 0.6f,
-                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.09f, 0.13f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.95f, new Color(0.64f, 0.72f, 0.88f), new Color(0.88f, 0.92f, 1f))) { Stretch = true, Wind = 0.6f },
+                Near = new Spec("RainNear", 18, 60f, 0.5f, RainNearMinM, RainNearMaxM, -10f, 0.2f, 0f, BoxHeight.Near, Tint(1f, new Color(0.64f, 0.72f, 0.88f), new Color(0.88f, 0.92f, 1f))) { Stretch = true, Wind = 0.6f },
             },
             // Respingos na caixa de perto (entre a câmera e a criança), maiores e mais vivos: de longe não se viam.
             ["splashes"] = new Spec("Splashes", 12, 22f, 0.45f, 0.35f, 0.6f, 0f, 0f, 0f, BoxHeight.GroundNear, Tint(0.85f, new Color(0.88f, 0.94f, 1f), Color.white)) { Shape = Look.Ring },
@@ -223,8 +233,8 @@ namespace Bento.Core
             if (spec.Stretch)
             {
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.velocityScale = 0.05f;
-                renderer.lengthScale = 1f;
+                renderer.velocityScale = StreakPerSpeedS;
+                renderer.lengthScale = StreakLengths;
             }
             if (spec.Shape != Look.Square) Shaped(ps, renderer, spec);
             else Soft(ps, spec);
@@ -248,7 +258,9 @@ namespace Bento.Core
             var flake = spec.Name.StartsWith("Snow") || spec.Name.StartsWith("Flakes");
             var look = spec.Spin ? Fx.Look.Leaf : spec.Stretch ? Fx.Look.Streak : star ? Fx.Look.Star : flake ? Fx.Look.Flake : Fx.Look.Dot;
             var glow = spec.Blink || spec.Name == "Sparks" || spec.Name == "Motes";
-            Fx.Style(ps, look, !glow, glow, Fx.NoGround, glow ? 0.4f : 0f, glow ? 1.3f : 1f);
+            // O risco de chuva soma um pouco de luz: no pântano escuro ele brilha, no céu claro o miolo escuro segura.
+            var streak = look == Fx.Look.Streak;
+            Fx.Style(ps, look, !glow, glow, Fx.NoGround, glow ? 0.4f : streak ? StreakAdditive : 0f, glow ? 1.3f : streak ? StreakBoost : 1f);
             if (look == Fx.Look.Flake)
             {
                 var near = spec.Height == BoxHeight.Near;

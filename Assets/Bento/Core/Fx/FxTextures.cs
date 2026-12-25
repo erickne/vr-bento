@@ -199,14 +199,18 @@ namespace Bento.Core
         }
 
         // Risco de chuva: fino e comprido, com o miolo um pouco escuro para aparecer no céu claro.
+        // O miolo ocupa um terço do quadro (era um sétimo: a 5 m não enchia um pixel).
         private static Color StreakAt(float x, float y)
         {
-            const float half = 0.07f;
+            const float half = StreakHalf;
             var t = Mathf.Abs(x) / half;
             var a = Mathf.Clamp01(1f - t * t) * Mathf.Clamp01((0.42f - Mathf.Abs(y)) / 0.12f);
             var shade = Mathf.Lerp(0.5f, 1f, Smooth(0f, 0.8f, t));
             return new Color(shade, shade, shade * 1.05f, a);
         }
+
+        /// <summary>Meia largura do miolo do risco de chuva, em fração do quadro.</summary>
+        public const float StreakHalf = 0.16f;
 
         private static Color DropAt(float x, float y)
         {
