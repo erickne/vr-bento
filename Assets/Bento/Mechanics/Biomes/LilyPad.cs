@@ -3,15 +3,17 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Folha de vitória-régia: afunda devagar com a criança em cima e sobe de volta. Serve de ponte.</summary>
+    /// <summary>
+    /// Folha de vitória-régia: dá uma afundadinha com a criança em cima e sobe de volta, mas nunca some (cartão 95: a
+    /// água derruba, então a folha é o caminho seguro e fica sempre firme). Serve de ponte.
+    /// </summary>
     public sealed class LilyPad : MechanicBehaviour
     {
-        private const float Depth = 0.5f;            // m que afunda por inteiro
+        private const float Depth = 0.07f;           // m que afunda no máximo: os pés ficam acima da água (WaterGuard)
         private const float RiseSeconds = 2.5f;      // s para subir de volta
         private const float PadThickness = 0.15f;    // m, espessura da folha
         private const float OnTopAbove = 0.8f;       // m acima do topo (folha já afundada) em que os pés ainda contam
         private const float OnTopBelow = 0.2f;       // m abaixo do topo em que ainda contam
-        private const float SolidAgain = 0.7f;       // fração de afundamento abaixo da qual a folha volta a ser chão
 
         private float _radius = 1.2f;
         private float _sink = 3f;                    // s até afundar com a criança em cima
@@ -26,8 +28,8 @@ namespace Bento.Mechanics
 
         /// <summary>Quanto já afundou: 0 em cima, 1 no fundo.</summary>
         public float Sunk => _sunk;
-        /// <summary>Verdadeiro enquanto está no fundo, sem chão.</summary>
-        public bool Submerged { get; private set; }
+        /// <summary>Nunca afunda de vez desde o cartão 95; fica para quem já lia.</summary>
+        public bool Submerged => false;
 
         protected override void OnInit(Params args)
         {
@@ -73,14 +75,12 @@ namespace Bento.Mechanics
             _wasOn = on;
             _flower.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.3f) * 5f, Time.time * 8f, Mathf.Cos(Time.time * 1.1f) * 5f);
             _sunk = Mathf.Clamp01(_sunk + (on ? dt / _sink : -dt / RiseSeconds));
-            Submerged = _sunk >= 1f || (Submerged && _sunk > SolidAgain);
-            _box.enabled = !Submerged;
             transform.position = new Vector3(transform.position.x, _baseY - Depth * _sunk, transform.position.z);
         }
 
         private bool PlayerOnTop()
         {
-            if (Player == null || !Player.Grounded || Submerged) return false;
+            if (Player == null || !Player.Grounded) return false;
             var local = transform.InverseTransformPoint(Player.Body.position);
             return new Vector2(local.x, local.z).magnitude <= _radius && local.y <= OnTopAbove && local.y >= -OnTopBelow;
         }

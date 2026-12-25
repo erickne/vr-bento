@@ -188,7 +188,7 @@
    "y": 0.0,
    "z": -27.0,
    "yaw": 0,
-   "args": "count=5;gap=2.2;yaw=270"
+   "args": "count=6;gap=2.2;yaw=270"
   },
   {
    "type": "secret",
@@ -445,6 +445,22 @@
    "z": 28.4,
    "yaw": 0,
    "args": "w=3;signal=tenda"
+  },
+  {
+   "type": "deck",
+   "x": 2.0,
+   "y": 0.2,
+   "z": -31.0,
+   "yaw": 0,
+   "args": "w=14;d=2.6;look=wood;rail=true;posts=true"
+  },
+  {
+   "type": "deck",
+   "x": -16.0,
+   "y": 0.2,
+   "z": 9.0,
+   "yaw": 0,
+   "args": "w=15;d=2.6;look=wood;rail=true;posts=true"
   }
  ],
  "missions": [

@@ -271,25 +271,23 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator LilyPad_SinksWithTheChildAndRisesAgain()
+        public IEnumerator LilyPad_DipsWithTheChildButNeverSinks()
         {
+            // Cartão 95: a água derruba, então a folha dá só uma afundadinha e continua chão.
             var pad = Spawn("lilypad", Vector3.zero, "sink=0.5").GetComponent<LilyPad>();
             var box = pad.GetComponent<BoxCollider>();
             Stand(Vector3.zero);
             yield return new WaitForSeconds(0.3f);
             Assert.Greater(pad.Sunk, 0.2f, "afunda aos poucos");
-            Assert.Less(pad.Sunk, 1f);
-            Assert.IsTrue(box.enabled);
-
-            yield return new WaitForSeconds(0.5f);
-            Assert.IsTrue(pad.Submerged);
-            Assert.IsFalse(box.enabled);
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsFalse(pad.Submerged);
+            Assert.IsTrue(box.enabled, "continua chão");
+            Assert.Greater(pad.transform.position.y, -0.1f, "os pés ficam acima da água");
 
             Stand(new Vector3(20f, 0f, 20f));
             yield return new WaitForSeconds(2.8f);
-            Assert.IsFalse(pad.Submerged);
             Assert.IsTrue(box.enabled);
-            Assert.AreEqual(0f, pad.transform.position.y, 0.05f);
+            Assert.AreEqual(0f, pad.transform.position.y, 0.02f);
         }
 
         [UnityTest]

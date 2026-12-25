@@ -12,6 +12,7 @@ namespace Bento.Tests
     /// na ordem. Vale só o pulo simples (sobe 1 degrau, cruza buraco de 1 célula no mesmo nível) e as
     /// molas; o pulo duplo só conta depois que o próprio mundo o entrega. Na Viagem ao espaço, dentro de zona
     /// lowgravity e depois de pegar o jetpack o pulo sobe e cruza mais; em chão que gruda, nada sobe (ContentStories).
+    /// Cartão 95: água ('~') derruba, então não se pisa; ela conta como buraco para o pulo.
     /// </summary>
     public class ReachabilityTests
     {
@@ -112,7 +113,21 @@ namespace Bento.Tests
         /// As peças da fase que a criança alcança depois de cumprir todas as missões (com o pulo duplo e o jato
         /// que a fase entrega), como (tipo, argumentos). Usado para conferir itens escondidos fora das missões.
         /// </summary>
-        internal static List<(string type, Params args)> ReachableAtEnd(LevelDef def)
+        internal static List<(string type, Params args)> ReachableAtEnd(LevelDef def) =>
+            ReachableAtEnd(def, false).Select(p => (p.type, p.args)).ToList();
+
+        /// <summary>
+        /// Como o outro, mas com posição e índice de cada peça; wade = true anda na água como antes do cartão 95
+        /// (serve para conferir que nada dependia de pisar na água).
+        /// </summary>
+        internal static List<(string type, Params args, Vector3 at, int index)> ReachableAtEnd(LevelDef def, bool wade)
+        {
+            _wade = wade;
+            try { return ReachableAtEndInner(def); }
+            finally { _wade = false; }
+        }
+
+        private static List<(string type, Params args, Vector3 at, int index)> ReachableAtEndInner(LevelDef def)
         {
             var pieces = new List<Piece>();
             (int r, int c) start = (-1, -1);
@@ -131,7 +146,7 @@ namespace Bento.Tests
                     C = Mathf.RoundToInt(e.x / def.cell + (def.Columns - 1) * 0.5f),
                     R = Mathf.RoundToInt((def.Rows - 1) * 0.5f - e.z / def.cell),
                 });
-            if (start.r < 0) return new List<(string, Params)>();
+            if (start.r < 0) return new List<(string, Params, Vector3, int)>();
             _lava = LavaCells(def, pieces);
             _low = ContentStories.LowGravityCells(def);
             _sticky = ContentStories.StickyCells(def);
@@ -144,7 +159,41 @@ namespace Bento.Tests
                 _jet = true;
                 reach = Reach(def, pieces, start, jump);
             }
-            return pieces.Where(p => Touches(def, reach, p)).Select(p => (p.Type, p.Args)).ToList();
+            return pieces.Select((p, i) => (p, i)).Where(x => Touches(def, reach, x.p)).Select(x => (x.p.Type, x.p.Args, x.p.At, x.i)).ToList();
+        }
+
+        /// <summary>
+        /// Cartão 95: pontas de peças que levam de um lugar a outro (tirolesa, escada, cama elástica, desafio...) que
+        /// largam a criança em cima de água sem deck, folha ou navio embaixo. Cada uma como (tipo, ponta em metros).
+        /// </summary>
+        internal static List<(string type, Vector3 end)> LinkEndsOverWater(LevelDef def)
+        {
+            var pieces = new List<Piece>();
+            for (var r = 0; r < def.Rows; r++)
+            for (var c = 0; c < def.things[r].Length; c++)
+            {
+                var legend = Array.Find(def.legend, l => l.key.Length == 1 && l.key[0] == def.things[r][c]);
+                if (legend != null) pieces.Add(new Piece { Type = legend.type, Args = new Params(legend.args), R = r, C = c, At = def.CellCenter(r, c) });
+            }
+            foreach (var e in def.entities)
+                pieces.Add(new Piece { Type = e.type, Args = new Params(e.args), At = new Vector3(e.x, e.y, e.z), Yaw = e.yaw });
+            var pads = Pads(pieces);
+            var list = new List<(string, Vector3)>();
+            foreach (var piece in pieces)
+            {
+                foreach (var (from, to, both) in Links(def, new List<Piece> { piece }))
+                {
+                    if (OverOpenWater(def, pads, to)) list.Add((piece.Type, to));
+                    if (both && OverOpenWater(def, pads, from)) list.Add((piece.Type, from));
+                }
+            }
+            return list;
+        }
+
+        private static bool OverOpenWater(LevelDef def, List<Pad> pads, Vector3 at)
+        {
+            var (r, c) = CellOf(def, at);
+            return def.IsWater(r, c) && PadAt(pads, at, 0.6f) < 0;
         }
 
         private static int Supply(List<Piece> pieces, string kind) => pieces.Sum(p =>
@@ -162,12 +211,16 @@ namespace Bento.Tests
             if (r < 0 || r >= def.Rows || c < 0 || c >= def.height[r].Length) return false;
             var h = def.HeightAt(r, c);
             if (_lava != null && _lava.Contains((r, c))) return false; // lava não se pisa
+            if (!_wade && def.IsWater(r, c)) return false;             // água derruba (cartão 95)
             return h >= 0 && def.height[r][c] != '#' && !(h == Wall && IsOldWall(def));
         }
 
         [ThreadStatic] private static HashSet<(int, int)> _lava;
         [ThreadStatic] private static HashSet<(int, int)> _low, _sticky;
-        [ThreadStatic] private static bool _jet;
+        [ThreadStatic] private static bool _jet, _wade;
+
+        // Buraco para o pulo: sem chão, ou água (que derruba).
+        private static bool Hole(LevelDef def, int r, int c) => def.HeightAt(r, c) < 0 || (!_wade && def.IsWater(r, c));
 
         // Quantos degraus o pulo sobe e quantas células de buraco cruza saindo desta célula.
         private static (int climb, int gap) JumpFrom(int r, int c, int jump)
@@ -220,13 +273,23 @@ namespace Bento.Tests
             (Mathf.RoundToInt((def.Rows - 1) * 0.5f - at.z / def.cell), Mathf.RoundToInt(at.x / def.cell + (def.Columns - 1) * 0.5f));
 
         // Deck, pedra que cai e folha de vitória-régia valem como chão na altura deles.
-        private static List<Pad> Pads(List<Piece> pieces) => pieces.Where(p => p.Type == "deck" || p.Type == "crumble" || p.Type == "lilypad").Select(p =>
+        private static List<Pad> Pads(List<Piece> pieces) => pieces.Where(p => p.Type == "deck" || p.Type == "crumble" || p.Type == "lilypad" || p.Type == "ship").Select(p =>
         {
+            if (p.Type == "ship") return ShipDeck(p);
             float w = p.Args.GetFloat("w", p.Type == "crumble" ? 2.5f : 4f) * 0.5f, d = p.Args.GetFloat("d", p.Type == "crumble" ? 2.5f : 4f) * 0.5f;
             if (p.Type == "lilypad") w = d = p.Args.GetFloat("r", 1.2f) * 0.75f;
             var turned = Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 90f)) < 45f || Mathf.Abs(Mathf.DeltaAngle(p.Args.GetFloat("yaw", 0f) + p.Yaw, 270f)) < 45f;
             return new Pad { At = p.At, HalfW = turned ? d : w, HalfD = turned ? w : d };
         }).ToList();
+
+        // Convés do navio (Ship): retângulo na altura DeckM, proa para +z da peça.
+        private static Pad ShipDeck(Piece p)
+        {
+            var size = p.Args.GetString("size", "medium").Trim().ToLowerInvariant();
+            var half = (size == "large" ? 26f : size == "small" ? 18f : 22f) * 0.5f;
+            var turned = Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 90f)) < 45f || Mathf.Abs(Mathf.DeltaAngle(p.Yaw, 270f)) < 45f;
+            return new Pad { At = p.At + Vector3.up * Bento.Mechanics.Ship.DeckM, HalfW = turned ? half : Bento.Mechanics.Ship.BeamM * 0.5f, HalfD = turned ? Bento.Mechanics.Ship.BeamM * 0.5f : half };
+        }
 
         private static int PadAt(List<Pad> pads, Vector3 at, float margin)
         {
@@ -294,6 +357,12 @@ namespace Bento.Tests
                     case "lantern":
                         var stones = Mathf.Max(1, a.GetInt("n", 4));
                         yield return (p.At, p.At + Forward(p) * (stones * a.GetFloat("step", 2.5f)) + Vector3.up * (stones * a.GetFloat("rise", 0.5f)), true);
+                        break;
+                    case "ship":
+                        // Prancha a bombordo (-x): do pé, no chão ao lado do casco, até o convés.
+                        var shipTurn = Quaternion.Euler(0f, p.Yaw, 0f);
+                        var hb = Bento.Mechanics.Ship.BeamM * 0.5f;
+                        yield return (p.At + shipTurn * new Vector3(-hb - 6.1f, 0f, 0f), p.At + shipTurn * new Vector3(-hb + 1f, Bento.Mechanics.Ship.DeckM, 0f), true);
                         break;
                     case "waterwheel":
                     case "windmill":
@@ -364,7 +433,7 @@ namespace Bento.Tests
                         for (var k = 1; k <= gap; k++)
                         {
                             int rk = r + dr * k, ck = c + dc * k, rl = rk + dr, cl = ck + dc;
-                            if (!InMap(def, rk, ck) || def.HeightAt(rk, ck) >= 0) break;
+                            if (!InMap(def, rk, ck) || !Hole(def, rk, ck)) break;
                             if (Walkable(def, rl, cl)) { if (def.HeightAt(rl, cl) - here <= climb - 1) Visit(rl, cl); break; }
                         }
                     }
@@ -372,7 +441,7 @@ namespace Bento.Tests
                     var at = def.CellCenter(r, c);
                     for (var i = 0; i < pads.Count; i++)
                         if (Mathf.Abs(at.x - pads[i].At.x) <= pads[i].HalfW + def.cell && Mathf.Abs(at.z - pads[i].At.z) <= pads[i].HalfD + def.cell
-                            && pads[i].At.y - at.y <= jump * def.step + 0.3f && pads[i].At.y - at.y >= -0.3f) VisitPad(i);
+                            && pads[i].At.y - at.y <= jump * def.step + 0.3f && pads[i].At.y - at.y >= -def.step - 0.3f) VisitPad(i);
                     if (!springs.TryGetValue((r, c), out var lift)) continue;
                     for (var r1 = r - SpringReachCells; r1 <= r + SpringReachCells; r1++)
                     for (var c1 = c - SpringReachCells; c1 <= c + SpringReachCells; c1++)

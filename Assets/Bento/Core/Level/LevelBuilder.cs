@@ -41,6 +41,8 @@ namespace Bento.Core
 
             var guard = root.gameObject.AddComponent<FallGuard>();
             guard.Init(game, MinTop(def));
+            // Cartão 95: cair na água manda de volta ao ponto seguro.
+            if (WaterGuard.Deadly(def)) root.gameObject.AddComponent<WaterGuard>().Init(game, def, level.SpawnPoint);
 
             if (game.Player != null)
             {

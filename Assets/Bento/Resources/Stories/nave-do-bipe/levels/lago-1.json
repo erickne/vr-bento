@@ -374,6 +374,14 @@
    "z": 12.399999999999999,
    "yaw": 0,
    "args": "kind=nut;amount=12"
+  },
+  {
+   "type": "deck",
+   "x": -5.0,
+   "y": 1.0,
+   "z": -4.0,
+   "yaw": 0,
+   "args": "w=8;d=2.4;look=wood;rail=true;posts=true"
   }
  ],
  "missions": [
