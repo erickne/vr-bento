@@ -29,6 +29,7 @@ Shader "VrBento/Sky"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
 
             fixed4 _Horizon, _Zenith, _SunColor, _CloudColor, _CloudShade;
@@ -99,6 +100,11 @@ Shader "VrBento/Sky"
                 float3 sun = normalize(_SunDir.xyz);
                 float r = 1.0 - dot(d, sun);
                 float halo = (exp(-r * 70.0) * 0.6 + exp(-r * 9.0) * 0.4) * _Halo;
+                #ifdef BENTO_FX
+                // Bruma clara rente ao horizonte e um clarão largo do lado do sol: o céu deixa de ser um degradê só.
+                col = lerp(col, _Horizon.rgb * 1.04 + 0.03, pow(1.0 - up, 7.0) * 0.55);
+                halo += exp(-r * 2.2) * 0.22 * _Halo * (1.0 - _Moon * 0.5);
+                #endif
                 col = lerp(col, _SunColor.rgb, saturate(halo) * _SunAmount);
                 float disc = Disc(d, sun, _SunSize);
                 // Lua: corta um pedaço do disco com outro disco deslocado (lua crescente).
@@ -113,6 +119,18 @@ Shader "VrBento/Sky"
                 float edge = 1.0 - _Clouds;
                 float cover = smoothstep(edge, edge + 0.03, n) * smoothstep(0.04, 0.25, d.y) * step(0.001, _Clouds);
                 float lit = smoothstep(edge + 0.04, edge + 0.1, n);
+                #ifdef BENTO_FX
+                // Nuvem fofa: mais uma oitava, borda macia, lado do sol claro e barriga sombreada.
+                float n3 = n * 0.82 + Noise(p * 5.1 + 9.7) * 0.18;
+                float coverFx = smoothstep(edge - 0.02, edge + 0.13, n3) * smoothstep(0.03, 0.22, d.y) * step(0.001, _Clouds);
+                float2 toSun = normalize(sun.xz + 1e-4) * 0.22;
+                float nSun = Noise(p + toSun) * 0.7 + Noise((p + toSun) * 2.3 + 5.3) * 0.3;
+                float litFx = saturate(0.55 + (n - nSun) * 3.2 + smoothstep(edge, edge + 0.3, n3) * 0.25);
+                float3 cloudFx = lerp(_CloudShade.rgb, _CloudColor.rgb, litFx);
+                cloudFx = lerp(cloudFx, _SunColor.rgb, exp(-r * 6.0) * 0.35 * _SunAmount * (1.0 - _Moon));
+                col = lerp(col, cloudFx, coverFx * 0.94);
+                return fixed4(saturate(col), 1.0 - disc * _SunAmount * 0.8 * (1.0 - _Moon * 0.6) * (1.0 - coverFx));
+                #endif
                 col = lerp(col, lerp(_CloudShade.rgb, _CloudColor.rgb, lit), cover);
 
                 return fixed4(saturate(col), 1);

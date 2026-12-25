@@ -30,12 +30,14 @@ Shader "Bento/Patch"
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
-            Blend SrcAlpha OneMinusSrcAlpha
+            // O alfa da tela fica como está: o brilho de tela (GraficoPost) lê nele o que é emissivo.
+            Blend SrcAlpha OneMinusSrcAlpha, Zero One
             ZWrite Off
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
@@ -150,7 +152,11 @@ Shader "Bento/Patch"
                 fixed shadow = SHADOW_ATTENUATION(i);
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 fixed3 surface = lerp(bandCol, col, inside);
+                #ifdef BENTO_FX
+                float3 lit = surface * BentoFxShade(n, shadow, i.world);   // a mesma luz do chão em volta
+                #else
                 float3 lit = surface * BentoShade(n, shadow, i.world);
+                #endif
                 float glowMix = lerp(_BandGlow, lerp(_Glow, _LipGlow, lip), inside);
                 lit = lerp(lit, surface * GlowBoost, glowMix);
                 float spec = pow(saturate(dot(n, normalize(BentoSunDir + view))), 48.0) * _Gloss * 0.5 * shadow * (1.0 - _VrDark * 0.7);
