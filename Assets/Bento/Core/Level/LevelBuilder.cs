@@ -163,7 +163,7 @@ namespace Bento.Core
                     {
                         Game = game, Parent = level.Root, Position = at, Args = new Params(entry.args)
                     });
-                    if (spawned != null) level.Spawned.Add(spawned);
+                    if (spawned != null) { level.Spawned.Add(spawned); level.SpawnedTypes.Add(entry.type); level.SpawnedArgs.Add(entry.args ?? ""); }
                 }
             }
 
@@ -189,7 +189,7 @@ namespace Bento.Core
                 {
                     Game = game, Parent = level.Root, Position = new Vector3(e.x, e.y, e.z), Yaw = e.yaw, Args = new Params(e.args)
                 });
-                if (spawned != null) level.Spawned.Add(spawned);
+                if (spawned != null) { level.Spawned.Add(spawned); level.SpawnedTypes.Add(e.type); level.SpawnedArgs.Add(e.args ?? ""); }
             }
         }
     }

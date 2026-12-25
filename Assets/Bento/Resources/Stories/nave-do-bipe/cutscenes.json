@@ -1,0 +1,2952 @@
+{
+ "story": "nave-do-bipe",
+ "scenes": [
+  {
+   "id": "cena-vale",
+   "level": "floresta-1",
+   "trigger": "mission_end",
+   "seconds": 9,
+   "mission": "colina",
+   "shots": [
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    },
+    {
+     "type": "rise",
+     "target": "kind:rocket",
+     "seconds": 4,
+     "dist": 8,
+     "lift": 11
+    },
+    {
+     "type": "look",
+     "target": "kind:rocket",
+     "seconds": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "smoke",
+     "target": "kind:rocket",
+     "name": "fumaca",
+     "scale": 1.6,
+     "offset": {
+      "x": 0,
+      "y": 1.5,
+      "z": 0
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "glint",
+     "target": "hero",
+     "name": "brilho1",
+     "ground": true,
+     "scale": 1.6,
+     "offset": {
+      "x": -12,
+      "y": 0,
+      "z": 18
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "glint",
+     "target": "hero",
+     "name": "brilho2",
+     "ground": true,
+     "scale": 1.6,
+     "offset": {
+      "x": 7,
+      "y": 0,
+      "z": 26
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "glint",
+     "target": "hero",
+     "name": "brilho3",
+     "ground": true,
+     "scale": 1.6,
+     "offset": {
+      "x": 16,
+      "y": 0,
+      "z": 12
+     }
+    },
+    {
+     "at": 3,
+     "act": "glow",
+     "actor": "prop:brilho1",
+     "seconds": 5
+    },
+    {
+     "at": 3.5,
+     "act": "glow",
+     "actor": "prop:brilho2",
+     "seconds": 5
+    },
+    {
+     "at": 4,
+     "act": "glow",
+     "actor": "prop:brilho3",
+     "seconds": 5
+    }
+   ]
+  },
+  {
+   "id": "cena-cervo-olha",
+   "level": "floresta-2",
+   "trigger": "mission_end",
+   "seconds": 9,
+   "mission": "torre",
+   "shots": [
+    {
+     "type": "descend",
+     "target": "prop:cervo",
+     "seconds": 4
+    },
+    {
+     "type": "closeup",
+     "target": "prop:cervo",
+     "seconds": 3
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "deer",
+     "target": "hero",
+     "name": "cervo",
+     "ground": true,
+     "face": "scene",
+     "offset": {
+      "x": -6,
+      "y": 0,
+      "z": 11
+     }
+    },
+    {
+     "at": 0.3,
+     "act": "move",
+     "actor": "prop:cervo",
+     "target": "prop:cervo",
+     "seconds": 2,
+     "offset": {
+      "x": 5,
+      "y": 0,
+      "z": -2
+     }
+    },
+    {
+     "at": 2.5,
+     "act": "lookat",
+     "actor": "prop:cervo",
+     "target": "hero",
+     "seconds": 0.8
+    },
+    {
+     "at": 3.4,
+     "act": "tilt",
+     "actor": "prop:cervo",
+     "amount": -15,
+     "seconds": 0.8
+    },
+    {
+     "at": 4.5,
+     "act": "wave",
+     "actor": "prop:cervo",
+     "amount": 0.3,
+     "seconds": 1
+    },
+    {
+     "at": 5.8,
+     "act": "move",
+     "actor": "prop:cervo",
+     "target": "prop:cervo",
+     "seconds": 3,
+     "offset": {
+      "x": 5,
+      "y": 0,
+      "z": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-marca-de-fogo",
+   "level": "pantano-1",
+   "trigger": "mission_end",
+   "seconds": 10,
+   "mission": "mirante",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:sapo",
+     "seconds": 3
+    },
+    {
+     "type": "closeup",
+     "target": "prop:sapo",
+     "seconds": 4,
+     "dist": 2.2,
+     "lift": 1.2
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "tinfrog",
+     "target": "hero",
+     "name": "sapo",
+     "ground": true,
+     "face": "away",
+     "offset": {
+      "x": -2.5,
+      "y": 0,
+      "z": 5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "frog",
+     "target": "hero",
+     "name": "sapinho",
+     "ground": true,
+     "offset": {
+      "x": 1.2,
+      "y": 0,
+      "z": 8
+     }
+    },
+    {
+     "at": 0.5,
+     "act": "move",
+     "actor": "prop:sapo",
+     "target": "prop:sapinho",
+     "amount": 0.9,
+     "seconds": 1.6,
+     "offset": {
+      "x": -0.9,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 2.3,
+     "act": "lookat",
+     "actor": "prop:sapo",
+     "target": "hero:0,0,30",
+     "seconds": 0.5
+    },
+    {
+     "at": 2.5,
+     "act": "wave",
+     "actor": "prop:sapinho",
+     "amount": 0.6,
+     "seconds": 1.5
+    },
+    {
+     "at": 7.5,
+     "act": "wave",
+     "actor": "prop:sapo",
+     "amount": 0.4,
+     "seconds": 1
+    }
+   ]
+  },
+  {
+   "id": "cena-capuz-rouba",
+   "level": "lago-2",
+   "trigger": "mission_start",
+   "seconds": 10,
+   "mission": "motor",
+   "shots": [
+    {
+     "type": "look",
+     "target": "kind:house",
+     "seconds": 2
+    },
+    {
+     "type": "closeup",
+     "target": "prop:capuz",
+     "seconds": 6,
+     "dist": 4,
+     "lift": 1.5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "kind:house",
+     "name": "capuz",
+     "offset": {
+      "x": 0,
+      "y": 3.1,
+      "z": 0
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "kind:house",
+     "name": "engrenagem",
+     "offset": {
+      "x": 1.2,
+      "y": 3.1,
+      "z": 0
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "sack",
+     "target": "kind:house",
+     "name": "saco",
+     "offset": {
+      "x": -0.7,
+      "y": 3.1,
+      "z": 0
+     }
+    },
+    {
+     "at": 1.5,
+     "act": "move",
+     "actor": "prop:capuz",
+     "target": "prop:engrenagem",
+     "seconds": 1.2,
+     "offset": {
+      "x": -0.5,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 3,
+     "act": "move",
+     "actor": "prop:engrenagem",
+     "target": "prop:saco",
+     "amount": 0.5,
+     "seconds": 0.8,
+     "offset": {
+      "x": 0,
+      "y": 0.4,
+      "z": 0
+     }
+    },
+    {
+     "at": 3.8,
+     "act": "hide",
+     "actor": "prop:engrenagem",
+     "seconds": 0.3,
+     "color": "#FFD040"
+    },
+    {
+     "at": 4.2,
+     "act": "wave",
+     "actor": "prop:capuz",
+     "amount": 0.5,
+     "seconds": 1.2
+    },
+    {
+     "at": 6,
+     "act": "hide",
+     "actor": "prop:capuz",
+     "seconds": 0.6,
+     "color": "#8A3FC0"
+    },
+    {
+     "at": 6,
+     "act": "hide",
+     "actor": "prop:saco",
+     "seconds": 0.6,
+     "color": "#8A3FC0"
+    }
+   ]
+  },
+  {
+   "id": "cena-capuz-conta",
+   "level": "pantano-2",
+   "trigger": "mission_end",
+   "seconds": 12,
+   "mission": "vilao",
+   "shots": [
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2.5
+    },
+    {
+     "type": "closeup",
+     "target": "prop:capuz",
+     "seconds": 3,
+     "dist": 2.4
+    },
+    {
+     "type": "closeup",
+     "target": "prop:coroa",
+     "seconds": 4,
+     "dist": 2.2,
+     "lift": 2
+    },
+    {
+     "type": "pan",
+     "target": "hero:-10,2,20",
+     "seconds": 2.5
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "hero",
+     "name": "capuz",
+     "ground": true,
+     "scale": 0.6,
+     "offset": {
+      "x": 0.9,
+      "y": 0,
+      "z": 2.2
+     }
+    },
+    {
+     "at": 0.5,
+     "act": "appear",
+     "actor": "prop:capuz",
+     "seconds": 0.8
+    },
+    {
+     "at": 1.4,
+     "act": "wave",
+     "actor": "prop:capuz",
+     "amount": 0.25,
+     "seconds": 3
+    },
+    {
+     "at": 5,
+     "act": "spawn",
+     "prop": "mudcrown",
+     "target": "prop:capuz",
+     "name": "coroa",
+     "ground": true,
+     "offset": {
+      "x": -1.2,
+      "y": 0,
+      "z": 0.4
+     }
+    },
+    {
+     "at": 5,
+     "act": "appear",
+     "actor": "prop:coroa",
+     "seconds": 1.5
+    },
+    {
+     "at": 9.3,
+     "act": "lookat",
+     "actor": "prop:capuz",
+     "target": "hero:-10,0,20",
+     "seconds": 0.8
+    },
+    {
+     "at": 10.2,
+     "act": "wave",
+     "actor": "prop:capuz",
+     "amount": 0.3,
+     "seconds": 1.2
+    }
+   ]
+  },
+  {
+   "id": "cena-sombra-grande",
+   "level": "pantano-3",
+   "trigger": "mission_end",
+   "seconds": 12,
+   "mission": "cipo",
+   "shots": [
+    {
+     "type": "descend",
+     "target": "prop:sombra",
+     "seconds": 5
+    },
+    {
+     "type": "look",
+     "target": "prop:sombra",
+     "seconds": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "bigshadow",
+     "target": "hero",
+     "name": "sombra",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 10
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "lantern",
+     "target": "prop:sombra",
+     "name": "lampiao",
+     "ground": true,
+     "offset": {
+      "x": 1.4,
+      "y": 0,
+      "z": -1.3
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "prop:sombra",
+     "name": "c1",
+     "ground": true,
+     "face": "away",
+     "scale": 0.7,
+     "offset": {
+      "x": -1.8,
+      "y": 0,
+      "z": -2.2
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "prop:sombra",
+     "name": "c2",
+     "ground": true,
+     "face": "away",
+     "scale": 0.7,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": -2.8
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "prop:sombra",
+     "name": "c3",
+     "ground": true,
+     "face": "away",
+     "scale": 0.7,
+     "offset": {
+      "x": 1.8,
+      "y": 0,
+      "z": -2.2
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "sack",
+     "target": "prop:c2",
+     "name": "saco",
+     "ground": true,
+     "offset": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 2.5,
+     "act": "wave",
+     "actor": "prop:sombra",
+     "amount": 0.6,
+     "seconds": 3
+    },
+    {
+     "at": 7,
+     "act": "runaway",
+     "actor": "prop:c1",
+     "amount": 10,
+     "seconds": 3
+    },
+    {
+     "at": 7.2,
+     "act": "runaway",
+     "actor": "prop:c2",
+     "amount": 10,
+     "seconds": 3
+    },
+    {
+     "at": 7.4,
+     "act": "runaway",
+     "actor": "prop:c3",
+     "amount": 10,
+     "seconds": 3
+    },
+    {
+     "at": 7.2,
+     "act": "runaway",
+     "actor": "prop:saco",
+     "amount": 10,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "id": "cena-montanha-olha",
+   "level": "deserto-2",
+   "trigger": "mission_end",
+   "seconds": 9,
+   "mission": "escada",
+   "shots": [
+    {
+     "type": "sky",
+     "target": "prop:vulcao",
+     "seconds": 3
+    },
+    {
+     "type": "look",
+     "target": "prop:olhos",
+     "seconds": 4,
+     "dist": 6
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "volcano",
+     "target": "hero",
+     "name": "vulcao",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 55
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "embereyes",
+     "target": "hero",
+     "name": "olhos",
+     "scale": 3.5,
+     "offset": {
+      "x": 0,
+      "y": 18,
+      "z": 55
+     }
+    },
+    {
+     "at": 0,
+     "act": "hide",
+     "actor": "prop:olhos",
+     "seconds": 0.05,
+     "color": "#555555"
+    },
+    {
+     "at": 3,
+     "act": "appear",
+     "actor": "prop:olhos",
+     "seconds": 1.5
+    },
+    {
+     "at": 4,
+     "act": "shake",
+     "amount": 0.15,
+     "seconds": 2
+    },
+    {
+     "at": 6.8,
+     "act": "hide",
+     "actor": "prop:olhos",
+     "seconds": 1,
+     "color": "#555555"
+    }
+   ]
+  },
+  {
+   "id": "cena-fabriquinha",
+   "level": "vulcao-1",
+   "trigger": "mission_end",
+   "seconds": 15,
+   "mission": "bandeiras",
+   "shots": [
+    {
+     "type": "look",
+     "target": "kind:factory",
+     "seconds": 3
+    },
+    {
+     "type": "orbit",
+     "target": "kind:factory",
+     "seconds": 6,
+     "dist": 9,
+     "lift": 4
+    },
+    {
+     "type": "closeup",
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 3
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "kind:factory",
+     "name": "engrenagem",
+     "offset": {
+      "x": -3.5,
+      "y": 1,
+      "z": -1.5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "kind:factory",
+     "name": "ferrugem",
+     "ground": true,
+     "offset": {
+      "x": 3,
+      "y": 0,
+      "z": -3
+     }
+    },
+    {
+     "at": 1,
+     "act": "move",
+     "actor": "prop:engrenagem",
+     "target": "kind:factory",
+     "seconds": 2,
+     "offset": {
+      "x": -0.6,
+      "y": 1,
+      "z": -1.5
+     }
+    },
+    {
+     "at": 3,
+     "act": "hide",
+     "actor": "prop:engrenagem",
+     "seconds": 0.4,
+     "color": "#FFD040"
+    },
+    {
+     "at": 3.5,
+     "act": "spawn",
+     "prop": "charger",
+     "target": "kind:factory",
+     "name": "javali",
+     "ground": true,
+     "scale": 0.8,
+     "face": "scene",
+     "offset": {
+      "x": 0.8,
+      "y": 0,
+      "z": -1.5
+     }
+    },
+    {
+     "at": 3.5,
+     "act": "appear",
+     "actor": "prop:javali",
+     "seconds": 0.6
+    },
+    {
+     "at": 4.2,
+     "act": "move",
+     "actor": "prop:javali",
+     "target": "prop:javali",
+     "seconds": 2,
+     "offset": {
+      "x": 3,
+      "y": 0,
+      "z": -1
+     }
+    },
+    {
+     "at": 6.3,
+     "act": "lookat",
+     "actor": "prop:ferrugem",
+     "target": "prop:javali",
+     "seconds": 0.8
+    },
+    {
+     "at": 7.2,
+     "act": "wave",
+     "actor": "prop:ferrugem",
+     "amount": 0.3,
+     "seconds": 1.5
+    },
+    {
+     "at": 9.5,
+     "act": "lookat",
+     "actor": "prop:ferrugem",
+     "target": "hero",
+     "seconds": 0.8
+    },
+    {
+     "at": 11.5,
+     "act": "runaway",
+     "actor": "prop:ferrugem",
+     "amount": 7,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "id": "cena-passarona",
+   "level": "montanha-2",
+   "trigger": "mission_end",
+   "seconds": 9,
+   "mission": "teleferico",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:sombra",
+     "seconds": 3
+    },
+    {
+     "type": "sky",
+     "target": "prop:rainha",
+     "seconds": 4
+    },
+    {
+     "type": "rise",
+     "target": "prop:rainha",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "wingshadow",
+     "target": "hero",
+     "name": "sombra",
+     "ground": true,
+     "face": "scene",
+     "offset": {
+      "x": -16,
+      "y": 0,
+      "z": 8
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "dronequeen",
+     "target": "hero",
+     "name": "rainha",
+     "face": "scene",
+     "offset": {
+      "x": -16,
+      "y": 9,
+      "z": 8
+     }
+    },
+    {
+     "at": 0.5,
+     "act": "move",
+     "actor": "prop:sombra",
+     "target": "prop:sombra",
+     "seconds": 7,
+     "offset": {
+      "x": 32,
+      "y": 0,
+      "z": 9
+     }
+    },
+    {
+     "at": 0.5,
+     "act": "move",
+     "actor": "prop:rainha",
+     "target": "prop:rainha",
+     "seconds": 7,
+     "offset": {
+      "x": 32,
+      "y": 4,
+      "z": 9
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-retrato",
+   "level": "gelo-3",
+   "trigger": "mission_end",
+   "seconds": 12,
+   "mission": "chefe",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:pedra",
+     "seconds": 3
+    },
+    {
+     "type": "closeup",
+     "target": "prop:retrato",
+     "seconds": 3,
+     "dist": 1.8,
+     "lift": 0.9
+    },
+    {
+     "type": "look",
+     "target": "prop:disco",
+     "seconds": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "icerock",
+     "target": "hero",
+     "name": "pedra",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 7
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "alien",
+     "target": "prop:pedra",
+     "name": "alien",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0.9
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "saucer",
+     "target": "prop:pedra",
+     "name": "disco",
+     "offset": {
+      "x": 5,
+      "y": 1.5,
+      "z": 3
+     }
+    },
+    {
+     "at": 1,
+     "act": "move",
+     "actor": "prop:alien",
+     "target": "prop:alien",
+     "seconds": 1,
+     "offset": {
+      "x": 1.1,
+      "y": 0,
+      "z": -0.4
+     }
+    },
+    {
+     "at": 2.2,
+     "act": "spawn",
+     "prop": "portrait",
+     "target": "prop:alien",
+     "name": "retrato",
+     "scale": 0.8,
+     "offset": {
+      "x": 0,
+      "y": 0.7,
+      "z": -0.45
+     }
+    },
+    {
+     "at": 2.2,
+     "act": "appear",
+     "actor": "prop:retrato",
+     "seconds": 0.5
+    },
+    {
+     "at": 5.5,
+     "act": "wave",
+     "actor": "prop:alien",
+     "amount": 0.8,
+     "seconds": 0.8
+    },
+    {
+     "at": 6.2,
+     "act": "hide",
+     "actor": "prop:retrato",
+     "seconds": 0.3
+    },
+    {
+     "at": 6.3,
+     "act": "move",
+     "actor": "prop:alien",
+     "target": "prop:disco",
+     "amount": 1.5,
+     "seconds": 1.2
+    },
+    {
+     "at": 7.5,
+     "act": "hide",
+     "actor": "prop:alien",
+     "seconds": 0.3,
+     "color": "#80FFA0"
+    },
+    {
+     "at": 7.8,
+     "act": "move",
+     "actor": "prop:disco",
+     "target": "prop:disco",
+     "spin": 240,
+     "seconds": 3,
+     "offset": {
+      "x": 4,
+      "y": 14,
+      "z": 12
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-fogueira",
+   "level": "floresta-4",
+   "trigger": "mission_end",
+   "seconds": 18,
+   "mission": "fogueira",
+   "shots": [
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 4
+    },
+    {
+     "type": "closeup",
+     "target": "prop:planeta",
+     "seconds": 6,
+     "dist": 2.4,
+     "lift": 0.5
+    },
+    {
+     "type": "sky",
+     "target": "hero:0,12,8",
+     "seconds": 5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "move",
+     "actor": "bipe",
+     "target": "hero",
+     "offset": {
+      "x": -0.9,
+      "y": 0.7,
+      "z": 1.3
+     }
+    },
+    {
+     "at": 3,
+     "act": "spawn",
+     "prop": "nutplanet",
+     "target": "hero",
+     "name": "planeta",
+     "scale": 1.2,
+     "offset": {
+      "x": 0,
+      "y": 0.6,
+      "z": 2.2
+     }
+    },
+    {
+     "at": 3,
+     "act": "appear",
+     "actor": "prop:planeta",
+     "seconds": 1.5
+    },
+    {
+     "at": 3,
+     "act": "glow",
+     "actor": "prop:planeta",
+     "seconds": 7,
+     "color": "#66E0FF"
+    },
+    {
+     "at": 8,
+     "act": "wave",
+     "actor": "prop:planeta",
+     "amount": 0.3,
+     "seconds": 4
+    },
+    {
+     "at": 11,
+     "act": "spawn",
+     "prop": "stars",
+     "target": "hero",
+     "name": "estrelas",
+     "offset": {
+      "x": 0,
+      "y": 8,
+      "z": 8
+     }
+    },
+    {
+     "at": 11,
+     "act": "glow",
+     "actor": "kind:campfire",
+     "seconds": 6
+    }
+   ]
+  },
+  {
+   "id": "cena-desenhos",
+   "level": "caverna-4",
+   "trigger": "mission_end",
+   "seconds": 16,
+   "mission": "subida",
+   "shots": [
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 1.5
+    },
+    {
+     "type": "closeup",
+     "target": "prop:p1",
+     "seconds": 4.5,
+     "dist": 3,
+     "lift": 1.2
+    },
+    {
+     "type": "closeup",
+     "target": "prop:p2",
+     "seconds": 5,
+     "dist": 3,
+     "lift": 1.2
+    },
+    {
+     "type": "closeup",
+     "target": "prop:p3",
+     "seconds": 5,
+     "dist": 3,
+     "lift": 1.2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "painting1",
+     "target": "hero",
+     "name": "p1",
+     "ground": true,
+     "offset": {
+      "x": -3,
+      "y": 0,
+      "z": 4.5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "painting2",
+     "target": "hero",
+     "name": "p2",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 5.5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "painting3",
+     "target": "hero",
+     "name": "p3",
+     "ground": true,
+     "offset": {
+      "x": 3,
+      "y": 0,
+      "z": 4.5
+     }
+    },
+    {
+     "at": 1,
+     "act": "move",
+     "actor": "bipe",
+     "target": "prop:p1",
+     "offset": {
+      "x": 0.6,
+      "y": 2.2,
+      "z": -1.2
+     }
+    },
+    {
+     "at": 1.5,
+     "act": "glow",
+     "actor": "prop:p1",
+     "seconds": 4.5
+    },
+    {
+     "at": 6,
+     "act": "move",
+     "actor": "bipe",
+     "target": "prop:p2",
+     "offset": {
+      "x": 0.6,
+      "y": 2.2,
+      "z": -1.2
+     }
+    },
+    {
+     "at": 6,
+     "act": "glow",
+     "actor": "prop:p2",
+     "seconds": 5
+    },
+    {
+     "at": 11,
+     "act": "move",
+     "actor": "bipe",
+     "target": "prop:p3",
+     "offset": {
+      "x": 0.6,
+      "y": 2.2,
+      "z": -1.2
+     }
+    },
+    {
+     "at": 11,
+     "act": "glow",
+     "actor": "prop:p3",
+     "seconds": 5
+    }
+   ]
+  },
+  {
+   "id": "cena-reencontro",
+   "level": "lago-4",
+   "trigger": "mission_end",
+   "seconds": 15,
+   "mission": "raio",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:disco",
+     "seconds": 3
+    },
+    {
+     "type": "orbit",
+     "target": "prop:pai",
+     "seconds": 6,
+     "dist": 5.5,
+     "lift": 2.5
+    },
+    {
+     "type": "closeup",
+     "target": "prop:pai",
+     "seconds": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "saucer",
+     "target": "hero",
+     "name": "disco",
+     "offset": {
+      "x": 0.5,
+      "y": 7,
+      "z": 10
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "alien",
+     "target": "hero",
+     "name": "pai",
+     "ground": true,
+     "offset": {
+      "x": -1.4,
+      "y": 0,
+      "z": 6
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "alien",
+     "target": "hero",
+     "name": "mae",
+     "ground": true,
+     "scale": 0.9,
+     "offset": {
+      "x": 1.4,
+      "y": 0,
+      "z": 6.3
+     }
+    },
+    {
+     "at": 0.2,
+     "act": "move",
+     "actor": "prop:disco",
+     "target": "prop:disco",
+     "seconds": 2.6,
+     "offset": {
+      "x": 0,
+      "y": -6,
+      "z": 0
+     }
+    },
+    {
+     "at": 3,
+     "act": "spawn",
+     "prop": "alienkid",
+     "target": "prop:disco",
+     "name": "k1",
+     "ground": true,
+     "offset": {
+      "x": -1.2,
+      "y": -0.5,
+      "z": -1.6
+     }
+    },
+    {
+     "at": 3,
+     "act": "spawn",
+     "prop": "alienkid",
+     "target": "prop:disco",
+     "name": "k2",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": -0.5,
+      "z": -1.8
+     }
+    },
+    {
+     "at": 3,
+     "act": "spawn",
+     "prop": "alienkid",
+     "target": "prop:disco",
+     "name": "k3",
+     "ground": true,
+     "offset": {
+      "x": 1.2,
+      "y": -0.5,
+      "z": -1.6
+     }
+    },
+    {
+     "at": 3.3,
+     "act": "move",
+     "actor": "prop:k1",
+     "target": "prop:pai",
+     "seconds": 1.6,
+     "offset": {
+      "x": 0.3,
+      "y": 0,
+      "z": 0.5
+     }
+    },
+    {
+     "at": 3.5,
+     "act": "move",
+     "actor": "prop:k2",
+     "target": "prop:mae",
+     "seconds": 1.6,
+     "offset": {
+      "x": -0.4,
+      "y": 0,
+      "z": 0.5
+     }
+    },
+    {
+     "at": 3.7,
+     "act": "move",
+     "actor": "prop:k3",
+     "target": "prop:mae",
+     "seconds": 1.6,
+     "offset": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5
+     }
+    },
+    {
+     "at": 5.4,
+     "act": "wave",
+     "actor": "prop:pai",
+     "seconds": 1.5
+    },
+    {
+     "at": 5.4,
+     "act": "wave",
+     "actor": "prop:mae",
+     "seconds": 1.5
+    },
+    {
+     "at": 5.4,
+     "act": "wave",
+     "actor": "prop:k2",
+     "amount": 1.5,
+     "seconds": 1.5
+    },
+    {
+     "at": 7.5,
+     "act": "lookat",
+     "actor": "prop:pai",
+     "target": "hero",
+     "seconds": 0.6
+    },
+    {
+     "at": 8.2,
+     "act": "tilt",
+     "actor": "prop:pai",
+     "amount": 25,
+     "seconds": 0.8
+    },
+    {
+     "at": 9.2,
+     "act": "tilt",
+     "actor": "prop:pai",
+     "amount": -25,
+     "seconds": 0.8
+    },
+    {
+     "at": 10.2,
+     "act": "lookat",
+     "actor": "prop:pai",
+     "target": "prop:disco",
+     "seconds": 0.8
+    },
+    {
+     "at": 11.6,
+     "act": "lookat",
+     "actor": "prop:pai",
+     "target": "hero:-20,0,40",
+     "seconds": 0.8
+    }
+   ]
+  },
+  {
+   "id": "cena-mundo-do-alto",
+   "level": "nuvens-3",
+   "trigger": "mission_end",
+   "seconds": 12,
+   "mission": "nuvem",
+   "shots": [
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    },
+    {
+     "type": "rise",
+     "target": "prop:mundo",
+     "seconds": 6,
+     "dist": 12,
+     "lift": 18
+    },
+    {
+     "type": "look",
+     "target": "prop:mundo",
+     "seconds": 4,
+     "dist": 8
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "worldmap",
+     "target": "hero",
+     "name": "mundo",
+     "face": "scene",
+     "offset": {
+      "x": 0,
+      "y": -30,
+      "z": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-ferrugem-range",
+   "level": "vulcao-3",
+   "trigger": "mission_end",
+   "seconds": 12,
+   "mission": "chefe",
+   "shots": [
+    {
+     "type": "closeup",
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 3
+    },
+    {
+     "type": "look",
+     "target": "kind:arena",
+     "seconds": 4
+    },
+    {
+     "type": "closeup",
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "hero",
+     "name": "ferrugem",
+     "ground": true,
+     "scale": 0.9,
+     "offset": {
+      "x": 0.9,
+      "y": 0,
+      "z": 1.6
+     }
+    },
+    {
+     "at": 0.3,
+     "act": "appear",
+     "actor": "prop:ferrugem",
+     "seconds": 0.7
+    },
+    {
+     "at": 1,
+     "act": "spawn",
+     "prop": "bolt",
+     "target": "prop:ferrugem",
+     "name": "parafuso",
+     "ground": true,
+     "offset": {
+      "x": 0.7,
+      "y": 0,
+      "z": 0.5
+     }
+    },
+    {
+     "at": 1.8,
+     "act": "move",
+     "actor": "prop:ferrugem",
+     "target": "prop:parafuso",
+     "seconds": 0.8,
+     "offset": {
+      "x": -0.3,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 2.8,
+     "act": "hide",
+     "actor": "prop:parafuso",
+     "seconds": 0.2
+    },
+    {
+     "at": 3.5,
+     "act": "lookat",
+     "actor": "prop:ferrugem",
+     "target": "kind:arena",
+     "seconds": 0.6
+    },
+    {
+     "at": 4,
+     "act": "glow",
+     "actor": "kind:arena",
+     "seconds": 4,
+     "color": "#FF4020"
+    },
+    {
+     "at": 4.5,
+     "act": "shake",
+     "amount": 0.12,
+     "seconds": 2
+    },
+    {
+     "at": 6,
+     "act": "wave",
+     "actor": "prop:ferrugem",
+     "amount": 0.3,
+     "seconds": 2
+    },
+    {
+     "at": 7,
+     "act": "spawn",
+     "prop": "oildrop",
+     "target": "prop:ferrugem",
+     "name": "oleo",
+     "ground": true,
+     "offset": {
+      "x": 0.2,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 9,
+     "act": "runaway",
+     "actor": "prop:ferrugem",
+     "amount": 7,
+     "seconds": 3
+    }
+   ]
+  },
+  {
+   "id": "cena-mao-de-fumaca",
+   "level": "montanha-5",
+   "trigger": "mission_end",
+   "seconds": 20,
+   "mission": "decolar",
+   "replacesOutro": true,
+   "shots": [
+    {
+     "type": "sky",
+     "target": "kind:rocket",
+     "seconds": 5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 3
+    },
+    {
+     "type": "look",
+     "target": "prop:mao",
+     "seconds": 5,
+     "dist": 8
+    },
+    {
+     "type": "sky",
+     "target": "kind:rocket",
+     "seconds": 5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "deer",
+     "target": "hero",
+     "name": "cervo",
+     "ground": true,
+     "offset": {
+      "x": -2.4,
+      "y": 0,
+      "z": 1.5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "zuca",
+     "target": "hero",
+     "name": "zuca",
+     "ground": true,
+     "offset": {
+      "x": -1,
+      "y": 0,
+      "z": 2.6
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "alien",
+     "target": "hero",
+     "name": "alien",
+     "ground": true,
+     "offset": {
+      "x": 1.4,
+      "y": 0,
+      "z": 2.6
+     }
+    },
+    {
+     "at": 1,
+     "act": "move",
+     "actor": "kind:rocket",
+     "target": "kind:rocket",
+     "seconds": 4,
+     "offset": {
+      "x": 0,
+      "y": 14,
+      "z": 0
+     }
+    },
+    {
+     "at": 5,
+     "act": "wave",
+     "actor": "prop:cervo",
+     "amount": 0.8,
+     "seconds": 3
+    },
+    {
+     "at": 5.2,
+     "act": "wave",
+     "actor": "prop:zuca",
+     "amount": 1.2,
+     "seconds": 3
+    },
+    {
+     "at": 5.4,
+     "act": "wave",
+     "actor": "prop:alien",
+     "amount": 1,
+     "seconds": 3
+    },
+    {
+     "at": 7,
+     "act": "spawn",
+     "prop": "smokehand",
+     "target": "hero",
+     "name": "mao",
+     "scale": 1.5,
+     "offset": {
+      "x": -6,
+      "y": 4,
+      "z": 30
+     }
+    },
+    {
+     "at": 7,
+     "act": "appear",
+     "actor": "prop:mao",
+     "seconds": 2
+    },
+    {
+     "at": 9.2,
+     "act": "move",
+     "actor": "prop:mao",
+     "target": "kind:rocket",
+     "seconds": 1.6,
+     "offset": {
+      "x": 0,
+      "y": -6,
+      "z": 2
+     }
+    },
+    {
+     "at": 10.8,
+     "act": "shake",
+     "amount": 0.15,
+     "seconds": 1.5
+    },
+    {
+     "at": 11,
+     "act": "move",
+     "actor": "kind:rocket",
+     "target": "kind:rocket",
+     "amount": 6,
+     "spin": 420,
+     "seconds": 4.5,
+     "offset": {
+      "x": 30,
+      "y": -14,
+      "z": 40
+     }
+    },
+    {
+     "at": 11,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "kind:rocket",
+     "name": "g1",
+     "scale": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 11,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "kind:rocket",
+     "name": "g2",
+     "scale": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 11,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "kind:rocket",
+     "name": "g3",
+     "scale": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 11.1,
+     "act": "move",
+     "actor": "prop:g1",
+     "target": "prop:g1",
+     "amount": 3,
+     "spin": 300,
+     "seconds": 2.5,
+     "offset": {
+      "x": -8,
+      "y": -6,
+      "z": 4
+     }
+    },
+    {
+     "at": 11.1,
+     "act": "move",
+     "actor": "prop:g2",
+     "target": "prop:g2",
+     "amount": 3,
+     "spin": -300,
+     "seconds": 2.5,
+     "offset": {
+      "x": 6,
+      "y": -4,
+      "z": 8
+     }
+    },
+    {
+     "at": 11.1,
+     "act": "move",
+     "actor": "prop:g3",
+     "target": "prop:g3",
+     "amount": 4,
+     "spin": 200,
+     "seconds": 2.5,
+     "offset": {
+      "x": 2,
+      "y": -8,
+      "z": -6
+     }
+    },
+    {
+     "at": 14,
+     "act": "hide",
+     "actor": "prop:mao",
+     "seconds": 2,
+     "color": "#444444"
+    }
+   ]
+  },
+  {
+   "id": "cena-disco-procura",
+   "level": "floresta-6",
+   "trigger": "mission_end",
+   "seconds": 10,
+   "mission": "copa",
+   "shots": [
+    {
+     "type": "sky",
+     "target": "prop:disco",
+     "seconds": 4
+    },
+    {
+     "type": "pan",
+     "target": "prop:disco",
+     "seconds": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "saucerbeam",
+     "target": "hero",
+     "name": "disco",
+     "face": "scene",
+     "offset": {
+      "x": -34,
+      "y": 12,
+      "z": 35
+     }
+    },
+    {
+     "at": 0.5,
+     "act": "move",
+     "actor": "prop:disco",
+     "target": "prop:disco",
+     "seconds": 8,
+     "offset": {
+      "x": 68,
+      "y": 0,
+      "z": 8
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-gota-de-oleo",
+   "level": "montanha-6",
+   "trigger": "mission_end",
+   "seconds": 15,
+   "mission": "mina",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:ferrugem",
+     "seconds": 3
+    },
+    {
+     "type": "closeup",
+     "target": "prop:ferrugem",
+     "seconds": 6,
+     "dist": 3
+    },
+    {
+     "type": "orbit",
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "hero",
+     "name": "ferrugem",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 4
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "junk",
+     "target": "prop:ferrugem",
+     "name": "ferrovelho",
+     "ground": true,
+     "offset": {
+      "x": 2.2,
+      "y": 0,
+      "z": 1
+     }
+    },
+    {
+     "at": 0,
+     "act": "tilt",
+     "actor": "prop:ferrugem",
+     "amount": -18,
+     "seconds": 0.1
+    },
+    {
+     "at": 3,
+     "act": "move",
+     "actor": "bipe",
+     "target": "prop:ferrugem",
+     "offset": {
+      "x": 0.3,
+      "y": 2.3,
+      "z": -0.6
+     }
+    },
+    {
+     "at": 4.6,
+     "act": "spawn",
+     "prop": "oildrop",
+     "target": "prop:ferrugem",
+     "name": "gota",
+     "offset": {
+      "x": 0,
+      "y": 2,
+      "z": 0
+     }
+    },
+    {
+     "at": 4.6,
+     "act": "move",
+     "actor": "prop:gota",
+     "target": "prop:gota",
+     "seconds": 0.6,
+     "offset": {
+      "x": 0,
+      "y": -0.7,
+      "z": 0
+     }
+    },
+    {
+     "at": 5.3,
+     "act": "hide",
+     "actor": "prop:gota",
+     "seconds": 0.2,
+     "color": "#3A2A10"
+    },
+    {
+     "at": 6,
+     "act": "tilt",
+     "actor": "prop:ferrugem",
+     "amount": 18,
+     "seconds": 1.5
+    },
+    {
+     "at": 7.8,
+     "act": "lookat",
+     "actor": "prop:ferrugem",
+     "target": "bipe",
+     "seconds": 0.8
+    },
+    {
+     "at": 8.8,
+     "act": "wave",
+     "actor": "prop:ferrugem",
+     "amount": 0.3,
+     "seconds": 1
+    },
+    {
+     "at": 11,
+     "act": "runaway",
+     "actor": "prop:ferrugem",
+     "amount": 6,
+     "seconds": 3.5
+    }
+   ]
+  },
+  {
+   "id": "cena-ieti-fogueira",
+   "level": "gelo-4",
+   "trigger": "mission_end",
+   "seconds": 10,
+   "mission": "chefe",
+   "shots": [
+    {
+     "type": "closeup",
+     "target": "prop:ieti",
+     "seconds": 3,
+     "dist": 4
+    },
+    {
+     "type": "look",
+     "target": "prop:fogo",
+     "seconds": 3
+    },
+    {
+     "type": "closeup",
+     "target": "prop:ieti",
+     "seconds": 2.5,
+     "dist": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 1.5
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "yeti",
+     "target": "hero",
+     "name": "ieti",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 4.5
+     }
+    },
+    {
+     "at": 0.2,
+     "act": "wave",
+     "actor": "prop:ieti",
+     "amount": 0.25,
+     "seconds": 2.6
+    },
+    {
+     "at": 3,
+     "act": "spawn",
+     "prop": "fire",
+     "target": "hero",
+     "name": "fogo",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 2.3
+     }
+    },
+    {
+     "at": 3,
+     "act": "appear",
+     "actor": "prop:fogo",
+     "seconds": 0.8
+    },
+    {
+     "at": 3,
+     "act": "glow",
+     "actor": "prop:fogo",
+     "seconds": 6
+    },
+    {
+     "at": 6,
+     "act": "spawn",
+     "prop": "gear",
+     "target": "prop:ieti",
+     "name": "engrenagem",
+     "offset": {
+      "x": 0,
+      "y": 1.2,
+      "z": -0.9
+     }
+    },
+    {
+     "at": 6,
+     "act": "appear",
+     "actor": "prop:engrenagem",
+     "seconds": 0.5
+    },
+    {
+     "at": 7,
+     "act": "move",
+     "actor": "prop:engrenagem",
+     "target": "hero",
+     "amount": 0.5,
+     "seconds": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 0.3,
+      "z": 0.8
+     }
+    }
+   ]
+  },
+  {
+   "id": "cena-coelhinho",
+   "level": "floresta-7",
+   "trigger": "event",
+   "seconds": 18,
+   "event": "collect:mask",
+   "keepAlive": [
+    "kind:hooded"
+   ],
+   "shots": [
+    {
+     "type": "closeup",
+     "target": "kind:hooded",
+     "seconds": 4,
+     "dist": 3.5
+    },
+    {
+     "type": "orbit",
+     "target": "kind:hooded",
+     "seconds": 6,
+     "dist": 5.5
+    },
+    {
+     "type": "closeup",
+     "target": "prop:saco",
+     "seconds": 3,
+     "dist": 2.5
+    },
+    {
+     "type": "look",
+     "target": "prop:toca",
+     "seconds": 3
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "kind:hooded",
+     "name": "h1",
+     "ground": true,
+     "scale": 0.7,
+     "offset": {
+      "x": -2.2,
+      "y": 0,
+      "z": 1
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "kind:hooded",
+     "name": "h2",
+     "ground": true,
+     "scale": 0.7,
+     "offset": {
+      "x": 2.2,
+      "y": 0,
+      "z": 1
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "hooded",
+     "target": "kind:hooded",
+     "name": "h3",
+     "ground": true,
+     "scale": 0.7,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 2.6
+     }
+    },
+    {
+     "at": 5,
+     "act": "hide",
+     "actor": "prop:h1",
+     "seconds": 0.4,
+     "color": "#8A3FC0"
+    },
+    {
+     "at": 5.3,
+     "act": "hide",
+     "actor": "prop:h2",
+     "seconds": 0.4,
+     "color": "#8A3FC0"
+    },
+    {
+     "at": 5.6,
+     "act": "hide",
+     "actor": "prop:h3",
+     "seconds": 0.4,
+     "color": "#8A3FC0"
+    },
+    {
+     "at": 5.4,
+     "act": "spawn",
+     "prop": "bunny",
+     "target": "prop:h1",
+     "name": "b1",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 5.7,
+     "act": "spawn",
+     "prop": "bunny",
+     "target": "prop:h2",
+     "name": "b2",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 6,
+     "act": "spawn",
+     "prop": "bunny",
+     "target": "prop:h3",
+     "name": "b3",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 5.4,
+     "act": "appear",
+     "actor": "prop:b1",
+     "seconds": 0.6
+    },
+    {
+     "at": 5.7,
+     "act": "appear",
+     "actor": "prop:b2",
+     "seconds": 0.6
+    },
+    {
+     "at": 6,
+     "act": "appear",
+     "actor": "prop:b3",
+     "seconds": 0.6
+    },
+    {
+     "at": 9.5,
+     "act": "spawn",
+     "prop": "sack",
+     "target": "kind:hooded",
+     "name": "saco",
+     "ground": true,
+     "offset": {
+      "x": 0.9,
+      "y": 0,
+      "z": -0.6
+     }
+    },
+    {
+     "at": 9.5,
+     "act": "appear",
+     "actor": "prop:saco",
+     "seconds": 0.5
+    },
+    {
+     "at": 12.5,
+     "act": "spawn",
+     "prop": "burrow",
+     "target": "kind:hooded",
+     "name": "toca",
+     "ground": true,
+     "offset": {
+      "x": 1.8,
+      "y": 0,
+      "z": 0.3
+     }
+    },
+    {
+     "at": 12.5,
+     "act": "spawn",
+     "prop": "fire",
+     "target": "kind:hooded",
+     "name": "fogo",
+     "ground": true,
+     "scale": 0.6,
+     "offset": {
+      "x": 4,
+      "y": 0,
+      "z": 0.3
+     }
+    },
+    {
+     "at": 13,
+     "act": "move",
+     "actor": "prop:fogo",
+     "target": "prop:toca",
+     "seconds": 2,
+     "offset": {
+      "x": 1.1,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 15.2,
+     "act": "wave",
+     "actor": "prop:b2",
+     "amount": 1,
+     "seconds": 1.5
+    }
+   ]
+  },
+  {
+   "id": "cena-alavanca",
+   "level": "deserto-5",
+   "trigger": "mission_end",
+   "seconds": 16,
+   "mission": "escada",
+   "shots": [
+    {
+     "type": "look",
+     "target": "kind:conveyor",
+     "seconds": 6
+    },
+    {
+     "type": "closeup",
+     "target": "prop:ferrugem",
+     "seconds": 4,
+     "dist": 3
+    },
+    {
+     "type": "closeup",
+     "target": "prop:alavanca",
+     "seconds": 4,
+     "dist": 3
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 2
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "hero",
+     "name": "ferrugem",
+     "ground": true,
+     "face": "scene",
+     "offset": {
+      "x": 1.6,
+      "y": 0,
+      "z": 2
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "lever",
+     "target": "prop:ferrugem",
+     "name": "alavanca",
+     "ground": true,
+     "offset": {
+      "x": 1.2,
+      "y": 0,
+      "z": 0.5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "junk",
+     "target": "kind:conveyor",
+     "name": "ferrovelho",
+     "ground": true,
+     "offset": {
+      "x": 5,
+      "y": 0,
+      "z": 2.5
+     }
+    },
+    {
+     "at": 1,
+     "act": "spawn",
+     "prop": "tinbaby",
+     "target": "kind:conveyor",
+     "name": "novo",
+     "face": "scene",
+     "offset": {
+      "x": -3,
+      "y": 0.5,
+      "z": 0
+     }
+    },
+    {
+     "at": 1,
+     "act": "move",
+     "actor": "prop:novo",
+     "target": "prop:novo",
+     "seconds": 3,
+     "offset": {
+      "x": 3,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 3.5,
+     "act": "spawn",
+     "prop": "oldtin",
+     "target": "kind:conveyor",
+     "name": "velho",
+     "offset": {
+      "x": 3,
+      "y": 0.5,
+      "z": 0
+     }
+    },
+    {
+     "at": 3.5,
+     "act": "lookat",
+     "actor": "prop:ferrugem",
+     "target": "prop:velho",
+     "seconds": 0.8
+    },
+    {
+     "at": 4.5,
+     "act": "move",
+     "actor": "prop:velho",
+     "target": "prop:ferrovelho",
+     "amount": 2,
+     "spin": 180,
+     "seconds": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 0.6,
+      "z": 0
+     }
+    },
+    {
+     "at": 7.5,
+     "act": "tilt",
+     "actor": "prop:ferrugem",
+     "amount": 20,
+     "seconds": 1
+    },
+    {
+     "at": 9.5,
+     "act": "tilt",
+     "actor": "prop:ferrugem",
+     "amount": -20,
+     "seconds": 1
+    },
+    {
+     "at": 10.8,
+     "act": "move",
+     "actor": "prop:ferrugem",
+     "target": "prop:alavanca",
+     "seconds": 1,
+     "offset": {
+      "x": -0.7,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 12,
+     "act": "tilt",
+     "actor": "prop:alavanca",
+     "amount": 70,
+     "seconds": 0.8
+    },
+    {
+     "at": 12.6,
+     "act": "shake",
+     "amount": 0.08,
+     "seconds": 1
+    }
+   ]
+  },
+  {
+   "id": "cena-turma-toda",
+   "level": "vulcao-4",
+   "trigger": "mission_start",
+   "seconds": 15,
+   "mission": "chefe",
+   "shots": [
+    {
+     "type": "look",
+     "target": "kind:arena",
+     "seconds": 4
+    },
+    {
+     "type": "pan",
+     "target": "hero:0,1,-6",
+     "seconds": 4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 4
+    },
+    {
+     "type": "look",
+     "target": "kind:arena",
+     "seconds": 3
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "deer",
+     "target": "hero",
+     "name": "cervo",
+     "ground": true,
+     "offset": {
+      "x": -3,
+      "y": 0,
+      "z": -8
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "zuca",
+     "target": "hero",
+     "name": "zuca",
+     "ground": true,
+     "offset": {
+      "x": 3,
+      "y": 0,
+      "z": -8
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "hero",
+     "name": "ferrugem",
+     "ground": true,
+     "offset": {
+      "x": -1.2,
+      "y": 0,
+      "z": -9
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "bunny",
+     "target": "hero",
+     "name": "coelho",
+     "ground": true,
+     "offset": {
+      "x": 1.2,
+      "y": 0,
+      "z": -9
+     }
+    },
+    {
+     "at": 4.5,
+     "act": "move",
+     "actor": "prop:cervo",
+     "target": "prop:cervo",
+     "amount": 2,
+     "seconds": 1.2,
+     "offset": {
+      "x": 1.4,
+      "y": 0,
+      "z": 6.6
+     }
+    },
+    {
+     "at": 5.8,
+     "act": "move",
+     "actor": "prop:zuca",
+     "target": "prop:zuca",
+     "seconds": 1.8,
+     "offset": {
+      "x": -1.6,
+      "y": 0,
+      "z": 6.6
+     }
+    },
+    {
+     "at": 7,
+     "act": "move",
+     "actor": "prop:ferrugem",
+     "target": "prop:ferrugem",
+     "seconds": 2.2,
+     "offset": {
+      "x": -0.6,
+      "y": 0,
+      "z": 7
+     }
+    },
+    {
+     "at": 8,
+     "act": "move",
+     "actor": "prop:coelho",
+     "target": "prop:coelho",
+     "amount": 0.4,
+     "seconds": 1.8,
+     "offset": {
+      "x": 0.4,
+      "y": 0,
+      "z": 7.4
+     }
+    },
+    {
+     "at": 10.5,
+     "act": "spawn",
+     "prop": "saucerbeam",
+     "target": "hero",
+     "name": "disco",
+     "offset": {
+      "x": 0,
+      "y": 9,
+      "z": 5
+     }
+    },
+    {
+     "at": 10.5,
+     "act": "appear",
+     "actor": "prop:disco",
+     "seconds": 1
+    }
+   ]
+  },
+  {
+   "id": "cena-magma-dorme",
+   "level": "vulcao-4",
+   "trigger": "mission_end",
+   "seconds": 15,
+   "mission": "chefe",
+   "shots": [
+    {
+     "type": "closeup",
+     "target": "prop:quente",
+     "seconds": 3.5,
+     "dist": 6,
+     "lift": 2
+    },
+    {
+     "type": "orbit",
+     "target": "prop:rei",
+     "seconds": 7,
+     "dist": 7
+    },
+    {
+     "type": "look",
+     "target": "prop:rei",
+     "seconds": 3
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 1.5
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "magma",
+     "target": "hero",
+     "name": "quente",
+     "ground": true,
+     "scale": 1.6,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 6
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "ferrugem",
+     "target": "hero",
+     "name": "ferrugem",
+     "ground": true,
+     "offset": {
+      "x": -2,
+      "y": 0,
+      "z": 3
+     }
+    },
+    {
+     "at": 2,
+     "act": "hide",
+     "actor": "prop:quente",
+     "seconds": 1,
+     "color": "#888888"
+    },
+    {
+     "at": 2.5,
+     "act": "spawn",
+     "prop": "magmastone",
+     "target": "prop:quente",
+     "name": "rei",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "at": 2.5,
+     "act": "appear",
+     "actor": "prop:rei",
+     "seconds": 1.2
+    },
+    {
+     "at": 4,
+     "act": "spawn",
+     "prop": "tinbaby",
+     "target": "prop:rei",
+     "name": "t1",
+     "ground": true,
+     "offset": {
+      "x": -1.8,
+      "y": 0,
+      "z": -1
+     }
+    },
+    {
+     "at": 4,
+     "act": "spawn",
+     "prop": "tinbaby",
+     "target": "prop:rei",
+     "name": "t2",
+     "ground": true,
+     "offset": {
+      "x": 1.8,
+      "y": 0,
+      "z": -1
+     }
+    },
+    {
+     "at": 4,
+     "act": "spawn",
+     "prop": "tinbaby",
+     "target": "prop:rei",
+     "name": "t3",
+     "ground": true,
+     "offset": {
+      "x": 0.6,
+      "y": 0,
+      "z": -1.9
+     }
+    },
+    {
+     "at": 4,
+     "act": "appear",
+     "actor": "prop:t1",
+     "seconds": 0.6
+    },
+    {
+     "at": 4.3,
+     "act": "appear",
+     "actor": "prop:t2",
+     "seconds": 0.6
+    },
+    {
+     "at": 4.6,
+     "act": "appear",
+     "actor": "prop:t3",
+     "seconds": 0.6
+    },
+    {
+     "at": 7,
+     "act": "move",
+     "actor": "prop:ferrugem",
+     "target": "prop:rei",
+     "seconds": 2,
+     "offset": {
+      "x": -1,
+      "y": 0,
+      "z": -1.8
+     }
+    },
+    {
+     "at": 9.4,
+     "act": "spawn",
+     "prop": "musicbox",
+     "target": "prop:rei",
+     "name": "caixinha",
+     "ground": true,
+     "offset": {
+      "x": -0.4,
+      "y": 0,
+      "z": -1.5
+     }
+    },
+    {
+     "at": 9.4,
+     "act": "appear",
+     "actor": "prop:caixinha",
+     "seconds": 0.5
+    },
+    {
+     "at": 11,
+     "act": "glow",
+     "actor": "prop:rei",
+     "seconds": 4,
+     "color": "#80B0FF"
+    }
+   ]
+  }
+ ]
+}

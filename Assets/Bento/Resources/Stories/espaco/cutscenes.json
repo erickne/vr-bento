@@ -1,0 +1,174 @@
+{
+ "story": "espaco",
+ "scenes": [
+  {
+   "id": "cena-clandestino",
+   "level": "marte-2",
+   "trigger": "mission_end",
+   "seconds": 10,
+   "mission": "toupeiras",
+   "shots": [
+    {
+     "type": "look",
+     "target": "prop:pedra",
+     "seconds": 3
+    },
+    {
+     "type": "sky",
+     "target": "hero:0,10,14",
+     "seconds": 2.5
+    },
+    {
+     "type": "closeup",
+     "target": "prop:sapo",
+     "seconds": 3.5,
+     "dist": 2.4
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 1
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "redrock",
+     "target": "hero",
+     "name": "pedra",
+     "ground": true,
+     "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 5
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "tinbaby",
+     "target": "prop:pedra",
+     "name": "sapo",
+     "ground": true,
+     "face": "away",
+     "offset": {
+      "x": 0.7,
+      "y": 0,
+      "z": 0.9
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "stars",
+     "target": "hero",
+     "name": "estrelas",
+     "offset": {
+      "x": 0,
+      "y": 7,
+      "z": 14
+     }
+    },
+    {
+     "at": 5,
+     "act": "lookat",
+     "actor": "prop:sapo",
+     "target": "hero",
+     "seconds": 0.8
+    },
+    {
+     "at": 6,
+     "act": "wave",
+     "actor": "prop:sapo",
+     "amount": 0.6,
+     "seconds": 2
+    }
+   ]
+  },
+  {
+   "id": "cena-luz-de-casa",
+   "level": "doces-3",
+   "trigger": "mission_end",
+   "seconds": 14,
+   "mission": "norte",
+   "shots": [
+    {
+     "type": "sky",
+     "target": "prop:casa",
+     "seconds": 5
+    },
+    {
+     "type": "hero",
+     "target": "hero",
+     "seconds": 4
+    },
+    {
+     "type": "sky",
+     "target": "prop:casa",
+     "seconds": 5
+    }
+   ],
+   "actions": [
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "homelight",
+     "target": "hero",
+     "name": "casa",
+     "scale": 1.5,
+     "offset": {
+      "x": -4,
+      "y": 18,
+      "z": 40
+     }
+    },
+    {
+     "at": 0,
+     "act": "spawn",
+     "prop": "stars",
+     "target": "hero",
+     "name": "estrelas",
+     "scale": 1.5,
+     "offset": {
+      "x": 0,
+      "y": 10,
+      "z": 22
+     }
+    },
+    {
+     "at": 5,
+     "act": "move",
+     "actor": "bipe",
+     "target": "hero",
+     "offset": {
+      "x": 0.8,
+      "y": 1.2,
+      "z": 1.2
+     }
+    },
+    {
+     "at": 6.5,
+     "act": "glow",
+     "actor": "bipe",
+     "seconds": 1,
+     "color": "#FFE070"
+    },
+    {
+     "at": 8,
+     "act": "glow",
+     "actor": "bipe",
+     "seconds": 1,
+     "color": "#FFE070"
+    },
+    {
+     "at": 9.5,
+     "act": "glow",
+     "actor": "bipe",
+     "seconds": 1,
+     "color": "#FFE070"
+    }
+   ]
+  }
+ ]
+}

@@ -14,6 +14,7 @@ namespace Bento.Core
         private readonly List<string> _completedLevels = new List<string>();
         private readonly List<IDisposable> _subscriptions = new List<IDisposable>();
         private readonly List<string> _heard = new List<string>();
+        private readonly List<string> _seen = new List<string>();
         private bool _bound;
         private string _boundLevel;
         private MissionRunner _boundMissions;
@@ -47,6 +48,7 @@ namespace Bento.Core
                 items = _game.Items.Owned,
                 activeItem = _game.Items.Preferred,
                 heard = _heard.ToArray(),
+                seen = _seen.ToArray(),
             };
             if (_game.Player != null)
             {
@@ -74,6 +76,27 @@ namespace Bento.Core
             // Narração já ouvida: save antigo não tem o campo e começa sem nada ouvido.
             foreach (var key in data.heard ?? Array.Empty<string>())
                 if (!string.IsNullOrEmpty(key) && !_heard.Contains(key)) _heard.Add(key);
+            // Cenas de história vistas: o mesmo jeito (save antigo não tem o campo).
+            foreach (var id in data.seen ?? Array.Empty<string>())
+                if (!string.IsNullOrEmpty(id) && !_seen.Contains(id)) _seen.Add(id);
+        }
+
+        /// <summary>A cena de história já foi vista neste perfil e historinha?</summary>
+        public bool HasSeen(string id) => !string.IsNullOrEmpty(id) && _seen.Contains(id);
+
+        /// <summary>Marca a cena como vista (quando ela começa); com o save ligado a uma fase, grava na hora.</summary>
+        public void MarkSeen(string id)
+        {
+            if (string.IsNullOrEmpty(id) || _seen.Contains(id)) return;
+            _seen.Add(id);
+            if (_bound) Write(_boundLevel, _boundMissions);
+        }
+
+        /// <summary>Esquece as cenas vistas desta historinha (a jornada recomeçou): elas tocam de novo. Grava se ligado.</summary>
+        public void ClearSeen()
+        {
+            _seen.Clear();
+            if (_bound) Write(_boundLevel, _boundMissions);
         }
 
         /// <summary>A fala da narração já foi ouvida neste perfil e historinha?</summary>
