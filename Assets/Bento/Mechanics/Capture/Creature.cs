@@ -35,6 +35,10 @@ namespace Bento.Mechanics
         private const float DanceWatchRadiusM = 6f;
         private const float DanceHopM = 0.25f;
         private const float DanceHopPeriodS = 0.4f;
+        // Amassa e estica no pulinho (cartão 101), só no desenho: achata perto do chão, estica no alto.
+        private const float HopSquashBelow = 0.3f;      // fração da altura do pulo em que ainda está amassado
+        private const float HopSquash = 0.16f;          // quanto achata ao tocar o chão
+        private const float HopStretch = 0.09f;         // quanto estica no alto
         // Bolha
         private const float BubbleHeightM = 1.2f;
         private const float BubbleFollowM = 1.6f;
@@ -113,6 +117,7 @@ namespace Bento.Mechanics
             State = CreatureState.Bubbled;
             _follow = follow;
             _bubbleClock = 0f;
+            if (Vida.On) _visual.localScale = Vector3.one;   // pego no meio do pulinho: desamassa
             _hasTarget = false;
             BuildRing();
             _look.SetScared(true);
@@ -132,7 +137,7 @@ namespace Bento.Mechanics
             _follow = null;
             State = CreatureState.Free;
             transform.position = _home;
-            _visual.localPosition = Vector3.zero;
+            Lift(0f, 0f);
             _hasTarget = false;
             _wait = Random.Range(WaitMinS, WaitMaxS);
         }
@@ -205,7 +210,7 @@ namespace Bento.Mechanics
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 1f - Mathf.Exp(-TurnRateLerp * dt));
                 _look.SetScared(false);
                 _hopPhase += dt / DanceHopPeriodS;
-                _visual.localPosition = new Vector3(0f, Parabola(_hopPhase) * DanceHopM, 0f);
+                Lift(Parabola(_hopPhase), DanceHopM);
                 return;
             }
             var moving = false;
@@ -232,13 +237,12 @@ namespace Bento.Mechanics
             if (!flee && _behavior != "sleepy") moving = Wander(dt);
 
             // Pulinhos do "jumper" só enquanto anda; os outros ficam rente ao chão.
-            var hop = 0f;
             if (_behavior == "jumper" && moving)
             {
                 _hopPhase += dt / JumperHopPeriodS;
-                hop = Parabola(_hopPhase) * JumperHopM;
+                Lift(Parabola(_hopPhase), JumperHopM);
             }
-            _visual.localPosition = new Vector3(0f, hop, 0f);
+            else Lift(0f, 0f);
         }
 
         private bool Wander(float dt)
@@ -308,7 +312,7 @@ namespace Bento.Mechanics
                 transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
             }
             _hopPhase += dt / HappyHopPeriodS;
-            _visual.localPosition = new Vector3(0f, Parabola(_hopPhase) * HappyHopM, 0f);
+            Lift(Parabola(_hopPhase), HappyHopM);
         }
 
         // ---------- Chão ----------
@@ -340,6 +344,17 @@ namespace Bento.Mechanics
         }
 
         private static Vector3 Planar(Vector3 v) { v.y = 0f; return v; }
+
+        // Sobe o desenho h01 (0..1) de um pulo de heightM metros; com a vida ligada, amassa na batida e estica no alto.
+        private void Lift(float h01, float heightM)
+        {
+            _visual.localPosition = new Vector3(0f, h01 * heightM, 0f);
+            if (!Vida.On) return;
+            if (heightM <= 0f) { _visual.localScale = Vector3.one; return; }
+            var y = 1f + (h01 < HopSquashBelow ? -HopSquash * (1f - h01 / HopSquashBelow) : HopStretch * (h01 - HopSquashBelow) / (1f - HopSquashBelow));
+            var xz = 1f / Mathf.Sqrt(y);
+            _visual.localScale = new Vector3(xz, y, xz);
+        }
 
         /// <summary>0..1 de altura de um pulinho a cada volta inteira da fase.</summary>
         private static float Parabola(float phase)

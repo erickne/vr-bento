@@ -11,6 +11,19 @@ namespace Bento.Mechanics
         private const float RunSpeedMps = 2.8f;      // corrida de vez (a fuga é 3,2 m/s)
         private const float SlowWalkSpeedMps = 0.5f; // tartaruga: passos curtos e lentos já contam como andar inteiro
 
+        // Vida (cartão 101): só com Vida.On; sem ela o bicho é montado e animado como antes.
+        private const float EyeGrow = 1.2f;          // olhos maiores, para ler de longe
+        private const float PupilGrow = 1.08f;
+        private const float SmallPartM = 0.08f;      // bola até este tamanho vira bola leve
+        private const float LegGrow = 1.3f;          // patas mais grossas e com pé redondo
+        private const float BreatheFraction = 0.03f; // o corpo incha e desincha (no shader)
+        private const float TailWagDeg = 16f;        // rabo abanando parado
+        private const float TailWagHz = 1.7f;
+        private const float EarFlickDeg = 22f;       // orelha dá uma tremidinha de vez em quando
+        private const float EarFlickEveryS = 3.4f;
+        private const float EarFlickS = 0.28f;
+        private const float CrestNodDeg = 7f;
+
         private static readonly Color Dark = new Color(0.12f, 0.1f, 0.14f);
         private static readonly Color White = new Color(0.97f, 0.97f, 0.96f);
         private static readonly Color Pink = new Color(1f, 0.62f, 0.72f);
@@ -89,7 +102,21 @@ namespace Bento.Mechanics
 
         // ---------- Peças ----------
 
-        private GameObject Ball(Transform p, Vector3 at, Vector3 size, Color c, bool gloss = false) { PartCount++; return Shapes.Ball(p, at, size, c, gloss); }
+        private GameObject Ball(Transform p, Vector3 at, Vector3 size, Color c, bool gloss = false)
+        {
+            PartCount++;
+            // Nariz e pompom miúdos: bola leve (de longe é igual e custa um quarto).
+            if (Vida.On && Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= SmallPartM) return SoftBits.Ball(p, at, size, c);
+            return Shapes.Ball(p, at, size, c, gloss);
+        }
+
+        // Peça miúda (olho, pupila, brilho, bochecha): com a vida ligada é uma bola leve.
+        private GameObject Bit(Transform p, Vector3 at, Vector3 size, Color c, bool gloss, int sides)
+        {
+            if (!Vida.On) return Ball(p, at, size, c, gloss);
+            PartCount++;
+            return SoftBits.Ball(p, at, size, c, sides);
+        }
         private GameObject Ball(Transform p, Vector3 at, float size, Color c, bool gloss = false) => Ball(p, at, Vector3.one * size, c, gloss);
         private GameObject Egg(Transform p, Vector3 at, Vector3 size, float taper, Color c, bool gloss = false) { PartCount++; return Shapes.Egg(p, at, size, taper, c, gloss); }
         private GameObject Limb(Transform p, Vector3 top, float length, float r0, float r1, Color c) { PartCount++; return Shapes.Limb(p, top, length, r0, r1, c); }
@@ -108,13 +135,15 @@ namespace Bento.Mechanics
         /// <summary>Dois olhos na cabeça: branco, pupila grande e um brilho; catch = false economiza o brilho.</summary>
         private void Eyes2(Vector3 at, float size, Color pupil, bool catchlight = true)
         {
+            var pupilSize = 0.66f;
+            if (Vida.On) { size *= EyeGrow; pupilSize *= PupilGrow; }
             foreach (var side in new[] { -1f, 1f })
             {
-                var eye = Ball(_head, new Vector3(side * at.x, at.y, at.z), size, White).transform;
+                var eye = Bit(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, White, false, SoftBits.SmallSides).transform;
                 eye.localRotation = Quaternion.Euler(0f, side * 12f, 0f);
-                var p = Ball(eye, new Vector3(0f, 0.04f, 0.3f), 0.66f, pupil, true).transform;
+                var p = Bit(eye, new Vector3(0f, 0.04f, 0.3f), Vector3.one * pupilSize, pupil, true, SoftBits.SmallSides).transform;
                 p.name = "Pupil";
-                if (catchlight) Ball(p, new Vector3(0.2f, 0.26f, 0.38f), 0.34f, White).name = "Shine";
+                if (catchlight) Bit(p, new Vector3(0.2f, 0.26f, 0.38f), Vector3.one * 0.34f, White, false, SoftBits.TinySides).name = "Shine";
                 _rig.AddEye(eye, p);
                 _eyes.Add(eye);
             }
@@ -123,10 +152,11 @@ namespace Bento.Mechanics
         /// <summary>Olhos de conta (sem branco), para bichos de olho miúdo como a toupeira.</summary>
         private void BeadEyes(Vector3 at, float size)
         {
+            if (Vida.On) size *= EyeGrow;
             foreach (var side in new[] { -1f, 1f })
             {
-                var eye = Ball(_head, new Vector3(side * at.x, at.y, at.z), size, Dark, true).transform;
-                Ball(eye, new Vector3(0.22f, 0.25f, 0.35f), 0.4f, White).name = "Shine";
+                var eye = Bit(_head, new Vector3(side * at.x, at.y, at.z), Vector3.one * size, Dark, true, SoftBits.SmallSides).transform;
+                Bit(eye, new Vector3(0.22f, 0.25f, 0.35f), Vector3.one * 0.4f, White, false, SoftBits.TinySides).name = "Shine";
                 _rig.AddEye(eye);
                 _eyes.Add(eye);
             }
@@ -135,11 +165,20 @@ namespace Bento.Mechanics
         private void Cheeks(Vector3 at, float size)
         {
             foreach (var side in new[] { -1f, 1f })
-                Ball(_head, new Vector3(side * at.x, at.y, at.z), new Vector3(size, size * 0.6f, size * 0.5f), Blush);
+                Bit(_head, new Vector3(side * at.x, at.y, at.z), new Vector3(size, size * 0.6f, size * 0.5f), Blush, false, SoftBits.TinySides);
         }
 
         private void FourLegs(float hipY, float x, float zFront, float zBack, float r, Color c)
         {
+            if (Vida.On)
+            {
+                // Pata grossa que alarga no pé (bota de brinquedo), no mesmo lugar e com o pé no mesmo chão.
+                var thick = r * LegGrow;
+                var foot = thick * 1.2f;
+                foreach (var (j, lx, lz) in new[] { (RigJoint.LegL, -x, zBack), (RigJoint.LegR, x, zBack), (RigJoint.FrontL, -x, zFront), (RigJoint.FrontR, x, zFront) })
+                    Limb(J(j, _hips, new Vector3(lx, hipY, lz)), Vector3.zero, hipY - foot, thick, foot, c);
+                return;
+            }
             var length = hipY - r;
             Limb(J(RigJoint.LegL, _hips, new Vector3(-x, hipY, zBack)), Vector3.zero, length, r * 1.2f, r, c);
             Limb(J(RigJoint.LegR, _hips, new Vector3(x, hipY, zBack)), Vector3.zero, length, r * 1.2f, r, c);
@@ -180,9 +219,45 @@ namespace Bento.Mechanics
             }
             foreach (var j in new[] { RigJoint.EarL, RigJoint.EarR, RigJoint.Tail, RigJoint.Antenna })
                 if (_rig.Joint(j) != null) _rig.AddSoft(_rig.Joint(j), j == RigJoint.Tail ? 1.2f : 0.7f);
+            if (Vida.On) Enliven();
             _idle = species == "bat" ? RigMode.Fly : RigMode.Normal;
             Refresh();
             if (PartCount > MaxParts) Debug.LogWarning($"Bento: bicho '{species}' com {PartCount} peças (máx. {MaxParts}).");
+        }
+
+        // Vida: o corpo e a barriga (as duas primeiras peças do quadril) respiram no shader, e uma camada do Rig
+        // abana o rabo e treme as orelhas. Nenhuma peça nova, nenhum script novo, nenhuma conta com alocação.
+        private void Enliven()
+        {
+            var marked = 0;
+            for (var i = 0; i < _hips.childCount && marked < 2; i++)
+            {
+                var part = _hips.GetChild(i);
+                if (part.GetComponent<MeshFilter>() == null) continue;
+                Vida.Mark(part.gameObject, Vida.Kind.Breathe, BreatheFraction);
+                marked++;
+            }
+            _rig.Layer = Life;
+        }
+
+        // Camada somada em cima de qualquer clipe; parada pesa inteiro, andando quase nada (o Rig já balança as moles).
+        private static void Life(in RigFrame f, RigPose p)
+        {
+            var still = 1f - 0.75f * f.Move;
+            var t = f.Time + f.Seed * 7f;
+            var wag = Mathf.Sin(t * TailWagHz * Mathf.PI * 2f) * (0.65f + 0.35f * Mathf.Sin(t * 0.6f));
+            p.Rot[(int)RigJoint.Tail] += new Vector3(0f, TailWagDeg * wag * still, 0f);
+            var a = t / EarFlickEveryS;
+            p.Rot[(int)RigJoint.EarL] += new Vector3(0f, 0f, -EarFlickDeg * Flick(a) * still);
+            p.Rot[(int)RigJoint.EarR] += new Vector3(0f, 0f, EarFlickDeg * Flick(a + 0.37f) * still);
+            p.Rot[(int)RigJoint.Antenna] += new Vector3(CrestNodDeg * Mathf.Sin(t * 2.3f) * still, 0f, 0f);
+        }
+
+        // 0 quase sempre; um vai-e-volta rápido (duas tremidas) no começo de cada volta de phase.
+        private static float Flick(float phase)
+        {
+            var u = (phase - Mathf.Floor(phase)) * EarFlickEveryS / EarFlickS;
+            return u >= 1f ? 0f : Mathf.Sin(u * Mathf.PI * 2f) * (1f - u);
         }
 
         // Jeito de andar, altura e comprimento da perna de cada espécie.
