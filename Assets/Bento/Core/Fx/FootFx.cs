@@ -13,11 +13,14 @@ namespace Bento.Core
     public sealed class FootFx : MonoBehaviour
     {
         private const float RunMps = 4.5f;            // m/s a partir de quando é corrida (poeira atrás)
-        private const float RunEveryS = 0.12f;        // s entre duas nuvenzinhas da corrida
+        private const float RunEveryS = 0.25f;        // s entre duas nuvenzinhas do rastro da corrida
         private const float StandStillMps = 0.4f;     // abaixo disto não anda: não há passo
-        private const float FootSideM = 0.13f;        // m do pé para o lado do eixo do corpo
-        private const float WalkWidthM = 0.42f, WalkLengthM = 0.44f;   // m do quadro da pegada andando (a bota ocupa 0,52 x 0,8 dele)
-        private const float RunWidthM = 0.52f, RunLengthM = 0.55f;     // m do quadro da pegada correndo (maior e mais funda)
+        private const float FootSideM = 0.13f;        // m do pé para o lado do eixo do corpo (só no pouso)
+        // Bota do robô (a caixa do pé em PlayerAvatar.Leg: 0,16 x 0,25 m, centro 0,045 m à frente do tornozelo) e quanto dela
+        // a sola desenhada ocupa do quadro (0,52 de largura por 0,8 de comprimento).
+        private const float BootWidthM = 0.16f, BootLengthM = 0.25f, BootAheadM = 0.045f;
+        private const float SoleWidthShare = 0.52f, SoleLengthShare = 0.8f;
+        private const float RunPrintSize = 1.15f;     // correndo a marca é um pouco maior e mais funda
         private const float TurnMinMps = 3.2f;        // m/s: só vira "brusco" quem já vinha rápido
         private const float TurnDegrees = 80f;        // graus de mudança de direção que contam como virada brusca
         private const float TurnCoolS = 0.5f;         // s entre duas viradas que deixam marca
@@ -33,8 +36,8 @@ namespace Bento.Core
         private Ground _terrain = Ground.Grass;
         private Surface _place = Surface.Grass;
         private Color _top = new Color(0.4f, 0.65f, 0.3f);
-        private float _stride, _runTimer, _turnCool;
-        private bool _left;
+        private float _runTimer, _turnCool;
+        private PlayerAvatar _avatar;
         private Vector3 _lastVel;
         private Vector3 _skidAt = new Vector3(1e6f, 0f, 0f);
 
@@ -67,7 +70,6 @@ namespace Bento.Core
             _top = def.Look.Top;
             _cache.Clear();
             _prints.Clear();
-            _stride = 0f;
         }
 
         /// <summary>
@@ -88,9 +90,9 @@ namespace Bento.Core
             if (FootGround.Prints(g, f.Kind.Terrain))
             {
                 var right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
-                var size = strong ? 1.3f : 1.1f;
+                var size = strong ? 1.6f : 1.35f;
                 for (var side = -1; side <= 1; side += 2)
-                    _prints.Add(f.Point + right * side * FootSideM * 1.4f, f.Normal, yaw, RunWidthM * size, RunLengthM * size, FootGround.PrintColor(g, _top),
+                    _prints.Add(f.Point + right * side * FootSideM * 1.4f, f.Normal, yaw, BootWidthM / SoleWidthShare * size, BootLengthM / SoleLengthShare * size, FootGround.PrintColor(g, _top),
                         Mathf.Min(1f, FootGround.PrintAlpha(g) * 1.15f), FootGround.PrintSeconds(g), false, Time.time);
             }
             Ring(g, f.Point, strong ? 8 : 5, strong ? 2.6f : 1.8f, 1.2f);
@@ -114,9 +116,14 @@ namespace Bento.Core
         {
             _prints.Tick(Time.time);
             var p = _game != null ? _game.Player : null;
+            if (_avatar == null && p != null && p.Body != null)
+            {
+                _avatar = p.Body.GetComponentInChildren<PlayerAvatar>();
+                if (_avatar != null) _avatar.FootDown += OnContact;
+            }
             if (p == null || p.Body == null || Fx.Paused || Fx.Quality < 1 || p.Frozen || p.Held || !p.Grounded)
             {
-                _stride = 0f; _runTimer = 0f; _lastVel = Vector3.zero;
+                _runTimer = 0f; _lastVel = Vector3.zero;
                 return;
             }
             var dt = Time.deltaTime;
@@ -131,7 +138,7 @@ namespace Bento.Core
                 Skid(p.Body.position, _lastVel, 0.7f);
             }
             _lastVel = vel;
-            if (speed < StandStillMps) { _stride = 0f; _runTimer = 0f; return; }
+            if (speed < StandStillMps) { _runTimer = 0f; return; }
 
             if (speed >= RunMps)
             {
@@ -139,31 +146,33 @@ namespace Bento.Core
                 if (_runTimer <= 0f) { _runTimer = RunEveryS; RunPuff(p, vel); }
             }
             else _runTimer = 0f;
-
-            _stride += speed * dt;
-            if (_stride < PlayerMotor.StepSoundDistance) return;
-            _stride -= PlayerMotor.StepSoundDistance;
-            Step(p, vel, speed >= RunMps);
         }
 
-        // Um passo: pegada do pé da vez (esquerdo e direito alternam) e a nuvenzinha do chão.
-        private void Step(IPlayer p, Vector3 vel, bool running)
+        // O pé encostou (mesma fase da animação das pernas): a marca fica embaixo da bota, com o giro dela, e a nuvenzinha nasce ali.
+        private void OnContact(PlayerAvatar.FootContact c)
         {
-            var feet = p.Body.position;
-            var f = SurfaceSense.Probe(feet, _place, _cache);
+            var p = _game != null ? _game.Player : null;
+            if (p == null || p.Body == null || Fx.Paused || Fx.Quality < 1 || p.Frozen || p.Held || !p.Grounded) return;
+            var f = SurfaceSense.Probe(c.Ankle, _place, _cache);
             var g = FootGround.Resolve(f, _terrain);
             if (g == Ground.None) return;
-            _left = !_left;
-            var yaw = YawOf(p);
-            var at = f.Point + Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (_left ? -FootSideM : FootSideM);
+            var running = c.Speed >= RunMps;
+            var yaw = Mathf.Atan2(c.Forward.x, c.Forward.z) * Mathf.Rad2Deg;
+            var at = f.Point + c.Forward * (BootAheadM * c.Scale);
             Steps++;
             if (FootGround.Prints(g, f.Kind.Terrain))
             {
-                var w = running ? RunWidthM : WalkWidthM; var l = running ? RunLengthM : WalkLengthM;
-                var alpha = FootGround.PrintAlpha(g) * (running ? 1f : 0.8f);
-                _prints.Add(at, f.Normal, yaw, w, l, FootGround.PrintColor(g, _top), alpha, FootGround.PrintSeconds(g), false, Time.time);
+                var size = c.Scale * (running ? RunPrintSize : 1f);
+                var alpha = FootGround.PrintAlpha(g) * (running ? 1f : 0.85f);
+                _prints.Add(at, f.Normal, yaw, BootWidthM / SoleWidthShare * size, BootLengthM / SoleLengthShare * size,
+                    FootGround.PrintColor(g, _top), alpha, FootGround.PrintSeconds(g), false, Time.time);
             }
-            Kick(g, at, vel, running ? 2.2f : 1f);
+            // Os pés encostam umas 6 vezes por segundo: andando só o esquerdo levanta a nuvem.
+            if (running || c.Side == 0)
+            {
+                var vel = p.Velocity; vel.y = 0f;
+                Kick(g, f.Point, vel, running ? 1.6f : 0.8f);
+            }
         }
 
         // Correndo: nuvenzinha de poeira atrás do pé, de tempos em tempos (o rastro maior; o passo já deu a sua).
@@ -277,6 +286,7 @@ namespace Bento.Core
 
         private void OnDestroy()
         {
+            if (_avatar != null) _avatar.FootDown -= OnContact;
             foreach (var s in _subs) s.Dispose();
             _subs.Clear();
             _prints?.Destroy();

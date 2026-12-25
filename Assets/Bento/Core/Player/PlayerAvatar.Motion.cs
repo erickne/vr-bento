@@ -123,6 +123,8 @@ namespace Bento.Core
         private readonly float[] _footPitch = new float[2];
         private readonly Vector3[] _handAt = new Vector3[2];
         private bool _wantLegIk, _wantSquatPole;
+        private readonly float[] _lastU = new float[2];
+        private readonly bool[] _contact = new bool[2];
         private readonly bool[] _wantArmIk = new bool[2];
         private float _climbYaw;
 
@@ -413,6 +415,7 @@ namespace Bento.Core
             ApplyLimbs();
             if (_aimLeft > 0f) AimArm();
             LegIk(dt, s);
+            RaiseContacts(s);
             ArmIk(dt);
             Hands(dt);
             Springs(dt);
@@ -420,6 +423,25 @@ namespace Bento.Core
             Face(airborne);
             TrailWanted = _spinLeft > 0f || _twistLeft > 0f || _move == "dive" || _move == "slide" || _move == "dash";
             if (_trail != null) _trail.emitting = TrailWanted;
+        }
+
+        /// <summary>Um pé encostou no chão na caminhada ou corrida: lado (0 esquerdo, 1 direito), tornozelo no mundo,
+        /// para onde o pé aponta, escala do boneco e velocidade.</summary>
+        public struct FootContact { public int Side; public Vector3 Ankle; public Vector3 Forward; public float Scale; public float Speed; }
+
+        /// <summary>Disparado no quadro em que cada pé encosta (mesma fase da animação das pernas).</summary>
+        public event System.Action<FootContact> FootDown;
+
+        private void RaiseContacts(float s)
+        {
+            for (var f = 0; f < 2; f++)
+            {
+                if (!_contact[f]) continue;
+                _contact[f] = false;
+                if (FootDown == null || _legIk < 0.5f) continue;
+                var fwd = transform.forward; fwd.y = 0f;
+                FootDown(new FootContact { Side = f, Ankle = transform.TransformPoint(_footAt[f]), Forward = fwd.normalized, Scale = s, Speed = _speed });
+            }
         }
 
         // Passo de pé plantado: o pé de apoio volta tanto quanto o corpo anda, até um ritmo máximo.
@@ -468,6 +490,9 @@ namespace Bento.Core
             {
                 var u = Mathf.Repeat((_phase + f * Mathf.PI) / (Mathf.PI * 2f), 1f);
                 float z, y, pitch;
+                // O pé encosta quando a fase dele volta ao zero (começo do apoio), andando de verdade.
+                if (_lastU[f] > 0.5f && u < 0.5f && move > 0.3f && still < 0.5f) _contact[f] = true;
+                _lastU[f] = u;
                 if (u < stance)
                 {
                     var su = u / stance;

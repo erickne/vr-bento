@@ -29,7 +29,7 @@ namespace Bento.Tests
         {
             Assert.AreEqual(0, Footprints.CapFor(0));
             Assert.Less(Footprints.CapFor(1), Footprints.CapFor(2));
-            Assert.AreEqual(64, Footprints.CapFor(3));
+            Assert.AreEqual(96, Footprints.CapFor(3));
         }
 
         [Test]

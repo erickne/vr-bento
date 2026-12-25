@@ -122,15 +122,32 @@ namespace Bento.Tests
                 var runAt = Mathf.RoundToInt(WalkS * VideoFps);
                 var smooth = Vector3.ProjectOnPlane(game.Player.Body.forward, Vector3.up).normalized;
                 var go = OpenWay(game.Player.Body.position);
+                var low = System.Environment.GetEnvironmentVariable("BENTO_PEGADAS_PASSO") == "1";
+                var avatar = game.Player.Body.GetComponentInChildren<PlayerAvatar>();
+                var boots = new System.Collections.Generic.List<Transform>();
+                foreach (var tr in avatar.GetComponentsInChildren<Transform>()) if (tr.name == "Foot") boots.Add(tr);
+                var frameNow = 0;
+                var lastAt = new Vector3[2];
+                avatar.FootDown += c =>
+                {
+                    var boot = boots[c.Side].position;
+                    var gap = Vector2.Distance(new Vector2(boot.x, boot.z), new Vector2(c.Ankle.x, c.Ankle.z));
+                    var stride = lastAt[c.Side] == Vector3.zero ? 0f : Vector3.Distance(lastAt[c.Side], c.Ankle);
+                    lastAt[c.Side] = c.Ankle;
+                    Debug.Log($"PEGADAS contato {level} f={frameNow} lado={c.Side} vel={c.Speed:0.0} ankle={c.Ankle} folga_bota={gap:0.000} passada_mesmo_pe={stride:0.00}");
+                };
                 for (var f = 0; f < frames; f++)
                 {
+                    frameNow = f;
                     input.Held = Stick(game, go, f < runAt ? WalkStick : 1f, f == runAt, false);
                     yield return null;
                     var body = game.Player.Body;
                     var h = Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized;
                     smooth = Vector3.Slerp(smooth, h, 0.08f);
                     var p = body.position;
-                    Shoot(cam, (p - smooth * 4.8f + Vector3.up * 3.4f, p - smooth * 0.5f + Vector3.up * 0.4f), Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
+                    var view = low ? (p - smooth * 2.2f + Vector3.up * 0.8f, p - smooth * 0.5f + Vector3.up * 0.05f)
+                        : (p - smooth * 4.8f + Vector3.up * 3.4f, p - smooth * 0.5f + Vector3.up * 0.4f);
+                    Shoot(cam, view, Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
                 }
                 Time.captureFramerate = 0;
                 Object.Destroy(app.gameObject);

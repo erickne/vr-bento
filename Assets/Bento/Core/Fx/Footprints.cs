@@ -4,16 +4,16 @@ using UnityEngine.Rendering;
 namespace Bento.Core
 {
     /// <summary>
-    /// Pegadas e riscos de derrapada que somem (cartão 110): anel de até 64 quadrados numa malha só, com um material só
+    /// Pegadas e riscos de derrapada que somem (cartão 110): anel de até 96 quadrados numa malha só, com um material só
     /// (o do kit de efeitos, sem luz) e nenhuma alocação por quadro. A marca mais velha cede lugar à nova; o desbotar é no alfa do vértice.
     /// </summary>
     public sealed class Footprints
     {
         /// <summary>Quadrados que a malha comporta (o teto no gráfico completo).</summary>
-        public const int Capacity = 64;
+        public const int Capacity = 96;
         private const float LiftM = 0.035f;       // m acima do chão (o material não escreve profundidade: só evita brigar com o terreno)
         private const float HoldShare = 0.3f;     // fração da vida em que a marca fica inteira antes de desbotar
-        private static readonly int[] CapByQuality = { 0, 20, 40, Capacity };
+        private static readonly int[] CapByQuality = { 0, 28, 56, Capacity };
 
         private readonly Mesh _mesh;
         private readonly GameObject _go;
@@ -27,7 +27,7 @@ namespace Bento.Core
         private int _next;
         private bool _dirty;
 
-        /// <summary>Quantos quadrados cabem agora, pela qualidade dos efeitos (0 a 3): 0, 20, 40 e 64.</summary>
+        /// <summary>Quantos quadrados cabem agora, pela qualidade dos efeitos (0 a 3): 0, 28, 56 e 96.</summary>
         public static int CapFor(int quality) => CapByQuality[Mathf.Clamp(quality, 0, 3)];
 
         /// <summary>Marcas vivas agora.</summary>
