@@ -53,7 +53,9 @@ namespace Bento.Tests
             yield return new WaitForSeconds(1f);
             app.Game.Events.Publish(new CreatureBubbled { Creature = null });
             app.Game.Events.Publish(new VillainCaptured { Look = "crow", Position = feet + Vector3.forward * 0.5f });
-            yield return new WaitForSeconds(0.25f);
+            yield return new WaitForSeconds(0.08f);
+            Near(app, app.Game.Player.Center, 3.2f, 0.8f, "captura-clarao");
+            yield return new WaitForSeconds(0.17f);
             Near(app, app.Game.Player.Center, 3.2f, 0.8f, "captura");
             yield return new WaitForSeconds(1.5f);
             app.Game.Events.Publish(new MissionCompleted { Mission = "foto" });
@@ -147,6 +149,34 @@ namespace Bento.Tests
             Close(app);
             yield return null;
             }
+            // Chuva (pantano-1), na vista do jogo.
+            if (Want("chuva")) {
+            yield return Open("pantano-1", a => app = a);
+            yield return new WaitForSeconds(2f);
+            Shoot(app.Game.Camera.Camera, null, "chuva-jogo");
+            Close(app);
+            yield return null;
+            }
+            // Noite (floresta-4 e floresta-7): começo da fase e perto do primeiro vilão, na vista do jogo.
+            if (Want("noite"))
+                foreach (var night in new[] { "floresta-4", "floresta-7" })
+                {
+                    yield return Open(night, a => app = a);
+                    yield return new WaitForSeconds(1.5f);
+                    Shoot(app.Game.Camera.Camera, null, night + "-jogo");
+                    var bad = Nearest<Baddie>(app, _ => true);
+                    if (bad != null)
+                    {
+                        var start = app.Game.Player.Body.position;
+                        var back = start - bad.transform.position; back.y = 0f;
+                        back = back.sqrMagnitude < 0.01f ? Vector3.back : back.normalized;
+                        app.Game.Player.Teleport(bad.transform.position + back * 6f + Vector3.up * 0.5f, Quaternion.LookRotation(-back).eulerAngles.y);
+                        yield return new WaitForSeconds(2f);
+                        Shoot(app.Game.Camera.Camera, null, night + "-vilao");
+                    }
+                    Close(app);
+                    yield return null;
+                }
             // Diagnóstico do quadrado em volta da nuvem: alfa na borda dos quadros do atlas e uma nuvem sozinha no preto.
             if (Want("quadro"))
             {

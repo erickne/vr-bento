@@ -16,11 +16,14 @@ namespace Bento.Mechanics
         private static readonly Color Under = new Color(0.3f, 0.5f, 0.7f);
 
         private const float PistonDepth = -2f;        // m: o pistão sai do fundo do vão
+        private const float HearM = 12f;              // m: perto assim a plataforma faz "vuum" ao sair da parada
+        private const float LiftVolume = 0.35f;
 
         private float _height = 2f, _period = 5f, _clock;
         private Pad[] _pads;
         private Transform[] _pistons;
         private float[] _low, _high, _floor;          // m locais: parada de baixo, de cima e de onde sai o pistão
+        private bool[] _resting;                      // parada no último quadro (o som toca quando sai dela)
 
         /// <summary>Altura (m) da plataforma i agora.</summary>
         public float HeightOf(int i) => _pads[i].T.localPosition.y;
@@ -34,7 +37,7 @@ namespace Bento.Mechanics
             _clock = args.GetFloat("offset", 0f);
             _pads = new Pad[n];
             _pistons = new Transform[n];
-            _low = new float[n]; _high = new float[n]; _floor = new float[n];
+            _low = new float[n]; _high = new float[n]; _floor = new float[n]; _resting = new bool[n];
             for (var i = 0; i < n; i++)
             {
                 var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * gap), new Vector3(PadSize, 0.3f, PadSize), true, "Lift" + i);
@@ -92,6 +95,10 @@ namespace Bento.Mechanics
                 else if (t < 0.5f) up = BiomeArt.Smooth((t - RestShare) / (0.5f - RestShare));
                 else if (t < 0.5f + RestShare) up = 1f;
                 else up = 1f - BiomeArt.Smooth((t - 0.5f - RestShare) / (0.5f - RestShare));
+                var rest = up <= 0f || up >= 1f;
+                if (_resting != null && _resting[i] && !rest && Game != null && PlayerWithin(_pads[i].T.position, HearM))
+                    Game.Audio.Play(Cue.Lift, _pads[i].T.position, LiftVolume);
+                if (_resting != null) _resting[i] = rest;
                 var pos = _pads[i].T.localPosition;
                 pos.y = Mathf.Lerp(_low[i], _high[i], up);
                 _pads[i].T.localPosition = pos;

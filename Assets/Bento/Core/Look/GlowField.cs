@@ -106,6 +106,9 @@ namespace Bento.Core
             return field;
         }
 
+        /// <summary>Multiplica o alcance das tochas, fogueiras e lanterna (noite de lua: 1,35; resto: 1).</summary>
+        public float Reach { get; set; } = 1f;
+
         /// <summary>Inscreve uma luz (GlowSource faz sozinho).</summary>
         public void Add(GlowSource source) { if (source != null && !_sources.Contains(source)) _sources.Add(source); }
         /// <summary>Tira uma luz.</summary>
@@ -178,7 +181,7 @@ namespace Bento.Core
             // A lanterna da criança: só no escuro, e sem sombra dela mesma (a luz nasce dentro dela).
             if (dark > 0.01f)
             {
-                _lights[0] = new Vector4(focus.x, focus.y + 0.3f, focus.z, LanternRadiusM);
+                _lights[0] = new Vector4(focus.x, focus.y + 0.3f, focus.z, LanternRadiusM * Reach);
                 var c = LanternTint * (LanternStrength * dark);
                 _colors[0] = new Vector4(c.r, c.g, c.b, 0f);
                 Active = 1;
@@ -190,7 +193,7 @@ namespace Bento.Core
             foreach (var s in _sources)
             {
                 _at.Add(s.transform.position);
-                _radius.Add(s.isActiveAndEnabled ? s.Radius : 0f);
+                _radius.Add(s.isActiveAndEnabled ? s.Radius * Reach : 0f);
             }
             var n = Select(_at, _radius, focus, MaxLights - Active, _picked, _weight);
             var realIndex = -1;
@@ -201,7 +204,7 @@ namespace Bento.Core
                 var seed = Mathf.Repeat(at.x * 12.9898f + at.z * 78.233f, 100f);
                 var flick = Flicker(Time.time, seed, s.Flicker);
                 var c = s.Tint * (s.Strength * _weight[k] * flick);
-                _lights[Active] = new Vector4(at.x, at.y, at.z, s.Radius * (0.94f + 0.06f * flick));
+                _lights[Active] = new Vector4(at.x, at.y, at.z, s.Radius * Reach * (0.94f + 0.06f * flick));
                 _colors[Active] = new Vector4(c.r, c.g, c.b, 1f);
                 if (k == 0 && RealShadow && (dark >= RealShadowMinDark || Shader.GetGlobalFloat(CaveId) > 0.5f)) realIndex = Active;
                 Active++;

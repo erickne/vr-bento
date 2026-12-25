@@ -99,8 +99,9 @@ namespace Bento.Tests
             var director = FxDirector.Create(game, game.LevelRoot);
             game.Events.Publish(new SecretFound { Id = "hat", Position = Vector3.zero });
             game.Events.Publish(new VillainCaptured { Look = "crow", Position = Vector3.one });
-            Assert.AreEqual(2, director.Played);
-            Assert.AreEqual(2, director.Live);
+            // Captura: estrelas, anel rápido e estrelinhas (o clarão vai no pool, fora da conta).
+            Assert.AreEqual(4, director.Played);
+            Assert.AreEqual(4, director.Live);
             yield return new WaitForSeconds(1.5f);
             Assert.AreEqual(0, director.Live);
             Object.Destroy(director.gameObject);

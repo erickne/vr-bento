@@ -11,11 +11,14 @@ namespace Bento.Mechanics
     {
         private const float ArrowEvery = 1f;          // m entre setas
         private const float RollerRadius = 0.22f;     // m
+        private const float HearM = 9f;               // m: perto assim a esteira faz barulho
+        private const float RattleEveryS = 0.55f;     // s entre dois "tec-tec" (o som dura 0,45 s)
+        private const float RattleVolume = 0.3f;
 
         private static readonly Color Belt = new Color(0.25f, 0.27f, 0.32f);
         private static readonly Color Frame = new Color(1f, 0.75f, 0.2f);
 
-        private float _length = 8f, _speed = 2f, _scroll;
+        private float _length = 8f, _speed = 2f, _scroll, _rattle;
         private Pad _pad;
         private Transform[] _arrows, _rollers;
 
@@ -59,6 +62,12 @@ namespace Bento.Mechanics
         {
             _scroll += _speed * dt;
             Place();
+            // Esteira andando faz "tec-tec" quando a criança está perto (o som "conveyor" já existia, faltava chamar).
+            _rattle -= dt;
+            var middle = transform.TransformPoint(new Vector3(0f, 0.3f, _length * 0.5f));
+            if (_rattle > 0f || Mathf.Approximately(_speed, 0f) || !PlayerWithin(middle, HearM + _length * 0.5f)) return;
+            _rattle = RattleEveryS;
+            Game.Audio.Play(Cue.Conveyor, middle, RattleVolume);
         }
 
         private void Place()

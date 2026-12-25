@@ -16,7 +16,7 @@ namespace Bento.Core
         public static bool Paused;
 
         /// <summary>Figura da partícula no atlas.</summary>
-        public enum Look { Puff, Dot, Star, Leaf, Ring, Paper, Flame, Drop }
+        public enum Look { Puff, Dot, Star, Leaf, Ring, Paper, Flame, Drop, Flake, Streak }
 
         private static readonly float[] Rates = { 0.2f, 0.5f, 0.8f, 1f };
         private static readonly int[] Budgets = { 120, 260, 450, 650 };
@@ -127,6 +127,8 @@ namespace Bento.Core
                 case Look.Paper: return FxTextures.Paper;
                 case Look.Flame: return FxTextures.Flame;
                 case Look.Drop: return FxTextures.Drop;
+                case Look.Flake: return FxTextures.Flake;
+                case Look.Streak: return FxTextures.Streak;
                 default: return FxTextures.Puff;
             }
         }

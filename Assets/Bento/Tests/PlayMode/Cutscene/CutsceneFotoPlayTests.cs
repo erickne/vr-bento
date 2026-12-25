@@ -42,7 +42,24 @@ namespace Bento.Tests
             if (string.IsNullOrEmpty(dir)) yield break;
             Directory.CreateDirectory(dir);
             var only = System.Environment.GetEnvironmentVariable("BENTO_CENA_ONLY");
-            foreach (var (id, story, at) in Shots)
+            // BENTO_CENA_TODAS=1: todas as cenas do livro, uma foto no meio de cada tomada que não é da criança.
+            var all = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_CENA_TODAS"));
+            var list = new System.Collections.Generic.List<(string id, string story, float[] at)>();
+            if (all)
+                foreach (var d in CutsceneBook.FromJson(Resources.Load<TextAsset>(Cutscene.Path("nave-do-bipe")).text).scenes)
+                {
+                    var times = new System.Collections.Generic.List<float>();
+                    var t0 = 0f;
+                    foreach (var shot in d.shots)
+                    {
+                        if (shot.type != Cutscene.ShotHero) times.Add(t0 + shot.seconds * 0.55f);
+                        t0 += shot.seconds;
+                    }
+                    list.Add((d.id, "nave-do-bipe", times.ToArray()));
+                }
+            else
+                foreach (var (sid, sstory, sat) in Shots) list.Add((sid, sstory, new[] { sat }));
+            foreach (var (id, story, ats) in list)
             {
                 if (!string.IsNullOrEmpty(only) && !only.Contains(id)) continue;
                 var def = CutsceneBook.FromJson(Resources.Load<TextAsset>(Cutscene.Path(story)).text).Find(id);
@@ -64,13 +81,17 @@ namespace Bento.Tests
                     player.Teleport(Stand(point, back), Quaternion.LookRotation(-back).eulerAngles.y);
                     yield return new WaitForSeconds(0.6f);
                 }
-                director.ClockSpeed = FastClock;
                 if (!director.Playing) director.Play(id);
-                for (var t = 0f; (!director.Playing || director.Elapsed < at) && t < MaxWaitSeconds; t += Time.deltaTime) yield return null;
-                director.ClockSpeed = 0f;
-                yield return null;
-                yield return null;
-                Shoot(app.Game.Camera.Camera, director.Frame != null ? director.Frame.Amount : 0f, Path.Combine(dir, id + ".ppm"));
+                for (var k = 0; k < ats.Length; k++)
+                {
+                    var at = ats[k];
+                    director.ClockSpeed = FastClock;
+                    for (var t = 0f; (!director.Playing || director.Elapsed < at) && t < MaxWaitSeconds; t += Time.deltaTime) yield return null;
+                    director.ClockSpeed = 0f;
+                    yield return null;
+                    yield return null;
+                    Shoot(app.Game.Camera.Camera, director.Frame != null ? director.Frame.Amount : 0f, Path.Combine(dir, all ? $"{id}-{k}.ppm" : id + ".ppm"));
+                }
                 director.Resolve(near ?? "hero", out var spot, out _);
                 Debug.Log($"CENA {id}: t={director.Elapsed:0.0}/{director.Duration:0.0} falhas={director.Fallbacks} crianca={app.Game.Player.Body.position} peca={spot} camera={director.CameraPose.position}");
                 Object.Destroy(app.gameObject);

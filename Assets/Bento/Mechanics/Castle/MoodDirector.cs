@@ -297,7 +297,8 @@ namespace Bento.Mechanics
             synth.MusicFade = 1f - MusicBlend;
             if (_music != null)
             {
-                _music.volume = synth.MusicVolume * synth.DuckLevel * MusicBlend;
+                // Mesmo nível da música do jogo (× 0,35, cartão 85): a da zona saía quase três vezes mais alta.
+                _music.volume = synth.MusicVolume * SynthAudio.MusicMix * synth.DuckLevel * MusicBlend;
                 if (MusicBlend <= 0f && _music.isPlaying && MusicKey == null) _music.Stop();
             }
         }

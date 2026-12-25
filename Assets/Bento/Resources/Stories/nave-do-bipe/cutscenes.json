@@ -1705,8 +1705,8 @@
      "dist": 8
     },
     {
-     "type": "sky",
-     "target": "kind:rocket",
+     "type": "hero",
+     "target": "hero",
      "seconds": 5
     },
     {
@@ -1794,7 +1794,7 @@
      "prop": "smokehand",
      "target": "kind:rocket",
      "name": "mao",
-     "scale": 1.5,
+     "scale": 2.4,
      "offset": {
       "x": -7,
       "y": 2,
