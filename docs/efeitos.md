@@ -71,3 +71,9 @@ N = sem neblina, A = escreve alfa (brilho errado), C = corta no chão sem suaviz
 - `Burst`, `Ring`, `Dust` e `Sparkle` mantêm a mesma chamada; por dentro usam o atlas macio e o pool do `FxField`.
 - Teto: o `FxField` vive na raiz (nível ou raiz `Fx` do diretor), não é estático; cada raiz tem o seu teto.
 - O cartão 96 pode mandar a qualidade: `Fx.Quality = (int)Grafico.Tier` (Off=0 … Completo=3). O kit não cita `Grafico`.
+
+## Cena e pausa
+- Na cena `cena-mao-de-fumaca` o prop `smokehand` (StoryProps) agora é a `SmokeHand` do kit com `SmokeHandProp`:
+  abre e aponta os dedos para onde a cena empurra a mão (palma para baixo), fecha quando ela para.
+- `GameContext.Pause` (cena de história): fumaça, fogo e enfeites continuam vivos; emissores de sinal
+  (`FxEmitter.Signal`, como o aviso do gêiser) congelam junto com a mecânica. `Fx.Paused` congela tudo.
