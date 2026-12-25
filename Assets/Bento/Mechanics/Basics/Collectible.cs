@@ -12,6 +12,10 @@ namespace Bento.Mechanics
         private const float BobSpeed = 2.5f;         // rad por segundo
         private const float MagnetRadius = 1.5f;     // m, antes do multiplicador do imã
         private const float MagnetSpeed = 9f;        // m/s
+        private const float VidaSpinDegPerSec = 90f; // giro do Vida com velocidade 1 (Vida.cginc)
+        private const float PopRadiusM = 2.6f;       // m: mais perto que isto a peça cresce para chamar a criança
+        private const float PopScale = 1.22f;        // tamanho da peça com a criança perto
+        private const float PopPerSec = 2.5f;        // quanto do tamanho muda por segundo
 
         private string _kind = "nut";
         private int _amount = 1;
@@ -19,6 +23,8 @@ namespace Bento.Mechanics
         private Transform _visual;
         private float _phase;
         private bool _taken;
+        private bool _soft;          // forma macia: o giro e o sobe e desce são do shader (Vida)
+        private float _pop = 1f;
 
         /// <summary>Tipo fixo dos atalhos (nut, gear). Nulo = vem do argumento kind.</summary>
         protected virtual string FixedKind => null;
@@ -39,8 +45,34 @@ namespace Bento.Mechanics
             BuildVisual(args);
         }
 
+        // Forma macia (cartão 100): uma malha e um material por tipo; gira e flutua no shader, sem conta por quadro.
+        private void BuildSoft(Params args)
+        {
+            Mesh mesh;
+            Color color;
+            switch (_kind)
+            {
+                case "gear": mesh = PecaMesh.Gear(); color = args.GetColor("color", new Color(1f, 0.55f, 0.1f)); break;
+                case "nut": mesh = PecaMesh.Nut(); color = args.GetColor("color", new Color(1f, 0.8f, 0.2f)); break;
+                case "heart": mesh = PecaMesh.Heart(); color = args.GetColor("color", new Color(0.95f, 0.2f, 0.3f)); break;
+                // Tesouros da nave: o material é o tom claro e a cor do vértice escurece o resto.
+                case SpaceTreasure.Crystal: mesh = PecaMesh.Crystal(Ratio(SpaceTreasure.Ice, SpaceTreasure.IceLight)); color = SpaceTreasure.IceLight; break;
+                case SpaceTreasure.Firestone: mesh = PecaMesh.Firestone(Ratio(SpaceTreasure.Fire, SpaceTreasure.FireCore)); color = SpaceTreasure.FireCore; break;
+                case SpaceTreasure.Candy: mesh = PecaMesh.Candy(Ratio(SpaceTreasure.Pink, SpaceTreasure.Cream)); color = SpaceTreasure.Cream; break;
+                default: mesh = PecaMesh.Gem(); color = args.GetColor("color", new Color(0.9f, 0.4f, 0.8f)); break;
+            }
+            var part = Art.Soft(mesh, _visual, Vector3.zero, color);
+            Vida.Mark(part, Vida.Kind.SpinBob, BobAmplitude, SpinSpeed / VidaSpinDegPerSec);
+            _soft = true;
+        }
+
+        // Cor do vértice que, vezes a cor clara do material, dá a cor escura.
+        private static Color Ratio(Color dark, Color light) =>
+            new Color(Mathf.Clamp01(dark.r / light.r), Mathf.Clamp01(dark.g / light.g), Mathf.Clamp01(dark.b / light.b));
+
         private void BuildVisual(Params args)
         {
+            if (Vida.On) { BuildSoft(args); return; }
             if (_kind == "gear")
             {
                 var orange = args.GetColor("color", new Color(1f, 0.55f, 0.1f));
@@ -80,8 +112,12 @@ namespace Bento.Mechanics
         {
             if (Player == null) return;
 
-            _visual.Rotate(0f, SpinSpeed * Time.deltaTime, 0f, Space.World);
-            _visual.localPosition = Vector3.up * (Mathf.Sin(Time.time * BobSpeed + _phase) * BobAmplitude);
+            if (_soft) Pop();
+            else
+            {
+                _visual.Rotate(0f, SpinSpeed * Time.deltaTime, 0f, Space.World);
+                _visual.localPosition = Vector3.up * (Mathf.Sin(Time.time * BobSpeed + _phase) * BobAmplitude);
+            }
 
             // A engrenagem não é puxada: a criança precisa ir buscá-la.
             if (_kind != "gear")
@@ -98,6 +134,15 @@ namespace Bento.Mechanics
             Game.Events.Publish(new Collected { Kind = _kind, Amount = _amount, Position = transform.position });
             Game.Audio.Play(big ? Cue.CollectBig : Cue.Collect, transform.position);
             Destroy(gameObject);
+        }
+
+        // Com a criança perto a peça cresce um pouco (e volta quando ela se afasta). Parada, não escreve nada.
+        private void Pop()
+        {
+            var target = PlayerWithin(PopRadiusM) ? PopScale : 1f;
+            if (_pop == target) return;
+            _pop = Mathf.MoveTowards(_pop, target, PopPerSec * Time.deltaTime);
+            _visual.localScale = Vector3.one * _pop;
         }
 
         /// <summary>O amigo pegou esta no aparelho dele: some daqui e conta aqui também.</summary>
