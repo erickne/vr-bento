@@ -195,13 +195,21 @@ namespace Bento.Core
             Art.Part(PrimitiveType.Cube, head, new Vector3(0.07f, 0.02f, 0.268f), new Vector3(0.09f, 0.018f, 0.01f), Bubble);
         }
 
+        // Os itens do slot mais os escondidos (cartão 104): quem veste o prêmio secreto aparece com ele no título.
+        private static List<Cosmetic> Wearable(string slot)
+        {
+            var list = CosmeticCatalog.ForSlot(slot);
+            foreach (var c in CosmeticCatalog.Secret) if (c.Slot == slot) list.Add(c);
+            return list;
+        }
+
         /// <summary>Peças vestidas do save (chaves "wear:slot:id" que o guarda-roupa grava no inventário).</summary>
         private static void Dress(PlayerAvatar avatar, SaveData data, Color fallback, Color? accent = null)
         {
             avatar.SetBodyColors(fallback, accent ?? Color.Lerp(fallback, Color.white, 0.55f));
             if (data.inventory == null) return;
             foreach (var slot in CosmeticSlot.All)
-            foreach (var item in CosmeticCatalog.ForSlot(slot))
+            foreach (var item in Wearable(slot))
             {
                 if (!Wears(data, "wear:" + slot + ":" + item.Id)) continue;
                 switch (slot)
