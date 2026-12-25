@@ -46,6 +46,9 @@ namespace Bento.Mechanics
         private const float WobbleHz = 0.9f;
         private const float WobbleMoving = 1.8f;       // andando tremem mais (e mais depressa)
         private const int MaxWobblers = 8;
+        private const float AntennaDegrees = 9f;       // balanço da antena do robô
+        private const float AntennaHz = 0.8f;
+        private Transform _antenna;                    // só a máquina tem: marca quem não respira
         private const float WobbleMaxM = 0.4f;         // cone mais grosso que isto é corpo ou chapéu, não ponta
 
         private struct Part { public Transform T; public Vector3 Min, Max; public bool Eye; }
@@ -98,13 +101,16 @@ namespace Bento.Mechanics
             if (_closed) calm = 0f;
             var t = f.Time + f.Seed * 5f;
             var tau = Mathf.PI * 2f;
-            if (_body != null)
+            // Máquina não respira nem entorta a cabeça (a tela é chapada na caixa e afundaria): só a antena balança.
+            if (_antenna != null)
+                _antenna.localRotation = Quaternion.Euler(0f, 0f, AntennaDegrees * Mathf.Sin(t * AntennaHz * tau) * (0.4f + 0.6f * calm));
+            if (_body != null && _antenna == null)
             {
                 var b = Mathf.Sin(t * BreatheHz * tau) * BreatheFraction * calm;
                 _body.localScale = new Vector3(_bodyRest.x * (1f + b), _bodyRest.y * (1f - 0.6f * b), _bodyRest.z * (1f + b));
             }
             p.Rot[(int)RigJoint.Torso].z += IdleSwayDegrees * Mathf.Sin(t * IdleSwayHz * tau) * calm * lean;
-            p.Rot[(int)RigJoint.Head].z += IdleHeadDegrees * Mathf.Sin(t * IdleHeadHz * tau + 1.3f) * calm;
+            if (_antenna == null) p.Rot[(int)RigJoint.Head].z += IdleHeadDegrees * Mathf.Sin(t * IdleHeadHz * tau + 1.3f) * calm;
             var amount = WobbleDegrees * (_closed ? 0.3f : Mathf.Lerp(1f, WobbleMoving, f.Move));
             var beat = t * WobbleHz * tau * Mathf.Lerp(1f, WobbleMoving, f.Move);
             for (var i = 0; i < _wobblers; i++)

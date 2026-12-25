@@ -291,7 +291,7 @@ namespace Bento.Mechanics
             if (_moving) _look.Run(Time.time);
             else if (State == RacerState.Waiting) _look.Wave(Time.time);
             else if (_cheer) _look.Cheer(Time.time);
-            else _look.Rest();
+            else _look.Idle(Time.time);
         }
     }
 }

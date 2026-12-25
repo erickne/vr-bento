@@ -20,6 +20,11 @@ namespace Bento.Mechanics
         private const float MaxSparkRate = 7f;          // e com ela forte
         private const float SparkLifeS = 1.4f;
         private const float SparkRiseMps = 1.6f;
+        // Vida (cartão 101): pedras e lenha macias, brasa que pulsa embaixo da chama.
+        private const float EmberPulse = 0.12f;         // quanto a brasa cresce e encolhe (fração)
+        private const float EmberHz = 1.7f;
+        private const float EmberMinScale = 0.6f;       // brasa com a fogueira fraca (fração do tamanho cheio)
+        private const int StoneSides = 10;
 
         private int _need;
         private float _radius;
@@ -27,6 +32,7 @@ namespace Bento.Mechanics
         private float _flameSize = MinFlameScale;
         private Transform _flames;
         private Transform _light;
+        private Transform _embers;
         private ParticleSystem _sparks;
         private const float CrackleEveryS = 1.1f;       // s entre dois estalos, com a criança perto
         private const float HearM = 7f;                 // m até onde se ouve o estalar
@@ -62,16 +68,20 @@ namespace Bento.Mechanics
             var log = new Color(0.4f, 0.24f, 0.12f);
             _light = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.02f, 0f), new Vector3(1f, 0.01f, 1f),
                 new Color(1f, 0.9f, 0.3f, 0.35f)).transform;
-            for (var i = 0; i < StoneCount; i++)
+            if (Vida.On) BuildSoft(stone, log);
+            else
             {
-                var a = i * Mathf.PI * 2f / StoneCount;
-                Art.Part(PrimitiveType.Sphere, transform, new Vector3(Mathf.Cos(a), 0.12f, Mathf.Sin(a)) * StoneRingM,
-                    new Vector3(0.32f, 0.22f, 0.3f), stone);
-            }
-            for (var i = 0; i < 3; i++)
-            {
-                var log3 = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.16f, 0f), new Vector3(0.14f, 0.5f, 0.14f), log);
-                log3.transform.localRotation = Quaternion.Euler(0f, i * 60f, 90f);
+                for (var i = 0; i < StoneCount; i++)
+                {
+                    var a = i * Mathf.PI * 2f / StoneCount;
+                    Art.Part(PrimitiveType.Sphere, transform, new Vector3(Mathf.Cos(a), 0.12f, Mathf.Sin(a)) * StoneRingM,
+                        new Vector3(0.32f, 0.22f, 0.3f), stone);
+                }
+                for (var i = 0; i < 3; i++)
+                {
+                    var log3 = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.16f, 0f), new Vector3(0.14f, 0.5f, 0.14f), log);
+                    log3.transform.localRotation = Quaternion.Euler(0f, i * 60f, 90f);
+                }
             }
             _flames = new GameObject("Flames").transform;
             _flames.SetParent(transform, false);
@@ -83,6 +93,45 @@ namespace Bento.Mechanics
             _glow.transform.SetParent(transform, false);
             _glow.transform.localPosition = new Vector3(0f, 0.6f, 0f);
             BuildSparks();
+        }
+
+        // Fogueira macia: chão queimado, seixos de tamanhos diferentes, lenha torneada com o corte claro e a brasa acesa.
+        private void BuildSoft(Color stone, Color log)
+        {
+            // O que não se mexe fica num grupo e vira uma malha por cor.
+            var still = new GameObject("Still").transform;
+            still.SetParent(transform, false);
+            Art.Soft(RoundMesh.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.98f, 0f), new Vector2(0.9f, 0.012f), new Vector2(0f, 0.012f) }, 16),
+                still, new Vector3(0f, 0.025f, 0f), new Color(0.3f, 0.24f, 0.2f));
+            var pale = Color.Lerp(stone, Color.white, 0.25f);
+            for (var i = 0; i < StoneCount; i++)
+            {
+                var a = i * Mathf.PI * 2f / StoneCount;
+                // Tamanhos que se repetem de três em três: roda de pedras catadas, não de fábrica.
+                var k = 0.85f + 0.15f * (i % 3);
+                var pebble = SoftBits.Ball(still, new Vector3(Mathf.Cos(a) * StoneRingM, 0.1f * k, Mathf.Sin(a) * StoneRingM),
+                    new Vector3(0.36f * k, 0.24f * k, 0.3f), i % 2 == 0 ? stone : pale, StoneSides);
+                pebble.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f + i * 23f, 0f);
+            }
+            var wood = RoundMesh.Lathe(new[]
+            {
+                new Vector2(0f, 0f), new Vector2(0.06f, 0f), new Vector2(0.075f, 0.03f), new Vector2(0.068f, 0.5f),
+                new Vector2(0.075f, 0.97f), new Vector2(0.06f, 1f), new Vector2(0f, 1f),
+            }, SoftBits.TinySides);
+            var cut = new Color(0.86f, 0.68f, 0.42f);
+            for (var i = 0; i < 3; i++)
+            {
+                // Mesma lenha cruzada de antes (1 m, deitada), uma por cima da outra.
+                var piece = Art.Soft(wood, still, Vector3.zero, log).transform;
+                piece.localRotation = Quaternion.Euler(0f, i * 60f, 90f + (i - 1) * 7f);
+                piece.localPosition = new Vector3(0f, 0.12f + i * 0.05f, 0f) - piece.localRotation * new Vector3(0f, 0.5f, 0f);
+                SoftBits.Ball(piece, new Vector3(0f, 0f, 0f), new Vector3(0.1f, 0.02f, 0.1f), cut, SoftBits.TinySides);
+                SoftBits.Ball(piece, new Vector3(0f, 1f, 0f), new Vector3(0.1f, 0.02f, 0.1f), cut, SoftBits.TinySides);
+            }
+            Art.Merge(still, "campfire-still");
+            var hot = new Color(1f, 0.45f, 0.1f);
+            _embers = SoftBits.Ball(transform, new Vector3(0f, 0.09f, 0f), new Vector3(0.62f, 0.2f, 0.62f), hot).transform;
+            _embers.GetComponent<MeshRenderer>().sharedMaterial = ToyLook.Paint(hot, ToyLook.Finish.Emissive, ToyLook.Kind.Plastic, true);
         }
 
         // Faíscas laranja subindo da chama; quanto mais lenha, mais faíscas.
@@ -171,6 +220,12 @@ namespace Bento.Mechanics
         private void Flicker()
         {
             _dance.Target = _flameSize;
+            if (_embers != null)
+            {
+                // A brasa respira com o fogo e cresce com a lenha.
+                var glow = Mathf.Lerp(EmberMinScale, 1f, _flameSize) * (1f + Mathf.Sin(Time.time * EmberHz * Mathf.PI * 2f) * EmberPulse);
+                _embers.localScale = new Vector3(0.62f * glow, 0.2f * glow, 0.62f * glow);
+            }
             _crackle -= Time.deltaTime;
             if (_crackle > 0f || !PlayerWithin(HearM)) return;
             _crackle = CrackleEveryS * (0.6f + 0.8f * Mathf.PerlinNoise(Time.time * 0.7f, 0.3f));
