@@ -24,6 +24,12 @@ namespace Bento.Tests
 
         private static string Dir => System.Environment.GetEnvironmentVariable("BENTO_EFEITOS");
         private static string Tag => System.Environment.GetEnvironmentVariable("BENTO_EFEITOS_TAG") ?? "x";
+        // BENTO_EFEITOS_ONLY=mao,neve: só essas partes (rodada curta para acertar um efeito).
+        private static bool Want(string part)
+        {
+            var only = System.Environment.GetEnvironmentVariable("BENTO_EFEITOS_ONLY");
+            return string.IsNullOrEmpty(only) || only.Contains(part);
+        }
 
         [UnityTest]
         public IEnumerator Efeitos_fotos()
@@ -33,6 +39,7 @@ namespace Bento.Tests
             GameApp app = null;
 
             // Fumaça da casinha (floresta-1): o emissor "Smoke" mais perto do começo.
+            if (Want("casa")) {
             yield return Open("floresta-1", a => app = a);
             var smoke = Nearest<ParticleSystem>(app, p => p.name == "Smoke");
             if (smoke != null) yield return Look(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine", 5f);
@@ -55,7 +62,9 @@ namespace Bento.Tests
             Close(app);
             yield return null;
 
+            }
             // Fogueira de noite (floresta-4).
+            if (Want("fogo")) {
             yield return Open("floresta-4", a => app = a);
             var fire = Nearest<Campfire>(app, _ => true);
             if (fire != null) yield return Look(app, fire.transform.position + Vector3.up * 0.8f, 3.4f, 1f, "fogueira");
@@ -78,13 +87,15 @@ namespace Bento.Tests
                 Shoot(app.Game.Camera.Camera, (torchEye, f + Vector3.up * 0.3f), "tocha-perto");
             }
             Shoot(app.Game.Camera.Camera, null, "caverna4-jogo");
+            }
             Close(app);
             yield return null;
 
             // Gêiser e vulcão (vulcao-1): o gêiser fotografado no meio do jato.
+            if (Want("vulcao") || Want("mao")) {
             yield return Open("vulcao-1", a => app = a);
             Shoot(app.Game.Camera.Camera, null, "vulcao-jogo");
-            var geyser = Nearest<Geyser>(app, _ => true);
+            var geyser = Want("vulcao") ? Nearest<Geyser>(app, _ => true) : null;
             if (geyser != null)
             {
                 var geyserAt = geyser.transform.position + Vector3.up * 2.5f;
@@ -97,7 +108,7 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(0.35f);
                 Shoot(app.Game.Camera.Camera, (geyserEye, geyserAt), "geiser");
             }
-            var lava = Nearest<Lava>(app, _ => true);
+            var lava = Want("vulcao") ? Nearest<Lava>(app, _ => true) : null;
             if (lava != null) yield return Look(app, lava.transform.position + Vector3.up * 0.5f, 5f, 2f, "lava");
             // Mão de fumaça (cena do montanha-5) em três poses: esticando aberta, agarrando, se desfazendo.
             var cam = app.Game.Camera.Camera.transform;
@@ -123,7 +134,9 @@ namespace Bento.Tests
             Close(app);
             yield return null;
 
+            }
             // Neve (gelo-1), na vista do jogo.
+            if (Want("neve")) {
             yield return Open("gelo-1", a => app = a);
             yield return new WaitForSeconds(2f);
             Shoot(app.Game.Camera.Camera, null, "neve-jogo");
@@ -133,6 +146,7 @@ namespace Bento.Tests
             Shoot(app.Game.Camera.Camera, (face - ahead * 1.5f, face + ahead * 6f + Vector3.up * 1.2f), "neve-perto");
             Close(app);
             yield return null;
+            }
         }
 
         /// <summary>Vídeo de 10 s (300 quadros a 30/s) de fumaça, fogo e gêiser no vulcão; com BENTO_EFEITOS_VIDEO=1.</summary>
