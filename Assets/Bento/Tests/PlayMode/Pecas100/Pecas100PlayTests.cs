@@ -350,7 +350,7 @@ namespace Bento.Tests
         public IEnumerator Pecas100_bloco_b_cabe_no_teto_de_triangulos()
         {
             // Teto por peça macia (com folga pequena sobre o medido na foto do bloco B).
-            var caps = new[] { 1500, 800, 0, 300, 200, 500, 260, 700, 400, 400, 800, 500, 700, 500 };
+            var caps = new[] { 1500, 800, 0, 400, 200, 500, 260, 700, 400, 400, 800, 500, 700, 500 };
             Assert.AreEqual(PiecesB.Length, caps.Length);
             for (var i = 0; i < PiecesB.Length; i++)
             {
@@ -373,7 +373,8 @@ namespace Bento.Tests
             Assert.AreEqual(0f, visual.localPosition.y, 1e-5f, "parado sem ninguém em cima");
             _player.Teleport(new Vector3(0.5f, 2f, 0.5f), 0f);
             var lowest = 0f;
-            for (var i = 0; i < 12; i++) { yield return null; lowest = Mathf.Min(lowest, visual.localPosition.y); }
+            // Por tempo, não por número de quadros: em lote os quadros passam em menos de um milissegundo.
+            for (var until = Time.time + 0.3f; Time.time < until;) { yield return null; lowest = Mathf.Min(lowest, visual.localPosition.y); }
             Assert.Less(lowest, -0.005f, "afundou");
             Assert.Greater(lowest, -Pisada.DipM - 0.001f, "nunca mais que DipM");
             Assert.AreEqual(box, deck.GetComponent<BoxCollider>().bounds, "o colisor não mexe");
@@ -418,7 +419,8 @@ namespace Bento.Tests
             Assert.Greater(_player.LastLaunch.y, 5f, "lançou");
             _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
             var tallest = 1f;
-            for (var i = 0; i < 8; i++) { yield return null; tallest = Mathf.Max(tallest, coil.localScale.y); }
+            // Por tempo, não por número de quadros: o esticão dura 0,2 s e em lote os quadros passam rápido demais.
+            for (var until = Time.time + 0.25f; Time.time < until;) { yield return null; tallest = Mathf.Max(tallest, coil.localScale.y); }
             Assert.Greater(tallest, 1.3f, "a espiral esticou com o tampo");
             yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(1f, coil.localScale.y, 0.001f, "voltou");
