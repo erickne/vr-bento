@@ -108,11 +108,11 @@ namespace Bento.Core
             made = Object.Instantiate(source);
             made.name = "cenario_" + source.name;
             made.hideFlags = HideFlags.HideAndDontSave;
-            var marks = new Vector2[made.vertexCount];
+            var marks = Marks(made);
             for (var sub = 0; sub < made.subMeshCount && sub < 31; sub++)
             {
                 if ((submeshMask & (1 << sub)) == 0) continue;
-                foreach (var index in made.GetTriangles(sub)) marks[index] = Vector2.right;
+                foreach (var index in made.GetTriangles(sub)) { var m = marks[index]; m.x = 1f; marks[index] = m; }
             }
             made.SetUVs(MarkChannel, marks);
             Marked[(source, submeshMask)] = made;
@@ -122,9 +122,20 @@ namespace Bento.Core
         /// <summary>Marca como cenário, no lugar, uma malha feita por este cartão (copa, pedra redonda).</summary>
         public static void Mark(Mesh mesh)
         {
-            var marks = new Vector2[mesh.vertexCount];
-            for (var i = 0; i < marks.Length; i++) marks[i] = Vector2.right;
+            var marks = Marks(mesh);
+            for (var i = 0; i < marks.Count; i++) { var m = marks[i]; m.x = 1f; marks[i] = m; }
             mesh.SetUVs(MarkChannel, marks);
+        }
+
+        // A marca que a malha já tem (y, z, w são do movimento, ver Vida), ou zeros.
+        private static List<Vector4> Marks(Mesh mesh)
+        {
+            var marks = new List<Vector4>();
+            mesh.GetUVs(MarkChannel, marks);
+            if (marks.Count == mesh.vertexCount) return marks;
+            marks.Clear();
+            for (var i = 0; i < mesh.vertexCount; i++) marks.Add(Vector4.zero);
+            return marks;
         }
     }
 }

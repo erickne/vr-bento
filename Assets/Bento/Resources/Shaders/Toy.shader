@@ -69,9 +69,10 @@ Shader "Bento/Toy"
             static const float3 LeafBackTint = float3(1.15, 1.20, 0.55);
             static const float SceneryGrad = 1.3;    // quanto o degradê do pé cresce no cenário
             static const float SceneryRim = 0.7;     // borda clara a mais nas peças de quina
+            #include "Vida.cginc"
             // _VrCave (caverna, cartão 77) e as luzes de ponto (cartão 79) vêm do BentoLight.cginc.
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float2 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float4 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -89,6 +90,10 @@ Shader "Bento/Toy"
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                #ifdef BENTO_FX
+                // Terceira volta: a peça marcada pelo Vida mexe antes de qualquer conta (ver Vida.cginc).
+                VidaMove(v.vertex, v.normal, v.mark, v.color.a, _VrFxObjetos);
+                #endif
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
@@ -272,9 +277,10 @@ Shader "Bento/Toy"
 
             fixed4 _Color;
             fixed4 _LightColor0;
-            float _Neutral, _Emit;
+            float _Neutral, _Emit, _VrFxObjetos;
+            #include "Vida.cginc"
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float4 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -291,6 +297,7 @@ Shader "Bento/Toy"
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                VidaMove(v.vertex, v.normal, v.mark, v.color.a, _VrFxObjetos);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
@@ -337,12 +344,13 @@ Shader "Bento/Toy"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
 
             fixed4 _Color;
-            float _Outline, _OutlineWidth, _Neutral;
+            float _Outline, _OutlineWidth, _Neutral, _VrFxObjetos;
+            #include "Vida.cginc"
             static const float ThinFrom = 12.0;   // m: daqui o contorno afina
             static const float ThinTo = 40.0;
             static const float ThinWidth = 0.5;
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float4 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; fixed3 color : TEXCOORD0; fixed fog : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
 
             v2f vert(appdata v)
@@ -350,6 +358,7 @@ Shader "Bento/Toy"
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                VidaMove(v.vertex, v.normal, v.mark, v.color.a, _VrFxObjetos);
                 // As malhas arredondadas têm normais contínuas: crescer pela normal na tela não abre fresta.
                 float4 clip = UnityObjectToClipPos(v.vertex);
                 float2 halfScreen = _ScreenParams.xy * 0.5;
@@ -384,12 +393,14 @@ Shader "Bento/Toy"
             struct v2f { V2F_SHADOW_CASTER; UNITY_VERTEX_OUTPUT_STEREO };
             float _VrFxObjetos, _Kind;
             static const float CrownShrinkM = 0.14;   // m: a copa de bolas encolhe na sombra que lança
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            #include "Vida.cginc"
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float4 mark : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
             v2f vert(appdata v)
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                VidaMove(v.vertex, v.normal, v.mark, v.color.a, _VrFxObjetos);
                 // Cartão 98: bola de poucos lados faz sombra facetada em si mesma. A copa lança a sombra de um
                 // pouco mais para dentro (só no mapa de sombra da luz, não na profundidade da câmera).
                 if (unity_LightShadowBias.z != 0.0)

@@ -240,11 +240,303 @@ namespace Bento.Core
             return Build("roundSphere", verts, norms, tris, -0.5f, 0.5f);
         }
 
-        private static Mesh Build(string name, List<Vector3> verts, List<Vector3> norms, List<int> tris, float bottom, float top)
+        // ---- Formas macias em metros (cartão 98, terceira volta) ----
+        // Diferente das de cima, estas já saem no tamanho pedido: a peça fica com escala 1 e a curva não deforma.
+        // Todas com normais contínuas, altura no alfa do vértice e cache pelo tamanho (passos de 1 cm).
+
+        private const float SoftQuantumM = 0.01f;   // m: passo do cache das formas macias
+        private const int SoftSides = 12;           // lados das formas de torno
+        private const int HalfRings = 4;            // anéis de cada meia esfera (cápsula, cúpula)
+
+        private static readonly Dictionary<string, Mesh> Soft = new Dictionary<string, Mesh>();
+
+        /// <summary>Formas macias diferentes já criadas (para a medição).</summary>
+        public static int SoftCached => Soft.Count;
+
+        private static float Q(float meters) => Mathf.Round(meters / SoftQuantumM) * SoftQuantumM;
+
+        private static bool Made(string key, out Mesh mesh) => Soft.TryGetValue(key, out mesh) && mesh != null;
+
+        private static Mesh Keep(string key, Mesh mesh)
+        {
+            mesh.hideFlags = HideFlags.DontSave;
+            Soft[key] = mesh;
+            return mesh;
+        }
+
+        /// <summary>
+        /// Caixa de quinas redondas de verdade (steps divisões por quarto de curva), centrada na origem, do tamanho
+        /// pedido em metros. bevelM é o raio da quina; negativo usa a fração padrão sem o teto de 14 cm.
+        /// Com steps = 2 são 108 triângulos (a caixa de Art.Part tem 44).
+        /// </summary>
+        public static Mesh SoftBox(Vector3 sizeM, float bevelM = -1f, int steps = 2)
+        {
+            var size = new Vector3(Q(Mathf.Abs(sizeM.x)), Q(Mathf.Abs(sizeM.y)), Q(Mathf.Abs(sizeM.z)));
+            var least = Mathf.Min(size.x, size.y, size.z);
+            var r = Mathf.Min(Q(bevelM < 0f ? BevelFraction * least : bevelM), least * 0.5f);
+            steps = Mathf.Clamp(steps, 1, 6);
+            var key = $"box {size.x:0.00} {size.y:0.00} {size.z:0.00} {r:0.00} {steps}";
+            if (Made(key, out var mesh)) return mesh;
+            // Uma esfera de raio r cortada em oito, com cada oitavo empurrado para a sua quina: as faces planas
+            // aparecem sozinhas entre os anéis e colunas repetidos.
+            var half = size * 0.5f - Vector3.one * r;
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+            int rings = 2 * (steps + 1), cols = 4 * (steps + 1);
+            for (var j = 0; j < rings; j++)
+            {
+                var top = j <= steps;
+                var phi = (top ? j : j - 1) * Mathf.PI * 0.5f / steps;
+                for (var c = 0; c < cols; c++)
+                {
+                    var quad = c / (steps + 1);
+                    var theta = (quad * steps + c % (steps + 1)) * Mathf.PI * 0.5f / steps;
+                    var n = new Vector3(Mathf.Sin(phi) * Mathf.Cos(theta), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(theta));
+                    var corner = new Vector3(quad == 0 || quad == 3 ? half.x : -half.x, top ? half.y : -half.y, quad < 2 ? half.z : -half.z);
+                    verts.Add(corner + n * r);
+                    norms.Add(n);
+                }
+            }
+            for (var j = 0; j < rings - 1; j++)
+                for (var c = 0; c < cols; c++)
+                {
+                    int a = j * cols + c, b = j * cols + (c + 1) % cols, d = a + cols, e = b + cols;
+                    Face(verts, tris, a, b, d);
+                    Face(verts, tris, b, e, d);
+                }
+            // Tampas: o primeiro e o último anel são os quatro cantos da face de cima e da de baixo.
+            for (var side = 0; side < 2; side++)
+            {
+                var first = side == 0 ? 0 : (rings - 1) * cols;
+                int At(int quad) => first + quad * (steps + 1);
+                Face(verts, tris, At(0), At(1), At(2));
+                Face(verts, tris, At(0), At(2), At(3));
+            }
+            return Keep(key, Build("softBox", verts, norms, tris, -size.y * 0.5f, size.y * 0.5f));
+        }
+
+        // Triângulo virado para fora de uma forma convexa centrada na origem; ignora os de área nula (polos).
+        private static void Face(List<Vector3> verts, List<int> tris, int i, int j, int k)
+        {
+            var f = Vector3.Cross(verts[j] - verts[i], verts[k] - verts[i]);
+            if (f.sqrMagnitude < 1e-12f) return;
+            if (Vector3.Dot(f, verts[i] + verts[j] + verts[k]) >= 0f) { tris.Add(i); tris.Add(j); tris.Add(k); }
+            else { tris.Add(i); tris.Add(k); tris.Add(j); }
+        }
+
+        /// <summary>Cápsula em pé com a base em y = 0: poste, perna, braço. heightM é a altura total.</summary>
+        public static Mesh Capsule(float radiusM, float heightM)
+        {
+            var r = Mathf.Max(Q(radiusM), SoftQuantumM);
+            var h = Mathf.Max(Q(heightM), r * 2f);
+            var key = $"capsule {r:0.00} {h:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            var profile = new List<Vector2>();
+            for (var k = 0; k <= HalfRings; k++)
+            {
+                var a = k * Mathf.PI * 0.5f / HalfRings;
+                profile.Add(new Vector2(Mathf.Sin(a) * r, r - Mathf.Cos(a) * r));
+            }
+            for (var k = 0; k <= HalfRings; k++)
+            {
+                var a = k * Mathf.PI * 0.5f / HalfRings;
+                profile.Add(new Vector2(Mathf.Cos(a) * r, h - r + Mathf.Sin(a) * r));
+            }
+            return Keep(key, Turn("softCapsule", profile, SoftSides));
+        }
+
+        /// <summary>Meia bola (ou meio ovo, se a altura for outra) com a base fechada em y = 0: cúpula, tampa, monte.</summary>
+        public static Mesh Dome(float radiusM, float heightM)
+        {
+            var r = Mathf.Max(Q(radiusM), SoftQuantumM);
+            var h = Mathf.Max(Q(heightM), SoftQuantumM);
+            var key = $"dome {r:0.00} {h:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            var profile = new List<Vector2> { Vector2.zero, new Vector2(r, 0f), new Vector2(r, 0f) };   // ponto repetido = quina viva
+            for (var k = 1; k <= HalfRings; k++)
+            {
+                var a = k * Mathf.PI * 0.5f / HalfRings;
+                profile.Add(new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * h));
+            }
+            return Keep(key, Turn("softDome", profile, SoftSides));
+        }
+
+        /// <summary>Rosca deitada (eixo y), centrada na origem: porca, aro, boia, roda.</summary>
+        public static Mesh Torus(float ringRadiusM, float tubeRadiusM, int sides = 16, int tubeSides = 8)
+        {
+            var ring = Mathf.Max(Q(ringRadiusM), SoftQuantumM);
+            var tube = Mathf.Max(Q(tubeRadiusM), SoftQuantumM);
+            var key = $"torus {ring:0.00} {tube:0.00} {sides} {tubeSides}";
+            if (Made(key, out var mesh)) return mesh;
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+            for (var i = 0; i <= sides; i++)
+            {
+                var a = i * Mathf.PI * 2f / sides;
+                var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                for (var j = 0; j <= tubeSides; j++)
+                {
+                    var b = j * Mathf.PI * 2f / tubeSides;
+                    var n = outward * Mathf.Cos(b) + Vector3.up * Mathf.Sin(b);
+                    verts.Add(outward * ring + n * tube);
+                    norms.Add(n);
+                }
+            }
+            var row = tubeSides + 1;
+            for (var i = 0; i < sides; i++)
+                for (var j = 0; j < tubeSides; j++)
+                {
+                    int a = i * row + j, b = a + 1, c = a + row, d = c + 1;
+                    tris.Add(a); tris.Add(b); tris.Add(c);
+                    tris.Add(b); tris.Add(d); tris.Add(c);
+                }
+            return Keep(key, Build("softTorus", verts, norms, tris, -tube, tube));
+        }
+
+        /// <summary>
+        /// Peça de torno: gira o perfil em volta do eixo y. Cada ponto é (raio, altura) em metros, de baixo para cima;
+        /// comece e termine com raio 0 para fechar. Repita um ponto para ter quina viva ali (o resto sai liso).
+        /// </summary>
+        public static Mesh Lathe(IList<Vector2> profile, int sides = SoftSides)
+        {
+            var key = new System.Text.StringBuilder("lathe ").Append(sides);
+            foreach (var p in profile) key.Append(' ').Append(Q(p.x).ToString("0.00")).Append(',').Append(Q(p.y).ToString("0.00"));
+            var name = key.ToString();
+            if (Made(name, out var mesh)) return mesh;
+            return Keep(name, Turn("softLathe", profile, sides));
+        }
+
+        // Torno de baixo para cima, com a normal tirada da inclinação do perfil em cada ponto.
+        private static Mesh Turn(string name, IList<Vector2> profile, int sides)
+        {
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+            float bottom = float.MaxValue, top = float.MinValue;
+            for (var k = 0; k < profile.Count; k++)
+            {
+                var p = profile[k];
+                bottom = Mathf.Min(bottom, p.y); top = Mathf.Max(top, p.y);
+                var along = profile[Mathf.Min(k + 1, profile.Count - 1)] - profile[Mathf.Max(k - 1, 0)];
+                // Ponto repetido: cada cópia olha só para o seu lado do perfil.
+                if (k > 0 && (profile[k - 1] - p).sqrMagnitude < 1e-10f) along = profile[Mathf.Min(k + 1, profile.Count - 1)] - p;
+                else if (k < profile.Count - 1 && (profile[k + 1] - p).sqrMagnitude < 1e-10f) along = p - profile[Mathf.Max(k - 1, 0)];
+                var n = Safe(new Vector2(along.y, -along.x), Vector2.right);
+                for (var s = 0; s <= sides; s++)
+                {
+                    var a = s * Mathf.PI * 2f / sides;
+                    float c = Mathf.Cos(a), si = Mathf.Sin(a);
+                    verts.Add(new Vector3(c * p.x, p.y, si * p.x));
+                    norms.Add(new Vector3(c * n.x, n.y, si * n.x).normalized);
+                }
+            }
+            var ring = sides + 1;
+            for (var k = 0; k < profile.Count - 1; k++)
+                for (var s = 0; s < sides; s++)
+                {
+                    int a = k * ring + s, b = a + 1, c = a + ring, d = c + 1;
+                    Solid(verts, tris, a, c, b);
+                    Solid(verts, tris, b, c, d);
+                }
+            return Build(name, verts, norms, tris, bottom, top);
+        }
+
+        private static void Solid(List<Vector3> verts, List<int> tris, int i, int j, int k)
+        {
+            if (Vector3.Cross(verts[j] - verts[i], verts[k] - verts[i]).sqrMagnitude < 1e-12f) return;
+            tris.Add(i); tris.Add(j); tris.Add(k);
+        }
+
+        /// <summary>
+        /// Telhado de duas águas com a cumeeira redonda, ao longo do eixo z: base em y = 0, largura em x, altura riseM
+        /// e comprimento depthM. Fechado por baixo e nas duas pontas.
+        /// </summary>
+        public static Mesh Roof(float widthM, float riseM, float depthM, float ridgeRoundM = 0.12f)
+        {
+            float w = Q(widthM) * 0.5f, h = Mathf.Max(Q(riseM), SoftQuantumM), d = Q(depthM) * 0.5f;
+            var round = Mathf.Clamp(Q(ridgeRoundM), 0f, Mathf.Min(w, h) * 0.5f);
+            var key = $"roof {w:0.00} {h:0.00} {d:0.00} {round:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            var slope = new Vector2(h, w).normalized;            // normal da água da direita
+            var run = new Vector2(-w, h).normalized;             // direção da água da direita, do beiral para a cumeeira
+            // Corte do telhado, do beiral direito ao esquerdo, com três pontos na curva da cumeeira.
+            var section = new List<(Vector2 p, Vector2 n)>
+            {
+                (new Vector2(w, 0f), slope),
+                (new Vector2(0f, h) - run * round, slope),
+                (new Vector2(0f, h - round * 0.35f), Vector2.up),
+                (new Vector2(0f, h) - new Vector2(-run.x, run.y) * round, new Vector2(-slope.x, slope.y)),
+                (new Vector2(-w, 0f), new Vector2(-slope.x, slope.y)),
+            };
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+            foreach (var (p, n) in section)
+                for (var z = -1; z <= 1; z += 2) { verts.Add(new Vector3(p.x, p.y, z * d)); norms.Add(new Vector3(n.x, n.y, 0f)); }
+            for (var k = 0; k < section.Count - 1; k++)
+            {
+                int a = k * 2, b = a + 1, c = a + 2, e = a + 3;
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(b); tris.Add(c); tris.Add(e);
+            }
+            // Pontas (empenas) e fundo, com a normal reta de cada um.
+            for (var z = -1; z <= 1; z += 2)
+            {
+                var first = verts.Count;
+                foreach (var (p, _) in section) { verts.Add(new Vector3(p.x, p.y, z * d)); norms.Add(new Vector3(0f, 0f, z)); }
+                for (var k = 1; k < section.Count - 1; k++)
+                {
+                    if (z > 0) { tris.Add(first); tris.Add(first + k); tris.Add(first + k + 1); }
+                    else { tris.Add(first); tris.Add(first + k + 1); tris.Add(first + k); }
+                }
+            }
+            var under = verts.Count;
+            verts.Add(new Vector3(w, 0f, -d)); verts.Add(new Vector3(w, 0f, d)); verts.Add(new Vector3(-w, 0f, d)); verts.Add(new Vector3(-w, 0f, -d));
+            for (var k = 0; k < 4; k++) norms.Add(Vector3.down);
+            tris.Add(under); tris.Add(under + 1); tris.Add(under + 2);
+            tris.Add(under); tris.Add(under + 2); tris.Add(under + 3);
+            return Keep(key, Build("softRoof", verts, norms, tris, 0f, h));
+        }
+
+        /// <summary>
+        /// Pano em grade (bandeira, toldo, vela): no plano xy, preso em x = 0 e solto em x = widthM, centrado em y.
+        /// O alfa do vértice é a distância do lado preso (0 a 1), que é por onde a onda do Vida.Kind.Cloth cresce.
+        /// </summary>
+        public static Mesh Cloth(float widthM, float heightM, int cols = 8, int rows = 3)
+        {
+            float w = Mathf.Max(Q(widthM), SoftQuantumM), h = Mathf.Max(Q(heightM), SoftQuantumM);
+            cols = Mathf.Clamp(cols, 1, 32); rows = Mathf.Clamp(rows, 1, 16);
+            var key = $"cloth {w:0.00} {h:0.00} {cols} {rows}";
+            if (Made(key, out var mesh)) return mesh;
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tris = new List<int>();
+            var free = new List<float>();
+            for (var y = 0; y <= rows; y++)
+                for (var x = 0; x <= cols; x++)
+                {
+                    verts.Add(new Vector3(w * x / cols, h * (y / (float)rows - 0.5f), 0f));
+                    norms.Add(Vector3.back);
+                    free.Add(x / (float)cols);
+                }
+            var row = cols + 1;
+            for (var y = 0; y < rows; y++)
+                for (var x = 0; x < cols; x++)
+                {
+                    int a = y * row + x, b = a + 1, c = a + row, e = c + 1;
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                    tris.Add(b); tris.Add(c); tris.Add(e);
+                }
+            return Keep(key, Build("softCloth", verts, norms, tris, 0f, 1f, free));
+        }
+
+        private static Mesh Build(string name, List<Vector3> verts, List<Vector3> norms, List<int> tris, float bottom, float top, List<float> alpha = null)
         {
             var colors = new Color32[verts.Count];
             for (var i = 0; i < verts.Count; i++)
-                colors[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.InverseLerp(bottom, top, verts[i].y)));
+                colors[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * (alpha != null ? alpha[i] : Mathf.InverseLerp(bottom, top, verts[i].y))));
             var mesh = new Mesh { name = name };
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);

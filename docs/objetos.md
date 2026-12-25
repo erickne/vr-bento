@@ -52,3 +52,81 @@ e zero alocação por quadro.
 | Chão | textura pequena vista de cima (4 pontos por célula): trilha batida de onde a criança nasce até marcos, cercados e foguete (caminho mais curto), e sombra macia embaixo das árvores; grama mais alta só junto das paredes | `ObjetosChao`, `Terrain.shader` (`_ObMap`), `ObjetosDetail` |
 | Parede da caverna e do pântano | caverna: camadas finas, fios de água que brilham, pontas de estalactite na beirada; pântano: barranco de lama, raízes grossas, musgo pendurado | `Cliff.shader` |
 | Materiais | nenhum material novo por peça: o cenário é marcado na malha (quarto UV); só a folha do pinheiro de neve e da árvore torta ganha um material de folha por cor | `ObjetosEstilo.Scenery(Mesh)` |
+
+## Terceira volta: formas macias e vida (como usar)
+
+Tudo aqui é a base para os outros objetos ficarem como as árvores. Quem mexe numa peça usa só o que está nesta
+seção; `Core/Art/*`, os shaders e `Core/Scenery/Objetos*.cs` não são editados pelos grupos.
+
+Regras:
+
+- **O colisor nunca mexe e nunca some.** A forma nova fica dentro do colisor de antes (pode afinar o colisor para
+  caber melhor, nunca tirar). O que segura a criança só ganha movimento no desenho: marca do `Vida` (shader) ou
+  `Balanco` num filho só de desenho.
+- **`Vida.On` decide.** Se for falso (nível Off ou `BENTO_OBJETOS=0`), monte a peça de antes, igual a hoje. É o
+  "antes" dos vídeos. A escolha é feita quando a fase é montada.
+- As formas macias já vêm **em metros** (escala 1, a curva não deforma) e ficam em cache por tamanho (passos de
+  1 cm): use poucos tamanhos diferentes. Nenhum material novo: `Art.Soft` usa os mesmos de `Art.Part`.
+- Sem script por peça para movimento contínuo: é a marca do `Vida`. `Balanco` só roda nos instantes do golpe.
+
+| Forma (`RoundMesh`) | Origem | Triângulos |
+|---|---|---|
+| `SoftBox(tamanho, raio, steps = 2)` | centro | 108 (steps 3: 204) |
+| `Capsule(raio, altura)` | base em y = 0 | 192 |
+| `Dome(raio, altura)` | base em y = 0 | 96 |
+| `Torus(raioDoAro, raioDoTubo)` | centro, deitada | 256 |
+| `Lathe(perfil)` | o y do perfil | 24 por ponto do perfil |
+| `Roof(largura, altura, comprimento)` | base em y = 0, cumeeira no eixo z | 16 |
+| `Cloth(largura, altura)` | lado preso em x = 0, centrado em y | 48 |
+
+| `Vida.Kind` | O que faz | `amount` |
+|---|---|---|
+| `Sway` | balança com o vento, mais no alto | metros no topo |
+| `Cloth` | pano que ondula a partir do lado preso | metros na ponta solta |
+| `Breathe` | incha e desincha devagar | fração (0.03 = 3%) |
+| `SpinBob` | gira no eixo y da peça e sobe e desce | metros de sobe e desce |
+| `Wobble` | treme feito gelatina, mais no alto | metros no topo |
+
+O quarto parâmetro de `Vida.Mark` é a velocidade (1 = normal). A sombra e o contorno acompanham.
+
+Cinco exemplos para copiar (`parent` é o `Transform` da peça; `ObjetosFotoPlayTests.Sample` tem todos montados):
+
+```csharp
+// 1. Caixa macia no lugar de Art.Part(PrimitiveType.Cube...): mesma posição (centro), tamanho em metros.
+if (Vida.On) Art.Soft(RoundMesh.SoftBox(new Vector3(0.9f, 0.5f, 0.6f), 0.1f), parent, new Vector3(0f, 0.25f, 0f), wood);
+else Art.Part(PrimitiveType.Cube, parent, new Vector3(0f, 0.25f, 0f), new Vector3(0.9f, 0.5f, 0.6f), wood);
+
+// 2. Poste de cápsula: a posição é o pé do poste (não o meio, como no cilindro do Art.Part).
+Art.Soft(RoundMesh.Capsule(0.06f, 1.5f), parent, Vector3.zero, wood);
+
+// 3. Peça de torno (vaso): pontos (raio, altura) de baixo para cima; ponto repetido = quina viva.
+Art.Soft(RoundMesh.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.2f, 0f), new Vector2(0.34f, 0.25f),
+    new Vector2(0.3f, 0.5f), new Vector2(0.22f, 0.6f), new Vector2(0f, 0.6f) }), parent, Vector3.zero, clay);
+
+// 4. Bandeira de pano que ondula: presa no poste em x = 0; 0.07 m de onda na ponta.
+var flag = Art.Soft(RoundMesh.Cloth(0.8f, 0.5f), parent, new Vector3(0.05f, 1.15f, 0f), red);
+Vida.Mark(flag, Vida.Kind.Cloth, 0.07f);
+
+// 5. Balanco: o colisor fica em parent; o desenho vai num filho, e é o filho que amassa.
+var visual = new GameObject("Visual").transform;
+visual.SetParent(parent, false);
+Art.Soft(RoundMesh.SoftBox(Vector3.one * 0.8f, 0.12f), visual, Vector3.up * 0.4f, wood);
+var balanco = Balanco.On(visual);
+// ...quando a criança cai em cima:        balanco.Squash();
+// ...quando esbarra de lado:              balanco.Bump(game.Player.Center);
+```
+
+Mais: `Art.Soft(..., outline: false)` dá o material de cenário (sem contorno). `Art.Merge(raiz, "chave")` junta as
+peças paradas debaixo de `raiz` numa malha por material (menos peças para desenhar); pula quem tem script e não
+toca em colisor; chame no fim da montagem, antes de guardar referência a `Renderer`.
+
+Vídeo de antes e depois (10 s, lado a lado):
+
+```sh
+BENTO_OBJETOS_VIDEO=<pasta> BENTO_OBJETOS_FASES=floresta-1 BENTO_OBJETOS_ALVO=House  # ou _VISTA=0..4, _ANDA=1, _AMOSTRA=1
+# roda o teste Objetos_video (PlayMode) e depois: tools/objetos-video.sh <pasta> floresta-1 saida.mp4
+```
+
+`BENTO_OBJETOS_ALVO` enquadra o primeiro objeto da fase cujo nome contém o texto; `_ANDA=1` faz a criança andar;
+`_SEGUNDOS` muda a duração; `_AMOSTRA=1` filma uma fileira com todas as formas e tipos de vida. O "antes" é
+`Objetos.Off` (igual a `BENTO_OBJETOS=0`). Apague os quadros `.ppm` depois de juntar (quase 1 GB por fase).

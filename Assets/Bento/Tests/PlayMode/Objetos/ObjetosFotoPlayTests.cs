@@ -85,6 +85,179 @@ namespace Bento.Tests
             Grafico.Tier = keepTier; Grafico.Locked = keepLock; Objetos.Off = keepOff;
         }
 
+        private const int VideoWidth = 854, VideoHeight = 480, VideoFps = 30;
+        private const float VideoSeconds = 10f;
+        private const float SampleStepM = 1.5f;     // m entre as peças da amostra
+        private const float SampleSquashS = 2.5f;   // s entre os pisões de mentira na caixa da amostra
+
+        /// <summary>
+        /// Vídeo de antes e depois (terceira volta: foto não mostra movimento). Só roda com BENTO_OBJETOS_VIDEO=pasta;
+        /// grava os quadros em pasta/fase-antes e pasta/fase-depois (o script video.sh junta os dois lado a lado).
+        /// BENTO_OBJETOS_FASES: fases (padrão floresta-1). BENTO_OBJETOS_ALVO=texto: enquadra o primeiro objeto da fase
+        /// cujo nome contém o texto. BENTO_OBJETOS_VISTA=0..4: uma das vistas das fotos (padrão 0, a câmera do jogo).
+        /// BENTO_OBJETOS_ANDA=1: a criança anda para a frente (com a vista 0). BENTO_OBJETOS_SEGUNDOS: duração (padrão 10).
+        /// BENTO_OBJETOS_AMOSTRA=1: monta e filma uma fileira com as formas macias e os tipos de vida.
+        /// </summary>
+        [UnityTest]
+        [Timeout(3600000)]
+        public IEnumerator Objetos_video()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_VIDEO");
+            if (string.IsNullOrEmpty(dir)) yield break;
+            var list = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_FASES");
+            if (string.IsNullOrEmpty(list)) list = "floresta-1";
+            var targetName = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ALVO");
+            int.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_VISTA"), out var viewIndex);
+            var walk = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ANDA") == "1";
+            var sample = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_AMOSTRA") == "1";
+            if (!float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_SEGUNDOS"), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0f) seconds = VideoSeconds;
+            var keepTier = Grafico.Tier; var keepLock = Grafico.Locked; var keepOff = Objetos.Off;
+            Grafico.Locked = true;
+            Grafico.Tier = Grafico.Level.Completo;
+            var story = "nave-do-bipe";
+            foreach (var entry in list.Split(','))
+            {
+                var level = entry.Trim();
+                if (level.Length == 0) continue;
+                foreach (var (off, tag) in new[] { (true, "antes"), (false, "depois") })
+                {
+                    Objetos.Off = off;
+                    var app = GameApp.Create(new MemorySaveStore(), story, LevelLoader.Levels(story));
+                    yield return null;
+                    app.Play(0, ViewMode.Screen);
+                    app.Enter(level);
+                    app.Story.Advance(999f);
+                    yield return new WaitForSeconds(3f);
+                    var game = app.Game;
+                    var cam = game.Camera.Camera;
+                    var input = new ScriptedInput();
+                    if (walk) game.Input = input; else game.Player.Frozen = true;
+                    yield return new WaitForSeconds(0.3f);
+                    var p = game.Player.Center;
+                    var view = Views(game)[Mathf.Clamp(viewIndex, 0, 4)];
+                    Balanco squash = null;
+                    if (sample)
+                    {
+                        var row = Sample(game, cam, out squash);
+                        view = Frame(Box(row), row.position - Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized * 4f);
+                    }
+                    else if (!string.IsNullOrEmpty(targetName))
+                    {
+                        Transform target = null;
+                        foreach (var t in game.LevelRoot.GetComponentsInChildren<Transform>())
+                            if (t != game.LevelRoot && t.name.IndexOf(targetName, System.StringComparison.OrdinalIgnoreCase) >= 0 && t.GetComponentInChildren<Renderer>() != null) { target = t; break; }
+                        Assert.IsNotNull(target, $"nenhum objeto com '{targetName}' no nome em {level}");
+                        view = Frame(Box(target), p);
+                    }
+                    var folder = Path.Combine(dir, $"{level}-{tag}");
+                    Directory.CreateDirectory(folder);
+                    // Passo fixo: as duas gravações têm os mesmos instantes, quadro a quadro.
+                    Time.captureFramerate = VideoFps;
+                    var frames = Mathf.RoundToInt(seconds * VideoFps);
+                    var squashEvery = Mathf.RoundToInt(SampleSquashS * VideoFps);
+                    for (var f = 0; f < frames; f++)
+                    {
+                        if (walk) input.Held = new InputFrame { Move = new Vector2(0f, 0.55f) };
+                        if (squash != null && f % squashEvery == squashEvery / 2) squash.Squash();
+                        yield return null;
+                        var shot = walk && viewIndex == 0 && !sample && string.IsNullOrEmpty(targetName)
+                            ? (cam.transform.position, cam.transform.position + cam.transform.forward) : view;
+                        Shoot(cam, shot, Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
+                    }
+                    Time.captureFramerate = 0;
+                    game.Player.Frozen = false;
+                    Object.Destroy(app.gameObject);
+                    yield return null;
+                    yield return null;
+                }
+            }
+            Time.captureFramerate = 0;
+            Grafico.Tier = keepTier; Grafico.Locked = keepLock; Objetos.Off = keepOff;
+        }
+
+        // Fileira de amostra na frente da criança: com a vida ligada, as formas macias e um tipo de movimento em cada;
+        // com ela desligada (o "antes"), as mesmas peças com os primitivos de sempre. É o modelo de como usar o Vida.On.
+        private static Transform Sample(GameContext game, Camera cam, out Balanco squash)
+        {
+            squash = null;
+            var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            var side = Vector3.Cross(Vector3.up, forward);
+            var p = game.Player.Center + forward * 4f;
+            if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out var hit, 12f, ~0, QueryTriggerInteraction.Ignore)) p = hit.point;
+            var row = new GameObject("VidaAmostra").transform;
+            row.SetParent(game.LevelRoot, false);
+            row.SetPositionAndRotation(p, Quaternion.LookRotation(-forward));
+            Color wood = new Color(0.62f, 0.42f, 0.24f), red = new Color(0.85f, 0.2f, 0.2f), green = new Color(0.3f, 0.7f, 0.3f);
+            Color clay = new Color(0.8f, 0.45f, 0.3f), gold = new Color(1f, 0.8f, 0.2f), wall = new Color(0.9f, 0.85f, 0.7f), pink = new Color(1f, 0.5f, 0.7f);
+            Transform Slot(int i, string name)
+            {
+                var slot = new GameObject(name).transform;
+                slot.SetParent(row, false);
+                slot.localPosition = Vector3.right * ((i - 3.5f) * SampleStepM);
+                return slot;
+            }
+            var crate = Slot(0, "caixa"); var flag = Slot(1, "bandeira"); var pot = Slot(2, "vaso"); var blob = Slot(3, "bicho");
+            var ring = Slot(4, "aro"); var house = Slot(5, "casa"); var bush = Slot(6, "moita"); var jelly = Slot(7, "gelatina");
+            if (!Vida.On)
+            {
+                Art.Part(PrimitiveType.Cube, crate, Vector3.up * 0.4f, Vector3.one * 0.8f, wood);
+                Art.Part(PrimitiveType.Cylinder, flag, Vector3.up * 0.7f, new Vector3(0.1f, 0.7f, 0.1f), wood);
+                Art.Part(PrimitiveType.Cube, flag, new Vector3(0.4f, 1.15f, 0f), new Vector3(0.8f, 0.5f, 0.04f), red);
+                Art.Part(PrimitiveType.Cylinder, pot, Vector3.up * 0.3f, new Vector3(0.6f, 0.3f, 0.6f), clay);
+                Art.Part(PrimitiveType.Sphere, blob, Vector3.up * 0.35f, new Vector3(0.9f, 0.7f, 0.9f), green);
+                Art.Part(PrimitiveType.Cylinder, ring, Vector3.up * 0.8f, new Vector3(0.6f, 0.06f, 0.6f), gold);
+                Art.Part(PrimitiveType.Cube, house, Vector3.up * 0.35f, new Vector3(1f, 0.7f, 0.9f), wall);
+                Art.Cone(house, Vector3.up * 0.7f, new Vector3(1.3f, 0.6f, 1.2f), red);
+                Art.Part(PrimitiveType.Cylinder, bush, Vector3.up * 0.7f, new Vector3(0.5f, 0.7f, 0.5f), green);
+                Art.Part(PrimitiveType.Cube, jelly, Vector3.up * 0.3f, Vector3.one * 0.6f, pink);
+                return row;
+            }
+            // Caixa macia num filho só de desenho, com o Balanco: o colisor (se tivesse) ficaria em "caixa".
+            var crateVisual = new GameObject("Visual").transform;
+            crateVisual.SetParent(crate, false);
+            Art.Soft(RoundMesh.SoftBox(Vector3.one * 0.8f, 0.12f), crateVisual, Vector3.up * 0.4f, wood);
+            squash = Balanco.On(crateVisual);
+            // Poste de cápsula e bandeira de pano com onda.
+            Art.Soft(RoundMesh.Capsule(0.06f, 1.5f), flag, Vector3.zero, wood);
+            Vida.Mark(Art.Soft(RoundMesh.Cloth(0.8f, 0.5f), flag, new Vector3(0.05f, 1.15f, 0f), red), Vida.Kind.Cloth, 0.07f);
+            // Vaso de torno.
+            Art.Soft(RoundMesh.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.2f, 0f), new Vector2(0.34f, 0.25f), new Vector2(0.3f, 0.5f),
+                new Vector2(0.22f, 0.58f), new Vector2(0.27f, 0.64f), new Vector2(0.27f, 0.64f), new Vector2(0.2f, 0.64f), new Vector2(0.16f, 0.4f), new Vector2(0f, 0.4f) }), pot, Vector3.zero, clay);
+            // Bicho que respira, aro que gira, moita no vento, gelatina que treme.
+            Vida.Mark(Art.Soft(RoundMesh.Dome(0.45f, 0.7f), blob, Vector3.zero, green), Vida.Kind.Breathe, 0.04f);
+            var torus = Art.Soft(RoundMesh.Torus(0.24f, 0.08f), ring, Vector3.up * 0.8f, gold);
+            torus.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Vida.Mark(torus, Vida.Kind.SpinBob, 0.08f);
+            Vida.Mark(Art.Soft(RoundMesh.Capsule(0.3f, 1.4f), bush, Vector3.zero, green, false), Vida.Kind.Sway, 0.18f);
+            Vida.Mark(Art.Soft(RoundMesh.SoftBox(Vector3.one * 0.6f, 0.2f, 3), jelly, Vector3.up * 0.3f, pink), Vida.Kind.Wobble, 0.04f);
+            // Casinha: paredes de caixa macia e telhado de duas águas, juntas numa malha por material.
+            Art.Soft(RoundMesh.SoftBox(new Vector3(1f, 0.7f, 0.9f), 0.08f), house, Vector3.up * 0.35f, wall, false);
+            Art.Soft(RoundMesh.Roof(1.3f, 0.55f, 1.2f), house, Vector3.up * 0.7f, red, false);
+            Art.Merge(house, "amostra-casa");
+            foreach (var filter in row.GetComponentsInChildren<MeshFilter>())
+                Debug.Log($"OBJETOS amostra {filter.transform.parent.name}/{filter.name}: triangulos={filter.sharedMesh.triangles.Length / 3} vertices={filter.sharedMesh.vertexCount}");
+            return row;
+        }
+
+        private static Bounds Box(Transform root)
+        {
+            var renderers = root.GetComponentsInChildren<Renderer>();
+            var b = renderers.Length > 0 ? renderers[0].bounds : new Bounds(root.position, Vector3.one);
+            for (var i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+            return b;
+        }
+
+        // Vista de perto de uma caixa, do lado de quem está em p.
+        private static (Vector3 eye, Vector3 at) Frame(Bounds box, Vector3 p)
+        {
+            var from = Vector3.ProjectOnPlane(p - box.center, Vector3.up);
+            from = from.sqrMagnitude < 0.01f ? Vector3.back : from.normalized;
+            var size = Mathf.Max(box.size.y, box.size.x, box.size.z);
+            var eye = box.center + from * Mathf.Max(2.2f, size * 0.85f) + Vector3.up * Mathf.Max(0.6f, size * 0.2f);
+            return (eye, box.center);
+        }
+
         // Câmera do jogo, o enfeite alto mais perto, o enfeite médio mais perto, a parede mais perto e a criança de cima.
         private static List<(Vector3 eye, Vector3 at)> Views(GameContext game)
         {

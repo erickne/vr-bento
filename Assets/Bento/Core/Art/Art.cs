@@ -92,6 +92,85 @@ namespace Bento.Core
             return placed;
         }
 
+        /// <summary>
+        /// Peça com uma malha macia que já vem em metros (RoundMesh.SoftBox, Capsule, Dome, Torus, Lathe, Roof, Cloth),
+        /// sem colisor e com escala 1; quem chama gira se precisar. outline = false é o material de cenário (sem contorno).
+        /// </summary>
+        public static GameObject Soft(Mesh mesh, Transform parent, Vector3 localPosition, Color color, bool outline = true)
+        {
+            var go = new GameObject(mesh != null ? mesh.name : "Soft", typeof(MeshFilter), typeof(MeshRenderer));
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            var size = mesh != null ? Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z) : 0f;
+            go.GetComponent<MeshRenderer>().sharedMaterial = outline ? Paint(color) : Scenery(color, size);
+            return go;
+        }
+
+        private static readonly Dictionary<string, List<(Material material, Mesh mesh)>> Merged = new Dictionary<string, List<(Material, Mesh)>>();
+
+        /// <summary>
+        /// Junta as peças paradas debaixo de root numa malha por material (menos peças para desenhar, mesmos materiais).
+        /// Fica de fora quem tem script, mais de um material ou um pai com script (peça que mexe). Colisores não mudam:
+        /// o objeto com colisor continua no lugar, só sem o desenho. key guarda a malha para os próximos enfeites
+        /// iguais (só passe se a forma for sempre a mesma). Chame depois de montar tudo e antes de guardar referências.
+        /// </summary>
+        public static void Merge(Transform root, string key = null)
+        {
+            if (root == null) return;
+            var groups = new Dictionary<Material, List<CombineInstance>>();
+            var order = new List<Material>();
+            var toRoot = root.worldToLocalMatrix;
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (filter.transform == root || renderer == null || !renderer.enabled || filter.sharedMesh == null || !filter.sharedMesh.isReadable) continue;
+                if (renderer.sharedMaterials.Length != 1 || renderer.sharedMaterial == null || Moves(filter.transform, root)) continue;
+                if (!groups.TryGetValue(renderer.sharedMaterial, out var list))
+                {
+                    groups[renderer.sharedMaterial] = list = new List<CombineInstance>();
+                    order.Add(renderer.sharedMaterial);
+                }
+                list.Add(new CombineInstance { mesh = filter.sharedMesh, transform = toRoot * filter.transform.localToWorldMatrix });
+                var go = filter.gameObject;
+                Object.DestroyImmediate(renderer);
+                Object.DestroyImmediate(filter);
+                if (go.transform.childCount == 0 && go.GetComponents<Component>().Length == 1) Object.DestroyImmediate(go);
+            }
+            if (order.Count == 0) return;
+            if (key == null || !Merged.TryGetValue(key, out var made) || made.Count != order.Count || made[0].mesh == null)
+            {
+                made = new List<(Material, Mesh)>();
+                foreach (var material in order)
+                {
+                    var mesh = new Mesh { name = "merged_" + (key ?? root.name), hideFlags = HideFlags.DontSave };
+                    var parts = groups[material];
+                    var vertices = 0;
+                    foreach (var part in parts) vertices += part.mesh.vertexCount;
+                    if (vertices > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                    mesh.CombineMeshes(parts.ToArray(), true, true);
+                    made.Add((material, mesh));
+                }
+                if (key != null) Merged[key] = made;
+            }
+            for (var i = 0; i < order.Count; i++)
+            {
+                var go = new GameObject("Merged", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                go.layer = root.gameObject.layer;
+                go.GetComponent<MeshFilter>().sharedMesh = made[i].mesh;
+                go.GetComponent<MeshRenderer>().sharedMaterial = order[i];
+            }
+        }
+
+        // Peça que alguém mexe: tem script nela ou num pai abaixo de root.
+        private static bool Moves(Transform part, Transform root)
+        {
+            for (var t = part; t != null && t != root; t = t.parent)
+                if (t.GetComponent<MonoBehaviour>() != null) return true;
+            return false;
+        }
+
         /// <summary>Verdadeiro se existe um modelo do Kenney com esse nome.</summary>
         public static bool HasModel(string name) => !string.IsNullOrEmpty(name) && Resources.Load<GameObject>("Kenney/" + name) != null;
 
