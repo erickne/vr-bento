@@ -70,6 +70,7 @@ namespace Bento.Tests
                 app.Game.Inventory.Add("album:duck", 1);
                 app.Map.AlbumButton.onClick.Invoke();
                 yield return null; yield return null;
+                yield return new WaitForSeconds(1.5f);   // deixa os quadrinhos terminarem de chegar quicando
                 Shot(cam, dir, tag, "6-album");
                 app.Album.Hide();
 

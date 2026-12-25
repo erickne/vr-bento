@@ -81,12 +81,11 @@ namespace Bento.Core
         private void Build()
         {
             _eventSystem = MenuKit.EnsureEventSystem(transform);
-            var bg = MenuKit.Stretch("Night", transform).gameObject.AddComponent<Image>();
-            bg.color = Night;
-            bg.raycastTarget = true;
+            MenuKit.NightSky(transform, 41, 60);
+            var safe = MenuKit.SafeArea("Safe", transform);
             var c = new Vector2(0.5f, 0.5f);
 
-            BackButton = Round("BackButton", transform, new Vector2(0f, 1f), new Vector2(110f, -110f), SmallPx, new Color(1f, 1f, 1f, 0.35f), "play", 180f);
+            BackButton = MenuKit.BackButton("BackButton", safe);
             BackButton.onClick.AddListener(Hide);
 
             _choice = MenuKit.Stretch("Choice", transform);
@@ -102,22 +101,12 @@ namespace Bento.Core
             _check = UiKit.Picture("Check", _status, Icons.Get("check"), c, c, new Vector2(0f, 60f), new Vector2(SmallPx * 1.2f, SmallPx * 1.2f));
             PlayButton = Round("PlayButton", _status, c, new Vector2(0f, -300f), BigPx * 0.7f, Green, "play", 0f);
             PlayButton.onClick.AddListener(Play);
-            EndButton = Round("EndButton", _status, new Vector2(1f, 1f), new Vector2(-110f, -110f), SmallPx, new Color(1f, 1f, 1f, 0.9f), "cross", 0f);
+            EndButton = MenuKit.OrbButton("EndButton", safe, new Vector2(1f, 1f), new Vector2(-MenuKit.MarginPx - MenuKit.OrbPx * 0.5f, -MenuKit.MarginPx - MenuKit.OrbPx * 0.5f), MenuKit.OrbPx, MenuKit.White, "cross", 0f, MenuKit.Ink);
             EndButton.onClick.AddListener(End);
         }
 
-        private static Button Round(string name, Transform parent, Vector2 anchor, Vector2 at, float size, Color color, string icon, float turn)
-        {
-            var c = new Vector2(0.5f, 0.5f);
-            var face = UiKit.Picture(name, parent, Icons.Get("circle"), anchor, c, at, new Vector2(size, size));
-            face.color = color;
-            face.raycastTarget = true;
-            var picture = UiKit.Picture("Icon", face.transform, Icons.Get(icon), c, c, Vector2.zero, new Vector2(size * 0.62f, size * 0.62f));
-            picture.rectTransform.localRotation = Quaternion.Euler(0f, 0f, turn);
-            var button = face.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
-            return button;
-        }
+        private static Button Round(string name, Transform parent, Vector2 anchor, Vector2 at, float size, Color color, string icon, float turn) =>
+            MenuKit.OrbButton(name, parent, anchor, at, size, color, icon, turn);
 
         /// <summary>Abre a tela: escolha de antena/porta, ou o estado da sessão que já está aberta.</summary>
         public void Show()

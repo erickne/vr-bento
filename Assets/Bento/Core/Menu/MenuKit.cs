@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.UI;
 namespace Bento.Core
 {
     /// <summary>Ajudantes comuns às telas de menu (título e área dos pais).</summary>
-    internal static class MenuKit
+    public static class MenuKit
     {
         // ===== Identidade das telas fora do jogo: cores, medidas e peças, num lugar só =====
         // (o cartão 109 cria Estilo.cs; quando existir, é só apontar estas constantes para lá.)
@@ -107,16 +107,21 @@ namespace Bento.Core
             OrbButton(name, safe, new Vector2(0f, 1f), new Vector2(MarginPx + OrbPx * 0.5f, -MarginPx - OrbPx * 0.5f), OrbPx, White, "play", 180f, Ink);
 
         /// <summary>Quadro de brinquedo: carta arredondada com borda clara, sombra e um brilho no alto (cor dada).</summary>
-        public static Image Toy(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        public static Image Toy(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size, bool gloss = true)
         {
             var card = UiKit.Card(name, parent, color, anchor, pivot, position, size);
-            var gloss = UiKit.Panel("Gloss", card.transform, new Color(1f, 1f, 1f, 0.2f), Center, Center, Vector2.zero, Vector2.zero);
-            gloss.rectTransform.anchorMin = new Vector2(0.1f, 0.56f);
-            gloss.rectTransform.anchorMax = new Vector2(0.9f, 0.9f);
-            gloss.rectTransform.offsetMin = Vector2.zero;
-            gloss.rectTransform.offsetMax = Vector2.zero;
+            if (!gloss) return card;
+            var shine = UiKit.Panel("Gloss", card.transform, new Color(1f, 1f, 1f, 0.2f), Center, Center, Vector2.zero, Vector2.zero);
+            shine.rectTransform.anchorMin = new Vector2(0.1f, 0.56f);
+            shine.rectTransform.anchorMax = new Vector2(0.9f, 0.9f);
+            shine.rectTransform.offsetMin = Vector2.zero;
+            shine.rectTransform.offsetMax = Vector2.zero;
             return card;
         }
+
+        /// <summary>Retângulo arredondado liso (sem borda nem brilho), para fundos de painel.</summary>
+        public static Image Plate(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size) =>
+            UiKit.Panel(name, parent, color, anchor, pivot, position, size);
 
         /// <summary>Quadro de brinquedo apertável (botão): faz Toy, liga o Button e o amassadinho.</summary>
         public static Button ToyButton(string name, Transform parent, Color color, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
@@ -144,9 +149,9 @@ namespace Bento.Core
             if (!Gradients.TryGetValue((top, bottom), out var texture) || texture == null)
             {
                 const int rows = 64;
-                texture = new Texture2D(1, rows, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "MenuSky" };
+                texture = new Texture2D(1, rows, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "MenuSky", hideFlags = HideFlags.DontUnloadUnusedAsset };
                 for (var y = 0; y < rows; y++) texture.SetPixel(0, y, Color.Lerp(bottom, top, y / (rows - 1f)));
-                texture.Apply(false, true);
+                texture.Apply(false, false);
                 Gradients[(top, bottom)] = texture;
             }
             var raw = Stretch(name, parent).gameObject.AddComponent<RawImage>();

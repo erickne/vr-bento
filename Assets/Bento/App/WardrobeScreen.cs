@@ -13,18 +13,17 @@ namespace Bento.App
     {
         private const int SortingOrder = 150;
         private const float ReferenceHeightPx = 1080f;
-        // Tudo fica dentro de ±720 px do centro, a largura de um iPad (4:3) na altura de referência.
-        private const float BackPx = 120f;
+        // A tela tem 1080 px de altura e de 1440 (iPad 4:3) a 2340 px (21:9) de largura: o miolo (abas, boneco, grade) é medido por Layout().
         private const float TabPx = 112f;
         private const float TabGapPx = 18f;
-        private const float TabsCenterX = -600f;
         private const float TabsTopY = 330f;
         private const float TilePx = 170f;
         private const float TileGapPx = 22f;
-        private const int GridColumns = 3;
+        private const int MinColumns = 3;
+        private const int MaxColumns = 6;
+        private const float ClusterGapMinPx = 36f;
+        private const float ClusterGapMaxPx = 240f;
         private const int GridRows = 4;
-        private const int TilesPerPage = GridColumns * GridRows;
-        private const float GridCenterX = 370f;
         private const float GridCenterY = -60f;
         private const float ArrowPx = 110f;
         private const float ArrowY = -480f;
@@ -36,7 +35,6 @@ namespace Bento.App
         private const float CounterWidthPx = 200f;
         private const float CounterRowPx = 86f;
         private const float CountersTopPx = 28f;
-        private const float CountersCenterX = 80f;
         private const float CounterIconPx = 70f;
         private const int CounterFontPx = 52;
         private const float StickThreshold = 0.6f;
@@ -48,10 +46,9 @@ namespace Bento.App
         // Retrato do boneco
         private const int AvatarTexW = 512;
         private const int AvatarTexH = 768;
-        private const float AvatarPanelW = 400f;
-        private const float AvatarPanelH = 600f;
-        private const float AvatarCenterX = -250f;
-        private const float AvatarCenterY = -80f;
+        private const float AvatarPanelW = 427f;         // 2:3, como a textura
+        private const float AvatarPanelH = 640f;
+        private const float AvatarCenterY = -60f;
         private const float AvatarOrthoSize = 0.85f;
         private const float AvatarFocusY = 0.62f;
         private const float AvatarSpinDegPerSec = 25f;
@@ -64,7 +61,6 @@ namespace Bento.App
         private const int RoundSize = 64;
         private const int RoundBorder = 24;
 
-        private static readonly Color Night = new Color(0.1f, 0.14f, 0.3f);
         private static readonly Color TileOwned = new Color(1f, 0.96f, 0.84f);
         private static readonly Color TileMissing = new Color(0.36f, 0.4f, 0.5f);
         private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
@@ -90,6 +86,10 @@ namespace Bento.App
         private readonly List<Image> _tabs = new List<Image>();
         private readonly List<Text> _counters = new List<Text>();
         private readonly List<string> _counterWorlds = new List<string>();
+        // Medidas do miolo, escolhidas por Layout() conforme a largura da tela.
+        private int _columns = MinColumns;
+        private float _tabsX = -600f, _avatarX = -250f, _gridX = 370f, _countersX = 80f;
+        private RectTransform _safe;
         private int _page;
         private int _cursor;
         private int _stickX;
@@ -141,6 +141,7 @@ namespace Bento.App
             _wardrobe = wardrobe;
             Hero = hero;
             Clear();
+            Layout();
             _content = Stretch("Content", transform);
             BuildCounters();
             BuildTabs();
@@ -148,6 +149,37 @@ namespace Bento.App
             BuildShelf();
             _canvas.gameObject.SetActive(true);
             SelectSlot(SelectedSlot);
+        }
+
+        /// <summary>Quantos quadrinhos cabem numa página (colunas dependem da largura da tela, 4 fileiras).</summary>
+        public int TilesPerPage => _columns * GridRows;
+
+        /// <summary>
+        /// Quantas colunas a grade ganha numa tela de largura canvasWidth (px de referência): a maior quantidade (de 3 a 6) em que
+        /// abas, boneco e grade ainda cabem com respiro entre eles.
+        /// </summary>
+        public static int ColumnsFor(float canvasWidth)
+        {
+            var usable = canvasWidth - 2f * MenuKit.MarginPx;
+            var fixedPx = TabPx + AvatarPanelW + 2f * ClusterGapMinPx;
+            var columns = Mathf.FloorToInt((usable - fixedPx + TileGapPx) / (TilePx + TileGapPx));
+            return Mathf.Clamp(columns, MinColumns, MaxColumns);
+        }
+
+        // Reparte a largura da tela entre abas, boneco e grade: o respiro que sobra vai igual para os dois vãos e o conjunto fica centrado.
+        private void Layout()
+        {
+            var canvasW = MenuKit.CanvasSize().x;
+            _columns = ColumnsFor(canvasW);
+            var gridW = _columns * TilePx + (_columns - 1) * TileGapPx;
+            var content = TabPx + AvatarPanelW + gridW;
+            var free = canvasW - 2f * MenuKit.MarginPx - content;
+            var gap = Mathf.Clamp(free / 2f, ClusterGapMinPx, ClusterGapMaxPx);
+            var start = -(content + 2f * gap) / 2f;
+            _tabsX = start + TabPx / 2f;
+            _avatarX = start + TabPx + gap + AvatarPanelW / 2f;
+            _gridX = start + TabPx + gap + AvatarPanelW + gap + gridW / 2f;
+            _countersX = (_avatarX - AvatarPanelW / 2f + _gridX + gridW / 2f) / 2f;
         }
 
         /// <summary>Esconde a sala e solta os retratos.</summary>
@@ -219,9 +251,8 @@ namespace Bento.App
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 es.transform.SetParent(transform, false);
             }
-            var bg = Stretch("Night", transform).gameObject.AddComponent<Image>();
-            bg.color = Night;
-            bg.raycastTarget = true;
+            MenuKit.NightSky(transform, 23, 70);
+            _safe = MenuKit.SafeArea("Safe", transform);
             BuildBack();
             canvas.gameObject.SetActive(false);
         }
@@ -244,16 +275,7 @@ namespace Bento.App
 
         private void BuildBack()
         {
-            var c = new Vector2(0.5f, 0.5f);
-            var back = Picture("BackButton", transform, Icons.Get("circle"), new Vector2(0f, 1f), c,
-                new Vector2(110f, -110f), new Vector2(BackPx, BackPx));
-            back.color = new Color(1f, 1f, 1f, 0.35f);
-            back.raycastTarget = true;
-            var icon = Picture("Icon", back.transform, Icons.Get("play"), c, c, Vector2.zero, new Vector2(BackPx * 0.6f, BackPx * 0.6f));
-            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
-            icon.color = Ink;
-            BackButton = back.gameObject.AddComponent<Button>();
-            BackButton.targetGraphic = back;
+            BackButton = MenuKit.BackButton("BackButton", _safe);
             BackButton.onClick.AddListener(() => BackRequested?.Invoke());
         }
 
@@ -322,7 +344,7 @@ namespace Bento.App
                 _counterWorlds.Add(world);
                 var row = i / CountersPerRow;
                 var inRow = Mathf.Min(CountersPerRow, n - row * CountersPerRow);
-                var x = CountersCenterX + (i % CountersPerRow - (inRow - 1) / 2f) * CounterWidthPx;
+                var x = _countersX + (i % CountersPerRow - (inRow - 1) / 2f) * CounterWidthPx;
                 var y = -CountersTopPx - row * CounterRowPx;
                 var icon = Picture("World_" + world, _content, Icons.Get(WorldIcon(world)), top, new Vector2(0.5f, 1f),
                     new Vector2(x - 55f, y), new Vector2(CounterIconPx, CounterIconPx));
@@ -350,8 +372,9 @@ namespace Bento.App
             for (var i = 0; i < CosmeticSlot.All.Length; i++)
             {
                 var slot = CosmeticSlot.All[i];
-                var tab = Panel("Tab_" + slot, _content, TabIdle, c, pivot, new Vector2(TabsCenterX, TabsTopY - i * (TabPx + TabGapPx)), new Vector2(TabPx, TabPx));
+                var tab = MenuKit.Toy("Tab_" + slot, _content, TabIdle, c, pivot, new Vector2(_tabsX, TabsTopY - i * (TabPx + TabGapPx)), new Vector2(TabPx, TabPx), false);
                 tab.raycastTarget = true;
+                tab.gameObject.AddComponent<MenuPress>();
                 var icon = Picture("Icon", tab.transform, Icons.Get(SlotIcon(slot)), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(TabPx * 0.6f, TabPx * 0.6f));
                 icon.color = Ink;
                 var button = tab.gameObject.AddComponent<Button>();
@@ -376,7 +399,7 @@ namespace Bento.App
                 var owned = Belt.Owns(item);
                 var inRow = Mathf.Min(ShelfPerRow, _shelfItems.Count - (i / ShelfPerRow) * ShelfPerRow);
                 var rowWidth = inRow * ShelfChipPx + (inRow - 1) * ShelfGapPx;
-                var x = AvatarCenterX - rowWidth / 2f + (i % ShelfPerRow) * (ShelfChipPx + ShelfGapPx) + ShelfChipPx / 2f;
+                var x = _avatarX - rowWidth / 2f + (i % ShelfPerRow) * (ShelfChipPx + ShelfGapPx) + ShelfChipPx / 2f;
                 var y = ShelfTopY - (i / ShelfPerRow) * (ShelfChipPx + ShelfGapPx) - ShelfChipPx / 2f;
                 var chip = Panel("Tool_" + item, _content, owned ? TileOwned : TileMissing, c, c, new Vector2(x, y), new Vector2(ShelfChipPx, ShelfChipPx));
                 var icon = Picture("Icon", chip.transform, Icons.Get(Belt.IconOf(item)), c, c, Vector2.zero, Vector2.one * ShelfChipPx * 0.8f);
@@ -402,16 +425,16 @@ namespace Bento.App
             _tileIds.Clear();
             _borders.Clear();
 
-            // Só a página atual: no máximo GridColumns x GridRows quadrinhos, sempre do mesmo tamanho.
+            // Só a página atual: no máximo colunas x GridRows quadrinhos, sempre do mesmo tamanho.
             var all = SlotItems();
             var start = Mathf.Min(_page * TilesPerPage, Mathf.Max(0, all.Count - 1));
             var items = all.GetRange(start, Mathf.Min(TilesPerPage, all.Count - start));
-            var columns = Mathf.Max(1, Mathf.Min(GridColumns, items.Count));
+            var columns = Mathf.Max(1, Mathf.Min(_columns, items.Count));
             var rows = Mathf.Max(1, (items.Count + columns - 1) / columns);
             var c = new Vector2(0.5f, 0.5f);
             var width = columns * TilePx + (columns - 1) * TileGapPx;
             var height = rows * TilePx + (rows - 1) * TileGapPx;
-            _grid = Anchored("Grid", _content, c, c, new Vector2(GridCenterX, GridCenterY), new Vector2(width, height));
+            _grid = Anchored("Grid", _content, c, c, new Vector2(_gridX, GridCenterY), new Vector2(width, height));
             BuildArrows();
 
             var photoCam = NewPhotoCamera();
@@ -436,16 +459,9 @@ namespace Bento.App
 
         private Button Arrow(string name, int delta)
         {
-            var c = new Vector2(0.5f, 0.5f);
             var y = ArrowY - GridCenterY;
-            var bg = Picture(name, _grid, Icons.Get("circle"), c, c, new Vector2(delta * ArrowSpreadX, y), new Vector2(ArrowPx, ArrowPx));
-            bg.color = Gold;
-            bg.raycastTarget = true;
-            var icon = Picture("Icon", bg.transform, Icons.Get("play"), c, c, Vector2.zero, new Vector2(ArrowPx * 0.6f, ArrowPx * 0.6f));
-            icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, delta < 0 ? 180f : 0f);
-            icon.color = Ink;
-            var button = bg.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
+            var button = MenuKit.OrbButton(name, _grid, new Vector2(0.5f, 0.5f), new Vector2(delta * ArrowSpreadX, y), ArrowPx, Gold, "play",
+                delta < 0 ? 180f : 0f, Ink);
             button.onClick.AddListener(() => FlipPage(delta));
             return button;
         }
@@ -522,7 +538,7 @@ namespace Bento.App
             var c = new Vector2(0.5f, 0.5f);
             _avatarTexture = new RenderTexture(AvatarTexW, AvatarTexH, 16, RenderTextureFormat.ARGB32) { name = "WardrobeAvatar" };
             _avatarTexture.Create();
-            var panel = Panel("AvatarPanel", _content, new Color(1f, 1f, 1f, 0.08f), c, c, new Vector2(AvatarCenterX, AvatarCenterY), new Vector2(AvatarPanelW, AvatarPanelH));
+            var panel = Panel("AvatarPanel", _content, new Color(1f, 1f, 1f, 0.08f), c, c, new Vector2(_avatarX, AvatarCenterY), new Vector2(AvatarPanelW, AvatarPanelH));
             var raw = Anchored("Avatar", panel.transform, c, c, Vector2.zero, new Vector2(AvatarPanelW, AvatarPanelH)).gameObject.AddComponent<RawImage>();
             raw.texture = _avatarTexture;
             raw.raycastTarget = false;
@@ -585,8 +601,10 @@ namespace Bento.App
 
         private void ReleaseItemTextures()
         {
-            foreach (var raw in GetComponentsInChildren<RawImage>(true))
-                if (raw.texture != _avatarTexture) raw.texture = null;
+            // Só os retratos: o conteúdo da sala (o fundo de céu fica fora dele e mantém a textura).
+            if (_content != null)
+                foreach (var raw in _content.GetComponentsInChildren<RawImage>(true))
+                    if (raw.texture != _avatarTexture) raw.texture = null;
             foreach (var rt in _textures)
             {
                 if (rt == null) continue;
