@@ -8,7 +8,7 @@ Grava <pasta narration da historinha>/<clip>.mp3 só quando falta o arquivo ou o
 O que já foi gerado fica em tools/narration/gerados.json (fala -> impressão do texto falado e da voz).
 
   python3 tools/narration/gerar.py                 # gera o que falta ou mudou
-  python3 tools/narration/gerar.py --voz "Flo (Português (Brasil))"   # outra voz (refaz tudo que era da outra)
+  python3 tools/narration/gerar.py --voz "Flo (Português (Brasil))" --tom 0.95   # outra voz ou tom (refaz tudo)
   python3 tools/narration/gerar.py --conferir      # só confere duração e volume dos áudios que existem
 """
 import argparse
@@ -19,8 +19,10 @@ import re
 import subprocess
 import sys
 
-# A voz padrão do Bipe. Trocar aqui (ou --voz) e rodar de novo refaz todas as falas.
-VOICE = "Eddy (Português (Brasil))"
+# A voz do Bipe e o tom (1 = voz original; menor = mais grave). Trocar aqui (ou --voz/--tom) e rodar de novo
+# refaz todas as falas, porque a impressão de cada uma inclui voz e tom.
+VOICE = "Luciana"
+TONE = "0.94"
 EXT = ".mp3"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STORIES = os.path.join(ROOT, "Assets", "Bento", "Resources", "Stories")
@@ -90,10 +92,10 @@ def jobs():
     return out
 
 
-def stamp(text, voice):
+def stamp(text, voice, tone):
     with open(SCRIPT, "rb") as f:
         effect = hashlib.sha1(f.read()).hexdigest()[:8]
-    return hashlib.sha1(f"{voice}\n{effect}\n{spoken(text)}".encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(f"{voice}\n{tone}\n{effect}\n{spoken(text)}".encode("utf-8")).hexdigest()[:16]
 
 
 def probe(path):
@@ -128,6 +130,7 @@ def check(story, clip, text):
 def main():
     parser = argparse.ArgumentParser(description="Gera a voz do Bipe (say + ffmpeg, local).")
     parser.add_argument("--voz", default=VOICE, help=f"voz do say (padrão: {VOICE})")
+    parser.add_argument("--tom", default=TONE, help=f"tom da voz, 1 = original (padrão: {TONE})")
     parser.add_argument("--conferir", action="store_true", help="não gera nada, só confere os áudios")
     parser.add_argument("--tudo", action="store_true", help="refaz tudo, mesmo o que não mudou")
     args = parser.parse_args()
@@ -139,11 +142,11 @@ def main():
         for story, clip, text in todo:
             key = f"{story}/{clip}"
             path = os.path.join(STORIES, story, "narration", clip + EXT)
-            want = stamp(text, args.voz)
+            want = stamp(text, args.voz, args.tom)
             if not args.tudo and os.path.exists(path) and hashes.get(key) == want:
                 continue
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            subprocess.run([SCRIPT, spoken(text), path, args.voz], check=True)
+            subprocess.run([SCRIPT, spoken(text), path, args.voz], check=True, env={**os.environ, "BIPE_TOM": args.tom})
             hashes[key] = want
             made += 1
             print(f"gerado {key}")

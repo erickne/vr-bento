@@ -60,11 +60,11 @@ python3 tools/narration/narracao.py --lista         # arquivo<TAB>texto do que f
 
 ```bash
 python3 tools/narration/gerar.py              # gera só o que falta ou cujo texto mudou (tools/narration/gerados.json)
-python3 tools/narration/gerar.py --voz "Flo (Português (Brasil))" --tudo   # outra voz para tudo
+python3 tools/narration/gerar.py --voz "Flo (Português (Brasil))" --tom 0.95   # outra voz ou tom: refaz tudo
 python3 tools/narration/gerar.py --conferir   # só confere: duração por letra e volume (mudo ou estourado)
 ```
 
-Usa o `say` do macOS (voz padrão na constante `VOICE` do `gerar.py`) e o efeito de robô do `voz.sh` (ffmpeg).
+Usa o `say` do macOS (voz e tom nas constantes `VOICE` e `TONE` do `gerar.py`: hoje Luciana um pouco mais grave) e o efeito de robô do `voz.sh` (ffmpeg).
 O texto falado passa por uma tabelinha de pronúncia (`SPOKEN`: reticências viram pausa, "Grão-Capuz", "Bipe"...);
 o manifesto continua com o texto do documento `docs/historia/historia.md`. Termina com `VOZ OK`.
 
