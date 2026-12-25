@@ -273,9 +273,9 @@
    "type": "cablecar",
    "x": 37.0,
    "y": 9.0,
-   "z": 16.35,
+   "z": 17.15,
    "yaw": 0,
-   "args": "dy=5;dz=14;seconds=7;wait=2"
+   "args": "dy=5;dz=12.85;seconds=7;wait=2"
   },
   {
    "type": "rocket",

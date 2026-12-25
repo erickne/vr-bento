@@ -16,6 +16,8 @@ namespace Bento.Core
         public const float SpawnM = 2.5f;
         /// <summary>m: raio do corpo da criança (célula coberta até aqui não dá passagem).</summary>
         public const float BodyM = 0.3f;
+        /// <summary>m entre as medidas ao longo do caminho de uma peça que viaja.</summary>
+        public const float TravelStepM = 1f;
         /// <summary>m além do raio de uma peça redonda (as plataformas penduradas na roda).</summary>
         public const float RimM = 1.5f;
         private const int WallHeight = 9;           // parede de cenário: ninguém anda em cima
@@ -52,9 +54,36 @@ namespace Bento.Core
             foreach (var e in def.entities)
             {
                 _pieces.Add(new Vector2(e.x, e.z));
-                var r = new Params(e.args).GetFloat("r", 0f);
+                var args = new Params(e.args);
+                var r = args.GetFloat("r", 0f);
                 _reach.Add(r > 0f ? r + RimM : 0f);
+                // Peça que viaja (plataforma, nuvem): o caminho inteiro fica livre, não só o ponto de partida.
+                var travel = Travel(args);
+                var half = Mathf.Max(args.GetFloat("w", 3f), args.GetFloat("d", 3f)) * 0.5f;
+                var steps = Mathf.CeilToInt(travel.magnitude / TravelStepM);
+                for (var k = 1; k <= steps; k++)
+                {
+                    _pieces.Add(new Vector2(e.x, e.z) + travel * (k / (float)steps));
+                    _reach.Add(half);
+                }
             }
+        }
+
+        // Deslocamento no chão (x, z) de quem anda sozinho: dx/dz da plataforma ou path da nuvem (no mundo, como a
+        // plataforma usa).
+        private static Vector2 Travel(Params args)
+        {
+            var d = new Vector3(args.GetFloat("dx", 0f), 0f, args.GetFloat("dz", 0f));
+            var path = args.GetString("path", "");
+            if (path.Length > 0)
+            {
+                var parts = path.Split(',');
+                if (parts.Length >= 3
+                    && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px)
+                    && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pz))
+                    d = new Vector3(px, 0f, pz);
+            }
+            return new Vector2(d.x, d.z);
         }
 
         /// <summary>Andável: dentro do mapa, com chão, sem água e sem ser parede de cenário.</summary>

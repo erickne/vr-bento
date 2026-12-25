@@ -415,7 +415,7 @@
    "y": 1.0,
    "z": -41.0,
    "yaw": 90,
-   "args": "length=30;r=1.1;speed=4.5;period=8;hide=8,16,24"
+   "args": "length=30;r=0.95;speed=4.5;period=8;hide=8,16,24"
   },
   {
    "type": "bomber",

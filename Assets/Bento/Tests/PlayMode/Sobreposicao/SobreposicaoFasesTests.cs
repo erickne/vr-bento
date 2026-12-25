@@ -116,7 +116,7 @@ namespace Bento.Tests
                 sweep.Run();
                 Log(sl, sweep);
                 foreach (var h in sweep.Hits.Where(Counts).OrderByDescending(h => h.Depth).Take(8)) problems.Add(sl + ": " + h);
-                foreach (var c in sweep.Coplanar.Take(4)) problems.Add(sl + ": z-fighting " + c);
+                foreach (var c in sweep.Coplanar.Where(c => !SobreposicaoRegras.CoplanarExempted(c)).Take(4)) problems.Add(sl + ": z-fighting " + c);
                 Object.DestroyImmediate(level.Root.gameObject);
                 Physics.SyncTransforms();
             }

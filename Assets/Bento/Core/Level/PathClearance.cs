@@ -17,7 +17,7 @@ namespace Bento.Core
         /// <summary>m de cada passo de subida tentado.</summary>
         public const float LiftStepM = 0.05f;
         /// <summary>m que cada ponta pode encurtar além do meio comprimento da peça (parar rente a uma beira em vez de entrar nela).</summary>
-        public const float TrimM = 1.2f;
+        public const float TrimM = 2f;
         /// <summary>m mínimos de viagem que sobram depois de encurtar.</summary>
         public const float MinTravelM = 1f;
 
@@ -105,7 +105,11 @@ namespace Bento.Core
         }
 
         /// <summary>Verdadeiro se alguma caixa da peça, com a raiz em position, entra mais que SkinM em algo sólido parado.</summary>
-        public static bool Blocked(Transform self, List<Box> boxes, Quaternion rotation, Vector3 position)
+        public static bool Blocked(Transform self, List<Box> boxes, Quaternion rotation, Vector3 position) =>
+            Blocker(self, boxes, rotation, position) != null;
+
+        /// <summary>O que trava a peça com a raiz em position (o colisor), ou nulo se está livre.</summary>
+        public static Collider Blocker(Transform self, List<Box> boxes, Quaternion rotation, Vector3 position)
         {
             foreach (var box in boxes)
             {
@@ -115,12 +119,15 @@ namespace Bento.Core
                 var turn = rotation * box.Rotation;
                 var n = Physics.OverlapBoxNonAlloc(center, half, Hits, turn, ~0, QueryTriggerInteraction.Ignore);
                 for (var i = 0; i < n; i++)
-                    if (Solid(self, Hits[i])) return true;
+                    if (Solid(self, Hits[i])) return Hits[i];
                 // Malha do chão é oca: a caixa inteira enterrada numa coluna não cruza face nenhuma. Olha os cantos de baixo.
                 for (var k = 0; k < Corners.Length; k++)
-                    if (Inside(self, center + turn * Vector3.Scale(Corners[k], half))) return true;
+                {
+                    var by = Inside(self, center + turn * Vector3.Scale(Corners[k], half));
+                    if (by != null) return by;
+                }
             }
-            return false;
+            return null;
         }
 
         private static readonly Vector3[] Corners =
@@ -131,21 +138,25 @@ namespace Bento.Core
         /// <summary>m acima do ponto em que se procura a face de cima de um chão oco.</summary>
         private const float InsideReachM = 40f;
 
-        // Ponto dentro de sólido de malha: subindo dele, a primeira face achada é a de cima de alguma coisa (vista por dentro).
-        private static bool Inside(Transform self, Vector3 point)
+        /// <summary>Nome da malha de cima do chão que o LevelBuilder cria (a única oca que a peça pode ter atravessado inteira).</summary>
+        public const string GroundTops = "Tops";
+
+        // Ponto dentro de uma coluna do chão: subindo dele, a primeira face achada é o tampo da coluna (visto por dentro).
+        // Só vale para o chão: copa de árvore ou arco aberto embaixo também mostrariam a face de cima por dentro.
+        private static Collider Inside(Transform self, Vector3 point)
         {
             var backfaces = Physics.queriesHitBackfaces;
             Physics.queriesHitBackfaces = true;
             var n = Physics.RaycastNonAlloc(point, Vector3.up, Rays, InsideReachM, ~0, QueryTriggerInteraction.Ignore);
             Physics.queriesHitBackfaces = backfaces;
             var best = float.MaxValue;
-            var up = false;
+            Collider up = null;
             for (var i = 0; i < n; i++)
             {
                 var hit = Rays[i];
                 if (!(hit.collider is MeshCollider) || !Solid(self, hit.collider) || hit.distance >= best) continue;
                 best = hit.distance;
-                up = hit.normal.y > 0.5f;
+                up = hit.normal.y > 0.5f && hit.collider.name == GroundTops ? hit.collider : null;
             }
             return up;
         }

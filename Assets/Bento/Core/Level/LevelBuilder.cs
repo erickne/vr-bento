@@ -18,7 +18,7 @@ namespace Bento.Core
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);
             var ground = Art.Ground(def.theme);
-            AddSurface(root, "Tops", meshes[0], ground, true); // cor vem dos vértices
+            AddSurface(root, PathClearance.GroundTops, meshes[0], ground, true); // cor vem dos vértices
             AddSurface(root, "Sides", meshes[1], ground, true);
             MarkShores(def, meshes[2]);
             AddSurface(root, "Water", meshes[2], WaterMaterial(def.theme, theme), false);
@@ -38,6 +38,7 @@ namespace Bento.Core
             MeasureGround(def, level);
             SpawnThings(game, def, level);
             SpawnEntities(game, def, level);
+            FlushLift.Apply(def, level);
 
             var guard = root.gameObject.AddComponent<FallGuard>();
             guard.Init(game, MinTop(def));

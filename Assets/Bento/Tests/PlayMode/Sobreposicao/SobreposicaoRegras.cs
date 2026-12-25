@@ -63,6 +63,19 @@ namespace Bento.Tests
             return false;
         }
 
+        /// <summary>
+        /// Tampos rentes ao chão que a regra FlushLift não alcança, porque a peça repõe as tábuas a cada quadro, e o porquê.
+        /// </summary>
+        public static readonly (string kind, string why)[] CoplanarExempt =
+        {
+            ("bridge", "a ponte repõe as tábuas a cada quadro (balanço); as pontas deitadas na margem são do cartão 76"),
+            ("arena", "o portão da arena é posto pelo próprio chefe a cada quadro (cartão 88)"),
+        };
+
+        /// <summary>Verdadeiro se o z-fighting desta linha ("kind#id: ...") está na lista acima.</summary>
+        public static bool CoplanarExempted(string line) =>
+            CoplanarExempt.Any(e => line.StartsWith(e.kind + "#", StringComparison.OrdinalIgnoreCase));
+
         /// <summary>Verdadeiro se o contato entre kind e target, com esta profundidade, está na lista de contatos de desenho.</summary>
         public static bool ContactExempt(string kind, string target, float depth) =>
             ExemptContacts.Any(e =>
