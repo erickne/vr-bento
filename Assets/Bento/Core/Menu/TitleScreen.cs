@@ -31,8 +31,8 @@ namespace Bento.Core
         private static readonly Vector2 ViewPx = new Vector2(170f, 130f);
         private static readonly Vector2 CornerAtPx = new Vector2(-150f, 105f);
         private const float ViewGapPx = 40f;
-        private const float GearPx = 110f;
-        private const float GearRingPx = 150f;
+        private const float GearPx = 120f;
+        private const float GearRingPx = 160f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
         private const float GearHoldSeconds = 2f;
         /// <summary>O eixo precisa passar daqui para trocar de perfil e voltar abaixo de AxisRelease para trocar de novo.</summary>
@@ -61,6 +61,8 @@ namespace Bento.Core
         private GameObject _eventSystem;
         private TitleStage _stage;
         private RawImage _backdrop;
+        // Área segura da tela: os botões de canto ficam dentro dela (entalhe e barra do iPhone/iPad).
+        private RectTransform _safe;
         private readonly RectTransform[] _hit = new RectTransform[ProfileCount];
         private readonly Image[] _badge = new Image[ProfileCount];
         private readonly Image[] _star = new Image[ProfileCount];
@@ -227,10 +229,7 @@ namespace Bento.Core
                     new Vector2(StoryPx + StoryRingPx, StoryPx + StoryRingPx));
                 ring.color = Yellow;
                 _storyRing[i] = ring;
-                var back = UiKit.Picture("Button", ring.transform, Icons.Get("circle"), c, c, Vector2.zero, new Vector2(StoryPx, StoryPx));
-                back.color = info.Color;
-                back.raycastTarget = true;
-                UiKit.Picture("Icon", back.transform, Icons.Get(info.Icon), c, c, Vector2.zero, new Vector2(StoryPx * 0.6f, StoryPx * 0.6f));
+                var back = MenuKit.Orb("Button", ring.transform, c, Vector2.zero, StoryPx, info.Color, info.Icon);
                 var button = back.gameObject.AddComponent<Button>();
                 button.targetGraphic = back;
                 var id = info.Id;
@@ -300,6 +299,7 @@ namespace Bento.Core
             _stage = TitleStage.Create(transform.parent, ProfileColors);
             _backdrop = UiKit.Backdrop("Stage", transform, _stage.Texture);
             _backdrop.raycastTarget = true;   // toque fora dos botões não passa para o jogo
+            _safe = MenuKit.SafeArea("Safe", transform);
 
             BuildProfiles();
             BuildExtraSlot();
@@ -344,13 +344,7 @@ namespace Bento.Core
             var halo = UiKit.Picture("PlayHalo", transform, Icons.Get("circle"), center, center, PlayAtPx,
                 new Vector2(PlayPx + 44f, PlayPx + 44f));
             halo.color = new Color(1f, 1f, 1f, 0.55f);
-            var back = UiKit.Picture("PlayButton", halo.transform, Icons.Get("circle"), center, center,
-                Vector2.zero, new Vector2(PlayPx, PlayPx));
-            back.color = Yellow;
-            back.raycastTarget = true;
-            var icon = UiKit.Picture("Icon", back.transform, Icons.Get("play"), center, center, Vector2.zero,
-                new Vector2(PlayPx * 0.55f, PlayPx * 0.55f));
-            icon.color = new Color(0.55f, 0.3f, 0.05f);
+            var back = MenuKit.Orb("PlayButton", halo.transform, center, Vector2.zero, PlayPx, Yellow, "play", 0f, new Color(0.55f, 0.3f, 0.05f));
             PlayButton = back.gameObject.AddComponent<Button>();
             PlayButton.targetGraphic = back;
             PlayButton.onClick.AddListener(RequestPlay);
@@ -404,12 +398,13 @@ namespace Bento.Core
             var anchor = new Vector2(1f, 0f);
             var pivot = new Vector2(0.5f, 0.5f);
             var pos = CornerAtPx;
-            _gogglesRing = UiKit.Card("GogglesOn", transform, Yellow, anchor, pivot, pos,
+            _gogglesRing = UiKit.Card("GogglesOn", _safe, Yellow, anchor, pivot, pos,
                 new Vector2(GogglesWidthPx + 36f, GogglesHeightPx + 36f));
             _gogglesRing.enabled = false;
-            _gogglesBack = UiKit.Card("GogglesButton", transform, new Color(0.36f, 0.3f, 0.62f), anchor, pivot, pos,
+            _gogglesBack = MenuKit.Toy("GogglesButton", _safe, new Color(0.36f, 0.3f, 0.62f), anchor, pivot, pos,
                 new Vector2(GogglesWidthPx, GogglesHeightPx));
             _gogglesBack.raycastTarget = true;
+            _gogglesBack.gameObject.AddComponent<MenuPress>();
             var c = new Vector2(0.5f, 0.5f);
             var lens = GogglesHeightPx * 0.78f;
             UiKit.Picture("LensL", _gogglesBack.transform, Icons.Get("ring"), c, c, new Vector2(-GogglesWidthPx * 0.23f, 0f),
@@ -427,7 +422,7 @@ namespace Bento.Core
 
         private void BuildView()
         {
-            _view = ViewButton.Create("ViewButton", transform, new Vector2(1f, 0f), CornerAtPx, ViewPx);
+            _view = ViewButton.Create("ViewButton", _safe, new Vector2(1f, 0f), CornerAtPx, ViewPx);
             _view.Button.onClick.AddListener(() =>
             {
                 _game.Audio?.Play(Cue.UiTap);
@@ -445,16 +440,9 @@ namespace Bento.Core
 
         private void BuildGear()
         {
-            var anchor = new Vector2(1f, 1f);
-            var pivot = new Vector2(0.5f, 0.5f);
-            var pos = new Vector2(-100f, -100f);
-            var back = UiKit.Card("GearButton", transform, new Color(1f, 1f, 1f, 0.85f), anchor, pivot, pos, new Vector2(GearPx, GearPx));
-            back.raycastTarget = true;
             var c = new Vector2(0.5f, 0.5f);
-            var icon = UiKit.Picture("Icon", back.transform, Icons.Get("gear-mono"), c, c, Vector2.zero,
-                new Vector2(GearPx * 0.7f, GearPx * 0.7f));
-            icon.color = new Color(0.25f, 0.2f, 0.45f);
-
+            var at = new Vector2(-MenuKit.MarginPx - GearPx * 0.5f, -MenuKit.MarginPx - GearPx * 0.5f);
+            var back = MenuKit.Orb("GearButton", _safe, new Vector2(1f, 1f), at, GearPx, MenuKit.White, "gear-mono", 0f, new Color(0.25f, 0.2f, 0.45f));
             _gearFill = UiKit.Picture("GearFill", back.transform, Icons.Get("ring"), c, c, Vector2.zero,
                 new Vector2(GearRingPx, GearRingPx));
             _gearFill.color = Yellow;
