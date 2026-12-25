@@ -52,8 +52,8 @@ namespace Bento.Tests
                 Assert.AreEqual(PackLevel, app.CurrentLevel);
 
                 // Tema novo: a cor do chão é a do themes.json.
-                var tops = app.Game.LevelRoot.GetComponentsInChildren<MeshFilter>(true)
-                    .Select(f => f.sharedMesh).First(m => m != null && m.name == "Tops");
+                // Pelo objeto do chão, não pelo nome da malha: o terreno novo (cartão 96) troca a malha de desenho.
+                var tops = app.Game.LevelRoot.Find(PathClearance.GroundTops).GetComponent<MeshFilter>().sharedMesh;
                 var mean = Mean(tops.colors);
                 Assert.AreEqual(PackTop.r, mean.r, TopTolerance, "vermelho do chão");
                 Assert.AreEqual(PackTop.g, mean.g, TopTolerance, "verde do chão");

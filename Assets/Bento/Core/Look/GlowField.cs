@@ -55,6 +55,9 @@ namespace Bento.Core
         private static readonly int BlockCountId = Shader.PropertyToID("_VrBlockCount");
         private static readonly Vector4[] NoLights = new Vector4[MaxLights];
         private static readonly Vector4[] NoBlocks = new Vector4[MaxBlockers];
+        // O campo que ligou o escuro por último. A fase antiga só morre no fim do quadro, depois de a nova já
+        // estar montada: se ela apagasse o escuro ao sair, a noite da fase nova virava dia.
+        private static GlowField _current;
 
         /// <summary>Liga a sombra de verdade na luz mais perto (só para medir; padrão RealShadowsDefault).</summary>
         public bool RealShadow = RealShadowsDefault;
@@ -100,6 +103,7 @@ namespace Bento.Core
             var field = root.GetComponent<GlowField>();
             if (field == null) field = root.gameObject.AddComponent<GlowField>();
             field._game = game;
+            _current = field;
             // Luzes montadas antes do campo entram agora; as de depois entram sozinhas (GlowSource.Join).
             foreach (var source in root.GetComponentsInChildren<GlowSource>()) source.Join();
             foreach (var blocker in root.GetComponentsInChildren<LightBlocker>()) blocker.Join();
@@ -272,6 +276,8 @@ namespace Bento.Core
 
         private void OnDestroy()
         {
+            if (_current != this) return;
+            _current = null;
             Shader.SetGlobalFloat(DarkId, 0f);
             Clear();
         }

@@ -10,6 +10,8 @@ namespace Bento.Tests
     /// <summary>Bolha de sabão (cartão 82): transparente, do tamanho do bicho, e o bicho continua à vista lá dentro.</summary>
     public class BolhaPlayTests
     {
+        private const float HitBlinkS = 0.6f;   // o pisca-pisca do golpe dura 0,45 s (HealthView)
+
         private VillainsKit _k;
 
         [SetUp]
@@ -44,6 +46,9 @@ namespace Bento.Tests
             Assert.GreaterOrEqual(m.renderQueue, 3000, "fila transparente: desenha depois do bicho opaco");
             Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, bubble.shadowCastingMode);
             Assert.IsNull(bubble.GetComponent<Collider>(), "a bolha não empurra nada");
+            // O bicho pisca por um instante ao levar o golpe (some e volta); conta as peças com o pisca-pisca acabado.
+            for (var t = 0f; t < HitBlinkS; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(BaddieState.Stunned, b.State, "continua preso depois do pisca-pisca");
             // Pelo lugar das peças (sem placa de vídeo, -nographics, as caixas de desenho vêm vazias).
             var center = bubble.transform.position;
             var radius = bubble.transform.lossyScale.x * 0.5f;

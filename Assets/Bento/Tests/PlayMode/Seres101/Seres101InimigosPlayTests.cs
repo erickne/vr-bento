@@ -21,13 +21,14 @@ namespace Bento.Tests
             "sandshark", "stormcloud", "spider", "puffer", "knight", "mimic", "whistler", "medic", "beaver", "sumo", "popper",
             "tossers", "stack", "blower", "centipede", "octopus", "golem", "cloudwhale", "flock", "firefly",
         };
-        // Triângulos de cada um antes do cartão 101 (medidos neste ramo com a vida desligada, que monta o visual antigo).
+        // Triângulos de cada um antes do cartão 101 (medidos neste ramo com a vida desligada, que monta o visual antigo),
+        // logo depois de montar: sem nenhum passo do boneco, as peças que ele só liga andando ainda não contam.
         private static readonly int[] OldBaddieTriangles =
         {
-            6996, 6696, 7416, 5112, 7788, 7248, 7884, 6132, 6696, 10452, 5112, 7284,
-            5688, 5688, 5856, 5160, 5472, 6408, 5388, 5712, 4200, 5352, 4056, 4320,
-            360, 4656, 5160, 4056, 5664, 384, 4632, 5208, 4416, 4584, 5520,
-            7872, 10872, 5640, 4344, 9240, 4428, 5652, 21120, 5304,
+            6396, 6096, 6816, 4512, 7188, 6648, 7284, 5532, 6096, 9852, 4512, 6084,
+            5088, 5088, 5256, 4560, 4872, 5808, 4788, 5112, 3600, 4752, 3456, 3720,
+            360, 4056, 4560, 3456, 5064, 384, 4032, 4608, 3816, 3984, 4920, 6672,
+            9072, 5040, 3744, 8640, 3828, 5052, 18720, 4704,
         };
         // Mecânicas (nome registrado) cujas formas de acerto são comparadas com a vida desligada e ligada.
         private static readonly string[] Spawned =
@@ -97,12 +98,15 @@ namespace Bento.Tests
         public void Seres101_inimigo_sem_vida_e_o_antigo()
         {
             Objetos.Off = true;
+            var wrong = new System.Text.StringBuilder();
             for (var i = 0; i < Baddies.Length; i++)
             {
                 Baddie(Baddies[i], out var root);
-                Assert.AreEqual(OldBaddieTriangles[i], Triangles(root), Baddies[i]);
+                var got = Triangles(root);
+                if (got != OldBaddieTriangles[i]) wrong.Append(Baddies[i]).Append(' ').Append(OldBaddieTriangles[i]).Append("->").Append(got).Append("; ");
                 Assert.IsFalse(Has(root, "Shine"), Baddies[i]);
             }
+            Assert.AreEqual("", wrong.ToString(), "triângulos do visual antigo");
             for (var i = 0; i < Villains.Length; i++)
             {
                 var root = Holder(Villains[i]);

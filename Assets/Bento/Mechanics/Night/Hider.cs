@@ -34,7 +34,7 @@ namespace Bento.Mechanics
         private const float StrideDeg = 32f;             // abertura da pata na corrida
         private const float StrideHz = 3.4f;
         private const float StrideBlendPerS = 8f;        // quão rápido entra e sai do passo
-        private const float MovedM = 0.0005f;            // andou mais que isto no quadro: está correndo
+        private const float MovedMPerS = 0.05f;          // mais rápido que isto (m/s): está andando; por velocidade, vale em qualquer taxa de quadros
 
         private readonly List<Vector3> _spots = new List<Vector3>();
         private float _near;
@@ -210,7 +210,8 @@ namespace Bento.Mechanics
         private void Life()
         {
             var t = Time.time;
-            var moved = (transform.position - _lastPosition).sqrMagnitude > MovedM * MovedM;
+            var slack = MovedMPerS * Time.deltaTime;
+            var moved = (transform.position - _lastPosition).sqrMagnitude > slack * slack;
             _lastPosition = transform.position;
             _stride = Mathf.MoveTowards(_stride, moved ? 1f : 0f, StrideBlendPerS * Time.deltaTime);
             var still = 1f - _stride;

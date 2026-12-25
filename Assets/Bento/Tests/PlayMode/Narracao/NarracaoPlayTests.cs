@@ -237,6 +237,37 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator IntroThatWaitedWhileTheChildPlaysDoesNotFreeze()
+        {
+            yield return null;
+            var bipeTalking = true;
+            _narration.OtherVoiceBusy = () => bipeTalking;
+            Has("f1-intro", 3f);
+            _narration.LevelStarted("f1");
+            // O Bipe fala e a criança já brinca: a fala do começo espera mais que o limite.
+            _narration.Advance(NarrationPlayer.IntroHoldMaxWaitSeconds * 0.6f);
+            _narration.Advance(NarrationPlayer.IntroHoldMaxWaitSeconds * 0.6f);
+            bipeTalking = false;
+            _narration.Advance(0.01f);
+            Assert.IsTrue(_narration.Busy, "a fala do começo toca mesmo assim");
+            Assert.IsFalse(_player.Frozen, "não para a criança no meio da brincadeira");
+        }
+
+        [UnityTest]
+        public IEnumerator IntroThatWaitedALittleStillHolds()
+        {
+            yield return null;
+            var bipeTalking = true;
+            _narration.OtherVoiceBusy = () => bipeTalking;
+            Has("f1-intro", 3f);
+            _narration.LevelStarted("f1");
+            _narration.Advance(NarrationPlayer.IntroHoldMaxWaitSeconds * 0.5f);
+            bipeTalking = false;
+            _narration.Advance(0.01f);
+            Assert.IsTrue(_player.Frozen, "espera curta: a criança ainda para e escuta");
+        }
+
+        [UnityTest]
         public IEnumerator WaitsForTheShortBipeLinesAndShowsIcons()
         {
             yield return null;

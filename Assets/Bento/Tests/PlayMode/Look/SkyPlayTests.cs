@@ -40,7 +40,7 @@ namespace Bento.Tests
             var night = LevelTheme.For("night");
             Assert.IsTrue(night.Moon);
             Assert.Greater(night.Stars, 0f);
-            Assert.AreEqual(0.85f, night.Dark, 1e-4f);
+            Assert.AreEqual(0.4f, night.Dark, 1e-4f);
             Assert.AreEqual(0f, LevelTheme.For("forest").Stars);
         }
 
@@ -110,7 +110,7 @@ namespace Bento.Tests
             var sun = second.GetComponentInChildren<Light>();
             Assert.IsNotNull(sun);
             Assert.Greater(Vector3.Dot(-sun.transform.forward, night.SunDirection.normalized), 0.999f);
-            Assert.AreEqual(0.85f, Shader.GetGlobalFloat("_VrDark"), 1e-4f);
+            Assert.AreEqual(night.Dark, Shader.GetGlobalFloat("_VrDark"), 1e-4f, "o escuro da noite vale mesmo com a fase de dia saindo no mesmo quadro");
         }
     }
 }

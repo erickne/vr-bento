@@ -17,6 +17,11 @@ namespace Bento.Core
         public const float MissionDoneHoldSeconds = 1.2f;
         /// <summary>O pulo só pula a fala depois disto (s): a criança que já vinha pulando não corta o começo.</summary>
         public const float JumpSkipAfterSeconds = 0.8f;
+        /// <summary>
+        /// A fala do começo que esperou outra voz mais que isto (s) com a criança já solta toca sem parar a criança:
+        /// parar no meio da brincadeira engolia os toques dela (o tiro não saía).
+        /// </summary>
+        public const float IntroHoldMaxWaitSeconds = 1f;
         private const float DefaultVolume = 1f;
         private const int IntroPriority = 1;
         private const int MissionPriority = 1;
@@ -29,6 +34,7 @@ namespace Bento.Core
             public string[] Icons;
             public int Priority, Order;
             public bool HoldsPlayer;
+            public float WaitedFree;   // quanto esperou na fila com a criança solta (s)
         }
 
         private GameContext _game;
@@ -186,6 +192,8 @@ namespace Bento.Core
                 if (_hold > 0f) _hold -= seconds;
                 var otherBusy = OtherVoiceBusy != null && OtherVoiceBusy();
                 if (_queue.Count > 0 && _gap <= 0f && _hold <= 0f && !otherBusy) Begin(TakeNext());
+                else if (_queue.Count > 0 && _game?.Player != null && !_game.Player.Frozen)
+                    for (var i = 0; i < _queue.Count; i++) _queue[i].WaitedFree += seconds;
             }
 
             if (Busy != _busyWas)
@@ -252,7 +260,8 @@ namespace Bento.Core
             _source.Play();
             // Começo e fim da fase: a criança para e escuta (no máximo o tamanho da fala; o pulo solta antes).
             var player = _game?.Player;
-            if (entry.HoldsPlayer && player != null && !player.Frozen)
+            var late = entry.Kind == Narration.Intro && entry.WaitedFree > IntroHoldMaxWaitSeconds;
+            if (entry.HoldsPlayer && !late && player != null && !player.Frozen)
             {
                 player.Frozen = true;
                 _froze = true;
