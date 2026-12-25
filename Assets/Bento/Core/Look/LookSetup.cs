@@ -20,6 +20,7 @@ namespace Bento.Core
             Shader.SetGlobalVector("_VrFogRange", new Vector4(NoFogStartM, NoFogEndM, 0f, 0f));
         }
 
+        private const float NightReach = 1.35f;   // × alcance das luzes de fogo na noite (só noite; caverna e dia ficam)
         private const float NoFogStartM = 100000f;
         private const float NoFogEndM = 200000f;
 
@@ -34,7 +35,9 @@ namespace Bento.Core
             Shader.SetGlobalColor(GroundTintId, ground);
 
             AddSun(root, theme);
-            GlowField.Apply(game, root, theme.Dark);
+            var glow = GlowField.Apply(game, root, theme.Dark);
+            // Noite de lua: o fogo e a lanterna alcançam mais longe, para o caminho e os bichos aparecerem.
+            glow.Reach = theme.Hour == SkyHour.Night ? NightReach : 1f;
             FxField.Apply(game, root);
 
             var dome = SkyDome.Create(root, theme.Fog, Zenith(theme.Sky));

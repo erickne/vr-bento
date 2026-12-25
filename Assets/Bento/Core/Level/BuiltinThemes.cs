@@ -79,7 +79,7 @@ namespace Bento.Core
         private static ThemeDef Night() => new ThemeDef
         {
             Id = "night",
-            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.30f, 0.58f, 0.30f), Side = C(0.24f, 0.44f, 0.30f), Water = C(0.16f, 0.30f, 0.55f), Sky = C(0.05f, 0.07f, 0.18f), Fog = C(0.05f, 0.07f, 0.18f), FogStart = 18f, FogEnd = 60f, Dark = 0.85f }, SkyHour.Night),
+            Look = LevelTheme.WithHour(new LevelTheme { Top = C(0.30f, 0.58f, 0.30f), Side = C(0.24f, 0.44f, 0.30f), Water = C(0.16f, 0.30f, 0.55f), Sky = C(0.05f, 0.07f, 0.18f), Fog = C(0.05f, 0.07f, 0.18f), FogStart = 22f, FogEnd = 72f, Dark = 0.7f }, SkyHour.Night),
             // Cartão 69: mata escura e variada, mato baixo e paredão de pedra (era o cenário do parquinho).
             Scenery = new ScenerySet
             {
