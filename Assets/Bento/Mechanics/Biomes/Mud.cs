@@ -22,6 +22,12 @@ namespace Bento.Mechanics
         protected override float MaxSink => SinkMeters;
         protected override Color ChurnColor => new Color(0.38f, 0.28f, 0.16f);
         protected override Color SlabColor => new Color(0.36f, 0.27f, 0.14f);
+        public override PatchLook Look => PatchLook.For("mud", new PatchLook.Spec
+        {
+            Core = new Color(0.44f, 0.33f, 0.19f), Deep = new Color(0.25f, 0.18f, 0.09f), Lip = new Color(0.31f, 0.23f, 0.12f),
+            Band = new Color(0.2f, 0.16f, 0.07f, 0.5f), Boil = 0.7f, Gloss = 0.7f, Swirl = 0.15f, Speed = 0.7f,
+            LipWidth = 0.38f, LipHeight = 0.05f, BandWidth = 0.6f,
+        });
         protected override Material LiquidMaterial => BiomeArt.Liquid("mud", MudTop, MudDeep, MudEdge, 0f, 0.3f, 0.08f, 0.025f);
 
         protected override void Decorate(Params args)
@@ -31,8 +37,9 @@ namespace Bento.Mechanics
             var reed = new Color(0.42f, 0.5f, 0.22f);
             for (var i = 0; i < 4; i++)
             {
-                var u = (i % 2 == 0 ? -0.5f : 0.5f) * Extent.x * 0.92f;
-                var v = (i < 2 ? -0.5f : 0.5f) * Extent.y * 0.92f;
+                // Na beirada, em quatro rumos tortos (o contorno é redondo: o canto do retângulo fica fora).
+                var rim = OnRim(new Vector2(i % 2 == 0 ? -1f : 1f, (i < 2 ? -1f : 1f) * (0.6f + 0.25f * i)), 0.15f);
+                var u = rim.x; var v = rim.y;
                 for (var k = 0; k < 3; k++)
                 {
                     var stem = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(u + k * 0.12f - 0.12f, 0.35f + k * 0.05f, v), new Vector3(0.05f, 0.35f + k * 0.08f, 0.05f), reed);
