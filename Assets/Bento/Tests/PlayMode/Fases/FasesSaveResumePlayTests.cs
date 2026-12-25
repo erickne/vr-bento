@@ -29,7 +29,10 @@ namespace Bento.Tests
         private static IEnumerator Open(string json, Opened result)
         {
             var store = new MemorySaveStore();
-            store.Save(0, SaveData.FromJson(json));
+            // O save real é de antes da ordem nova: aqui o assunto é retomar a fase, então ele já conta como da jornada nova.
+            var data = SaveData.FromJson(json);
+            data.journey = JourneyRestart.Current;
+            store.Save(0, data);
             var app = GameApp.Create(store);
             result.App = app;
             yield return null;
