@@ -11,6 +11,8 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class TreeVillage : CastlePiece
     {
+        private const float CrownSwayM = 0.12f;   // m de balanço no alto da copa (só no desenho)
+
         /// <summary>Lado das plataformas, em metros.</summary>
         public const float PlatformM = 6f;
         /// <summary>Raio do tronco, em metros.</summary>
@@ -147,8 +149,11 @@ namespace Bento.Mechanics
             {
                 var off = k == 0 ? Vector3.zero : CastleKit.Dir(k * 90f) * 2.2f;
                 // Copa firme: quem pula da casinha para as folhas pousa nelas.
-                Site.Hull(Site.Shape(PrimitiveType.Sphere, c + off + Vector3.up * (h + HutHM + 3f + (k == 0 ? 1f : 0f)), new Vector3(4.2f, 3f, 4.2f),
-                    Style.Vary(Style.Roof, k * 0.2f), 0f, g));
+                var crown = Site.Shape(PrimitiveType.Sphere, c + off + Vector3.up * (h + HutHM + 3f + (k == 0 ? 1f : 0f)), new Vector3(4.2f, 3f, 4.2f),
+                    Style.Vary(Style.Roof, k * 0.2f), 0f, g);
+                Site.Hull(crown);
+                // Cartão 98: a copa balança no vento, só no desenho (o colisor fica parado onde a criança pousa).
+                if (Vida.On) Vida.Mark(crown, Vida.Kind.Sway, CrownSwayM, 0.8f);
             }
             // Plataforma, vigas por baixo e corrimão com vãos.
             CastleParts.Floor(Site, c + Vector3.up * h, PlatformM, PlatformM, Style.Floor, g, "platform");

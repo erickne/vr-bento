@@ -116,6 +116,9 @@ namespace Bento.Tests
             // de onde ela começa (0 = câmera do lado +z do alvo, 180 = do lado -z).
             float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ORBITA"), System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var orbitDeg);
+            // BENTO_OBJETOS_RECUO=1.6 afasta a câmera da volta (construção alta com pás ou velas não cabe no enquadre padrão).
+            if (!float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_RECUO"), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var back) || back <= 0f) back = 1f;
             float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ANGULO"), System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var orbitFrom);
             var keepTier = Grafico.Tier; var keepLock = Grafico.Locked; var keepOff = Objetos.Off;
@@ -199,7 +202,7 @@ namespace Bento.Tests
                             if (orbiting)
                             {
                                 var angle = (orbitFrom + orbitDeg * f / Mathf.Max(1, frames - 1)) * Mathf.Deg2Rad;
-                                var reach = Mathf.Max(orbit.size.x, orbit.size.z) * OrbitReach;
+                                var reach = Mathf.Max(orbit.size.x, orbit.size.z) * OrbitReach * back;
                                 var eye = orbit.center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach + Vector3.up * (orbit.extents.y * OrbitLift);
                                 shot = (eye, orbit.center);
                             }

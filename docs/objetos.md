@@ -160,3 +160,23 @@ amassa (`Balanco`) na troca e quando faltam porcas.
 
 Vídeo com volta em torno do alvo: `BENTO_OBJETOS_ORBITA=150 BENTO_OBJETOS_ANGULO=105 BENTO_OBJETOS_PERTO=1`
 (graus da volta, de onde começa, e a criança vai para perto do alvo para os efeitos saírem).
+
+### Grupo 1, parte (c): construções grandes (Mechanics/Castle)
+
+Tudo só no desenho e só com `Vida.On`; sem gráfico (ou com `BENTO_OBJETOS=0`) volta a montagem antiga, com o
+movimento por script. Nenhum colisor mudou e nenhuma peça firme nova entrou.
+
+- **Peças paradas juntadas**: `CastlePiece` chama `Art.Merge(Site.Art)` depois de `Make`. O grupo `Art` (o que
+  não esmaece) vira uma malha por cor em cada construção. Quem cria peça em `Site.Art` não deve guardar a
+  referência para mexer depois: ponha em `Site.Live` ou num `Site.Group`.
+- **Bandeira** (`CastleFlag`): um `RoundMesh.Cloth` com `Vida.Kind.Cloth`; o script das faixas fica desligado.
+- **Moinho**: armação das pás juntada, pano de verdade em cada pá (ondula na beira); o giro continua do `CastleMotion`.
+- **Farol**: o facho são dois cones de luz (`RoundMesh.Lathe`) no lugar das duas ripas; mesmo giro, mesmo alcance.
+- **Navio**: velas de pano presas na verga, a barra de baixo ondula devagar; o balanço do conjunto continua.
+- **Fábrica**: engrenagem com aro, raios, miolo e dentes (uma malha por cor), girando como antes.
+- **Pirâmide**: os degraus grandes ganham quina gasta (`SoftBox` do mesmo tamanho, arredondado para dentro).
+- **Vila na árvore**: as copas balançam no vento (`Vida.Kind.Sway`); o colisor da copa fica parado.
+- **Pano visto de frente**: a onda do `Vida.Kind.Cloth` ia só na direção da normal e de frente não aparecia;
+  agora a beira solta também sobe e desce (`VidaClothFlap` em `Vida.cginc`). Vale para todo pano do jogo.
+
+Vídeo de construção alta: `BENTO_OBJETOS_RECUO=1.5` afasta a câmera da volta (com `BENTO_OBJETOS_ORBITA`).

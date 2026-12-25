@@ -170,14 +170,42 @@ namespace Bento.Mechanics
                 gear.SetParent(Site.Live, false);
                 gear.localPosition = new Vector3(-hw + WallM + 0.2f, 2.2f + i * 0.4f, -hd + 4f + i * 2.4f);
                 var r = 1.1f - i * 0.2f;
-                Art.Part(PrimitiveType.Cylinder, gear, Vector3.zero, new Vector3(r * 2f, 0.08f, r * 2f), i % 2 == 0 ? Style.Trim : new Color(0.85f, 0.6f, 0.2f))
-                    .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                for (var k = 0; k < 4; k++)
-                    Art.Part(PrimitiveType.Cube, gear, Vector3.zero, new Vector3(0.12f, r * 2.5f, 0.3f), Style.Metal).transform.localRotation = Quaternion.Euler(k * 45f, 0f, 0f);
+                var tone = i % 2 == 0 ? Style.Trim : new Color(0.85f, 0.6f, 0.2f);
+                if (Vida.On) Cog(gear, r, tone);
+                else
+                {
+                    Art.Part(PrimitiveType.Cylinder, gear, Vector3.zero, new Vector3(r * 2f, 0.08f, r * 2f), tone)
+                        .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    for (var k = 0; k < 4; k++)
+                        Art.Part(PrimitiveType.Cube, gear, Vector3.zero, new Vector3(0.12f, r * 2.5f, 0.3f), Style.Metal).transform.localRotation = Quaternion.Euler(k * 45f, 0f, 0f);
+                }
                 var spin = gear.gameObject.AddComponent<CastleMotion>();
                 spin.Axis = Vector3.right; spin.Speed = i % 2 == 0 ? 40f : -55f;
             }
         }
+
+        // Cartão 98: engrenagem de verdade (aro, raios, miolo e dentes), numa malha por cor; o giro continua o de antes.
+        private void Cog(Transform gear, float r, Color tone)
+        {
+            var wheel = new GameObject("Wheel").transform;
+            wheel.SetParent(gear, false);
+            wheel.localRotation = Quaternion.Euler(0f, 0f, 90f);   // o aro nasce deitado; o eixo da engrenagem é x
+            Art.Soft(RoundMesh.Torus(r - CogRimM, CogRimM, 16, 6), wheel, Vector3.zero, tone);
+            Art.Part(PrimitiveType.Cylinder, wheel, Vector3.zero, new Vector3(r * 0.5f, 0.09f, r * 0.5f), Style.Metal);
+            for (var k = 0; k < 4; k++)
+                Art.Soft(RoundMesh.SoftBox(new Vector3(2f * (r - CogRimM), 0.1f, 0.14f), 0.03f, 1), wheel, Vector3.zero, Style.Metal)
+                    .transform.localRotation = Quaternion.Euler(0f, k * 45f, 0f);
+            for (var k = 0; k < CogTeeth; k++)
+            {
+                var yaw = k * 360f / CogTeeth;
+                var tooth = Art.Soft(RoundMesh.SoftBox(new Vector3(0.3f, 0.2f, 0.26f), 0.04f, 1), wheel, Quaternion.Euler(0f, yaw, 0f) * new Vector3(r + 0.08f, 0f, 0f), tone);
+                tooth.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+            Art.Merge(gear);
+        }
+
+        private const float CogRimM = 0.12f;   // m de grossura do aro da engrenagem
+        private const int CogTeeth = 10;
 
         // Braços de robô no chão, entre as esteiras, que sobem e descem.
         private void Arms(float iw, float id)
