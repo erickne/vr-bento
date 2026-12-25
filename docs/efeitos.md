@@ -39,7 +39,7 @@ N = sem neblina, A = escreve alfa (brilho errado), C = corta no chão sem suaviz
 | Bolha de sabão (arma) | `Bento/Bubble` | shader próprio | ok | — | fica |
 | Rastro do movimento especial | `PlayerAvatar` TrailRenderer | Sprites/Default | ok, um pouco duro | baixa | fica |
 | Chefão: aviso, onda de choque | `Baddie`, `MagmaKing`, `ArenaStage` | Burst/Ring, malhas | Q G | média | via `Burst`/`Ring` novos |
-| Mão de fumaça (montanha-5) | cartão 94 (marcador) | — | — | alta | `SmokeHand`: palma e 5 dedos de nuvens em ossos, escura com brasa dentro; `Reach`, `Grab`, `Open`, `Dissolve` |
+| Mão de fumaça (montanha-5) | cartão 94 (marcador) | — | — | alta | `SmokeHand`: palma e 5 dedos de malha escura (shader `Bento/SmokeLimb`: miolo escuro, borda e nós em brasa), fumaça só em volta e no pulso; `Reach`, `Grab`, `Open`, `Dissolve` |
 
 ## O kit (Core/Fx)
 - Shader `Bento/Fx`: textura macia por código, luz do jogo (céu, noite, caverna, 8 tochas) e neblina; some perto do
@@ -70,7 +70,15 @@ N = sem neblina, A = escreve alfa (brilho errado), C = corta no chão sem suaviz
   nuvem (fumaça, vapor, névoa); o resto vira ponto macio. As ~25 peças que usam isso melhoraram sem mexer nelas.
 - `Burst`, `Ring`, `Dust` e `Sparkle` mantêm a mesma chamada; por dentro usam o atlas macio e o pool do `FxField`.
 - Teto: o `FxField` vive na raiz (nível ou raiz `Fx` do diretor), não é estático; cada raiz tem o seu teto.
-- O cartão 96 pode mandar a qualidade: `Fx.Quality = (int)Grafico.Tier` (Off=0 … Completo=3). O kit não cita `Grafico`.
+- A qualidade segue o gráfico: `GraficoLevel.Sync` põe `Fx.Quality = Grafico.FxQuality(Grafico.Effective(game))`
+  (Off=0 … Completo=3; no óculos, Leve=1). Quando a queda automática desce um nível, a fumaça desce junto.
+- O pai escolhe o nível na área dos pais: botão de brilho de três raios (`VisualButton`), cada toque desce um nível
+  (Completo → Médio → Leve → antigo → Completo). `Grafico.Choose` vale na hora e guarda em `PlayerPrefs`
+  (`bento.visual`, como os volumes). A queda automática só desce dessa escolha, nunca sobe.
+- Rodada 2: o quadrado claro em volta das nuvens era o atlas (nuvem com alfa mínimo 0,18 em todo o quadro por
+  `Mathf.SmoothStep`, que não é limiar); a chama macia e o halo não apareciam porque o Unity congela sistema local
+  sem câmera que "veja" (agora `AlwaysSimulate`). Na chama, a malha vira só o miolo a partir da qualidade 1.
+- Neve e chuva têm uma camada de perto (caixa de 5 m em volta da câmera, 1,3 a 6,3 m à frente), dentro do teto de 120.
 
 ## Cena e pausa
 - Na cena `cena-mao-de-fumaca` o prop `smokehand` (StoryProps) agora é a `SmokeHand` do kit com `SmokeHandProp`:
