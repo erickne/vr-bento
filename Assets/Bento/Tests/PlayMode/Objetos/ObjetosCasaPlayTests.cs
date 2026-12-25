@@ -62,19 +62,24 @@ namespace Bento.Tests
         {
             foreach (var args in new[] { "w=6;d=6;h=3;look=cabin;door=s", "w=4;d=7;h=3;floors=2;door=l", "w=5;d=5;h=3;look=tent;door=n" })
             {
+                // Uma casa de cada vez, no mesmo lugar: a chaminé nasce no primeiro quadro (lê Objetos.Off ali) e a
+                // lista compara posições escritas com duas casas, que em lugares diferentes arredondam diferente.
                 Objetos.Off = true;
-                var old = Spawn("house", new Vector3(0f, 0f, 0f), args);
-                Objetos.Off = false;
-                var made = Spawn("house", new Vector3(40f, 0f, 0f), args);
+                var old = Spawn("house", Vector3.zero, args);
+                yield return null;
                 yield return new WaitForFixedUpdate();
                 var before = Solids(old, old.transform.position);
+                Object.DestroyImmediate(old);
+                Objetos.Off = false;
+                var made = Spawn("house", Vector3.zero, args);
+                yield return null;
+                yield return new WaitForFixedUpdate();
                 var after = Solids(made, made.transform.position);
                 foreach (var solid in before) Assert.Contains(solid, after, $"{args}: sumiu ou mudou um colisor de antes");
                 foreach (var solid in after)
                     if (!before.Contains(solid))
                         Assert.IsTrue(solid.Contains(" Gable ") || solid.Contains(" Chimney "), $"{args}: colisor novo que não é empena nem chaminé: {solid}");
-                Object.Destroy(old);
-                Object.Destroy(made);
+                Object.DestroyImmediate(made);
                 yield return null;
             }
         }
@@ -148,12 +153,18 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator Objetos_casa_sem_grafico_fica_sem_enfeite_mas_com_a_mesma_colisao()
         {
+            // No mesmo lugar, uma de cada vez (posições escritas arredondam diferente em lugares diferentes).
             var full = Spawn("house", Vector3.zero, "w=6;d=6;h=3");
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            var want = Solids(full, full.transform.position);
+            Object.DestroyImmediate(full);
             Grafico.Tier = Grafico.Level.Off;
-            var plain = Spawn("house", new Vector3(40f, 0f, 0f), "w=6;d=6;h=3");
+            var plain = Spawn("house", Vector3.zero, "w=6;d=6;h=3");
+            yield return null;
             yield return new WaitForFixedUpdate();
             foreach (var t in plain.GetComponentsInChildren<Transform>()) Assert.AreNotEqual("Enfeite", t.name, "nível Off não tem enfeite");
-            CollectionAssert.AreEqual(Solids(full, full.transform.position), Solids(plain, plain.transform.position), "a colisão não depende do gráfico");
+            CollectionAssert.AreEqual(want, Solids(plain, plain.transform.position), "a colisão não depende do gráfico");
         }
 
         [UnityTest]

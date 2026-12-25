@@ -91,6 +91,9 @@ namespace Bento.Tests
             var lines = new List<string>();
             foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
+                // Empena e chaminé da casa (cartão 98) são firmes e nascem em qualquer nível do gráfico: não são do
+                // desenho que o componente liga e desliga, e o cenário de antes do cartão não tinha.
+                if ((renderer.name == "Gable" || renderer.name == "Chimney") && renderer.GetComponentInParent<House>() != null) continue;
                 var filter = renderer.GetComponent<MeshFilter>();
                 var mesh = filter != null ? filter.sharedMesh : null;
                 var line = new StringBuilder(renderer.name).Append(renderer.enabled ? " on " : " off ");
@@ -199,7 +202,7 @@ namespace Bento.Tests
                 if (mesh != null && (mesh.name.StartsWith("volume_") || mesh.name.StartsWith("copa_")))
                 {
                     volumes++;
-                    foreach (var n in mesh.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
+                    foreach (var n in mesh.normals) Assert.AreEqual(1f, n.magnitude, 0.01f, mesh.name + " em " + renderer.transform.parent.name + "/" + renderer.name);
                     Assert.AreEqual(mesh.vertexCount, mesh.colors32.Length);
                 }
                 // Cenário é marcado na malha (quarto UV), não no material: nenhum material novo por causa da cor.
@@ -213,6 +216,9 @@ namespace Bento.Tests
                     foreach (var material in renderer.sharedMaterials)
                         Assert.IsTrue(material == null || materialsBefore.Contains(material), renderer.name + ": o material é o de antes");
             }
+            // Terceira volta: enfeite refeito pelo DecorSoft também conta como volume (um filho sem malha própria).
+            foreach (var t in scenery.GetComponentsInChildren<Transform>())
+                if (t.name == Objetos.PropName && t.GetComponent<MeshFilter>() == null) volumes++;
             Assert.AreEqual(objetos.Volumes, volumes);
             Assert.Greater(sceneries, 0);
             var detail = level.Root.Find("ObjetosDetail");
