@@ -1705,10 +1705,9 @@
      "dist": 8
     },
     {
-     "type": "look",
-     "target": "kind:rocket",
-     "seconds": 5,
-     "dist": 10
+     "type": "hero",
+     "target": "hero",
+     "seconds": 5
     },
     {
      "type": "hero",
