@@ -24,6 +24,9 @@ namespace Bento.Mechanics
         private const float LadderNearM = 1.2f;      // m da borda em que a escada de mão ou o cabo contam como entrada
         private const float LadderJumpM = 3.5f;      // m à frente do topo da escada de mão em que ainda se pula para o deque
         private const float ZipTrackM = 4f;          // m do começo do cabo da tirolesa em que se procura a borda
+        private const float StepDip = 0.6f;          // fração da afundadinha de pisar (o deque é grande: desce pouco)
+        private const float RailCapM = 0.06f;        // m do raio da bola em cima de cada estaca do corrimão
+        private const int PostSides = 8;             // lados das estacas de torno
 
         private bool _railPending;
         private float _railW, _railD;
@@ -40,13 +43,23 @@ namespace Bento.Mechanics
             // Tábuas deitadas ao longo de x, uma a cada metro de profundidade.
             var count = Mathf.CeilToInt(d / BoardStep);
             var boardDepth = d / count;
+            // Com a vida ligada as tábuas são macias, de pontas desiguais, num filho só de desenho que afunda ao pisar.
+            var soft = Vida.On;
+            var boards = transform;
+            if (soft)
+            {
+                boards = new GameObject("Visual").transform;
+                boards.SetParent(transform, false);
+            }
             for (var i = 0; i < count; i++)
             {
                 var z = -d * 0.5f + boardDepth * (i + 0.5f);
                 var shade = (i % 2 == 0) ? color : Color.Lerp(color, Color.black, 0.12f);
-                Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -thick * 0.5f, z),
-                    new Vector3(w, thick, Mathf.Max(0.05f, boardDepth - BoardGap)), shade);
+                var size = new Vector3(w, thick, Mathf.Max(0.05f, boardDepth - BoardGap));
+                if (soft) PecaMesh.Plank(boards, new Vector3(0f, -thick * 0.5f, z), size, shade, i);
+                else Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -thick * 0.5f, z), size, shade);
             }
+            if (soft) Pisada.Watch(boards, Game, Vector3.zero, new Vector2(w * 0.5f, d * 0.5f), StepDip);
 
             // Topo do colisor em y = 0 da peça.
             var box = gameObject.AddComponent<BoxCollider>();
@@ -120,9 +133,19 @@ namespace Bento.Mechanics
             var span = b - a;
             var mid = line + tangent * ((a + b) * 0.5f);
             var size = alongX ? new Vector3(span, RailThickness, RailThickness) : new Vector3(RailThickness, RailThickness, span);
-            Art.Part(PrimitiveType.Cube, transform, mid + Vector3.up * RailHeight, size, color);
-            foreach (var t in new[] { a + RailThickness * 0.5f, b - RailThickness * 0.5f })
-                Art.Part(PrimitiveType.Cube, transform, line + tangent * t + Vector3.up * (RailHeight * 0.5f), new Vector3(RailThickness, RailHeight, RailThickness), color);
+            if (Vida.On)
+            {
+                // Corrimão roliço e estacas com bola em cima, no mesmo lugar das barras de antes.
+                PecaMesh.Stick(transform, line + tangent * a + Vector3.up * RailHeight, RailThickness * 0.5f, span, color, 0f, 6, tangent);
+                foreach (var t in new[] { a + RailThickness * 0.5f, b - RailThickness * 0.5f })
+                    PecaMesh.Stick(transform, line + tangent * t, RailThickness * 0.5f, RailHeight + RailCapM, color, RailCapM);
+            }
+            else
+            {
+                Art.Part(PrimitiveType.Cube, transform, mid + Vector3.up * RailHeight, size, color);
+                foreach (var t in new[] { a + RailThickness * 0.5f, b - RailThickness * 0.5f })
+                    Art.Part(PrimitiveType.Cube, transform, line + tangent * t + Vector3.up * (RailHeight * 0.5f), new Vector3(RailThickness, RailHeight, RailThickness), color);
+            }
             // Colisor do deque até acima do corrimão: segura quem anda contra ele e quem pula encostado.
             var guard = new GameObject("RailGuard");
             guard.transform.SetParent(transform, false);
@@ -220,6 +243,20 @@ namespace Bento.Mechanics
         private void BuildPosts(float w, float d, float thick, Color color)
         {
             var dark = Color.Lerp(color, Color.black, 0.3f);
+            if (Vida.On)
+            {
+                // Estaca de torno: mais fina no pé e com um anel perto do topo, dentro do cilindro de antes.
+                var r = PostWidth * 0.5f;
+                var post = RoundMesh.Lathe(new[]
+                {
+                    new Vector2(0f, -PostDepth), new Vector2(r * 0.7f, -PostDepth), new Vector2(r * 0.8f, -0.7f), new Vector2(r, -0.6f),
+                    new Vector2(r, -0.4f), new Vector2(r * 0.8f, -0.3f), new Vector2(r * 0.8f, 0f), new Vector2(0f, 0f),
+                }, PostSides);
+                for (var sx = -1; sx <= 1; sx += 2)
+                    for (var sz = -1; sz <= 1; sz += 2)
+                        Art.Soft(post, transform, new Vector3(sx * (w * 0.5f - PostWidth), -thick, sz * (d * 0.5f - PostWidth)), dark);
+                return;
+            }
             for (var sx = -1; sx <= 1; sx += 2)
                 for (var sz = -1; sz <= 1; sz += 2)
                     Art.Part(PrimitiveType.Cylinder, transform,

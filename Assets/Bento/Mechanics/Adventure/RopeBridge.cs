@@ -23,6 +23,9 @@ namespace Bento.Mechanics
         private const float SwayPhaseStep = 0.7f;    // rad de defasagem entre tábuas
         private const float PlankToneJitter = 0.12f; // fração de variação do tom de cada tábua
         private const float LanternSize = 0.55f;     // m da lanterna em cima de cada poste
+        private const float RopeSagM = 0.22f;        // m que a corda do corrimão desce no meio
+        private const float PostCapM = 0.07f;        // m do raio da bola em cima de cada poste
+        private const float StepDip = 1.2f;          // fração da afundadinha de cada tábua ao ser pisada
 
         private readonly List<Transform> _visuals = new List<Transform>();
 
@@ -50,8 +53,15 @@ namespace Bento.Mechanics
                 box.size = new Vector3(width, PlankThickness, PlankDepth);
                 // Tábuas de tons e larguras um pouco diferentes: madeira velha, não uma régua.
                 var tone = brown * (1f + PlankToneJitter * Mathf.Sin(i * 2.3f));
-                var visual = Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -PlankThickness * 0.5f, z),
-                    new Vector3(width * (1f - 0.06f * Mathf.Abs(Mathf.Sin(i * 1.7f))), PlankThickness, PlankDepth), tone);
+                var plankSize = new Vector3(width * (1f - 0.06f * Mathf.Abs(Mathf.Sin(i * 1.7f))), PlankThickness, PlankDepth);
+                GameObject visual;
+                if (Vida.On)
+                {
+                    // Tábua macia de pontas desiguais; além de balançar, afunda um pouco quando a criança pisa nela.
+                    visual = PecaMesh.Plank(transform, new Vector3(0f, -PlankThickness * 0.5f, z), plankSize, tone, i);
+                    Pisada.Watch(visual.transform, Game, new Vector3(0f, 0f, z), new Vector2(width * 0.5f, PlankStep * 0.5f), StepDip);
+                }
+                else visual = Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -PlankThickness * 0.5f, z), plankSize, tone);
                 _visuals.Add(visual.transform);
                 PlankCount++;
             }
@@ -61,9 +71,13 @@ namespace Bento.Mechanics
             for (var side = -1; side <= 1; side += 2)
             {
                 var x = side * width * 0.5f;
-                var rail = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight, span * 0.5f),
-                    new Vector3(RailThickness, span * 0.5f, RailThickness), rope);
-                rail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                if (Vida.On) PecaMesh.Rope(transform, new Vector3(x, RailHeight, 0f), span, RopeSagM, rope, RailThickness * 0.75f);
+                else
+                {
+                    var rail = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight, span * 0.5f),
+                        new Vector3(RailThickness, span * 0.5f, RailThickness), rope);
+                    rail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                }
                 // O corrimão segura de verdade: antes era só desenho e o robô passava por ele.
                 var wall = new GameObject(side < 0 ? "RailWall_l" : "RailWall_r");
                 wall.transform.SetParent(transform, false);
@@ -71,7 +85,8 @@ namespace Bento.Mechanics
                 wall.AddComponent<BoxCollider>().size = new Vector3(RailWallThickness, RailWallHeight, span);
                 foreach (var z in new[] { 0f, span })
                 {
-                    Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight * 0.5f, z),
+                    if (Vida.On) PecaMesh.Stick(transform, new Vector3(x, 0f, z), 0.05f, RailHeight + PostCapM * 0.5f, brown, PostCapM, 8);
+                    else Art.Part(PrimitiveType.Cylinder, transform, new Vector3(x, RailHeight * 0.5f, z),
                         new Vector3(0.1f, RailHeight * 0.5f, 0.1f), brown);
                     Art.Model("Town/lantern", transform, new Vector3(x, RailHeight, z), LanternSize);
                 }

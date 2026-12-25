@@ -9,7 +9,7 @@ namespace Bento.Mechanics
     /// por tipo, em cache, já em metros e em pé (o giro do Vida é no eixo y). A cor do vértice escurece os fundos
     /// (furo, pé) e o alfa guarda a altura, para um material só por tipo dar conta do degradê.
     /// </summary>
-    internal static class PecaMesh
+    public static class PecaMesh
     {
         private static readonly Dictionary<string, Mesh> Cache = new Dictionary<string, Mesh>();
 
@@ -158,6 +158,303 @@ namespace Bento.Mechanics
             return mesh;
         }
 
+        // ---- Bloco B: peças de pisar (tábua, vareta, corda, mola, toco, folha, tampa) ----
+
+        /// <summary>
+        /// Escala de lado das varetas e cordas: a malha é feita mais larga e o objeto afina de volta. As varreduras de
+        /// colisão tratam por vareta (não é piso) o desenho com escala menor que 0,15, como as barras de antes.
+        /// </summary>
+        public const float ThinScale = 0.1f;
+
+        private const float PlankInsetStepM = 0.02f;   // m: passo do recuo de cada ponta da tábua
+        private const int PlankInsetSteps = 4;         // recuos de 0, 2, 4 ou 6 cm (menos que meia casa da varredura de piso)
+        private const float PlankBevelM = 0.05f;       // m: raio máximo da quina da tábua
+        private const float RopeSwayM = 0.07f;         // m que o meio da corda balança no vento
+        private const int RopeSegments = 10, RopeSides = 5;
+        private const int CoilPerTurn = 8, CoilSides = 4;
+
+        // Número de 0 a 32767 que só depende de n: a mesma tábua sai sempre igual.
+        private static int Hash(int n)
+        {
+            unchecked
+            {
+                var h = (uint)n * 2654435761u;
+                h ^= h >> 15;
+                return (int)(h & 0x7fff);
+            }
+        }
+
+        /// <summary>
+        /// Tábua macia no lugar da caixa de antes: quinas redondas e pontas recuadas de 0 a 6 cm cada uma (comprimentos
+        /// desiguais), nunca maior que a caixa. center e sizeM são os da caixa; seed é o número da tábua.
+        /// </summary>
+        public static GameObject Plank(Transform parent, Vector3 center, Vector3 sizeM, Color color, int seed, int steps = 2)
+        {
+            var alongX = sizeM.x >= sizeM.z;
+            float a = PlankInsetStepM * (Hash(seed * 2) % PlankInsetSteps), b = PlankInsetStepM * (Hash(seed * 2 + 1) % PlankInsetSteps);
+            var size = sizeM;
+            if (alongX) { size.x = Mathf.Max(0.1f, size.x - a - b); center.x += (a - b) * 0.5f; }
+            else { size.z = Mathf.Max(0.1f, size.z - a - b); center.z += (a - b) * 0.5f; }
+            var bevel = Mathf.Min(PlankBevelM, Mathf.Min(size.y, alongX ? size.z : size.x) * 0.4f);
+            return Art.Soft(RoundMesh.SoftBox(size, bevel, steps), parent, center, color);
+        }
+
+        /// <summary>
+        /// Vareta de torno em pé, com o pé em y = 0 e pontas redondas; capM > 0 põe uma bola desse raio no topo.
+        /// widen alarga só os raios (para a peça afinar de volta com ThinScale).
+        /// </summary>
+        public static Mesh Rod(float radiusM, float lengthM, int sides = 6, float capM = 0f, float widen = 1f)
+        {
+            float r = radiusM, length = lengthM, round = Mathf.Min(r, length * 0.25f);
+            var profile = new List<Vector2> { Vector2.zero, new Vector2(r * 0.75f * widen, round * 0.3f), new Vector2(r * widen, round) };
+            if (capM > 0f)
+            {
+                profile.Add(new Vector2(r * widen, length - capM * 1.7f));
+                profile.Add(new Vector2(capM * 0.8f * widen, length - capM * 1.45f));
+                profile.Add(new Vector2(capM * widen, length - capM * 0.85f));
+                profile.Add(new Vector2(capM * 0.7f * widen, length - capM * 0.2f));
+            }
+            else
+            {
+                profile.Add(new Vector2(r * widen, length - round));
+                profile.Add(new Vector2(r * 0.75f * widen, length - round * 0.3f));
+            }
+            profile.Add(new Vector2(0f, length));
+            return RoundMesh.Lathe(profile, sides);
+        }
+
+        /// <summary>
+        /// Vareta (poste, corrimão, degrau) do pé foot até lengthM adiante na direção along (padrão: para cima), já com a
+        /// escala fina. capM > 0 põe a bola no fim.
+        /// </summary>
+        public static GameObject Stick(Transform parent, Vector3 foot, float radiusM, float lengthM, Color color, float capM = 0f, int sides = 6, Vector3? along = null)
+        {
+            var go = Art.Soft(Rod(radiusM, lengthM, sides, capM, 1f / ThinScale), parent, foot, color);
+            go.transform.localScale = new Vector3(ThinScale, 1f, ThinScale);
+            if (along.HasValue) go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, along.Value);
+            return go;
+        }
+
+        /// <summary>
+        /// Corda com barriga entre dois pontos da mesma altura: sai de from e vai lengthM no eixo z, descendo sagM no
+        /// meio. As pontas ficam presas e o meio balança no vento (vida no shader). Já vem com a escala fina.
+        /// </summary>
+        public static GameObject Rope(Transform parent, Vector3 from, float lengthM, float sagM, Color color, float radiusM = 0.03f)
+        {
+            var length = Mathf.Max(0.1f, Mathf.Round(lengthM * 10f) / 10f);
+            var key = $"rope {length:0.0} {sagM:0.00} {radiusM:0.000}";
+            if (!Made(key, out var mesh))
+            {
+                var draft = new Draft();
+                for (var k = 0; k <= RopeSegments; k++)
+                {
+                    var u = k / (float)RopeSegments;
+                    var belly = 4f * u * (1f - u);
+                    var center = new Vector3(0f, -sagM * belly, length * u);
+                    var tangent = new Vector3(0f, -sagM * 4f * (1f - 2f * u), length).normalized;
+                    var up = new Vector3(0f, tangent.z, -tangent.y);
+                    for (var s = 0; s <= RopeSides; s++)
+                    {
+                        var a = s * Mathf.PI * 2f / RopeSides;
+                        float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
+                        // x mais largo na malha (o objeto afina); a normal compensa para sair redonda no mundo.
+                        draft.Add(center + new Vector3(cos * radiusM / ThinScale, 0f, 0f) + up * (sin * radiusM),
+                            new Vector3(cos * ThinScale, 0f, 0f) + up * sin, Color.white, belly);
+                    }
+                }
+                var ring = RopeSides + 1;
+                for (var k = 0; k < RopeSegments; k++)
+                    for (var s = 0; s < RopeSides; s++)
+                    {
+                        int i = k * ring + s;
+                        draft.Quad(i, i + 1, i + ring + 1, i + ring);
+                    }
+                mesh = Keep(key, draft.Bake("pecaRope"));
+            }
+            var go = Art.Soft(mesh, parent, from, color);
+            go.transform.localScale = new Vector3(ThinScale, 1f, 1f);
+            Vida.Mark(go, Vida.Kind.Sway, RopeSwayM);
+            return go;
+        }
+
+        /// <summary>Mola de arame em espiral, em pé, do y = 0 até heightM: raio da espiral, voltas e raio do arame.</summary>
+        public static Mesh Coil(float radiusM, float heightM, int turns, float wireM)
+        {
+            var key = $"coil {radiusM:0.00} {heightM:0.00} {turns} {wireM:0.000}";
+            if (Made(key, out var mesh)) return mesh;
+            var draft = new Draft();
+            var segments = turns * CoilPerTurn;
+            var twist = turns * Mathf.PI * 2f;
+            for (var k = 0; k <= segments; k++)
+            {
+                var u = k / (float)segments;
+                float cos = Mathf.Cos(u * twist), sin = Mathf.Sin(u * twist);
+                var radial = new Vector3(cos, 0f, sin);
+                var center = radial * radiusM + Vector3.up * (u * heightM);
+                var tangent = new Vector3(-sin * radiusM * twist, heightM, cos * radiusM * twist).normalized;
+                var across = Vector3.Cross(tangent, radial);
+                for (var s = 0; s <= CoilSides; s++)
+                {
+                    var a = s * Mathf.PI * 2f / CoilSides;
+                    var dir = radial * Mathf.Cos(a) + across * Mathf.Sin(a);
+                    draft.Add(center + dir * wireM, dir, Color.white);
+                }
+            }
+            var ring = CoilSides + 1;
+            for (var k = 0; k < segments; k++)
+                for (var s = 0; s < CoilSides; s++)
+                {
+                    int i = k * ring + s;
+                    draft.Quad(i, i + 1, i + ring + 1, i + ring);
+                }
+            return Keep(key, draft.Bake("pecaCoil"));
+        }
+
+        /// <summary>
+        /// Toco de árvore com o topo em y = 0 e heightM para baixo, dentro do cilindro de raio radiusM: casca mais
+        /// escura (bark, fração da cor do material), beirada redonda e anéis no corte de cima.
+        /// </summary>
+        public static Mesh Log(float radiusM, float heightM, Color bark)
+        {
+            var key = $"log {radiusM:0.00} {heightM:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            float r = radiusM, h = heightM;
+            Color wood = Color.white, ring = new Color(0.8f, 0.78f, 0.74f);
+            return Keep(key, Turn("pecaLog", 10, false,
+                (0f, -h, bark), (r * 0.92f, -h, bark), (r * 0.92f, -0.2f, bark), (r, -0.12f, bark), (r, -0.04f, bark), (r * 0.95f, 0f, bark),
+                (r * 0.95f, 0f, wood), (r * 0.64f, 0f, ring), (r * 0.56f, 0f, wood), (r * 0.3f, 0f, ring), (r * 0.22f, 0f, wood), (0f, 0f, wood)));
+        }
+
+        /// <summary>
+        /// Folha de vitória-régia: disco de raio radiusM com o topo em y = 0, fundo em -thickM, borda levantada e nervuras
+        /// claras em estrela. O material leva a cor clara; rim e leaf são as frações que escurecem a borda e a folha.
+        /// </summary>
+        public static Mesh Pad(float radiusM, float thickM, Color leaf, Color rim)
+        {
+            const int Sides = 16;
+            var key = $"pad {radiusM:0.00} {thickM:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            float r = radiusM, lip = 0.16f;
+            // (raio, altura, cor); a penúltima volta alterna clara e escura: são as nervuras.
+            var profile = new (float r, float y, Color tint)[]
+            {
+                (0f, -thickM, rim), (r * 0.86f, -thickM, rim), (r * 0.98f, -thickM * 0.4f, rim), (r, 0.06f, rim), (r * 0.96f, lip, rim),
+                (r * 0.9f, lip * 0.85f, rim), (r * 0.84f, 0f, leaf), (r * 0.5f, 0f, leaf), (r * 0.12f, 0f, Color.white), (0f, 0f, Color.white),
+            };
+            var draft = new Draft();
+            var ringSize = Sides + 1;
+            for (var k = 0; k < profile.Length; k++)
+            {
+                var next = profile[Mathf.Min(k + 1, profile.Length - 1)];
+                var prev = profile[Mathf.Max(k - 1, 0)];
+                var n = new Vector2(next.y - prev.y, -(next.r - prev.r)).normalized;
+                for (var s = 0; s <= Sides; s++)
+                {
+                    var a = s * Mathf.PI * 2f / Sides;
+                    float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
+                    var tint = k == 7 && s % 2 == 0 ? Color.white : profile[k].tint;
+                    draft.Add(new Vector3(cos * profile[k].r, profile[k].y, sin * profile[k].r), new Vector3(cos * n.x, n.y, sin * n.x), tint);
+                }
+            }
+            for (var k = 0; k < profile.Length - 1; k++)
+                for (var s = 0; s < Sides; s++)
+                {
+                    int i = k * ringSize + s;
+                    draft.Quad(i, i + ringSize, i + ringSize + 1, i + 1);
+                }
+            return Keep(key, draft.Bake("pecaPad"));
+        }
+
+        /// <summary>Flor de oito pétalas gordinhas com miolo, numa malha só (o material leva a cor clara das pétalas). 82 triângulos.</summary>
+        public static Mesh Flower()
+        {
+            const int Petals = 8, CoreSides = 6;
+            if (Made("flower", out var mesh)) return mesh;
+            var draft = new Draft();
+            var dark = new Color(1f, 0.78f, 0.89f);
+            var yolk = new Color(1f, 1f, 0.4f);
+            for (var i = 0; i < Petals; i++)
+            {
+                var a = i * Mathf.PI * 2f / Petals;
+                var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                var side = new Vector3(dir.z, 0f, -dir.x);
+                var tint = i % 2 == 0 ? dark : Color.white;
+                var mid = dir * 0.2f + Vector3.up * 0.11f;
+                var root = draft.Add(dir * 0.05f + Vector3.up * 0.07f, Vector3.up * 0.3f - dir, tint);
+                var tip = draft.Add(dir * 0.34f + Vector3.up * 0.2f, Vector3.up * 0.3f + dir, tint);
+                var left = draft.Add(mid + side * 0.09f, side, tint);
+                var right = draft.Add(mid - side * 0.09f, -side, tint);
+                var top = draft.Add(mid + Vector3.up * 0.05f, Vector3.up, tint);
+                var under = draft.Add(mid - Vector3.up * 0.04f, Vector3.down, tint);
+                draft.Tri(root, left, top); draft.Tri(root, top, right); draft.Tri(left, tip, top); draft.Tri(top, tip, right);
+                draft.Tri(root, under, left); draft.Tri(root, right, under); draft.Tri(left, under, tip); draft.Tri(under, right, tip);
+            }
+            var rings = new (float r, float y)[] { (0.08f, 0.1f), (0.06f, 0.17f), (0f, 0.19f) };
+            var first = draft.Verts.Count;
+            for (var k = 0; k < rings.Length; k++)
+                for (var s = 0; s <= CoreSides; s++)
+                {
+                    var a = s * Mathf.PI * 2f / CoreSides;
+                    var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    draft.Add(outward * rings[k].r + Vector3.up * rings[k].y, outward * (1f - k * 0.5f) + Vector3.up * (k * 0.5f + 0.1f), yolk);
+                }
+            for (var k = 0; k < rings.Length - 1; k++)
+                for (var s = 0; s < CoreSides; s++)
+                {
+                    int i = first + k * (CoreSides + 1) + s;
+                    draft.Quad(i, i + CoreSides + 1, i + CoreSides + 2, i + 1);
+                }
+            return Keep("flower", draft.Bake("pecaFlower"));
+        }
+
+        /// <summary>
+        /// Tampa abaulada de baú: meio cano deitado no eixo x, com a dobradiça em z = 0, a frente em z = depthM e a base
+        /// em y = 0, subindo riseM no meio. As pontas levam uma cinta de bandM na cor band (fração da cor do material).
+        /// </summary>
+        public static Mesh Lid(float widthM, float depthM, float riseM, float bandM, Color band)
+        {
+            const int Arc = 6;
+            var key = $"lid {widthM:0.00} {depthM:0.00} {riseM:0.00} {bandM:0.00}";
+            if (Made(key, out var mesh)) return mesh;
+            var draft = new Draft();
+            float half = widthM * 0.5f, reach = depthM * 0.5f;
+            var stations = new (float x, Color tint)[]
+            {
+                (-half, band), (-half + bandM, band), (-half + bandM, Color.white), (half - bandM, Color.white), (half - bandM, band), (half, band),
+            };
+            foreach (var (x, tint) in stations)
+                for (var k = 0; k <= Arc; k++)
+                {
+                    var a = k * Mathf.PI / Arc;
+                    draft.Add(new Vector3(x, Mathf.Sin(a) * riseM, reach - Mathf.Cos(a) * reach), new Vector3(0f, Mathf.Sin(a) / riseM, -Mathf.Cos(a) / reach), tint);
+                }
+            for (var i = 0; i < stations.Length - 1; i++)
+                for (var k = 0; k < Arc; k++)
+                {
+                    int v = i * (Arc + 1) + k;
+                    draft.Quad(v, v + 1, v + Arc + 2, v + Arc + 1);
+                }
+            // Pontas fechadas (leque) e fundo chato.
+            for (var end = -1; end <= 1; end += 2)
+            {
+                var normal = Vector3.right * end;
+                var hub = draft.Add(new Vector3(half * end, 0f, reach), normal, band);
+                var rim = draft.Verts.Count;
+                for (var k = 0; k <= Arc; k++)
+                {
+                    var a = k * Mathf.PI / Arc;
+                    draft.Add(new Vector3(half * end, Mathf.Sin(a) * riseM, reach - Mathf.Cos(a) * reach), normal, band);
+                }
+                for (var k = 0; k < Arc; k++) draft.Tri(hub, rim + k, rim + k + 1);
+            }
+            var floor = draft.Add(new Vector3(-half, 0f, 0f), Vector3.down, band);
+            draft.Add(new Vector3(half, 0f, 0f), Vector3.down, band);
+            draft.Add(new Vector3(half, 0f, depthM), Vector3.down, band);
+            draft.Add(new Vector3(-half, 0f, depthM), Vector3.down, band);
+            draft.Quad(floor, floor + 1, floor + 2, floor + 3);
+            return Keep(key, draft.Bake("pecaLid"));
+        }
+
         // ---- Construtores ----
 
         // Rascunho de malha: cada triângulo se vira sozinho para o lado das normais dos seus vértices.
@@ -168,10 +465,19 @@ namespace Bento.Mechanics
             public readonly List<Color> Tints = new List<Color>();
             public readonly List<int> Tris = new List<int>();
 
+            // Alfa posto à mão (corda: quanto cada ponto balança); vazio = altura da peça, como nas outras.
+            public readonly List<float> Alphas = new List<float>();
+
             public int Add(Vector3 p, Vector3 n, Color tint)
             {
                 Verts.Add(p); Norms.Add(n.normalized); Tints.Add(tint);
                 return Verts.Count - 1;
+            }
+
+            public int Add(Vector3 p, Vector3 n, Color tint, float alpha)
+            {
+                Alphas.Add(alpha);
+                return Add(p, n, tint);
             }
 
             public void Tri(int a, int b, int c)
@@ -192,7 +498,7 @@ namespace Bento.Mechanics
                 for (var i = 0; i < colors.Length; i++)
                 {
                     Color32 c = Tints[i];
-                    c.a = (byte)Mathf.RoundToInt(255f * Mathf.InverseLerp(bottom, top, Verts[i].y));
+                    c.a = (byte)Mathf.RoundToInt(255f * (Alphas.Count == Verts.Count ? Mathf.Clamp01(Alphas[i]) : Mathf.InverseLerp(bottom, top, Verts[i].y)));
                     colors[i] = c;
                 }
                 var mesh = new Mesh { name = name };

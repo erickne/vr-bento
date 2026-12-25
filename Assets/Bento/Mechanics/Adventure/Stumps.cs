@@ -6,6 +6,8 @@ namespace Bento.Mechanics
     /// <summary>Travessia de troncos: cilindros sólidos em fila, cada um mais alto que o anterior se houver rise.</summary>
     public sealed class Stumps : MechanicBehaviour
     {
+        private const float StepDip = 1.2f;          // fração da afundadinha do toco ao ser pisado
+
         /// <summary>Quantos troncos foram criados.</summary>
         public int Count { get; private set; }
 
@@ -30,7 +32,16 @@ namespace Bento.Mechanics
                 var mc = stump.AddComponent<MeshCollider>();
                 mc.sharedMesh = stump.GetComponent<MeshFilter>().sharedMesh;
                 mc.convex = true;
-                Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, topY - 0.01f, i * gap),
+                if (Vida.On)
+                {
+                    // O cilindro fica só de colisor; o desenho é um toco de torno (casca, beirada redonda, anéis) que afunda ao pisar.
+                    DestroyImmediate(stump.GetComponent<MeshRenderer>());
+                    DestroyImmediate(stump.GetComponent<MeshFilter>());
+                    var bark01 = new Color(bark.r / top.r, bark.g / top.g, bark.b / top.b);
+                    var log = Art.Soft(PecaMesh.Log(radius, height, bark01), transform, new Vector3(0f, topY, i * gap), top);
+                    Pisada.Watch(log.transform, Game, new Vector3(0f, topY, i * gap), new Vector2(radius, radius), StepDip);
+                }
+                else Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, topY - 0.01f, i * gap),
                     new Vector3(radius * 1.8f, 0.01f, radius * 1.8f), top);
                 Count++;
             }
