@@ -24,6 +24,8 @@ namespace Bento.Core
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
         private const float WallMarginM = 0.4f;           // a câmera para isto antes de uma parede entre ela e o alvo
         private const float WallMinDistM = 1.2f;          // nem a parede traz a câmera mais perto do alvo que isto
+        private const float FrameMaxTargetM = 9f;         // alvo mais alto que isto (fábrica, arena) enquadra como se tivesse isto
+        private const float DefaultFovDeg = 60f;          // sem câmera (teste): campo de visão vertical padrão
         private const int WallHits = 16;                  // quantos toques o raio da câmera lê de uma vez
         private const float ShotBlendSeconds = 0.6f;      // de uma tomada para a outra
         /// <summary>Segundos que a câmera leva para voltar para trás da criança no fim.</summary>
@@ -67,6 +69,7 @@ namespace Bento.Core
         private int _shot = -1;
         private bool _shotFallback;
         private Transform _shotTarget;
+        private readonly List<Renderer> _shotParts = new List<Renderer>();
         private Vector3 _shotPoint;
         private Pose _shotFrom;
         private Pose _pose;
@@ -469,7 +472,31 @@ namespace Bento.Core
                 _shotPoint = _hero;
                 _shotTarget = null;
             }
+            Parts(_shotFallback ? null : _shotTarget);
             if (_firstPerson) PointAt(_shotPoint, true);
+        }
+
+        // As peças que desenham o alvo (sem fumaça nem brilho): delas sai o tamanho para o enquadramento.
+        private void Parts(Transform target)
+        {
+            _shotParts.Clear();
+            if (target == null || target == _game?.Player?.Body) return;
+            foreach (var r in target.GetComponentsInChildren<Renderer>())
+                if (r is MeshRenderer || r is SkinnedMeshRenderer) _shotParts.Add(r);
+        }
+
+        // Caixa do alvo agora (as peças andam e crescem durante a tomada). Falso sem peça visível.
+        private bool TargetBox(out Bounds box)
+        {
+            box = default;
+            var any = false;
+            foreach (var r in _shotParts)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
+            }
+            if (any && box.size.y > FrameMaxTargetM) box.size = new Vector3(box.size.x, FrameMaxTargetM, box.size.z);
+            return any;
         }
 
         private CutsceneShot CurrentShot() => _shot >= 0 && _shot < _def.shots.Length ? _def.shots[_shot] : null;
@@ -488,7 +515,15 @@ namespace Bento.Core
             var pose = _shotFallback
                 ? CutsceneCamera.Hero(u, _hero, _heroForward, BipePoint())
                 : CutsceneCamera.Shot(shot.type, u, _hero, _heroForward, BipePoint(), _shotPoint, shot.dist, shot.lift);
-            pose = Unblock(pose, (_shotFallback ? _hero : _shotPoint) + Vector3.up * CutsceneCamera.TargetLookUpM);
+            var focus = (_shotFallback ? _hero : _shotPoint) + Vector3.up * CutsceneCamera.TargetLookUpM;
+            if (!_shotFallback && shot != null && TargetBox(out var box))
+            {
+                var fov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
+                var height = Mathf.Min(FrameMaxTargetM, Mathf.Max(box.size.y, Mathf.Max(box.size.x, box.size.z) * 0.6f));
+                pose = CutsceneCamera.Frame(pose, shot.type, box.center, height, fov);
+                focus = box.center;
+            }
+            pose = Unblock(pose, focus);
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
             if (_shot > 0 && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
             return pose;

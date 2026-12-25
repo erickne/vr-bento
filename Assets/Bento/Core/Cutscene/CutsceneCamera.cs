@@ -135,6 +135,48 @@ namespace Bento.Core
             return Aim(pos, mid);
         }
 
+        /// <summary>Fração da altura da tela que o alvo enquadrado deve ocupar (look, closeup, orbit).</summary>
+        public const float FrameFill = 0.34f;
+        private const float FrameMinFill = 0.24f;     // menor que isto o alvo some na tela: a câmera chega perto
+        private const float FrameMaxFill = 0.62f;     // maior que isto corta: a câmera recua
+        private const float CloseFill = 0.45f;        // closeup enche um pouco mais
+        private const float MinLookDownDeg = -4f;     // câmera no máximo um tico abaixo do meio do alvo (nada de "de baixo")
+        private const float MaxLookDownDeg = 38f;     // e no máximo assim de cima
+        private const float MinFrameM = 1.6f;         // nunca mais perto que isto do meio do alvo
+
+        /// <summary>
+        /// Enquadra o alvo (meio center, altura height em m) para tomadas look, closeup e orbit: a mesma direção
+        /// da câmera, mas na distância em que ele enche cerca de um terço da tela e sem olhar de baixo para cima.
+        /// Outras tomadas (céu, subida, descida, panorâmica, criança) voltam iguais.
+        /// </summary>
+        public static Pose Frame(Pose pose, string type, Vector3 center, float height, float fovDeg)
+        {
+            var close = type == Cutscene.ShotCloseup;
+            if (!close && type != Cutscene.ShotLook && type != Cutscene.ShotOrbit) return pose;
+            if (height <= 0.05f) return pose;
+            var away = pose.position - center;
+            var dist = away.magnitude;
+            if (dist < 1e-3f) return pose;
+            var half = Mathf.Tan(Mathf.Clamp(fovDeg, 20f, 100f) * 0.5f * Mathf.Deg2Rad);
+            var fill = height / (2f * dist * half);
+            var want = close ? CloseFill : FrameFill;
+            var target = dist;
+            if (fill < FrameMinFill || fill > FrameMaxFill || close) target = height / (2f * want * half);
+            target = Mathf.Max(MinFrameM, target);
+            // Ângulo de cima para baixo: dentro da faixa (o alvo no céu é visto de lado, não de baixo).
+            var flat = new Vector3(away.x, 0f, away.z);
+            if (flat.sqrMagnitude < 1e-4f) flat = -(pose.rotation * Vector3.forward);
+            flat.y = 0f;
+            flat = flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.back;
+            var raw = Mathf.Atan2(away.y, new Vector2(away.x, away.z).magnitude) * Mathf.Rad2Deg;
+            var steady = fill >= FrameMinFill && fill <= FrameMaxFill && raw >= MinLookDownDeg && raw <= MaxLookDownDeg;
+            if (type == Cutscene.ShotLook && steady) return pose;   // o look já enquadra bem: por cima do ombro, como estava
+            var elev = Mathf.Clamp(raw, MinLookDownDeg, MaxLookDownDeg) * Mathf.Deg2Rad;
+            var dir = flat * Mathf.Cos(elev) + Vector3.up * Mathf.Sin(elev);
+            var pos = center + dir * target;
+            return Aim(pos, center);
+        }
+
         /// <summary>Mistura duas poses (posição em linha reta, giro esférico).</summary>
         public static Pose Blend(Pose a, Pose b, float t)
         {
