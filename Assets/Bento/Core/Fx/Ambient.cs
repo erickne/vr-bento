@@ -115,12 +115,13 @@ namespace Bento.Core
             ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
             // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
             // pássaros cruzando o céu e sombra de nuvem passando no chão.
-            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.06f, 0.09f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.75f, new Color(0.68f, 0.76f, 0.9f), new Color(0.8f, 0.86f, 0.96f)))
+            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.06f, 0.09f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.9f, new Color(0.62f, 0.7f, 0.86f), new Color(0.86f, 0.9f, 1f)))
             {
                 Stretch = true, Wind = 0.6f,
-                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.09f, 0.13f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.8f, new Color(0.7f, 0.78f, 0.92f), new Color(0.82f, 0.88f, 0.97f))) { Stretch = true, Wind = 0.6f },
+                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.09f, 0.13f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.95f, new Color(0.64f, 0.72f, 0.88f), new Color(0.88f, 0.92f, 1f))) { Stretch = true, Wind = 0.6f },
             },
-            ["splashes"] = new Spec("Splashes", 12, 14f, 0.35f, 0.25f, 0.4f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.6f, new Color(0.85f, 0.92f, 1f), Color.white)) { Shape = Look.Ring },
+            // Respingos na caixa de perto (entre a câmera e a criança), maiores e mais vivos: de longe não se viam.
+            ["splashes"] = new Spec("Splashes", 12, 22f, 0.45f, 0.35f, 0.6f, 0f, 0f, 0f, BoxHeight.GroundNear, Tint(0.85f, new Color(0.88f, 0.94f, 1f), Color.white)) { Shape = Look.Ring },
             ["cave-fireflies"] = new Spec("Fireflies", 30, 4f, 7f, 0.1f, 0.18f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.55f, 1f, 0.85f), new Color(0.95f, 1f, 0.5f))) { Blink = true },
             ["ripples"] = new Spec("Ripples", 20, 6f, 1.8f, 0.6f, 1.1f, 0f, 0f, 0f, BoxHeight.Water, Tint(0.5f, new Color(0.9f, 0.97f, 1f), Color.white)) { Shape = Look.Ring },
             ["dust-motes"] = new Spec("DustMotes", 24, 5f, 6f, 0.05f, 0.09f, 0.1f, 0.3f, 0.35f, BoxHeight.Mid, Tint(0.7f, new Color(1f, 0.93f, 0.75f), new Color(1f, 1f, 0.9f))),
@@ -150,7 +151,7 @@ namespace Bento.Core
             }
         }
 
-        private enum BoxHeight { Low, Mid, Tall, Water, Ground, Sky, Near }
+        private enum BoxHeight { Low, Mid, Tall, Water, Ground, Sky, Near, GroundNear }
         private enum Look { Square, Ring, Disc, Bird }
         private const float SkyAboveM = 11f;         // m acima dos pés onde voam os pássaros
         private static readonly Dictionary<Look, Mesh> Meshes = new Dictionary<Look, Mesh>();
@@ -378,7 +379,7 @@ namespace Bento.Core
         {
             var rig = _game != null ? _game.Camera : null;
             var eye = rig != null && rig.Camera != null ? rig.Camera.transform : null;
-            var center = eye != null ? eye.position + rig.PlanarForward * (height == BoxHeight.Near ? NearAheadM : AheadM) : Vector3.zero;
+            var center = eye != null ? eye.position + rig.PlanarForward * (height == BoxHeight.Near || height == BoxHeight.GroundNear ? NearAheadM : AheadM) : Vector3.zero;
             var feetY = _game != null && _game.Player != null ? _game.Player.Body.position.y : 0f;
             float y, tall;
             switch (height)
@@ -386,14 +387,15 @@ namespace Bento.Core
                 case BoxHeight.Water: y = TerrainMesher.WaterSurfaceY + 0.12f; tall = 0.25f; break;
                 case BoxHeight.Low: y = feetY + 0.4f; tall = 2.2f; break;
                 case BoxHeight.Mid: y = feetY + 0.6f; tall = 5f; break;
-                case BoxHeight.Ground: y = feetY + 0.04f; tall = 0.02f; break;
+                case BoxHeight.Ground:
+                case BoxHeight.GroundNear: y = feetY + 0.04f; tall = 0.02f; break;
                 case BoxHeight.Sky: y = feetY + SkyAboveM; tall = 4f; break;
                 case BoxHeight.Near: y = (eye != null ? eye.position.y : feetY) + 0.8f; tall = NearTallM; break;
                 default: y = feetY + 3.5f; tall = 5f; break; // folhas e neve nascem no alto
             }
             ps.transform.position = new Vector3(center.x, y, center.z);
             var shape = ps.shape;
-            var wide = height == BoxHeight.Near ? NearBoxM : BoxWidthM;
+            var wide = height == BoxHeight.Near || height == BoxHeight.GroundNear ? NearBoxM : BoxWidthM;
             shape.scale = new Vector3(wide, tall, wide);
         }
     }
