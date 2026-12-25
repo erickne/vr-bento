@@ -12,6 +12,22 @@ namespace Bento.Mechanics
         private const float RailThickness = 0.08f;   // m
         private const float PostDepth = 12f;         // m que as estacas descem
         private const float PostWidth = 0.25f;       // m
+        private const float GuardHeight = 1f;        // m do colisor do corrimão (acima do desenho, para não pular por cima sem querer)
+        private const float GuardThickness = 0.15f;  // m do colisor do corrimão
+        private const float RailSampleM = 0.25f;     // m entre os pontos em que se procura uma entrada na borda
+        private const float GapPadM = 0.7f;          // m de passagem aberta para cada lado de um ponto de entrada
+        private const float MinRailM = 0.4f;         // m: trecho de corrimão mais curto que isto não sai
+        private const float ProbeOutM = 0.45f;       // m fora da borda em que se procura chão
+        private const float ProbeUpM = 1.3f;         // m acima do topo de onde o raio desce
+        private const float ProbeDownM = 1f;         // m abaixo do topo que ainda é entrada (sobe pulando)
+        private const float StepUpM = 0.6f;          // m acima do topo que ainda é entrada (desce do outro lado)
+        private const float LadderNearM = 1.2f;      // m da borda em que a escada de mão ou o cabo contam como entrada
+        private const float LadderJumpM = 3.5f;      // m à frente do topo da escada de mão em que ainda se pula para o deque
+        private const float ZipTrackM = 4f;          // m do começo do cabo da tirolesa em que se procura a borda
+
+        private bool _railPending;
+        private float _railW, _railD;
+        private Color _railColor;
 
         protected override void OnInit(Params args)
         {
@@ -37,28 +53,153 @@ namespace Bento.Mechanics
             box.center = new Vector3(0f, -thick * 0.5f, 0f);
             box.size = new Vector3(w, thick, d);
 
-            if (args.GetBool("rail")) BuildRails(w, d, color);
+            if (args.GetBool("rail")) { _railW = w; _railD = d; _railColor = color; _railPending = true; }
             if (args.GetBool("posts")) BuildPosts(w, d, thick, color);
         }
 
-        /// <summary>Guarda-corpo baixo nas bordas longas, só visual.</summary>
+        // O corrimão sai no primeiro quadro, quando o resto da fase (chão, outras peças) já existe: precisa saber por onde
+        // se entra no deque para deixar a passagem aberta.
+        private void Start()
+        {
+            if (!_railPending) return;
+            _railPending = false;
+            BuildRails(_railW, _railD, _railColor);
+        }
+
+        /// <summary>
+        /// Guarda-corpo nas bordas longas, firme como o desenho (antes era só desenho e o corpo passava por ele). Onde a
+        /// criança entra ou sai do deque (chão, outra peça ou o topo de uma escada de mão encostados na borda) ele abre
+        /// uma passagem: o corrimão é só dos lados.
+        /// </summary>
         private void BuildRails(float w, float d, Color color)
         {
             var alongX = w >= d;
             var length = alongX ? w : d;
             var offset = (alongX ? d : w) * 0.5f - RailThickness;
+            Physics.SyncTransforms(); // peças criadas neste quadro ainda não estão no lugar para os raios
+            var root = Game != null ? Game.LevelRoot : null;
+            var ladders = root != null ? root.GetComponentsInChildren<Ladder>(true) : new Ladder[0];
+            var ziplines = root != null ? root.GetComponentsInChildren<Zipline>(true) : new Zipline[0];
+            var sleeping = SleepingColliders();
+            var n = Mathf.Max(1, Mathf.RoundToInt(length / RailSampleM));
             for (var side = -1; side <= 1; side += 2)
             {
-                var center = alongX ? new Vector3(0f, RailHeight, side * offset) : new Vector3(side * offset, RailHeight, 0f);
-                var size = alongX ? new Vector3(length, RailThickness, RailThickness) : new Vector3(RailThickness, RailThickness, length);
-                Art.Part(PrimitiveType.Cube, transform, center, size, color);
-                for (var end = -1; end <= 1; end += 2)
+                var outward = alongX ? new Vector3(0f, 0f, side) : new Vector3(side, 0f, 0f);
+                var tangent = alongX ? Vector3.right : Vector3.forward;
+                var edge = outward * (offset + RailThickness);
+                // Pontos ao longo da borda onde se entra; depois cada um abre GapPadM para cada lado.
+                var open = new bool[n + 1];
+                for (var i = 0; i <= n; i++)
+                    open[i] = Entrance(edge + tangent * (-length * 0.5f + length * i / n), outward, ladders, ziplines, sleeping);
+                var shut = new bool[n + 1];
+                for (var i = 0; i <= n; i++)
                 {
-                    var shift = end * (length * 0.5f - RailThickness);
-                    var post = alongX ? new Vector3(shift, RailHeight * 0.5f, side * offset) : new Vector3(side * offset, RailHeight * 0.5f, shift);
-                    Art.Part(PrimitiveType.Cube, transform, post, new Vector3(RailThickness, RailHeight, RailThickness), color);
+                    shut[i] = true;
+                    for (var j = 0; j <= n && shut[i]; j++)
+                        if (open[j] && Mathf.Abs(i - j) * length / n <= GapPadM) shut[i] = false;
+                }
+                // Cada trecho fechado vira um pedaço de corrimão com estaca nas pontas.
+                for (var i = 0; i <= n;)
+                {
+                    if (!shut[i]) { i++; continue; }
+                    var j = i;
+                    while (j + 1 <= n && shut[j + 1]) j++;
+                    var a = -length * 0.5f + length * i / n;
+                    var b = -length * 0.5f + length * j / n;
+                    if (i == 0) a = -length * 0.5f;
+                    if (j == n) b = length * 0.5f;
+                    if (b - a >= MinRailM) RailPiece(outward * offset, tangent, a, b, alongX, color);
+                    i = j + 1;
                 }
             }
+        }
+
+        private void RailPiece(Vector3 line, Vector3 tangent, float a, float b, bool alongX, Color color)
+        {
+            var span = b - a;
+            var mid = line + tangent * ((a + b) * 0.5f);
+            var size = alongX ? new Vector3(span, RailThickness, RailThickness) : new Vector3(RailThickness, RailThickness, span);
+            Art.Part(PrimitiveType.Cube, transform, mid + Vector3.up * RailHeight, size, color);
+            foreach (var t in new[] { a + RailThickness * 0.5f, b - RailThickness * 0.5f })
+                Art.Part(PrimitiveType.Cube, transform, line + tangent * t + Vector3.up * (RailHeight * 0.5f), new Vector3(RailThickness, RailHeight, RailThickness), color);
+            // Colisor do deque até acima do corrimão: segura quem anda contra ele e quem pula encostado.
+            var guard = new GameObject("RailGuard");
+            guard.transform.SetParent(transform, false);
+            guard.transform.localPosition = mid + Vector3.up * (GuardHeight * 0.5f);
+            guard.AddComponent<BoxCollider>().size = alongX ? new Vector3(span, GuardHeight, GuardThickness) : new Vector3(GuardThickness, GuardHeight, span);
+        }
+
+        // Entra-se pela borda neste ponto (local, no nível do topo)? Chão de pé logo fora, perto da altura do deque, ou o
+        // ponto em que uma escada de mão solta a criança em cima, rente à borda.
+        private bool Entrance(Vector3 edgeLocal, Vector3 outwardLocal, Ladder[] ladders, Zipline[] ziplines, Bounds[] sleeping)
+        {
+            var top = transform.position.y;
+            var edge = transform.TransformPoint(edgeLocal);
+            var probe = transform.TransformPoint(edgeLocal + outwardLocal * ProbeOutM);
+            var hits = Physics.RaycastAll(probe + Vector3.up * ProbeUpM, Vector3.down, ProbeUpM + ProbeDownM, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                if (h.collider.transform.IsChildOf(transform) || h.collider is CharacterController || h.normal.y < 0.7f) continue;
+                if (h.point.y >= top - ProbeDownM && h.point.y <= top + StepUpM) return true;
+            }
+            // Ponte que só aparece com sinal: o colisor ainda está desligado, mas é passagem.
+            foreach (var b in sleeping)
+                if (probe.x >= b.min.x && probe.x <= b.max.x && probe.z >= b.min.z && probe.z <= b.max.z
+                    && b.max.y >= top - ProbeDownM && b.max.y <= top + StepUpM) return true;
+            foreach (var ladder in ladders)
+            {
+                if (ladder == null) continue;
+                var topY = float.MinValue;
+                foreach (var r in ladder.GetComponentsInChildren<Renderer>(true)) topY = Mathf.Max(topY, r.bounds.max.y);
+                if (topY == float.MinValue) continue;
+                var p = ladder.transform.position;
+                // O topo solta a criança à frente da escada: entra no deque andando ou pulando reto para a frente.
+                var ahead = ladder.transform.forward; ahead.y = 0f;
+                if (Mathf.Abs(topY - top) <= StepUpM && ahead.sqrMagnitude > 1e-4f && NearTrack(new Vector3(p.x, 0f, p.z), ahead.normalized, edge, LadderJumpM))
+                    return true;
+                // O pé da escada também: quem desce do deque por ela passa pela borda.
+                var foot = p - edge; foot.y = 0f;
+                if (Mathf.Abs(p.y - top) <= StepUpM && foot.magnitude <= LadderNearM) return true;
+            }
+            // Tirolesa que parte do deque: o cabo passa por cima da borda com a criança pendurada.
+            foreach (var zip in ziplines)
+            {
+                if (zip == null || Mathf.Abs(zip.transform.position.y - top) > StepUpM) continue;
+                var start = zip.transform.position; start.y = 0f;
+                var away = zip.Direction; away.y = 0f;
+                if (away.sqrMagnitude > 1e-4f && NearTrack(start, away.normalized, edge, ZipTrackM)) return true;
+            }
+            return false;
+        }
+
+        // A borda (ponto edge) fica a até LadderNearM da reta que sai de start na direção dir, nos primeiros reach metros?
+        private static bool NearTrack(Vector3 start, Vector3 dir, Vector3 edge, float reach)
+        {
+            var flat = edge; flat.y = 0f;
+            var along = Mathf.Clamp(Vector3.Dot(flat - start, dir), 0f, reach);
+            return (start + dir * along - flat).magnitude <= LadderNearM;
+        }
+
+        // Colisores desligados da fase (ponte que espera o sinal), como caixas no mundo.
+        private Bounds[] SleepingColliders()
+        {
+            if (Game == null || Game.LevelRoot == null) return new Bounds[0];
+            var list = new System.Collections.Generic.List<Bounds>();
+            foreach (var c in Game.LevelRoot.GetComponentsInChildren<Collider>(true))
+            {
+                if (c.isTrigger || c.transform.IsChildOf(transform) || c is CharacterController || c is MeshCollider) continue;
+                if (c.enabled && c.gameObject.activeInHierarchy) continue;
+                if (c is BoxCollider box)
+                {
+                    var center = c.transform.TransformPoint(box.center);
+                    var ext = Vector3.Scale(box.size * 0.5f, c.transform.lossyScale);
+                    var b = new Bounds(center, Vector3.zero);
+                    for (var k = 0; k < 8; k++)
+                        b.Encapsulate(center + c.transform.rotation * new Vector3((k & 1) == 0 ? -ext.x : ext.x, (k & 2) == 0 ? -ext.y : ext.y, (k & 4) == 0 ? -ext.z : ext.z));
+                    list.Add(b);
+                }
+            }
+            return list.ToArray();
         }
 
         /// <summary>Quatro estacas nos cantos descendo até o chão, só visual.</summary>

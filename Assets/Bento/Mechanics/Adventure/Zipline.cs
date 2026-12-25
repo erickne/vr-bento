@@ -49,6 +49,9 @@ namespace Bento.Mechanics
         /// <summary>Verdadeiro se a última descida acabou porque o corpo encostou em algo no meio do cabo.</summary>
         public bool LastStoppedByWall { get; private set; }
 
+        /// <summary>Direção do cabo, do topo do poste de partida ao de chegada.</summary>
+        public Vector3 Direction => _dir;
+
         protected override void OnInit(Params args)
         {
             _speed = Mathf.Max(0.1f, args.GetFloat("speed", 7f));

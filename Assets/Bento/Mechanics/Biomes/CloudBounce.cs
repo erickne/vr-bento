@@ -15,7 +15,9 @@ namespace Bento.Mechanics
         private const float SquashSeconds = 0.3f;
 
         private float _height = 4.5f;                // m do quique normal
-        private float _radius = 1.2f;
+        private const float DefaultRadius = 1.2f;    // m do argumento radius quando não vem: a nuvem do desenho
+        private float _radius = DefaultRadius;
+        private float _halfX = DefaultRadius, _halfZ = DefaultRadius;   // m: meia largura e meio fundo da nuvem desenhada
         private Transform _cloud;
         private float _squash;
         private float _cooldown;
@@ -26,7 +28,7 @@ namespace Bento.Mechanics
         protected override void OnInit(Params args)
         {
             _height = Mathf.Max(1f, args.GetFloat("height", 4.5f));
-            _radius = args.GetFloat("radius", 1.2f);
+            _radius = args.GetFloat("radius", DefaultRadius);
             _cloud = new GameObject("Cloud").transform;
             _cloud.SetParent(transform, false);
             var white = Color.white;
@@ -41,9 +43,26 @@ namespace Bento.Mechanics
             BiomeArt.Puff(_cloud, new Vector3(0.5f, 0.7f, 0.25f), 0.7f, white);
             BiomeArt.Puff(_cloud, new Vector3(-1.25f, 0.15f, -0.2f), 0.7f, new Color(0.95f, 0.97f, 1f));
             BiomeArt.Puff(_cloud, new Vector3(1.3f, 0.15f, 0.15f), 0.75f, new Color(0.95f, 0.97f, 1f));
+            DrawnReach();
             // Brilhinhos subindo: mostram que ela joga para cima.
             BiomeArt.Particles(_cloud, new Vector3(0f, 0.9f, 0f), new Color(1f, 0.95f, 0.6f, 0.9f), 0.08f, 1.2f, 4f,
                 new Vector3(0.2f, 1.6f, 0.2f), _radius * 0.6f, 0f, 8);
+        }
+
+        // Quica onde a nuvem está desenhada: elipse que cobre as bolotas (a nuvem é mais larga que funda). O radius da
+        // fase aumenta ou diminui a elipse na mesma proporção.
+        private void DrawnReach()
+        {
+            float hx = 0f, hz = 0f;
+            foreach (Transform puff in _cloud)
+            {
+                var half = puff.localScale * 0.5f;   // esfera primitiva: raio 0,5
+                hx = Mathf.Max(hx, Mathf.Abs(puff.localPosition.x) + half.x);
+                hz = Mathf.Max(hz, Mathf.Abs(puff.localPosition.z) + half.z);
+            }
+            var scale = _radius / DefaultRadius;
+            _halfX = Mathf.Max(0.1f, hx * scale);
+            _halfZ = Mathf.Max(0.1f, hz * scale);
         }
 
         private void Update()
@@ -59,9 +78,10 @@ namespace Bento.Mechanics
             if (Player == null || _cooldown > 0f) return;
 
             var feet = Player.Body.position;
-            var flat = new Vector2(feet.x - transform.position.x, feet.z - transform.position.z);
+            var local = transform.InverseTransformPoint(feet);
             var above = feet.y - (transform.position.y + TopHeight);
-            if (flat.magnitude > _radius || above > TopReach || above < -TopBelow) return;
+            var ex = local.x / _halfX; var ez = local.z / _halfZ;
+            if (ex * ex + ez * ez > 1f || above > TopReach || above < -TopBelow) return;
             if (!Player.Grounded && Player.Velocity.y > 0f) return; // subindo: deixa passar
 
             var held = Game.Input != null && Game.Input.Frame.JumpHeld;
