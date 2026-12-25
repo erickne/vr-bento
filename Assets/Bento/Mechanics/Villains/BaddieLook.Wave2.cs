@@ -603,6 +603,9 @@ namespace Bento.Mechanics
         }
 
         // Robô-máquina: caixa de metal com braços-canhão (pivôs ArmL/ArmR), antena (pivô Antenna) e esteiras (pivô Tracks).
+        private const float RobotFaceY = 1f;      // m: altura do meio da tela na caixa do robô
+        private const float RobotFaceZ = 0.45f;   // m: a face da frente da caixa (0,9 m de fundo)
+
         private void Robot(Transform p, Color c)
         {
             var red = new Color(0.9f, 0.25f, 0.2f);
@@ -610,8 +613,11 @@ namespace Bento.Mechanics
             foreach (var s in new[] { -1f, 1f }) P(PrimitiveType.Cube, tracks, new Vector3(s * 0.45f, 0.2f, 0f), new Vector3(0.35f, 0.4f, 1.1f), new Color(0.25f, 0.25f, 0.3f));
             // Máquina: canto mole pequeno, senão a tela e os olhos ficam soltos na frente de uma almofada.
             P(PrimitiveType.Cube, p, new Vector3(0f, 0.95f, 0f), new Vector3(1.2f, 1f, 0.9f), c, corner: MachineCornerFraction);
-            P(PrimitiveType.Cube, p, new Vector3(0f, 1f, 0.46f), new Vector3(0.8f, 0.45f, 0.02f), new Color(0.2f, 0.25f, 0.35f));
-            Eyes(p, 1.05f, 0.48f, 0.2f, 0.18f, red);
+            // A cara (tela e olhos) mora num pivô colado na frente da caixa. Solta no tronco, a tela virava "cabeça":
+            // girava em volta do pescoço e entrava na caixa quando o robô olhava de lado, e caía no jeito fraco.
+            var face = Pivot("Face", p, new Vector3(0f, RobotFaceY, RobotFaceZ));
+            P(PrimitiveType.Cube, face, new Vector3(0f, 0f, 0.01f), new Vector3(0.8f, 0.45f, 0.02f), new Color(0.2f, 0.25f, 0.35f));
+            Eyes(face, 0.05f, 0.03f, 0.2f, 0.18f, red);
             foreach (var s in new[] { -1f, 1f })
             {
                 var arm = Pivot(s < 0 ? "ArmL" : "ArmR", p, new Vector3(s * 0.75f, 1.05f, 0f));
