@@ -28,6 +28,8 @@ namespace Bento.Core
                 new Cosmetic("pantano_sapo", CosmeticSlot.Back, CosmeticWorld.Swamp, FrogPack),
                 new Cosmetic("nuvens_baloes", CosmeticSlot.Back, CosmeticWorld.Clouds, Balloons),
             });
+            // Depois dos 9: os do começo da jornada (fases 1 a 12), na ordem em que a criança os encontra.
+            Items.AddRange(EarlyItems());
             SpaceItems.AddRange(new[]
             {
                 new Cosmetic("lua_capacete", CosmeticSlot.Head, CosmeticWorld.Moon, BubbleHelmet),

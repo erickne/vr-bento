@@ -33,7 +33,7 @@ namespace Bento.Tests
             foreach (var world in CosmeticWorld.Space)
                 Assert.AreEqual(5, space.Count(c => c.World == world), world);
             var bipe = CosmeticCatalog.ForStory(StoryCatalog.Default).Select(c => c.Id).ToList();
-            Assert.AreEqual(48, bipe.Count, "a nave do Bipe tem os 39 de antes e os 9 do cartão 105");
+            Assert.AreEqual(54, bipe.Count, "a nave do Bipe tem os 39 de antes e os 15 do cartão 105");
             foreach (var c in space)
             {
                 CollectionAssert.DoesNotContain(bipe, c.Id, c.Id);

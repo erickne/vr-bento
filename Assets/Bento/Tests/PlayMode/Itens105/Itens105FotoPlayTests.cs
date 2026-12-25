@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Bento.App;
 using Bento.Core;
 using Bento.Core.Testing;
@@ -47,9 +48,10 @@ namespace Bento.Tests
             cam.enabled = false;
 
             // 1. Roupas novas no boneco.
-            for (var i = 0; i < CosmeticCatalog.Ids105.Length; i++)
+            var ids = CosmeticCatalog.Ids105.Concat(CosmeticCatalog.Ids105Inicio).ToArray();
+            for (var i = 0; i < ids.Length; i++)
             {
-                var item = CosmeticCatalog.Find(CosmeticCatalog.Ids105[i]);
+                var item = CosmeticCatalog.Find(ids[i]);
                 var root = new GameObject("Itens105Avatar_" + item.Id);
                 made.Add(root);
                 root.transform.position = new Vector3(i * SpacingM, 100f, 0f);
