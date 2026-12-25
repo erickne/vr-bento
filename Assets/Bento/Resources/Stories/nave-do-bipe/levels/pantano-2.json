@@ -386,6 +386,14 @@
    "z": -27.0,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "itempickup",
+   "x": -24.8,
+   "y": 8.0,
+   "z": 20.8,
+   "yaw": 0,
+   "args": "id=shield"
   }
  ],
  "missions": [
@@ -469,6 +477,9 @@
   "magnet",
   "jetpack",
   "icegun",
-  "boomerang"
+  "boomerang",
+  "springboots",
+  "lantern",
+  "shield"
  ]
 }

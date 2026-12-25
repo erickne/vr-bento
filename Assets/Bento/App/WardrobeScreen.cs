@@ -40,6 +40,11 @@ namespace Bento.App
         private const float CounterIconPx = 70f;
         private const int CounterFontPx = 52;
         private const float StickThreshold = 0.6f;
+        // Prateleira dos itens de uso (cartão 105), embaixo do boneco: até duas fileiras de seis.
+        private const float ShelfChipPx = 58f;
+        private const float ShelfGapPx = 8f;
+        private const int ShelfPerRow = 6;
+        private const float ShelfTopY = -396f;
         // Retrato do boneco
         private const int AvatarTexW = 512;
         private const int AvatarTexH = 768;
@@ -114,6 +119,11 @@ namespace Bento.App
         public IReadOnlyList<string> TileIds => _tileIds;
         /// <summary>Os mundos dos contadores no alto, na ordem da tela.</summary>
         public IReadOnlyList<string> CounterWorlds => _counterWorlds;
+        /// <summary>O cinto da partida. Com ele a sala mostra a prateleira dos itens de uso: achados acesos, os outros apagados e com cadeado.</summary>
+        public ItemBelt Belt { get; set; }
+        /// <summary>Os itens de uso mostrados na prateleira, na ordem do cinto (sem a bolha, que é de sempre).</summary>
+        public IReadOnlyList<string> ShelfItems => _shelfItems;
+        private readonly List<string> _shelfItems = new List<string>();
 
         /// <summary>Cria a sala, escondida, como filha de parent. input é opcional (joystick/teclado).</summary>
         public static WardrobeScreen Create(Transform parent, IInput input = null)
@@ -135,6 +145,7 @@ namespace Bento.App
             BuildCounters();
             BuildTabs();
             BuildAvatar();
+            BuildShelf();
             _canvas.gameObject.SetActive(true);
             SelectSlot(SelectedSlot);
         }
@@ -348,6 +359,33 @@ namespace Bento.App
                 var s = slot;
                 button.onClick.AddListener(() => SelectSlot(s));
                 _tabs.Add(tab);
+            }
+        }
+
+        // Itens de uso: um ícone por item do cinto. O que falta achar fica apagado e com cadeado, como as roupas.
+        private void BuildShelf()
+        {
+            _shelfItems.Clear();
+            if (Belt == null) return;
+            foreach (var item in Belt.Registered)
+                if (item != ItemBelt.Bubbler) _shelfItems.Add(item);
+            var c = new Vector2(0.5f, 0.5f);
+            for (var i = 0; i < _shelfItems.Count; i++)
+            {
+                var item = _shelfItems[i];
+                var owned = Belt.Owns(item);
+                var inRow = Mathf.Min(ShelfPerRow, _shelfItems.Count - (i / ShelfPerRow) * ShelfPerRow);
+                var rowWidth = inRow * ShelfChipPx + (inRow - 1) * ShelfGapPx;
+                var x = AvatarCenterX - rowWidth / 2f + (i % ShelfPerRow) * (ShelfChipPx + ShelfGapPx) + ShelfChipPx / 2f;
+                var y = ShelfTopY - (i / ShelfPerRow) * (ShelfChipPx + ShelfGapPx) - ShelfChipPx / 2f;
+                var chip = Panel("Tool_" + item, _content, owned ? TileOwned : TileMissing, c, c, new Vector2(x, y), new Vector2(ShelfChipPx, ShelfChipPx));
+                var icon = Picture("Icon", chip.transform, Icons.Get(Belt.IconOf(item)), c, c, Vector2.zero, Vector2.one * ShelfChipPx * 0.8f);
+                if (owned) continue;
+                icon.color = MissingTint;
+                var corner = new Vector2(ShelfChipPx * 0.3f, -ShelfChipPx * 0.26f);
+                var ring = Picture("LockRing", chip.transform, Icons.Get("ring"), c, c, corner + new Vector2(0f, 6f), new Vector2(14f, 14f));
+                ring.color = Gold;
+                Panel("LockBody", chip.transform, Gold, c, c, corner + new Vector2(0f, -3f), new Vector2(16f, 12f));
             }
         }
 

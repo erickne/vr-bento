@@ -24,16 +24,16 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void Historinha2TemNoveItensProprios_TresPorMundo_ESemColidirComANaveDoBipe()
+        public void Historinha2TemQuinzeItensProprios_CincoPorMundo_ESemColidirComANaveDoBipe()
         {
             var space = CosmeticCatalog.ForStory(Space);
-            Assert.AreEqual(9, space.Count);
-            Assert.AreEqual(9, space.Select(c => c.Id).Distinct().Count(), "ids repetidos");
+            Assert.AreEqual(15, space.Count);   // 9 de antes + 6 do cartão 105 (dois por mundo)
+            Assert.AreEqual(15, space.Select(c => c.Id).Distinct().Count(), "ids repetidos");
             CollectionAssert.AreEqual(CosmeticWorld.Space, CosmeticCatalog.Worlds(Space));
             foreach (var world in CosmeticWorld.Space)
-                Assert.AreEqual(3, space.Count(c => c.World == world), world);
+                Assert.AreEqual(5, space.Count(c => c.World == world), world);
             var bipe = CosmeticCatalog.ForStory(StoryCatalog.Default).Select(c => c.Id).ToList();
-            Assert.AreEqual(39, bipe.Count, "a nave do Bipe continua com os 39 de antes");
+            Assert.AreEqual(48, bipe.Count, "a nave do Bipe tem os 39 de antes e os 9 do cartão 105");
             foreach (var c in space)
             {
                 CollectionAssert.DoesNotContain(bipe, c.Id, c.Id);

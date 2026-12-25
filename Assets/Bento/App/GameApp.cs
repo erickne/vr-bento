@@ -392,6 +392,7 @@ namespace Bento.App
         private void ShowWardrobe()
         {
             _wardrobeScreen.Audio = Game.Audio;
+            _wardrobeScreen.Belt = Game.Items;
             Game.Audio?.Play(Cue.UiOpen);
             _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
         }

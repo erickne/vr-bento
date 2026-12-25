@@ -461,6 +461,14 @@
    "z": 9.0,
    "yaw": 0,
    "args": "w=15;d=2.6;look=wood;rail=true;posts=true"
+  },
+  {
+   "type": "itempickup",
+   "x": 3.2,
+   "y": 9.0,
+   "z": 14.2,
+   "yaw": 0,
+   "args": "id=springboots"
   }
  ],
  "missions": [
@@ -532,6 +540,7 @@
  ],
  "items": [
   "magnet",
-  "jetpack"
+  "jetpack",
+  "springboots"
  ]
 }
