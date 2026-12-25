@@ -144,6 +144,9 @@ namespace Bento.Core
             main.loop = true;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Local; // tamanho em metros, como os efeitos antigos
+            // Sem isto o Unity congela o sistema local (chama, halo) enquanto nenhuma câmera "viu" ele: na foto, no
+            // óculos e no primeiro quadro a chama macia sumia. Sistema do mundo já roda sempre; custa pouco.
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             main.maxParticles = Mathf.Max(1, max);
             main.startSpeed = 0f;
             var emission = ps.emission;
