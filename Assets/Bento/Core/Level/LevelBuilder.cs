@@ -18,7 +18,7 @@ namespace Bento.Core
             var theme = LevelTheme.For(def.theme);
             var meshes = TerrainMesher.Build(def);
             var ground = Art.Ground(def.theme);
-            AddSurface(root, "Tops", meshes[0], ground, true); // cor vem dos vértices
+            AddSurface(root, PathClearance.GroundTops, meshes[0], ground, true); // cor vem dos vértices
             AddSurface(root, "Sides", meshes[1], ground, true);
             AddWater(game, def, theme, root, meshes[2]);
             AbyssBuilder.Build(def, theme, def.theme, root);
@@ -38,6 +38,7 @@ namespace Bento.Core
             MeasureGround(def, level);
             SpawnThings(game, def, level);
             SpawnEntities(game, def, level);
+            FlushLift.Apply(def, level);
 
             var guard = root.gameObject.AddComponent<FallGuard>();
             guard.Init(game, MinTop(def));
@@ -50,6 +51,10 @@ namespace Bento.Core
                 game.Player.Teleport(level.SpawnPoint, level.SpawnYaw);
                 game.Player.RespawnPoint = level.SpawnPoint;
             }
+            // Gráfico novo (cartão 90): no nível Off não liga nada e o visual é o de antes.
+            Grafico.Apply(game, theme, root, level.Bounds);
+            // Terreno novo (cartão 96): só troca malhas de desenho; os colisores acima ficam como estão.
+            Terreno.Apply(game, def, root);
             return level;
         }
 
@@ -186,7 +191,7 @@ namespace Bento.Core
                     {
                         Game = game, Parent = level.Root, Position = at, Args = new Params(entry.args)
                     });
-                    if (spawned != null) level.Spawned.Add(spawned);
+                    if (spawned != null) { level.Spawned.Add(spawned); level.SpawnedTypes.Add(entry.type); level.SpawnedArgs.Add(entry.args ?? ""); }
                 }
             }
 
@@ -212,7 +217,7 @@ namespace Bento.Core
                 {
                     Game = game, Parent = level.Root, Position = new Vector3(e.x, e.y, e.z), Yaw = e.yaw, Args = new Params(e.args)
                 });
-                if (spawned != null) level.Spawned.Add(spawned);
+                if (spawned != null) { level.Spawned.Add(spawned); level.SpawnedTypes.Add(e.type); level.SpawnedArgs.Add(e.args ?? ""); }
             }
         }
     }

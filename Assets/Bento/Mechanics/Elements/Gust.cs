@@ -12,6 +12,8 @@ namespace Bento.Mechanics
         private const float WarningSeconds = 1f;     // s de aviso antes da rajada
         private const float Height = 3f;             // m de altura do vento
         private const int Tufts = 10;                // tufos de capim que se dobram
+        private const float TuftReachM = 1.5f;       // m acima e abaixo da base em que o tufo procura o chão
+        private const float TuftLiftM = 0.04f;       // m: a base do tufo fica um tiquinho acima, para dobrar sem afundar
 
         private static readonly Color Grass = new Color(0.45f, 0.66f, 0.3f);
         private static readonly Color Cloth = new Color(0.95f, 0.45f, 0.25f);
@@ -63,6 +65,21 @@ namespace Bento.Mechanics
                     blade.transform.localRotation = Quaternion.Euler(0f, 0f, (k - 1) * 10f);
                 }
                 _tufts[i] = t;
+            }
+        }
+
+        // Cartão 91: cada tufo de grama nasce no chão que houver embaixo dele (o corredor nem sempre é plano);
+        // em cima de um paredão ou num vão, o tufo não aparece.
+        private void Start()
+        {
+            Physics.SyncTransforms();
+            foreach (var t in _tufts)
+            {
+                if (!PathClearance.GroundBelow(transform, t.position, TuftReachM, TuftReachM, out var y)) { t.gameObject.SetActive(false); continue; }
+                var p = t.localPosition;
+                p.y = transform.InverseTransformPoint(new Vector3(t.position.x, y, t.position.z)).y + TuftLiftM;
+                t.localPosition = p;
+                if (Mathf.Abs(p.y) > TuftReachM - 0.1f) t.gameObject.SetActive(false);
             }
         }
 

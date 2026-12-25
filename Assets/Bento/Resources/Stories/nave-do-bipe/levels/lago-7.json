@@ -256,7 +256,7 @@
    "type": "voidwind",
    "x": 52.0,
    "y": 9.0,
-   "z": 27.0,
+   "z": 21.0,
    "yaw": 90,
    "args": "length=12;w=1.6;force=3;on=2;off=3"
   },

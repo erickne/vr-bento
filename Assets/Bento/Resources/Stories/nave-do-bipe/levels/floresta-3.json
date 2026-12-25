@@ -226,7 +226,7 @@
    "y": 0.0,
    "z": -0.3999999999999986,
    "yaw": 0,
-   "args": "w=2.5;d=2.5;delay=1;respawn=4"
+   "args": "w=2;d=2.2;delay=1;respawn=4"
   },
   {
    "type": "crumble",
@@ -234,7 +234,7 @@
    "y": 0.0,
    "z": 1.7999999999999972,
    "yaw": 0,
-   "args": "w=2.5;d=2.5;delay=1;respawn=4"
+   "args": "w=2;d=2.2;delay=1;respawn=4"
   },
   {
    "type": "crumble",
@@ -242,7 +242,7 @@
    "y": 0.0,
    "z": 4.0,
    "yaw": 0,
-   "args": "w=2.5;d=2.5;delay=1;respawn=4"
+   "args": "w=2;d=2.2;delay=1;respawn=4"
   },
   {
    "type": "nut",

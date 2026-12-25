@@ -52,7 +52,7 @@ namespace Bento.Mechanics
                 case "balloons": both = false; from = Vector3.zero; to = new Vector3(0f, a.GetFloat("h", 4f), a.GetFloat("dz", 4f)); return true;
                 case "soapbubbles": both = false; from = Vector3.back * 0.7f; to = Ahead(a.GetFloat("drift", 1.5f) * a.GetFloat("life", 5f)); return true;
                 case "leafride": both = false; from = Vector3.zero; to = Ahead(a.GetFloat("length", 12f)) + Vector3.up * a.GetFloat("rise", 0f); return true;
-                case "airship": from = Vector3.back * 2.4f; to = new Vector3(a.GetFloat("dx", 0f), a.GetFloat("dy", 2f), a.GetFloat("dz", 14f)); return true;
+                case "airship": from = Vector3.back * 2.4f; to = new Vector3(a.GetFloat("dx", 0f), a.GetFloat("dy", 2f), a.GetFloat("dz", 14f) + 2.4f); return true; // desce pela proa: o navio para antes da beira (cartão 91)
                 case "floatrocks": to = Ahead(a.GetInt("n", 5) * a.GetFloat("gap", 2.6f)) + Vector3.up * (a.GetFloat("rise", 0.6f) * a.GetInt("n", 5)); return true;
                 case "voidwind": to = Ahead(a.GetFloat("length", 10f)); return true;
                 case "gustcorridor": from = Vector3.zero; to = Ahead(a.GetFloat("length", 12f)); return true;

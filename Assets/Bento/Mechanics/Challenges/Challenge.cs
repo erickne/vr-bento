@@ -18,6 +18,7 @@ namespace Bento.Mechanics
         private const float OnBelow = 0.25f;         // m abaixo do piso que ainda contam
         private const float OnMargin = 0.15f;        // m de folga na borda do piso
         private const float ShadowProbe = 40f;       // m que a sombra procura chão para baixo
+        private const float ShadowWallProbe = 0.1f;  // m acima do chão em que a sombra procura parede em volta
         protected const float FallMeters = 3f;       // m de queda no vão até voltar ao ponto seguro
 
         /// <summary>Um piso da peça: a origem fica no meio do topo; o colisor desce Size.y.</summary>
@@ -241,6 +242,16 @@ namespace Bento.Mechanics
         }
 
         /// <summary>Sombra redonda no chão embaixo de follow (o que voa, cai ou balança). Procura o chão a cada quadro.</summary>
+        // Sombra no fundo de um vão encolhe para não entrar na parede ao lado (cartão 91).
+        private static float Room(Vector3 floor, float radius)
+        {
+            var from = floor + Vector3.up * ShadowWallProbe;
+            for (var k = 0; k < 8; k++)
+                if (Physics.Raycast(from, Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward, out var wall, radius, ~0, QueryTriggerInteraction.Ignore))
+                    radius = Mathf.Max(0.05f, wall.distance);
+            return radius;
+        }
+
         protected Transform Shadow(Transform follow, float radius)
         {
             var disc = ChallengeArt.Disc(transform, Vector3.zero, radius, ChallengeArt.ShadowColor).transform;
@@ -260,7 +271,8 @@ namespace Bento.Mechanics
                 s.Disc.gameObject.SetActive(true);
                 s.Disc.position = hit.point + Vector3.up * 0.03f;
                 var near = Mathf.Clamp01(1f - hit.distance / 12f);
-                s.Disc.localScale = new Vector3(s.Radius * 2f * (0.6f + 0.4f * near), 0.01f, s.Radius * 2f * (0.6f + 0.4f * near));
+                var radius = Room(hit.point, s.Radius * (0.6f + 0.4f * near));
+                s.Disc.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             }
             else s.Disc.gameObject.SetActive(false);
         }

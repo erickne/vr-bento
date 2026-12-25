@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>A bola de tinta: voa em arco, pinta o vilão que acertar e, no chão, vira uma mancha que vai sumindo.</summary>
-    public sealed class PaintBall : MonoBehaviour
+    public sealed class PaintBall : MonoBehaviour, IPausable
     {
         public const float SpeedMps = 11f;           // lenta, dá para ver
         public const float GravityMps2 = 9f;

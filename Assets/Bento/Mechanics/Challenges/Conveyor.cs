@@ -31,7 +31,7 @@ namespace Bento.Mechanics
             _pad.Belt = new Vector3(0f, 0f, _speed);
             Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(0f, -0.25f, 0f), new Vector3(width, 0.5f, _length), Belt);
             for (var s = -1; s <= 1; s += 2)
-                Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(s * (width * 0.5f + 0.06f), -0.2f, 0f), new Vector3(0.14f, 0.5f, _length + 0.2f), Frame)
+                Art.Part(PrimitiveType.Cube, _pad.T, new Vector3(s * (width * 0.5f + 0.06f), -0.2f, 0f), new Vector3(0.14f, 0.5f, _length), Frame)
                     .AddComponent<BoxCollider>();   // a beirada desenhada segura (antes o pé afundava nela e caía)
             var n = Mathf.Max(1, Mathf.FloorToInt(_length / ArrowEvery));
             _arrows = new Transform[n];
@@ -45,7 +45,7 @@ namespace Bento.Mechanics
             _rollers = new Transform[2];
             for (var e = 0; e < 2; e++)
             {
-                var roller = Art.Part(PrimitiveType.Cylinder, _pad.T, new Vector3(0f, -RollerRadius, (e - 0.5f) * _length), new Vector3(RollerRadius * 2f, width * 0.5f, RollerRadius * 2f), ChallengeArt.Iron);
+                var roller = Art.Part(PrimitiveType.Cylinder, _pad.T, new Vector3(0f, -RollerRadius, (e - 0.5f) * (_length - RollerRadius * 2f)), new Vector3(RollerRadius * 2f, width * 0.5f, RollerRadius * 2f), ChallengeArt.Iron);
                 // Rolo firme: ele sai da ponta da esteira e o pé afundava nele.
                 var grip = roller.AddComponent<MeshCollider>();
                 grip.sharedMesh = roller.GetComponent<MeshFilter>().sharedMesh;

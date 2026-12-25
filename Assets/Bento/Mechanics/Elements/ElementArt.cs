@@ -60,13 +60,12 @@ namespace Bento.Mechanics
             noise.strength = 0.3f;
             noise.frequency = 0.5f;
             noise.quality = ParticleSystemNoiseQuality.Low;
+            // Risco macio esticado pela velocidade (kit de efeitos): vento que se lê, sem bolinha de plástico.
+            Fx.Style(ps, Fx.Look.Drop, true, false, Fx.NoGround, 0f, 1.1f);
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = BiomeArt.BallMesh();
-            renderer.alignment = ParticleSystemRenderSpace.Velocity;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.12f;
+            renderer.lengthScale = 2.5f;
             ps.Play();
             return ps;
         }

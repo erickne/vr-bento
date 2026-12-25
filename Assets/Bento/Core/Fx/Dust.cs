@@ -5,7 +5,7 @@ namespace Bento.Core
     /// <summary>Nuvenzinha de poeira de ação (pouso, barrigada, arrancada), feita com ParticleSystem e que some sozinha.</summary>
     public sealed class Dust : MonoBehaviour
     {
-        private const float SizeM = 0.22f;          // tamanho de cada quadradinho
+        private const float SizeM = 0.42f;          // m de cada nuvenzinha (macia: parece menor que o quadrado antigo)
         private const float LifeS = 0.55f;          // vida de cada partícula
         private static readonly Color Tan = new Color(0.92f, 0.84f, 0.68f, 0.85f);
 
@@ -92,10 +92,11 @@ namespace Bento.Core
             var grow = _system.sizeOverLifetime;
             grow.enabled = true;
             grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.4f));
-            var renderer = _system.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = Ambient.ParticleMaterial();
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            // Nuvem macia do kit, com a luz do nível (poeira na caverna fica escura, não brilha).
+            Fx.Style(_system, Fx.Look.Puff, true, false);
+            var spin = _system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
             for (var i = 0; i < count; i++)
             {
                 var p = new ParticleSystem.EmitParams
@@ -114,7 +115,7 @@ namespace Bento.Core
 
         private void Update()
         {
-            if (Finished) return;
+            if (Finished || Fx.Hold(_system)) return;
             _age += Time.deltaTime;
             if (_age <= _lifetime + 0.1f) return;
             Finished = true;

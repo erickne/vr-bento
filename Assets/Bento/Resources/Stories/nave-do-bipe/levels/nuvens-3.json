@@ -284,7 +284,7 @@
    "y": 0.0,
    "z": -7.0,
    "yaw": 0,
-   "args": "floors=4;shape=round;roof=cone;climb=stairs;door=e;look=light"
+   "args": "floors=4;shape=round;roof=flat;climb=stairs;door=e;look=light"
   },
   {
    "type": "chest",

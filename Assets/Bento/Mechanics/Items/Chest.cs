@@ -9,6 +9,8 @@ namespace Bento.Mechanics
         private const float InteractRadiusM = 2f;
         private const float LidOpenDeg = 100f;
         private const float LidOpenSeconds = 0.3f;
+        private const float SettleUpM = 1.5f;        // m acima em que o baú procura piso, se nasceu dentro de algo
+        private const float SettleSideM = 1.5f;      // m para o lado que o baú pode andar até ficar livre
 
         private Transform _lid;
         private string _kind;
@@ -36,6 +38,16 @@ namespace Bento.Mechanics
             var body = gameObject.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 0.3f, 0f);
             body.size = new Vector3(0.9f, 0.6f, 0.6f);
+        }
+
+        // Cartão 91: baú posto no meio de uma torre, farol ou caverna fica em pé no piso livre mais perto.
+        private void Start()
+        {
+            Physics.SyncTransforms();
+            var at = transform.position;
+            if (!PathClearance.Settle(transform, PathClearance.BoxesOf(transform), transform.rotation, ref at, SettleUpM, SettleSideM)) return;
+            transform.position = at;
+            Physics.SyncTransforms();
         }
 
         private void Update()

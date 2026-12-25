@@ -125,6 +125,56 @@ inline float BentoFog(float viewDepth)
 {
     return saturate((viewDepth - _VrFogRange.x) / max(_VrFogRange.y - _VrFogRange.x, 0.001));
 }
+// ---- Gráfico novo (cartão 90): só existe na variante BENTO_FX; sem a palavra-chave nada disto compila. ----
+#ifdef BENTO_FX
+// Mapa visto de cima (GraficoLevel): r = altura do que é sólido e parado, já borrada, em metros.
+sampler2D _VrFxMap;
+float4 _VrFxRect;      // xy = canto (x, z) do mapa no mundo, zw = 1 / tamanho
+float4 _VrFxAo;        // x = força da oclusão (0 = sem mapa ainda), y = altura que dá oclusão cheia (m), z = balanço das folhas (m)
+fixed4 _VrFxHorizon;   // céu no horizonte e no alto, para a água refletir
+fixed4 _VrFxZenith;
+float4 _VrFxSunDir;    // sol do tema (aponta para o céu)
+static const float BentoFxReach = 0.45;                         // m para fora da face onde a altura é lida
+static const float3 BentoFxAoTint = float3(1.0, 0.96, 0.86);    // a oclusão tira mais vermelho que azul: sombra fria
+static const float BentoFxAmbient = 0.70;                       // chão e água: sombra mais funda e sol mais forte
+static const float BentoFxSun = 0.52;
+static const float3 BentoFxShadeCool = float3(0.90, 0.94, 1.05);
+static const float3 BentoFxShadeWarm = float3(1.05, 1.01, 0.93);
+
+inline float BentoFxHeight(float2 xz)
+{
+    return tex2D(_VrFxMap, (xz - _VrFxRect.xy) * _VrFxRect.zw).r;
+}
+
+// Oclusão de 0 a 1: quanto há de coisa alta ao lado deste ponto (pé de parede, canto, debaixo de ponte).
+inline float BentoFxOcc(float3 world, float3 n)
+{
+    // Parede lê mais longe de si e pega menos: senão a própria altura dela, borrada, a escurece inteira.
+    float up = saturate(n.y);
+    float h = BentoFxHeight(world.xz + n.xz * lerp(BentoFxReach * 2.0, BentoFxReach, up)) - world.y - 0.04;
+    return saturate(h / max(_VrFxAo.y, 0.01)) * _VrFxAo.x * lerp(0.4, 1.0, up);
+}
+
+// O que a oclusão tira da luz: menos onde o sol bate (o sol manda), tom frio.
+inline float3 BentoFxAoLight(float occ, float sun)
+{
+    return 1.0 - occ * lerp(1.0, 0.5, sun) * BentoFxAoTint;
+}
+
+// BentoShade com mais contraste: sombra fria, sol quente.
+inline float3 BentoFxShade(float3 n, float shadow, float3 world)
+{
+    float sun = saturate(dot(n, BentoSunDir)) * shadow;
+    float3 hemi = lerp(_VrGroundTint.rgb, _VrSkyTint.rgb, n.y * 0.5 + 0.5);
+    float3 day = (BentoFxAmbient + BentoFxSun * sun) * lerp(float3(1, 1, 1), hemi, 0.45) * lerp(BentoFxShadeCool, BentoFxShadeWarm, sun);
+    day = lerp(day, (BentoAmbient + BentoSun * sun) * lerp(float3(1, 1, 1), hemi, 0.35), _VrCave);
+    day *= BentoFxAoLight(BentoFxOcc(world, n), sun);
+    float glow;
+    float3 points = BentoPoints(world, n, glow);
+    return day * lerp(float3(1, 1, 1), BentoNight, _VrDark) + points * BentoPointAmount(sun);
+}
+#endif
+
 // ---- Visual de desenho (cartão 40): luz em faixas, brilho de borda e contorno. ----
 static const float BentoBandSoft = 0.06;   // meia largura da transição entre faixas (0 = degrau duro)
 static const float BentoBandLow = 0.12;    // onde começa a meia luz do sol

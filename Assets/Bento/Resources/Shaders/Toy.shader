@@ -42,6 +42,7 @@ Shader "Bento/Toy"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fwdbase nolightmap nodynlightmap novertexlight
+            #pragma multi_compile __ BENTO_FX
             #include "UnityCG.cginc"
             #include "AutoLight.cginc"
             #include "../../../VrBento/Resources/Shaders/BentoLight.cginc"
@@ -77,6 +78,14 @@ Shader "Bento/Toy"
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.color = fixed4(v.color.rgb * _Color.rgb, v.color.a);
                 o.fog = BentoFog(-UnityObjectToViewPos(v.vertex).z) * (1.0 - _NoFog);
+                #ifdef BENTO_FX
+                // Folhas balançam: mais no alto da peça (o alfa do vértice é a altura), nada no pé.
+                float leaf = step(3.5, _Kind) * step(_Kind, 4.5) * v.color.a * v.color.a * _VrFxAo.z;
+                float3 moved = o.world;
+                moved.x += sin(_Time.y * 1.3 + o.world.x * 0.35 + o.world.z * 0.27) * leaf;
+                moved.z += sin(_Time.y * 1.05 + o.world.x * 0.22 - o.world.z * 0.31 + 1.7) * leaf * 0.7;
+                o.pos = mul(UNITY_MATRIX_VP, float4(moved, 1.0));
+                #endif
                 TRANSFER_SHADOW(o);
                 return o;
             }
@@ -144,6 +153,10 @@ Shader "Bento/Toy"
                 float fill = saturate(dot(n, normalize(float3(-l.x, 0.3, -l.z))));
                 light += _VrFillTint.rgb * fill * (1.0 - sun) * lerp(1.0, CaveFill, cave);
                 light = lerp(light, dot(light, float3(0.3, 0.59, 0.11)).xxx, _Neutral);
+                #ifdef BENTO_FX
+                // Oclusão do mapa de cima; peças de jogo e personagens pegam menos, para continuarem fáceis de ver.
+                light *= BentoFxAoLight(BentoFxOcc(i.world, n) * (1.0 - 0.6 * saturate(_Neutral / 0.65)), sun);
+                #endif
 
                 float grain = Grain(i.world, n);
                 float3 albedo = i.color.rgb * (1.0 + grain);
@@ -174,6 +187,10 @@ Shader "Bento/Toy"
                 col += albedo * grad * points * BentoPointAmount(sun);
                 col = lerp(col, albedo * 1.2, _Emit);
                 col = lerp(col, i.color.rgb, _NoFog);
+                #ifdef BENTO_FX
+                // O alfa diz ao brilho de tela (GraficoPost) o que é fogo, cristal e lava: 1 = nada, menos = brilha.
+                return fixed4(lerp(col, _VrFogColor.rgb, i.fog), 1.0 - _Emit * 0.7 * (1.0 - i.fog));
+                #endif
                 return fixed4(lerp(col, _VrFogColor.rgb, i.fog), 1);
             }
             ENDCG

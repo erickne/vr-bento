@@ -50,6 +50,8 @@ namespace Bento.Mechanics
             return go;
         }
 
+        private const float PuffFlat = 0.55f;        // fração da altura dos pompons da nuvem que anda
+
         /// <summary>Nuvem que anda: a plataforma que já existe, devagar, com cara de nuvem. Arg path=dx,dy,dz em metros.</summary>
         private static GameObject Drift(SpawnContext c)
         {
@@ -70,8 +72,9 @@ namespace Bento.Mechanics
                 renderers[1].sharedMaterial = Art.Paint(new Color(0.85f, 0.94f, 1f));
             }
             var w = c.Args.GetFloat("w", 3f);
-            BiomeArt.Puff(go.transform, new Vector3(-w * 0.4f, -0.45f, 0f), 1.2f, Color.white);
-            BiomeArt.Puff(go.transform, new Vector3(w * 0.35f, -0.4f, 0.2f), 1.4f, Color.white);
+            // Pompons achatados e rentes ao tampo (cartão 91): pendurados fundo, entravam no chão quando a nuvem descia.
+            BiomeArt.Puff(go.transform, new Vector3(-w * 0.4f, -0.25f, 0f), 1.2f, Color.white).transform.localScale = new Vector3(1.2f, 1.2f * PuffFlat, 1.2f);
+            BiomeArt.Puff(go.transform, new Vector3(w * 0.35f, -0.25f, 0.2f), 1.4f, Color.white).transform.localScale = new Vector3(1.4f, 1.4f * PuffFlat, 1.4f);
             return go;
         }
     }

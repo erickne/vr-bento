@@ -80,6 +80,7 @@ namespace Bento.Mechanics
             var root = Game != null ? Game.LevelRoot : null;
             var ladders = root != null ? root.GetComponentsInChildren<Ladder>(true) : new Ladder[0];
             var ziplines = root != null ? root.GetComponentsInChildren<Zipline>(true) : new Zipline[0];
+            var platforms = root != null ? root.GetComponentsInChildren<MovingPlatform>(true) : new MovingPlatform[0];
             var sleeping = SleepingColliders();
             var n = Mathf.Max(1, Mathf.RoundToInt(length / RailSampleM));
             for (var side = -1; side <= 1; side += 2)
@@ -90,7 +91,7 @@ namespace Bento.Mechanics
                 // Pontos ao longo da borda onde se entra; depois cada um abre GapPadM para cada lado.
                 var open = new bool[n + 1];
                 for (var i = 0; i <= n; i++)
-                    open[i] = Entrance(edge + tangent * (-length * 0.5f + length * i / n), outward, ladders, ziplines, sleeping);
+                    open[i] = Entrance(edge + tangent * (-length * 0.5f + length * i / n), outward, ladders, ziplines, platforms, sleeping);
                 var shut = new bool[n + 1];
                 for (var i = 0; i <= n; i++)
                 {
@@ -131,7 +132,7 @@ namespace Bento.Mechanics
 
         // Entra-se pela borda neste ponto (local, no nível do topo)? Chão de pé logo fora, perto da altura do deque, ou o
         // ponto em que uma escada de mão solta a criança em cima, rente à borda.
-        private bool Entrance(Vector3 edgeLocal, Vector3 outwardLocal, Ladder[] ladders, Zipline[] ziplines, Bounds[] sleeping)
+        private bool Entrance(Vector3 edgeLocal, Vector3 outwardLocal, Ladder[] ladders, Zipline[] ziplines, MovingPlatform[] platforms, Bounds[] sleeping)
         {
             var top = transform.position.y;
             var edge = transform.TransformPoint(edgeLocal);
@@ -160,6 +161,19 @@ namespace Bento.Mechanics
                 // O pé da escada também: quem desce do deque por ela passa pela borda.
                 var foot = p - edge; foot.y = 0f;
                 if (Mathf.Abs(p.y - top) <= StepUpM && foot.magnitude <= LadderNearM) return true;
+            }
+            // Plataforma que anda e encosta no deque (cartão 91): no começo ela está longe, mas o trajeto passa pela borda
+            // na altura do topo; ali a criança desce dela, então é passagem.
+            foreach (var platform in platforms)
+            {
+                if (platform == null) continue;
+                var from = platform.From; var to = platform.To;
+                var flatEdge = new Vector3(edge.x, 0f, edge.z);
+                var a = new Vector3(from.x, 0f, from.z); var run = new Vector3(to.x, 0f, to.z) - a;
+                var t = run.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(flatEdge - a, run) / run.sqrMagnitude) : 0f;
+                var y = Mathf.Lerp(from.y, to.y, t);
+                if ((a + run * t - flatEdge).magnitude <= platform.Span * 0.5f + ProbeOutM
+                    && y >= top - ProbeDownM && y <= top + StepUpM) return true;
             }
             // Tirolesa que parte do deque: o cabo passa por cima da borda com a criança pendurada.
             foreach (var zip in ziplines)

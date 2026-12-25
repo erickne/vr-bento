@@ -10,6 +10,7 @@ namespace Bento.Mechanics
         private const float CarryAbove = 0.3f;       // m acima do topo em que os pés ainda contam como "em cima"
         private const float CarryBelow = 0.1f;       // m abaixo do topo em que ainda contam
         private const float RimWidth = 0.2f;         // m de borda laranja de cada lado
+        private const float MaxLiftM = 1.2f;         // m que o trajeto pode subir para não passar por dentro do chão
 
         private Vector3 _start;
         private Vector3 _end;
@@ -27,6 +28,12 @@ namespace Bento.Mechanics
         public bool Running => !_waitingSignal;
         /// <summary>Verdadeiro se levou a criança neste quadro.</summary>
         public bool Carrying { get; private set; }
+        /// <summary>Ponto inicial do trajeto (topo do tampo, no mundo).</summary>
+        public Vector3 From => _start;
+        /// <summary>Ponto final do trajeto (topo do tampo, no mundo).</summary>
+        public Vector3 To => _end;
+        /// <summary>m: o maior lado do tampo.</summary>
+        public float Span => Mathf.Max(_w, _d);
 
         protected override void OnInit(Params args)
         {
@@ -58,6 +65,20 @@ namespace Bento.Mechanics
                     if (string.Equals(e.Name, signal, System.StringComparison.OrdinalIgnoreCase)) _waitingSignal = false;
                 });
             }
+        }
+
+        // Cartão 91: com tudo já nascido, acerta o trajeto para a plataforma (e a nuvem com os pompons) nunca
+        // entrar no chão, no cenário ou numa peça parada: encurta a ponta que encosta ou sobe o caminho um pouco.
+        private void Start()
+        {
+            Physics.SyncTransforms();
+            var from = _start;
+            var to = _end;
+            if (!PathClearance.Clear(transform, PathClearance.BoxesOf(transform), transform.rotation, ref from, ref to, MaxLiftM)) return;
+            _start = from;
+            _end = to;
+            transform.position = Vector3.Lerp(_start, _end, Progress);
+            Physics.SyncTransforms();
         }
 
         private void Update()

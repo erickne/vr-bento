@@ -9,7 +9,7 @@ namespace Bento.Mechanics
     /// some ao bater em parede ou chão, e a bolha da criança estoura. Acertou: o caminho de respawn de sempre;
     /// a bola de neve só deixa a criança lenta por um instante.
     /// </summary>
-    public sealed class VillainShot : MonoBehaviour, IBubbleTarget
+    public sealed class VillainShot : MonoBehaviour, IPausable, IBubbleTarget
     {
         public const float Gravity = 6f;             // m/s², mais fraca que a de verdade: arco lento e legível
         public const float HitRadiusM = 0.75f;       // do centro da bola ao peito da criança

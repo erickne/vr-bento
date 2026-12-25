@@ -16,6 +16,10 @@ namespace Bento.Core
         public const float SpawnM = 2.5f;
         /// <summary>m: raio do corpo da criança (célula coberta até aqui não dá passagem).</summary>
         public const float BodyM = 0.3f;
+        /// <summary>m entre as medidas ao longo do caminho de uma peça que viaja.</summary>
+        public const float TravelStepM = 1f;
+        /// <summary>m além do raio de uma peça redonda (as plataformas penduradas na roda).</summary>
+        public const float RimM = 1.5f;
         private const int WallHeight = 9;           // parede de cenário: ninguém anda em cima
         private const int ClimbSteps = 1;           // degraus que o pulo simples sobe
 
@@ -24,6 +28,7 @@ namespace Bento.Core
         private readonly bool[,] _blocked;
         private readonly HashSet<Vector2Int> _pieceCells = new HashSet<Vector2Int>();
         private readonly List<Vector2> _pieces = new List<Vector2>();
+        private readonly List<float> _reach = new List<float>();     // m que cada peça ocupa em volta do centro
         private readonly List<Vector2> _spawns = new List<Vector2>();
         private readonly List<Rect> _footprints = new List<Rect>();   // peças com tamanho (deque: w por d), deitadas no chão
 
@@ -43,20 +48,50 @@ namespace Bento.Core
                     if (k == '.') continue;
                     _pieceCells.Add(new Vector2Int(r, c));
                     var at = def.CellCenter(r, c);
-                    (k == 'S' ? _spawns : _pieces).Add(new Vector2(at.x, at.z));
+                    if (k == 'S') _spawns.Add(new Vector2(at.x, at.z));
+                    else { _pieces.Add(new Vector2(at.x, at.z)); _reach.Add(0f); }
                 }
             foreach (var e in def.entities)
             {
+                // Cartão 91: peça redonda que gira (roda d'água, moinho) ocupa o raio r dela mais o que pendura na beira.
                 _pieces.Add(new Vector2(e.x, e.z));
+                var args = new Params(e.args);
+                var r = args.GetFloat("r", 0f);
+                _reach.Add(r > 0f ? r + RimM : 0f);
+                // Peça que viaja (plataforma, nuvem): o caminho inteiro fica livre, não só o ponto de partida.
+                var travel = Travel(args);
+                var half = Mathf.Max(args.GetFloat("w", 3f), args.GetFloat("d", 3f)) * 0.5f;
+                var steps = Mathf.CeilToInt(travel.magnitude / TravelStepM);
+                for (var k = 1; k <= steps; k++)
+                {
+                    _pieces.Add(new Vector2(e.x, e.z) + travel * (k / (float)steps));
+                    _reach.Add(half);
+                }
                 // Peça grande (deque 6x6): o afastamento conta da borda, não do meio; senão um enfeite firme fica colado
                 // na borda e tampa a entrada do deque (cartão 76).
-                var args = new Params(e.args);
                 var w = args.GetFloat("w", 0f); var d = args.GetFloat("d", 0f);
                 if (w <= 0f || d <= 0f) continue;
                 var turned = Mathf.Abs(Mathf.Sin(args.GetFloat("yaw", e.yaw) * Mathf.Deg2Rad)) > 0.7f;
                 var hw = (turned ? d : w) * 0.5f; var hd = (turned ? w : d) * 0.5f;
                 _footprints.Add(Rect.MinMaxRect(e.x - hw, e.z - hd, e.x + hw, e.z + hd));
             }
+        }
+
+        // Deslocamento no chão (x, z) de quem anda sozinho: dx/dz da plataforma ou path da nuvem (no mundo, como a
+        // plataforma usa).
+        private static Vector2 Travel(Params args)
+        {
+            var d = new Vector3(args.GetFloat("dx", 0f), 0f, args.GetFloat("dz", 0f));
+            var path = args.GetString("path", "");
+            if (path.Length > 0)
+            {
+                var parts = path.Split(',');
+                if (parts.Length >= 3
+                    && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px)
+                    && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var pz))
+                    d = new Vector3(px, 0f, pz);
+            }
+            return new Vector2(d.x, d.z);
         }
 
         /// <summary>Andável: dentro do mapa, com chão, sem água e sem ser parede de cenário.</summary>
@@ -78,7 +113,7 @@ namespace Bento.Core
                 var lo = _space.InverseTransformPoint(b.min);
                 var hi = _space.InverseTransformPoint(b.max);
                 var rect = Rect.MinMaxRect(Mathf.Min(lo.x, hi.x), Mathf.Min(lo.z, hi.z), Mathf.Max(lo.x, hi.x), Mathf.Max(lo.z, hi.z));
-                foreach (var p in _pieces) if (Distance(rect, p) < PieceM) { Refused++; return false; }
+                for (var i = 0; i < _pieces.Count; i++) if (Distance(rect, _pieces[i]) < PieceM + _reach[i]) { Refused++; return false; }
                 foreach (var f in _footprints) if (Gap(rect, f) < PieceM) { Refused++; return false; }
                 foreach (var p in _spawns) if (Distance(rect, p) < SpawnM) { Refused++; return false; }
                 var grown = Rect.MinMaxRect(rect.xMin - BodyM, rect.yMin - BodyM, rect.xMax + BodyM, rect.yMax + BodyM);

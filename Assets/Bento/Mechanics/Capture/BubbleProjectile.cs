@@ -16,7 +16,7 @@ namespace Bento.Mechanics
     }
 
     /// <summary>A bolha lançada pelo BubblerTool: voa reto (ou atrás do alvo) e envolve o primeiro bicho livre.</summary>
-    public sealed class BubbleProjectile : MonoBehaviour
+    public sealed class BubbleProjectile : MonoBehaviour, IPausable
     {
         private const float SpeedMps = 14f;
         private const float RangeM = 16f;

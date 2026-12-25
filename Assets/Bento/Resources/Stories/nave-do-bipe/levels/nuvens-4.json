@@ -256,9 +256,9 @@
    "type": "airship",
    "x": 27.0,
    "y": 9.0,
-   "z": 12.0,
+   "z": 13.85,
    "yaw": 0,
-   "args": "dx=0;dy=4;dz=14;arc=3;seconds=8;wait=3"
+   "args": "dx=0;dy=4;dz=10.35;arc=3;seconds=8;wait=3"
   },
   {
    "type": "vortexlift",
