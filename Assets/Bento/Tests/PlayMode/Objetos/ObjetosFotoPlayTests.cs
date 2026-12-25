@@ -112,6 +112,12 @@ namespace Bento.Tests
             var sample = System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_AMOSTRA") == "1";
             if (!float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_SEGUNDOS"), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds <= 0f) seconds = VideoSeconds;
+            // BENTO_OBJETOS_ORBITA=120 dá a volta de 120 graus em torno do alvo durante o vídeo; BENTO_OBJETOS_ANGULO é
+            // de onde ela começa (0 = câmera do lado +z do alvo, 180 = do lado -z).
+            float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ORBITA"), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var orbitDeg);
+            float.TryParse(System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_ANGULO"), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var orbitFrom);
             var keepTier = Grafico.Tier; var keepLock = Grafico.Locked; var keepOff = Objetos.Off;
             Grafico.Locked = true;
             Grafico.Tier = Grafico.Level.Completo;
@@ -137,6 +143,7 @@ namespace Bento.Tests
                     var p = game.Player.Center;
                     var view = Views(game)[Mathf.Clamp(viewIndex, 0, 4)];
                     Balanco squash = null;
+                    var orbit = new Bounds(); var orbiting = false;
                     // Um vídeo por alvo (BENTO_OBJETOS_ALVO=hut,fence): pastas fase-alvo-antes e fase-alvo-depois.
                     var targets = string.IsNullOrEmpty(targetName) || sample ? new[] { "" } : targetName.Split(',');
                     foreach (var wanted in targets)
@@ -161,6 +168,17 @@ namespace Bento.Tests
                             }
                             if (target == null) { Debug.LogWarning($"OBJETOS video: nenhum objeto com '{name}' no nome em {level}"); continue; }
                             view = Frame(Box(target), p);
+                            orbit = Box(target); orbiting = orbitDeg != 0f;
+                            if (System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_PERTO") == "1")
+                            {
+                                // A criança vai para perto do alvo: a fumaça e os outros efeitos só saem perto da câmera do
+                                // jogo, e o robô ao lado dá a escala.
+                                var side = (orbitFrom + orbitDeg * 0.35f) * Mathf.Deg2Rad;
+                                var spot = orbit.center + new Vector3(Mathf.Sin(side), 0f, Mathf.Cos(side)) * (Mathf.Max(orbit.extents.x, orbit.extents.z) + NearM);
+                                spot.y = target.position.y + 0.3f;
+                                game.Player.Teleport(spot, 0f);
+                                yield return new WaitForSeconds(4f);
+                            }
                         }
                         var folder = Path.Combine(dir, name.Length > 0 ? $"{level}-{name}-{tag}" : $"{level}-{tag}");
                         Directory.CreateDirectory(folder);
@@ -175,6 +193,13 @@ namespace Bento.Tests
                             yield return null;
                             var shot = walk && viewIndex == 0 && !sample && name.Length == 0
                                 ? (cam.transform.position, cam.transform.position + cam.transform.forward) : view;
+                            if (orbiting)
+                            {
+                                var angle = (orbitFrom + orbitDeg * f / Mathf.Max(1, frames - 1)) * Mathf.Deg2Rad;
+                                var reach = Mathf.Max(orbit.size.x, orbit.size.z) * OrbitReach;
+                                var eye = orbit.center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * reach + Vector3.up * (orbit.extents.y * OrbitLift);
+                                shot = (eye, orbit.center);
+                            }
                             Shoot(cam, shot, Path.Combine(folder, $"f{f:0000}.ppm"), VideoWidth, VideoHeight);
                         }
                         Time.captureFramerate = 0;
@@ -192,6 +217,10 @@ namespace Bento.Tests
 
         // Fileira de amostra na frente da criança: com a vida ligada, as formas macias e um tipo de movimento em cada;
         // com ela desligada (o "antes"), as mesmas peças com os primitivos de sempre. É o modelo de como usar o Vida.On.
+        private const float NearM = 2.5f;         // m do alvo até onde a criança fica com BENTO_OBJETOS_PERTO=1
+        private const float OrbitReach = 1.25f;   // distância da câmera na volta, em tamanhos do alvo
+        private const float OrbitLift = 0.35f;    // altura da câmera na volta, em meias alturas do alvo acima do meio
+
         private static Transform Sample(GameContext game, Camera cam, out Balanco squash)
         {
             squash = null;

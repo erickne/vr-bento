@@ -20,6 +20,8 @@ namespace Bento.Core
         private const int PotSides = 14;
         private const float ShingleLiftM = 0.03f;    // quanto a ponta de baixo de cada telha levanta
         private const float ShingleDark = 0.84f;     // tom das fileiras de telha alternadas
+        private const float SignBoardH = 0.15f;      // altura da placa pendurada, na unidade do enfeite (x 2,1 no mundo)
+        private const float SignBoardDrop = 0.085f;  // do braço até o meio da placa: a ponta de baixo fica a 0,62 (1,3 m no mundo)
         private const float ClothWaveM = 0.045f;     // onda de bandeirola e toldo, na ponta solta
         private const float SignSwingDeg = 7f;       // balanço da placa pendurada
         private const float LanternSwingDeg = 5f;
@@ -62,8 +64,9 @@ namespace Bento.Core
                     Put(Post(0.045f, 0.86f), into, Vector3.zero, M(0));
                     Put(RoundMesh.SoftBox(new Vector3(0.5f, 0.05f, 0.05f), 0.02f, 1), into, new Vector3(0.16f, 0.8f, 0f), M(0));
                     var hang = DecorProps.Pivot(into, new Vector3(0.16f, 0.78f, 0f));
-                    Put(RoundMesh.SoftBox(new Vector3(0.44f, 0.24f, 0.05f), 0.03f, 2), hang, new Vector3(0f, -0.16f, 0f), M(1));
-                    Put(Ball(), hang, new Vector3(0f, -0.16f, -0.03f), M(2), null, new Vector3(0.1f, 0.1f, 0.03f));
+                    // Placa baixa e curta: com o enfeite no tamanho médio a ponta de baixo fica acima da cabeça do robô (1,2 m).
+                    Put(RoundMesh.SoftBox(new Vector3(0.44f, SignBoardH, 0.05f), 0.03f, 2), hang, new Vector3(0f, -SignBoardDrop, 0f), M(1));
+                    Put(Ball(), hang, new Vector3(0f, -SignBoardDrop, -0.03f), M(2), null, new Vector3(0.1f, 0.1f, 0.03f));
                     DecorProps.Move(hang, SceneryMotion.Kind.Sway, SignSwingDeg, 0.45f, Vector3.right);
                     return true;
                 }
@@ -200,9 +203,10 @@ namespace Bento.Core
         /// Telhado de duas águas de telhas em fileiras (cada fileira levanta na ponta de baixo e alterna o tom, pela
         /// cor do vértice), com a cumeeira ao longo de z e a base em y = 0. Em cache pelo tamanho.
         /// </summary>
-        public static Mesh Shingles(float widthM, float riseM, float depthM, int rows)
+        /// <remarks>closed = false deixa de fora as empenas e o fundo (telhado que vai por cima de uma laje que já fecha).</remarks>
+        public static Mesh Shingles(float widthM, float riseM, float depthM, int rows, bool closed = true)
         {
-            var key = $"shingles {widthM:0.00} {riseM:0.00} {depthM:0.00} {rows}";
+            var key = $"shingles {widthM:0.00} {riseM:0.00} {depthM:0.00} {rows} {closed}";
             if (Meshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
             float w = widthM * 0.5f, d = depthM * 0.5f;
             var verts = new List<Vector3>();
@@ -240,9 +244,12 @@ namespace Bento.Core
             }
             // Empenas e fundo.
             Vector3 right = new Vector3(w, 0f, 0f), left = new Vector3(-w, 0f, 0f), top = new Vector3(0f, riseM, 0f);
-            Quad(right + Vector3.forward * d, top + Vector3.forward * d, left + Vector3.forward * d, left + Vector3.forward * d, ShingleDark);
-            Quad(right - Vector3.forward * d, left - Vector3.forward * d, top - Vector3.forward * d, top - Vector3.forward * d, ShingleDark);
-            Quad(right - Vector3.forward * d, right + Vector3.forward * d, left + Vector3.forward * d, left - Vector3.forward * d, ShingleDark);
+            if (closed)
+            {
+                Quad(right + Vector3.forward * d, top + Vector3.forward * d, left + Vector3.forward * d, left + Vector3.forward * d, ShingleDark);
+                Quad(right - Vector3.forward * d, left - Vector3.forward * d, top - Vector3.forward * d, top - Vector3.forward * d, ShingleDark);
+                Quad(right - Vector3.forward * d, right + Vector3.forward * d, left + Vector3.forward * d, left - Vector3.forward * d, ShingleDark);
+            }
             mesh = new Mesh { name = "softShingles", hideFlags = HideFlags.DontSave };
             mesh.SetVertices(verts);
             mesh.SetNormals(norms);
