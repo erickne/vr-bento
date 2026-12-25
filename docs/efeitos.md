@@ -49,3 +49,25 @@ N = sem neblina, A = escreve alfa (brilho errado), C = corta no chão sem suaviz
   `Confetti`, `Shock`).
 - `FxField` na raiz do nível (como o `GlowField`): teto global de partículas vivas, só os emissores mais perto da
   câmera soltam tudo, os longe param; emissores de sinal (perigo) nunca somem.
+
+## Como usar (o que ficou pronto)
+
+| Quero | Chamada |
+|---|---|
+| Fumaça contínua | `Fx.Smoke(parent, localAt, cor, escala = 1, força = 1, alfa = 0.55f)` |
+| Fogo em camadas | `Fx.Fire(parent, localAt, alturaM)` (o `FlameDance.Create` já chama sozinho) |
+| Respingo d'água | `Fx.Splash(qualquerPecaDoNivel, pontoMundo, tamanho = 1, cor = null)` |
+| Névoa baixa (abismo, cachoeira) | `Fx.Mist(parent, centroLocal, caixaM, cor, densidade = 1)` |
+| Sopro de fumaça | `Fx.Puff(peca, pontoMundo, cor, nuvens = 6, tamanhoM = 0.6f, velocidade = 1.2f)` |
+| Confete | `Fx.Confetti(peca, pontoMundo, pedaços = 30)` |
+| Onda de aviso no chão | `Fx.Shock(peca, pontoMundo, cor, raioM, segundos = 0.6f)` |
+| Deixar um ParticleSystem com o visual do kit | `Fx.Style(ps, Fx.Look.Puff/Dot/Star/Leaf/Ring/Paper/Flame/Drop, lit, glow, chãoY = NaN, aditivo = 0, força = 1)` |
+| Marcar sinal de perigo (nunca some) | `FxEmitter.Attach(ps, signal: true)` |
+| Mudar a emissão respeitando teto e qualidade | `BiomeArt.Rate(ps, porSegundo)` ou `FxEmitter.BaseRate` |
+| Mão de fumaça (cena) | `var mao = SmokeHand.Create(parent, pulsoLocal, tamanhoM); mao.Reach(alvo, s); mao.Grab(); mao.Open(); mao.Dissolve(s);` |
+
+- `BiomeArt.Particles` escolhe o visual sozinho: cor quente e pequena vira brasa que brilha; grande e sem gravidade vira
+  nuvem (fumaça, vapor, névoa); o resto vira ponto macio. As ~25 peças que usam isso melhoraram sem mexer nelas.
+- `Burst`, `Ring`, `Dust` e `Sparkle` mantêm a mesma chamada; por dentro usam o atlas macio e o pool do `FxField`.
+- Teto: o `FxField` vive na raiz (nível ou raiz `Fx` do diretor), não é estático; cada raiz tem o seu teto.
+- O cartão 96 pode mandar a qualidade: `Fx.Quality = (int)Grafico.Tier` (Off=0 … Completo=3). O kit não cita `Grafico`.
