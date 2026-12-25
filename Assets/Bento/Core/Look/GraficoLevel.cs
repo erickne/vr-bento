@@ -52,6 +52,7 @@ namespace Bento.Core
         private int _row = -1;
         private bool _baked, _noMap;
         private Grafico.Level _applied = Grafico.Level.Off;
+        private int _fx = -1;                         // qualidade de efeitos já entregue ao Fx (-1 = ainda não)
         private GraficoPost _post;
 
         /// <summary>O mapa de altura já foi medido e entregue aos shaders.</summary>
@@ -161,6 +162,9 @@ namespace Bento.Core
                 _post.Set(_look);
             }
             if (_post != null) _post.Bloom = want >= Grafico.Level.Completo;
+            // Os efeitos de partícula seguem o nível: o pai baixou ou o aparelho desceu, a fumaça desce junto.
+            var fx = Grafico.FxQuality(want);
+            if (fx != _fx) { _fx = fx; Fx.Quality = fx; }
             if (want == _applied) return;
             var wasOff = _applied == Grafico.Level.Off;
             _applied = want;
