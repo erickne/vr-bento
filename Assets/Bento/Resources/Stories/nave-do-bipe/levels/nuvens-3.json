@@ -397,6 +397,30 @@
    "z": -23.0,
    "yaw": 0,
    "args": "every=4"
+  },
+  {
+   "type": "arena",
+   "x": 9.0,
+   "y": 0.0,
+   "z": 7.0,
+   "yaw": 0,
+   "args": "radius=8;boss=boss_storm;style=stone;theme=clouds"
+  },
+  {
+   "type": "checkpoint",
+   "x": 9.0,
+   "y": 0.0,
+   "z": 19.0,
+   "yaw": 0,
+   "args": ""
+  },
+  {
+   "type": "heart",
+   "x": 13.0,
+   "y": 0.0,
+   "z": 19.0,
+   "yaw": 0,
+   "args": ""
   }
  ],
  "missions": [
@@ -457,6 +481,16 @@
      "goal": "signal:nuvem",
      "count": 1,
      "icon": "jump"
+    }
+   ]
+  },
+  {
+   "id": "chefe",
+   "steps": [
+    {
+     "goal": "signal:boss",
+     "count": 1,
+     "icon": "star"
     }
    ]
   },

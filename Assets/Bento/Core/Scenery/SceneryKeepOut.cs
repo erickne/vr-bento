@@ -20,6 +20,10 @@ namespace Bento.Core
         public const float TravelStepM = 1f;
         /// <summary>m além do raio de uma peça redonda (as plataformas penduradas na roda).</summary>
         public const float RimM = 1.5f;
+        /// <summary>m além do raio do anel da arena (o muro e um respiro).</summary>
+        public const float ArenaWallM = 0.5f;
+        private const string ArenaType = "arena";          // nome registrado do anel do chefão
+        private const float ArenaDefaultRadiusM = 9f;       // raio da arena sem "radius=" (o mesmo da mecânica)
         private const int WallHeight = 9;           // parede de cenário: ninguém anda em cima
         private const int ClimbSteps = 1;           // degraus que o pulo simples sobe
 
@@ -57,7 +61,8 @@ namespace Bento.Core
                 _pieces.Add(new Vector2(e.x, e.z));
                 var args = new Params(e.args);
                 var r = args.GetFloat("r", 0f);
-                _reach.Add(r > 0f ? r + RimM : 0f);
+                // Cartão 99: dentro do anel da arena nada firme (pedra ou árvore no anel vira chão do chefão).
+                _reach.Add(r > 0f ? r + RimM : e.type == ArenaType ? args.GetFloat("radius", ArenaDefaultRadiusM) + ArenaWallM : 0f);
                 // Peça que viaja (plataforma, nuvem): o caminho inteiro fica livre, não só o ponto de partida.
                 var travel = Travel(args);
                 var half = Mathf.Max(args.GetFloat("w", 3f), args.GetFloat("d", 3f)) * 0.5f;
