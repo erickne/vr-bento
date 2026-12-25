@@ -111,6 +111,41 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator Objetos_casa_chamine_foge_do_que_esta_no_telhado_e_sem_canto_livre_vira_boca_na_parede()
+        {
+            // Cantos do telhado de uma casa 6 x 6 com a porta para -z: os de trás ficam em z = +2,55.
+            const float X = 1.815f, Z = 2.55f;
+            var alone = Spawn("house", Vector3.zero, "w=6;d=6;h=3").GetComponent<House>();
+            // Uma coisa em cima do canto de trás da direita: a chaminé vai para o outro canto de trás.
+            var one = Spawn("house", new Vector3(40f, 0f, 0f), "w=6;d=6;h=3").GetComponent<House>();
+            Spawn("deck", new Vector3(40f + X, 4.5f, Z), "w=1;d=1");
+            // Os quatro cantos ocupados: sem chaminé firme, com a boca de fogão na parede.
+            var full = Spawn("house", new Vector3(80f, 0f, 0f), "w=6;d=6;h=3").GetComponent<House>();
+            foreach (var x in new[] { -X, X })
+                foreach (var z in new[] { -Z, Z })
+                    Spawn("deck", new Vector3(80f + x, 4.5f, z), "w=1;d=1");
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(alone.SolidChimney);
+            var chimney = Named(alone.transform, "Chimney");
+            Assert.AreEqual(X, chimney.position.x, 0.02f);
+            Assert.AreEqual(Z, chimney.position.z, 0.02f);
+            Assert.IsTrue(one.SolidChimney);
+            Assert.AreEqual(40f - X, Named(one.transform, "Chimney").position.x, 0.02f, "foi para o outro canto de trás");
+            Assert.IsFalse(full.SolidChimney);
+            Assert.IsNull(Named(full.transform, "Chimney"));
+            var flue = Named(full.transform, "Fogao");
+            Assert.IsNotNull(flue, "sem canto livre a casa ganha a boca de fogão");
+            Assert.IsNull(flue.GetComponentInChildren<Collider>(), "a boca de fogão é só desenho");
+        }
+
+        private static Transform Named(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == name) return t;
+            return null;
+        }
+
+        [UnityTest]
         public IEnumerator Objetos_casa_sem_grafico_fica_sem_enfeite_mas_com_a_mesma_colisao()
         {
             var full = Spawn("house", Vector3.zero, "w=6;d=6;h=3");

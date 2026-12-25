@@ -144,7 +144,10 @@ modelos postos pela fase (`prop`: palmeira, árvore, cogumelo) balançam ou resp
 
 `House` ganhou duas coisas firmes e um enfeite. Firmes (peças do telhado, com colisor, ficam transparentes com
 ele; valem em todo nível de gráfico e só saem com `BENTO_OBJETOS=0`): as duas empenas, que fecham as pontas do
-telhado, e a chaminé. Os colisores de antes (paredes, lajes, piso de cima) não mudaram. Enfeite (`HouseTrim`, só
+telhado, e a chaminé. A chaminé entra no primeiro quadro, com a fase já montada, num canto do telhado (primeiro
+os de trás) onde nenhuma outra peça da fase fica a menos de 0,9 m nem tem o caminho entre duas delas passando por
+ali (`House.FreeChimneySpot`); sem canto livre a casa ganha uma boca de fogão só de desenho na parede de trás,
+acima da cabeça. Os colisores de antes (paredes, lajes, piso de cima) não mudaram. Enfeite (`HouseTrim`, só
 com `Vida.On`, sem colisor): telhas sobre as lajes no mesmo beiral, cumeeira, chapéu e fumaça da chaminé, cantos
 roliços, viga no alto, batentes e verga, porta de duas folhas abertas e encostadas na parede (8 cm), janelas
 acesas e a placa pendurada que balança, com o braço a 2,5 m e a ponta de baixo acima da cabeça do robô (1,2 m).

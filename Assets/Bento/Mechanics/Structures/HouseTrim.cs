@@ -33,6 +33,8 @@ namespace Bento.Mechanics
         private const float SmokeScale = 1.7f;       // tamanho da fumaça (1 = chaminé de enfeite; esta é de casa de verdade)
         private const float SmokeStrength = 0.8f;    // nuvens por segundo, relativo ao padrão do kit
         private const float SmokeAlpha = 0.8f;       // opacidade: clara e cheia, para aparecer contra o paredão cinza
+        private const float FlueM = 0.42f;           // m de lado da boca de fogão na parede
+        private const float FlueOutM = 0.3f;         // m que ela sai da parede
         private const float FlagWaveM = 0.06f;       // m de onda na ponta da bandeira da tenda
 
         private static readonly Color Wood = new Color(0.45f, 0.3f, 0.18f);
@@ -47,17 +49,39 @@ namespace Bento.Mechanics
         /// Telhas por cima das duas lajes (mesmo beiral: não passa um dedo do que já é firme), cumeeira, chapéu da
         /// chaminé e a fumaça. half = meia largura com beiral, slabM = grossura da laje.
         /// </summary>
-        internal static GameObject Roof(Transform roof, float half, float rise, float depth, float slabM, Vector3 chimneyTop, float chimneyM, Color tile, Color stone)
+        internal static GameObject Roof(Transform roof, float half, float rise, float depth, float slabM, Color tile)
         {
             var group = StructureMechanics.Group(roof, "Enfeite", Vector3.zero);
             // A telha fica em cima da face de cima da laje: sobe meia grossura, medida na direção da água.
             var up = slabM * 0.5f * Mathf.Sqrt(half * half + rise * rise) / half + ShingleGapM;
             Art.Soft(DecorSoft.Shingles(half * 2f, rise, depth, ShingleRows, false), group, new Vector3(0f, up, 0f), tile);
             Art.Soft(RoundMesh.SoftBox(new Vector3(RidgeM, RidgeM * 0.45f, depth + 0.06f), 0.05f, 1), group, new Vector3(0f, rise + up, 0f), RidgeRed);
-            var cap = chimneyM + 2f * CapOverM;
-            Art.Soft(RoundMesh.SoftBox(new Vector3(cap, 0.1f, cap), 0.03f, 1), group, chimneyTop + Vector3.up * 0.03f, stone);
-            Fx.Smoke(group, chimneyTop + Vector3.up * 0.12f, SmokeGrey, SmokeScale, SmokeStrength, SmokeAlpha);
             return group.gameObject;
+        }
+
+        /// <summary>Chapéu e fumaça em cima da chaminé firme (top = meio do topo dela, no espaço do telhado).</summary>
+        internal static void ChimneyTop(Transform roofTrim, Vector3 top, float chimneyM, Color stone)
+        {
+            var cap = chimneyM + 2f * CapOverM;
+            Art.Soft(RoundMesh.SoftBox(new Vector3(cap, 0.1f, cap), 0.03f, 1), roofTrim, top + Vector3.up * 0.03f, stone);
+            Fx.Smoke(roofTrim, top + Vector3.up * 0.12f, SmokeGrey, SmokeScale, SmokeStrength, SmokeAlpha);
+        }
+
+        /// <summary>
+        /// Casa sem canto livre no telhado: em vez da chaminé firme, uma boca de fogão só de desenho na parede de
+        /// trás, acima da cabeça do robô, com a fumaça saindo dela.
+        /// </summary>
+        internal static void Flue(Transform wallTrim, float w, float d, float wallHeight, string door, float wallT, Color stone)
+        {
+            var normal = door == "n" ? Vector3.back : door == "l" ? Vector3.left : door == "o" ? Vector3.right : Vector3.forward;
+            var depth = Mathf.Abs(normal.z) > 0.5f ? d : w;
+            var flue = StructureMechanics.Group(wallTrim, "Fogao", normal * (depth * 0.5f));
+            flue.localRotation = Quaternion.LookRotation(normal);
+            var y = Mathf.Max(wallHeight - BeamM - FlueM * 0.5f - 0.1f, HeadM + 0.3f + FlueM * 0.5f);
+            Box(flue, new Vector3(FlueM, FlueM, FlueOutM), new Vector3(0f, y, FlueOutM * 0.5f), stone, 0.04f);
+            Box(flue, new Vector3(FlueM + 0.12f, 0.08f, FlueOutM + 0.08f), new Vector3(0f, y + FlueM * 0.5f + 0.03f, FlueOutM * 0.5f), stone, 0.02f);
+            Art.Merge(flue);
+            Fx.Smoke(flue, new Vector3(0f, y + FlueM * 0.5f + 0.1f, FlueOutM + 0.15f), SmokeGrey, SmokeScale * 0.7f, SmokeStrength, SmokeAlpha);
         }
 
         /// <summary>Mastro com bandeira de pano na ponta da tenda.</summary>

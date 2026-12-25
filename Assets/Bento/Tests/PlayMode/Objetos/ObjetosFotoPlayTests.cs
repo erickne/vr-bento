@@ -122,6 +122,7 @@ namespace Bento.Tests
             Grafico.Locked = true;
             Grafico.Tier = Grafico.Level.Completo;
             var story = "nave-do-bipe";
+            var orbits = new System.Collections.Generic.Dictionary<string, Bounds>();
             foreach (var entry in list.Split(','))
             {
                 var level = entry.Trim();
@@ -168,7 +169,9 @@ namespace Bento.Tests
                             }
                             if (target == null) { Debug.LogWarning($"OBJETOS video: nenhum objeto com '{name}' no nome em {level}"); continue; }
                             view = Frame(Box(target), p);
-                            orbit = Box(target); orbiting = orbitDeg != 0f;
+                            // A volta do "depois" usa a caixa do "antes": o alvo novo pode ser maior e a câmera ficaria em outro lugar.
+                            if (!orbits.TryGetValue(level + name, out orbit)) orbits[level + name] = orbit = Box(target);
+                            orbiting = orbitDeg != 0f;
                             if (System.Environment.GetEnvironmentVariable("BENTO_OBJETOS_PERTO") == "1")
                             {
                                 // A criança vai para perto do alvo: a fumaça e os outros efeitos só saem perto da câmera do
