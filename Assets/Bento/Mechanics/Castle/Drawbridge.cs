@@ -22,6 +22,7 @@ namespace Bento.Mechanics
         private bool _lowering;
         private IDisposable _sub;
         private string _signal;
+        private float _creak;      // s até o próximo rangido
         private float _len, _w, _moatLen;
         private bool _moat;
 
@@ -89,7 +90,9 @@ namespace Bento.Mechanics
 
         private void OnSignal(Signal s)
         {
-            if (string.Equals(s.Name, _signal, StringComparison.OrdinalIgnoreCase)) _lowering = true;
+            if (!string.Equals(s.Name, _signal, StringComparison.OrdinalIgnoreCase) || _lowering) return;
+            _lowering = true;
+            Game.Audio.Play(Cue.Clank, transform.position, 0.7f);
         }
 
         private void Update()
@@ -97,6 +100,10 @@ namespace Bento.Mechanics
             if (_lowering && _down < 1f)
             {
                 _down = Mathf.MoveTowards(_down, 1f, Time.deltaTime / LowerSeconds);
+                // Desce rangendo e assenta com um baque de madeira.
+                _creak -= Time.deltaTime;
+                if (_creak <= 0f && _down < 1f) { _creak = 0.9f; Game.Audio.Play(Cue.Creak, transform.position, 0.7f); }
+                if (_down >= 1f) Game.Audio.Play(Cue.Hammer, transform.position, 0.5f);
                 Apply();
             }
             if (_moat && Player != null && InWater(Player.Body.position)) Player.Respawn();

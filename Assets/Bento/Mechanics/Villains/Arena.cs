@@ -134,6 +134,7 @@ namespace Bento.Mechanics
         private void OnDestroy()
         {
             _livesSub?.Dispose();
+            if (State == ArenaState.Fighting) Game?.Audio.Battle(false);
             if (_director != null) _director.SetDrama(this, false);
         }
 
@@ -371,6 +372,8 @@ namespace Bento.Mechanics
             RebuildPips(Mathf.Max(1, max));
             _bar.gameObject.SetActive(true);
             Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
+            Game.Audio.Play(Cue.ArenaStart, null, 0.8f);
+            Game.Audio.Battle(true);
             _director.SetDrama(this, true);
             _stage.Kindle();
         }
@@ -448,6 +451,7 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.MissionDone, transform.position, 1f);
             Game.Events.Publish(new Signal { Name = _signal });
             StartParty();
+            Game.Audio.Battle(false);
             _director.SetDrama(this, false);
             _stage.Party();
         }
@@ -462,6 +466,7 @@ namespace Bento.Mechanics
             _boss = null;
             _bar.gameObject.SetActive(false);
             Player.RespawnPoint = _oldRespawn;
+            Game.Audio.Battle(false);
             _director.SetDrama(this, false);
             _stage.Douse();
             if (_floor == "lava") { SetSafe(_radius * LavaSafeByPhase[0]); _lavaGoal = _safeR; }

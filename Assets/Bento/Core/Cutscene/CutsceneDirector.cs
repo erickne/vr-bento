@@ -17,6 +17,9 @@ namespace Bento.Core
         /// <summary>Segundos de cena antes de um botão poder pular.</summary>
         public const float SkipAfterSeconds = 2f;
         // Depois do gatilho: a vitória da missão soa primeiro; começo de missão quase na hora.
+        private const float StingerVolume = 0.4f;         // 0 a 1: vinheta de abrir e fechar a cena
+        private const float ActionVolume = 0.45f;         // 0 a 1: som de cada ação (fica por baixo da narração)
+        private const float ShakeVolume = 0.6f;           // 0 a 1: o tremor (grave, mas sem susto)
         private const float AfterEndDelaySeconds = 1.2f;
         private const float AfterStartDelaySeconds = 0.3f;
         private const float WaitVoiceMaxSeconds = 8f;     // a fala que já tocava acaba; mais que isso, a cena entra
@@ -380,8 +383,12 @@ namespace Bento.Core
             // Os adereços do instante zero já existem quando a primeira tomada procura o alvo.
             RunActions();
             NextShot();
+            Sfx(Cue.SceneOpen, StingerVolume);
             Started?.Invoke(def);
         }
+
+        // Som de cena: sem posição (a câmera está longe da criança) e baixo, para a narração ficar por cima.
+        private void Sfx(string cue, float volume) => _game.Audio?.Play(cue, null, volume);
 
         private void BeginReturn()
         {
@@ -390,6 +397,7 @@ namespace Bento.Core
             _returnT = 0f;
             _returnLength = _firstPerson ? FirstPersonReturnSeconds : ReturnSeconds;
             _source.Stop();
+            Sfx(Cue.SceneClose, StingerVolume);
             StageBipe?.Invoke(null, null);
             // Os atores voltam para onde estavam e os adereços somem antes da câmera chegar de volta.
             Unhide();
@@ -879,12 +887,19 @@ namespace Bento.Core
 
         private void StartAction(CutsceneAction a, ref Act s)
         {
-            if (a.act == Cutscene.ActSpawn) { s.Actor = Spawn(a); s.Done = true; return; }
+            if (a.act == Cutscene.ActSpawn)
+            {
+                s.Actor = Spawn(a);
+                // O cenário do instante zero é montado calado; quem chega depois faz "pop".
+                if (a.at > 0.05f && s.Actor != null) Sfx(Cue.ScenePop, ActionVolume);
+                s.Done = true;
+                return;
+            }
             if (a.act == Cutscene.ActShake)
             {
                 _shake = a.amount > 0f ? a.amount : ShakeDefaultM;
                 _shakeLeft = a.seconds;
-                _game.Audio?.Play(Cue.Rumble, null, 0.8f);
+                Sfx(Cue.Rumble, ShakeVolume);
                 s.Done = true;
                 return;
             }
@@ -892,6 +907,7 @@ namespace Bento.Core
             {
                 // O Bipe não é ator comum: ele mesmo voa macio até o lugar pedido, olhando para a criança.
                 if (Resolve(a.target, out var to, out _)) StageBipe?.Invoke(to + Offset(a.offset, _sceneForward), _hero + Vector3.up);
+                Sfx(Cue.BipeChirp, ActionVolume);
                 s.Done = true;
                 return;
             }
@@ -906,8 +922,13 @@ namespace Bento.Core
                 case Cutscene.ActAppear:
                     t.gameObject.SetActive(true);
                     t.localScale = Vector3.zero;
+                    Sfx(Cue.ScenePop, ActionVolume);
+                    break;
+                case Cutscene.ActWave:
+                    Sfx(Cue.SceneWave, ActionVolume);
                     break;
                 case Cutscene.ActHide:
+                    Sfx(Cue.ScenePuff, ActionVolume);
                     Burst.Play(_props, t.position + Vector3.up * 0.5f, ParseColor(a.color, Color.white), 14, 3f, 0.7f, 0.18f, 2f);
                     break;
                 case Cutscene.ActLookAt:
@@ -916,10 +937,12 @@ namespace Bento.Core
                     break;
                 case Cutscene.ActTilt:
                     s.RotationTo = t.rotation * Quaternion.Euler(a.amount, 0f, 0f);
+                    Sfx(Cue.Creak, ActionVolume);
                     break;
                 case Cutscene.ActMove:
                     Resolve(a.target, out var dest, out _);
                     s.To = dest + Offset(a.offset, _sceneForward);
+                    Sfx(Cue.SceneMove, ActionVolume);
                     break;
                 case Cutscene.ActRunAway:
                     var away = t.position - _hero;
@@ -927,6 +950,7 @@ namespace Bento.Core
                     away = away.sqrMagnitude > 0.01f ? away.normalized : _sceneForward;
                     s.To = t.position + away * (a.amount > 0f ? a.amount : RunAwayDefaultM);
                     s.RotationTo = Quaternion.LookRotation(away);
+                    Sfx(Cue.SceneScurry, ActionVolume);
                     break;
                 case Cutscene.ActGlow:
                     var lamp = new GameObject("Glow");
@@ -939,6 +963,7 @@ namespace Bento.Core
                     s.Light.shadows = LightShadows.None;
                     s.Light.intensity = 0f;
                     Sparkle.Play(_props, t.position + Vector3.up * 0.8f);
+                    Sfx(Cue.Chime, ActionVolume);
                     break;
             }
         }

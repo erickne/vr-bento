@@ -20,6 +20,9 @@ namespace Bento.Mechanics
         private Pad _ramp;
         private Transform _steps;
         private Transform[] _stepArt;
+        private const float TickEveryS = 0.55f;       // s entre um tique e outro dos degraus
+        private const float TickHearM = 9f;           // m: só com a criança por perto
+        private float _tick;
 
         /// <summary>Velocidade (m/s) com que os degraus descem.</summary>
         public float Speed => _speed;
@@ -61,6 +64,12 @@ namespace Bento.Mechanics
         protected override void Tick(float dt)
         {
             _scroll += _speed * dt;
+            _tick -= dt;
+            if (_tick <= 0f && PlayerWithin(TickHearM + _length * 0.5f))
+            {
+                _tick = TickEveryS;
+                Game.Audio.Play(Cue.Conveyor, transform.position + transform.forward * (_length * 0.5f), 0.35f);
+            }
             Place(_ramp.Size.z);
         }
 

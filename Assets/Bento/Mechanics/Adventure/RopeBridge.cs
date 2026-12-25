@@ -27,7 +27,12 @@ namespace Bento.Mechanics
         private const float PostCapM = 0.07f;        // m do raio da bola em cima de cada poste
         private const float StepDip = 1.2f;          // fração da afundadinha de cada tábua ao ser pisada
 
+        private const float CreakEveryS = 1.7f;      // s entre rangidos enquanto a criança anda na ponte
+        private const float CreakVolume = 0.35f;     // 0 a 1: rangido baixo, só de clima
+
         private readonly List<Transform> _visuals = new List<Transform>();
+        private float _length;                       // m
+        private float _creak;                        // s até o próximo rangido
 
         /// <summary>Quantas tábuas existem (as que não estão em gaps).</summary>
         public int PlankCount { get; private set; }
@@ -35,6 +40,7 @@ namespace Bento.Mechanics
         protected override void OnInit(Params args)
         {
             var length = Mathf.Max(PlankStep, args.GetFloat("length", 8f));
+            _length = length;
             var width = Mathf.Max(0.3f, args.GetFloat("width", 1.4f));
             transform.Rotate(0f, args.GetFloat("yaw", 0f), 0f);
             var total = Mathf.Max(1, Mathf.RoundToInt(length / PlankStep));
@@ -105,6 +111,14 @@ namespace Bento.Mechanics
         {
             for (var i = 0; i < _visuals.Count; i++)
                 _visuals[i].localRotation = Quaternion.Euler(0f, 0f, SwayDegrees * Mathf.Sin(Time.time * SwayRate + i * SwayPhaseStep));
+            // A ponte range quando a criança anda em cima dela.
+            _creak -= Time.deltaTime;
+            if (_creak > 0f || Player == null || !Player.Grounded) return;
+            var mid = transform.position + transform.forward * (_length * 0.5f);
+            var flat = Player.Velocity; flat.y = 0f;
+            if (flat.sqrMagnitude < 1f || !PlayerWithin(mid, _length * 0.5f)) return;
+            _creak = CreakEveryS;
+            Game.Audio.Play(Cue.Creak, Player.Body.position, CreakVolume);
         }
     }
 }

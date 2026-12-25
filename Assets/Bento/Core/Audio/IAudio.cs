@@ -60,6 +60,61 @@ namespace Bento.Core
         public const string Zap = "zap";                          // raiozinho da nuvem
         public const string VillainHonk = "villain_honk";         // gansos
         public const string PartFall = "part_fall";               // peça do robô caindo
+
+        // Revisão de som (cartão 103): o que estava mudo.
+        public const string RocketLaunch = "rocket_launch";     // a nave subindo
+        public const string Float = "float";                    // entrou na gravidade baixa
+        public const string HeartLost = "heart_lost";           // perdeu um coração ("ops", sem susto)
+        public const string OutOfHearts = "out_of_hearts";      // acabaram os corações: "vamos de novo"
+        public const string SceneOpen = "scene_open";           // a historinha vai começar
+        public const string SceneClose = "scene_close";         // a historinha acabou
+        public const string ScenePop = "scene_pop";             // alguém aparece na cena
+        public const string ScenePuff = "scene_puff";           // alguém some da cena
+        public const string SceneMove = "scene_move";           // alguém anda na cena
+        public const string SceneScurry = "scene_scurry";       // alguém sai correndo
+        public const string SceneWave = "scene_wave";           // alguém acena ("oi!")
+        public const string ArenaStart = "arena_start";         // a luta da arena começou
+        // Voz dos bichos: creature_<bicho>_<call|caught|happy>, sintetizadas em CueLibrary.Creature.
+        public const string CreatureBunnyCall = "creature_bunny_call";
+        public const string CreatureBunnyCaught = "creature_bunny_caught";
+        public const string CreatureBunnyHappy = "creature_bunny_happy";
+        public const string CreatureFoxCall = "creature_fox_call";
+        public const string CreatureFoxCaught = "creature_fox_caught";
+        public const string CreatureFoxHappy = "creature_fox_happy";
+        public const string CreatureSquirrelCall = "creature_squirrel_call";
+        public const string CreatureSquirrelCaught = "creature_squirrel_caught";
+        public const string CreatureSquirrelHappy = "creature_squirrel_happy";
+        public const string CreatureHedgehogCall = "creature_hedgehog_call";
+        public const string CreatureHedgehogCaught = "creature_hedgehog_caught";
+        public const string CreatureHedgehogHappy = "creature_hedgehog_happy";
+        public const string CreatureFrogCall = "creature_frog_call";
+        public const string CreatureFrogCaught = "creature_frog_caught";
+        public const string CreatureFrogHappy = "creature_frog_happy";
+        public const string CreatureBatCall = "creature_bat_call";
+        public const string CreatureBatCaught = "creature_bat_caught";
+        public const string CreatureBatHappy = "creature_bat_happy";
+        public const string CreatureMoleCall = "creature_mole_call";
+        public const string CreatureMoleCaught = "creature_mole_caught";
+        public const string CreatureMoleHappy = "creature_mole_happy";
+        public const string CreatureBirdCall = "creature_bird_call";
+        public const string CreatureBirdCaught = "creature_bird_caught";
+        public const string CreatureBirdHappy = "creature_bird_happy";
+        public const string CreatureDuckCall = "creature_duck_call";
+        public const string CreatureDuckCaught = "creature_duck_caught";
+        public const string CreatureDuckHappy = "creature_duck_happy";
+        public const string CreatureTurtleCall = "creature_turtle_call";
+        public const string CreatureTurtleCaught = "creature_turtle_caught";
+        public const string CreatureTurtleHappy = "creature_turtle_happy";
+        public const string CreatureGoatCall = "creature_goat_call";
+        public const string CreatureGoatCaught = "creature_goat_caught";
+        public const string CreatureGoatHappy = "creature_goat_happy";
+        public const string CreaturePenguinCall = "creature_penguin_call";
+        public const string CreaturePenguinCaught = "creature_penguin_caught";
+        public const string CreaturePenguinHappy = "creature_penguin_happy";
+
+        /// <summary>A voz de um bicho: kind é "call" (chamado), "caught" (entrou na bolha) ou "happy" (chegou no cercadinho).</summary>
+        public static string CreatureVoice(string species, string kind) => "creature_" + species + "_" + kind;
+
         // Vozes dos vilões (cartão 61): voice_<tipo>_<idle|warn|hit|defeat|step>, sintetizadas em CueLibrary.Voice.
         public const string VoiceChaserIdle = "voice_chaser_idle";
         public const string VoiceChaserWarn = "voice_chaser_warn";

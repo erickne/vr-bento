@@ -29,6 +29,7 @@ namespace Bento.Mechanics
         protected override void Build(Params args)
         {
             _lanes = Mathf.Clamp(args.GetInt("lanes", 3), 1, 8);
+            Game.Audio.Loop("lavapool", transform, 0.7f);   // o rio borbulha de perto
             _width = (_lanes + 1) * LaneMeters;
             _span = Mathf.Clamp(args.GetFloat("span", 10f), 6f, 20f);
             _drift = Mathf.Clamp(args.GetFloat("drift", 1.2f), 0.3f, 3f);
