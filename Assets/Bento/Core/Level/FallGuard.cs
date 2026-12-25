@@ -21,7 +21,7 @@ namespace Bento.Core
         private void Update()
         {
             var player = _game?.Player;
-            if (player == null || player.Body == null) return;
+            if (player == null || player.Body == null || _game.Pause.Active) return;
             if (player.Body.position.y < _limitY) player.Respawn();
         }
     }

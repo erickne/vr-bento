@@ -59,6 +59,8 @@ namespace Bento.Mechanics
 
         private GameContext _game;
         private Transform _visual;      // parte que gira, balança e olha para a criança
+        private Vector3? _stageAt;      // cena de história: para onde ir
+        private Vector3? _stageLook;    // cena de história: para onde olhar (apontar)
         private Rig _rig;
         private float _cheerT;
         private Transform _balloon;
@@ -249,9 +251,20 @@ namespace Bento.Mechanics
             _subs.Clear();
         }
 
+        /// <summary>Cena de história: o Bipe vai para at (voando macio) e olha para lookAt; (null, null) volta à criança.</summary>
+        public void Stage(Vector3? at, Vector3? lookAt)
+        {
+            _stageAt = at;
+            _stageLook = lookAt;
+        }
+
+        /// <summary>A cena de história mandou o Bipe para algum lugar.</summary>
+        public bool Staged => _stageAt.HasValue;
+
         /// <summary>Onde o Bipe quer estar agora, em relação à criança e à frente da câmera.</summary>
         private Vector3 TargetPosition()
         {
+            if (_stageAt.HasValue) return _stageAt.Value;
             var feet = _game.Player.Body.position;
             var camera = _game.Camera;
             var forward = camera != null ? camera.PlanarForward : Vector3.forward;
@@ -288,7 +301,7 @@ namespace Bento.Mechanics
             var talk = Talking ? TalkSquash * Mathf.Abs(Mathf.Sin(Time.time * TalkHz * Mathf.PI)) : 0f;
             _visual.localScale = new Vector3(1f + talk * 0.5f, 1f - talk, 1f + talk * 0.5f);
 
-            var look = _game.Player.Center - transform.position;
+            var look = (_stageLook ?? _game.Player.Center) - transform.position;
             look.y *= LookPitchFactor;   // olha a criança sem tombar a cabeça para baixo
             var rotation = look.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(look) : Quaternion.identity;
             if (_spinT >= 0f)
@@ -304,7 +317,7 @@ namespace Bento.Mechanics
                 rotation = rotation * Quaternion.Euler(0f, DanceSwayDegrees * sway, DanceTiltDegrees * sway);
             }
             _visual.rotation = rotation;
-            _rig.LookTarget = _game.Player.Body;
+            _rig.LookTarget = _stageLook.HasValue ? null : _game.Player.Body;
             if (_rig.Viewer == null && _game.Camera?.Camera != null) _rig.Viewer = _game.Camera.Camera.transform;
         }
 

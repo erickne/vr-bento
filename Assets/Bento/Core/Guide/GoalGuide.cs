@@ -95,6 +95,14 @@ namespace Bento.Core
 
         private void LateUpdate()
         {
+            // Cena de história: as peças estão desligadas e a seta some; no fim ela procura de novo na hora.
+            if (_game.Pause.Active)
+            {
+                _scan = 0f;
+                _beacon.gameObject.SetActive(false);
+                _compass.gameObject.SetActive(false);
+                return;
+            }
             _scan -= Time.deltaTime;
             // O alvo sumiu (foi pego, desligou) ou deixou de responder: procura outro já, sem esperar a volta.
             // (object) para ver também o alvo destruído, que o Unity diz ser null; sem alvo, a volta normal procura.

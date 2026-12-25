@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Bento.Mechanics
 {
     /// <summary>O bumerangue em voo: sai em arco para um lado, faz a curva e volta para a mão da criança.</summary>
-    public sealed class BoomerangProjectile : MonoBehaviour
+    public sealed class BoomerangProjectile : MonoBehaviour, IPausable
     {
         public const float OutS = 0.7f;              // tempo de ida
         public const float ReachM = 9f;              // até onde vai

@@ -67,7 +67,8 @@ namespace Bento.Core
 
         private void OnRespawn()
         {
-            if (Infinite || Left == 0 || Protected) return;
+            // Durante uma cena de história ninguém perde coração.
+            if (Infinite || Left == 0 || Protected || _game.Pause.Active) return;
             Left--;
             _graceUntil = _clock() + GraceSeconds;
             Announce();
