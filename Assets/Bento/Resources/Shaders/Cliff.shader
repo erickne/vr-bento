@@ -182,9 +182,10 @@ Shader "Bento/Cliff"
                     albedo = lerp(albedo, _ObTint.rgb, (1.0 - bf2.y) * 0.34 * ice);
                     float groove = 1.0 - smoothstep(0.0, 0.035, bedge);
                     albedo = lerp(albedo, _ObTint.rgb * 0.7, groove * 0.7 * ice);
-                    float frost = smoothstep(0.90, 0.985, bf2.y) * (1.0 - groove);
-                    albedo = lerp(albedo, float3(0.93, 0.97, 1.0), frost * 0.34 * ice);
-                    nl = normalize(nl + float3(0, 1, 0) * (frost * 0.45 * ice) + alongDir * ((bf2.x - 0.5) * 0.18 * ice));
+                    // Geada na quina de cima: fina, aos pedaços e fraca (antes era uma linha branca em todo bloco).
+                    float frost = smoothstep(0.93, 0.99, bf2.y) * (1.0 - groove) * smoothstep(0.35, 0.75, rock.r + (big - 0.5) * 0.6);
+                    albedo = lerp(albedo, float3(0.93, 0.97, 1.0), frost * 0.16 * ice);
+                    nl = normalize(nl + float3(0, 1, 0) * (frost * 0.2 * ice) + alongDir * ((bf2.x - 0.5) * 0.18 * ice));
                     gloss = ice * (1.0 - groove);
                     // Granito: junta escura e fina, e o grão salpicado de perto.
                     float gr = sb.z * side;
@@ -223,10 +224,16 @@ Shader "Bento/Cliff"
                 if (sb.x > 0.01)
                 {
                     // Nuvens: gomos fofos de nuvem, claros no alto de cada um, com sombra rosada entre eles.
+                    // Cada fileira anda um tanto diferente, cada gomo tem o seu tamanho e o seu lugar na célula, e a
+                    // grade inteira entorta devagar: não dá para contar a repetição.
                     float2 pp = float2(u / obSize.x, i.world.y / obSize.y);
-                    pp.x += 0.5 * step(0.5, frac(floor(pp.y) * 0.5));
+                    pp += float2(sin(i.world.y * 0.37 + u * 0.11), sin(u * 0.29 + i.world.y * 0.13)) * 0.22;
+                    pp.x += Hash1(floor(pp.y) + 17.0) * 3.0;
+                    float2 pid = floor(pp);
+                    float pkey = pid.x * 7.3 + pid.y * 13.7;
                     float2 pf = frac(pp) - 0.5;
-                    pf += (big - 0.5) * 0.18;
+                    pf += (float2(Hash1(pkey), Hash1(pkey + 5.0)) - 0.5) * 0.30 + (big - 0.5) * 0.14;
+                    pf /= 0.80 + 0.45 * Hash1(pkey + 9.0);
                     float puff = 1.0 - smoothstep(0.16, 0.56, length(pf));
                     float m = sb.x * saturate(1.0 - w.y * 1.6);
                     albedo = lerp(albedo, _ObTint.rgb, (1.0 - puff) * 0.55 * m);
