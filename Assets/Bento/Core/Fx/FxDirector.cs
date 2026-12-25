@@ -10,6 +10,15 @@ namespace Bento.Core
         /// <summary>Teto de efeitos vivos; o que passar disso é ignorado.</summary>
         public const int MaxLive = 6;
         private const int ConfettiPieces = 36;        // papeizinhos da festa
+        private const int CaptureStars = 22;          // pedacinhos dourados da captura (com estrelinhas por cima)
+        private const float CaptureStarMps = 5f;      // velocidade de saída das estrelas da captura
+        private const float CaptureBurstS = 1f;
+        private const float CaptureRingM = 1.8f;      // raio final do anel rápido da captura
+        private const float CaptureRingS = 0.35f;
+        private const float FlashSizeM = 1.6f;        // tamanho do clarão da mochila
+        private const float FlashS = 0.2f;            // vida do clarão: curto, nunca pisca
+        private const float FlashMinM = 1.5f;         // câmera mais perto que isto: sem clarão
+        private const float FlashFullM = 3.5f;        // a partir daqui, clarão inteiro
         private const float RunDustMps = 4.5f;        // m/s de corrida a partir da qual o pé levanta poeira
         private const float RunDustEveryS = 0.14f;    // s entre duas nuvenzinhas de corrida
         private float _runDust;
@@ -78,7 +87,30 @@ namespace Bento.Core
             _subscriptions.Add(e.Subscribe<BuffStarted>(OnBuff));
             _subscriptions.Add(e.Subscribe<ActionMove>(OnAction));
             _subscriptions.Add(e.Subscribe<SecretFound>(v => Sparkle_(v.Position + Vector3.up * 0.5f, 12)));
-            _subscriptions.Add(e.Subscribe<VillainCaptured>(v => Sparkle_(v.Position + Vector3.up * 0.6f, 14)));
+            _subscriptions.Add(e.Subscribe<VillainCaptured>(OnCaptured));
+        }
+
+        // Vilão entrou na mochila: clarão curto, anel rápido e chuva de estrelas (o som continua o mesmo).
+        private void OnCaptured(VillainCaptured v)
+        {
+            var at = v.Position + Vector3.up * 0.3f;
+            Burst_(at, Gold, CaptureStars, CaptureStarMps, CaptureBurstS);
+            Ring_(v.Position, Color.white, CaptureRingM, CaptureRingS);
+            Sparkle_(at + Vector3.up * 0.3f, 20);
+            Flash(at);
+        }
+
+        // Clarão que não ofusca: pequeno, some em 0,2 s, e some de vez com a câmera perto (óculos, mochila no rosto).
+        private void Flash(Vector3 at)
+        {
+            var cam = _game.Camera != null ? _game.Camera.Camera : null;
+            var away = cam != null ? Vector3.Distance(cam.transform.position, at) : FlashFullM;
+            var k = Mathf.InverseLerp(FlashMinM, FlashFullM, away);
+            if (k <= 0f) return;
+            var field = FxField.For(_fx);
+            if (field == null) return;
+            var c = Color.Lerp(Gold, Color.white, 0.6f); c.a = 0.9f * k;
+            field.Emit(FxField.Shot.Stars, at, Vector3.zero, FlashSizeM, FlashS, c);
         }
 
         private void OnCollected(Collected v)
