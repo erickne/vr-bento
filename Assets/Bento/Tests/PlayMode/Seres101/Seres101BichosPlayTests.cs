@@ -221,10 +221,31 @@ namespace Bento.Tests
             Assert.That(earMove, Is.GreaterThan(5f), "orelha");
         }
 
-        [Test]
-        public void Seres101_corpo_e_barriga_respiram_pelo_shader()
+        [UnityTest]
+        public IEnumerator Seres101_corpo_respira_parado_e_para_de_respirar_andando()
         {
-            foreach (var species in Species) Assert.IsTrue(Marked(Look(species)), species);
+            var look = Look("fox");
+            var body = look.Body.GetChild(0);
+            Assert.IsNotNull(body.GetComponent<MeshFilter>());
+            float min = float.MaxValue, max = float.MinValue;
+            for (var t = 0f; t < 3.5f; t += Time.deltaTime)
+            {
+                yield return null;
+                min = Mathf.Min(min, body.localScale.x); max = Mathf.Max(max, body.localScale.x);
+            }
+            Assert.That(max / min, Is.GreaterThan(1.03f), "parado respira");
+            // Andando no passo cheio o respiro some (era o que tremia com a fase do shader).
+            look.Rig.DriveSpeed(look.Rig.WalkSpeed * 1.5f);
+            yield return new WaitForSeconds(1f);
+            min = float.MaxValue; max = float.MinValue;
+            for (var t = 0f; t < 2f; t += Time.deltaTime)
+            {
+                yield return null;
+                min = Mathf.Min(min, body.localScale.x); max = Mathf.Max(max, body.localScale.x);
+            }
+            Assert.That(max / min, Is.LessThan(1.004f), "andando não respira");
+            // Nada marcado para o shader nos bichos: a vida deles é toda do Rig.
+            Assert.IsFalse(Marked(look));
         }
 
         [UnityTest]
