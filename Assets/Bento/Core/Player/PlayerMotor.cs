@@ -10,7 +10,7 @@ namespace Bento.Core
         private const float StepOffset = 0.35f;        // m
         private const float SlopeLimit = 50f;          // graus
         private const float CenterHeight = 0.6f;       // m, meio do peito
-        private const float StepSoundDistance = 1.4f;  // m andados entre dois sons de passo
+        public const float StepSoundDistance = 1.4f;  // m andados entre dois sons de passo
         private const float MaxDeltaTime = 0.05f;      // s, evita saltos depois de um engasgo
         private const float RollHeight = 0.6f;         // m, altura do corpo ao rolar
         private const float StandClearance = 0.95f;    // fração do raio usada para ver se há espaço para levantar

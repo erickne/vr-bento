@@ -22,7 +22,6 @@ namespace Bento.Core
         private const float DarkPitch = 0.97f;          // caverna, noite, vulcão, pântano: mais grave
         private const float BrightPitch = 1.02f;        // floresta, lago, nuvens, doce: mais alegre
         private const float HardLandMps = 10f;          // queda mais rápida que isto: baque forte
-        private const float StepProbeM = 1.2f;          // raio para achar o chão do passo
         /// <summary>A música fica nesta fração do controle dos pais (cartão 85: ~metade da altura percebida, −9 dB).</summary>
         public const float MusicMix = 0.35f;
 
@@ -71,7 +70,7 @@ namespace Bento.Core
         private float _fallSpeed, _fallAt = -10f;
         private float _bossStingAt = -10f;
         private float _lowestY = float.MaxValue;
-        private readonly Dictionary<int, Surface> _surfaces = new Dictionary<int, Surface>();
+        private readonly Dictionary<int, SurfaceSense.Kind> _surfaces = new Dictionary<int, SurfaceSense.Kind>();
         private readonly Dictionary<string, float> _recharge = new Dictionary<string, float>();
         private readonly List<System.IDisposable> _subs = new List<System.IDisposable>();
 
@@ -376,21 +375,7 @@ namespace Bento.Core
         {
             var place = SurfaceSense.ForPlace(CurrentAmbience);
             if (!at.HasValue) return place;
-            if (!Physics.Raycast(at.Value + Vector3.up * 0.3f, Vector3.down, out var hit, StepProbeM, ~0, QueryTriggerInteraction.Ignore)) return place;
-            int id = hit.collider.GetInstanceID();
-            if (_surfaces.TryGetValue(id, out var known)) return known;
-            var surface = place;
-            var r = hit.collider.GetComponent<Renderer>();
-            if (r == null) r = hit.collider.GetComponentInParent<Renderer>();
-            var mat = r != null ? r.sharedMaterial : null;
-            if (mat != null && mat.shader != null)
-            {
-                var shader = mat.shader.name;
-                if (shader.Contains("Water")) surface = Surface.Water;
-                else if (!shader.Contains("Terrain") && mat.HasProperty("_Color")) surface = SurfaceSense.FromColor(mat.color, place);
-            }
-            _surfaces[id] = surface;
-            return surface;
+            return SurfaceSense.Probe(at.Value, place, _surfaces).Kind.Surface;
         }
 
         private bool TryListener(out Vector3 ear)

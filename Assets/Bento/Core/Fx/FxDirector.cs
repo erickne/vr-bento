@@ -19,9 +19,6 @@ namespace Bento.Core
         private const float FlashS = 0.2f;            // vida do clarão: curto, nunca pisca
         private const float FlashMinM = 1.5f;         // câmera mais perto que isto: sem clarão
         private const float FlashFullM = 3.5f;        // a partir daqui, clarão inteiro
-        private const float RunDustMps = 4.5f;        // m/s de corrida a partir da qual o pé levanta poeira
-        private const float RunDustEveryS = 0.14f;    // s entre duas nuvenzinhas de corrida
-        private float _runDust;
         private const float MinLandFallSpeed = 3f; // m/s: abaixo disso o pouso não levanta poeira
 
         private static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
@@ -36,6 +33,9 @@ namespace Bento.Core
         private GameContext _game;
         private Transform _fx;
         private Ambient _ambient;
+        private FootFx _foot;
+        /// <summary>Pegadas e poeira dos passos (cartão 110).</summary>
+        public FootFx Foot => _foot;
 
         /// <summary>Efeitos ainda vivos agora.</summary>
         public int Live { get { Prune(); return _bursts.Count + _rings.Count + _dust.Count + _sparkles.Count; } }
@@ -52,6 +52,7 @@ namespace Bento.Core
             // Raiz da cena: se fosse filho do nível, morreria junto no meio da animação.
             director._fx = new GameObject("Fx").transform;
             director._ambient = Ambient.Create(game, director._fx);
+            director._foot = FootFx.Create(game, director._fx);
             director.Listen();
             return director;
         }
@@ -60,6 +61,7 @@ namespace Bento.Core
         public void SetTheme(string theme)
         {
             if (_ambient != null) _ambient.SetTheme(theme);
+            if (_foot != null) _foot.SetTheme(theme);
         }
 
         private void Listen()
@@ -121,6 +123,8 @@ namespace Bento.Core
 
         private void OnLanded(PlayerLanded v)
         {
+            // Com efeitos ligados quem levanta o chão do pouso é o rastro do pé (cada chão tem a sua cara).
+            if (_foot != null && _foot.Land(v)) return;
             if (Mathf.Abs(v.FallSpeed) < MinLandFallSpeed) return;
             if (!HasRoom()) return;
             _dust.Add(Dust.Land(_fx, v.Position));
@@ -192,22 +196,6 @@ namespace Bento.Core
         private void Update()
         {
             Prune();
-            RunDust();
-        }
-
-        // Correndo no chão: nuvenzinha macia atrás do pé, de tempos em tempos (pelo pool, sem objeto novo).
-        private void RunDust()
-        {
-            var p = _game != null ? _game.Player : null;
-            if (p == null || p.Body == null || !p.Grounded || Fx.Paused || Fx.Quality < 1) return;
-            var v = p.Velocity; v.y = 0f;
-            if (v.magnitude < RunDustMps) { _runDust = 0f; return; }
-            _runDust -= Time.deltaTime;
-            if (_runDust > 0f) return;
-            _runDust = RunDustEveryS;
-            var field = FxField.For(_fx);
-            field.Emit(FxField.Shot.Dust, p.Body.position - v.normalized * 0.25f + Vector3.up * 0.12f, -v * 0.08f + Vector3.up * 0.35f,
-                UnityEngine.Random.Range(0.3f, 0.45f), UnityEngine.Random.Range(0.4f, 0.6f), field.DustTint);
         }
 
         private void OnDestroy()
