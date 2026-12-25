@@ -16,6 +16,8 @@ namespace Bento.Core
         public const float SpawnM = 2.5f;
         /// <summary>m: raio do corpo da criança (célula coberta até aqui não dá passagem).</summary>
         public const float BodyM = 0.3f;
+        /// <summary>m além do raio de uma peça redonda (as plataformas penduradas na roda).</summary>
+        public const float RimM = 1.5f;
         private const int WallHeight = 9;           // parede de cenário: ninguém anda em cima
         private const int ClimbSteps = 1;           // degraus que o pulo simples sobe
 
@@ -24,6 +26,7 @@ namespace Bento.Core
         private readonly bool[,] _blocked;
         private readonly HashSet<Vector2Int> _pieceCells = new HashSet<Vector2Int>();
         private readonly List<Vector2> _pieces = new List<Vector2>();
+        private readonly List<float> _reach = new List<float>();     // m que cada peça ocupa em volta do centro
         private readonly List<Vector2> _spawns = new List<Vector2>();
 
         /// <summary>Quantos enfeites sólidos a regra recusou.</summary>
@@ -42,9 +45,16 @@ namespace Bento.Core
                     if (k == '.') continue;
                     _pieceCells.Add(new Vector2Int(r, c));
                     var at = def.CellCenter(r, c);
-                    (k == 'S' ? _spawns : _pieces).Add(new Vector2(at.x, at.z));
+                    if (k == 'S') _spawns.Add(new Vector2(at.x, at.z));
+                    else { _pieces.Add(new Vector2(at.x, at.z)); _reach.Add(0f); }
                 }
-            foreach (var e in def.entities) _pieces.Add(new Vector2(e.x, e.z));
+            // Cartão 91: peça redonda que gira (roda d'água, moinho) ocupa o raio r dela mais o que pendura na beira.
+            foreach (var e in def.entities)
+            {
+                _pieces.Add(new Vector2(e.x, e.z));
+                var r = new Params(e.args).GetFloat("r", 0f);
+                _reach.Add(r > 0f ? r + RimM : 0f);
+            }
         }
 
         /// <summary>Andável: dentro do mapa, com chão, sem água e sem ser parede de cenário.</summary>
@@ -66,7 +76,7 @@ namespace Bento.Core
                 var lo = _space.InverseTransformPoint(b.min);
                 var hi = _space.InverseTransformPoint(b.max);
                 var rect = Rect.MinMaxRect(Mathf.Min(lo.x, hi.x), Mathf.Min(lo.z, hi.z), Mathf.Max(lo.x, hi.x), Mathf.Max(lo.z, hi.z));
-                foreach (var p in _pieces) if (Distance(rect, p) < PieceM) { Refused++; return false; }
+                for (var i = 0; i < _pieces.Count; i++) if (Distance(rect, _pieces[i]) < PieceM + _reach[i]) { Refused++; return false; }
                 foreach (var p in _spawns) if (Distance(rect, p) < SpawnM) { Refused++; return false; }
                 var grown = Rect.MinMaxRect(rect.xMin - BodyM, rect.yMin - BodyM, rect.xMax + BodyM, rect.yMax + BodyM);
                 for (var r = 0; r < _def.Rows; r++)

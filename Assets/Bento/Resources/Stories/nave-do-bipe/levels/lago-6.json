@@ -251,11 +251,11 @@
   },
   {
    "type": "birdline",
-   "x": 2.0,
+   "x": 2.6,
    "y": 2.0,
    "z": -3.0,
    "yaw": 90,
-   "args": "n=4;gap=2.6;rise=0.3;bob=0.3"
+   "args": "n=4;gap=2.4;rise=0.3;bob=0.3"
   },
   {
    "type": "flyfish",

@@ -15,9 +15,12 @@ namespace Bento.Mechanics
         private static readonly Color Top = new Color(0.45f, 0.75f, 0.95f);
         private static readonly Color Under = new Color(0.3f, 0.5f, 0.7f);
 
+        private const float PistonDepth = -2f;        // m: o pistão sai do fundo do vão
+
         private float _height = 2f, _period = 5f, _clock;
         private Pad[] _pads;
         private Transform[] _pistons;
+        private float[] _low, _high, _floor;          // m locais: parada de baixo, de cima e de onde sai o pistão
 
         /// <summary>Altura (m) da plataforma i agora.</summary>
         public float HeightOf(int i) => _pads[i].T.localPosition.y;
@@ -31,6 +34,7 @@ namespace Bento.Mechanics
             _clock = args.GetFloat("offset", 0f);
             _pads = new Pad[n];
             _pistons = new Transform[n];
+            _low = new float[n]; _high = new float[n]; _floor = new float[n];
             for (var i = 0; i < n; i++)
             {
                 var pad = AddPad(transform, new Vector3(0f, 0f, (i + 0.5f) * gap), new Vector3(PadSize, 0.3f, PadSize), true, "Lift" + i);
@@ -43,6 +47,30 @@ namespace Bento.Mechanics
                 }
                 _pistons[i] = Art.Part(PrimitiveType.Cylinder, transform, Vector3.zero, Vector3.one, ChallengeArt.Iron).transform;
                 _pads[i] = pad;
+                _high[i] = _height; _floor[i] = PistonDepth;
+            }
+            Pose();
+        }
+
+        // Cartão 91: plataforma sobre chão (e não sobre o vão) para na parada de baixo em cima do chão, não dentro
+        // dele; o pistão sai do chão que houver embaixo.
+        private void Start()
+        {
+            Physics.SyncTransforms();
+            for (var i = 0; i < _pads.Length; i++)
+            {
+                var t = _pads[i].T;
+                var local = t.localPosition;
+                var from = transform.TransformPoint(new Vector3(local.x, 0f, local.z));
+                var to = transform.TransformPoint(new Vector3(local.x, _height, local.z));
+                if (PathClearance.Clear(transform, PathClearance.BoxesOf(t), t.rotation, ref from, ref to, 0f))
+                {
+                    _low[i] = transform.InverseTransformPoint(from).y;
+                    _high[i] = transform.InverseTransformPoint(to).y;
+                }
+                if (Physics.Raycast(from + Vector3.up * 0.05f, Vector3.down, out var hit, -PistonDepth + _height, ~0, QueryTriggerInteraction.Ignore)
+                    && !hit.transform.IsChildOf(transform))
+                    _floor[i] = Mathf.Max(PistonDepth, transform.InverseTransformPoint(hit.point).y);
             }
             Pose();
         }
@@ -65,9 +93,9 @@ namespace Bento.Mechanics
                 else if (t < 0.5f + RestShare) up = 1f;
                 else up = 1f - BiomeArt.Smooth((t - 0.5f - RestShare) / (0.5f - RestShare));
                 var pos = _pads[i].T.localPosition;
-                pos.y = up * _height;
+                pos.y = Mathf.Lerp(_low[i], _high[i], up);
                 _pads[i].T.localPosition = pos;
-                var bottom = -2f;
+                var bottom = _floor[i];
                 var top = pos.y - 0.3f;
                 _pistons[i].localPosition = new Vector3(pos.x, (top + bottom) * 0.5f, pos.z);
                 _pistons[i].localScale = new Vector3(0.35f, Mathf.Max(0.05f, (top - bottom) * 0.5f), 0.35f);

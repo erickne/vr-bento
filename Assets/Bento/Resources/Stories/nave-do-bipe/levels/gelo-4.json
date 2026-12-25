@@ -249,11 +249,11 @@
   },
   {
    "type": "liftpads",
-   "x": 10.0,
+   "x": 9.8,
    "y": 9.0,
    "z": -17.0,
    "yaw": 90,
-   "args": "n=4;gap=2.2;h=2;period=4"
+   "args": "n=4;gap=2.1;h=2;period=4"
   },
   {
    "type": "arena",

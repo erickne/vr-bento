@@ -13,6 +13,8 @@ namespace Bento.Mechanics
         private const float LeafSize = 1.8f;          // m da folha
         private const float WaveMeters = 0.35f;       // m de sobe-e-desce
         private const float FadeMeters = 1.2f;        // m no começo e no fim em que a folha aparece ou some
+        // Cartão 91: a folha (com ponta e cabo) para antes da margem, senão afundava dentro dela ao sumir.
+        private const float EdgeMeters = LeafSize * 0.5f + 0.8f; // m entre a margem e o centro da folha nas pontas
 
         private static readonly Color Leaf = new Color(0.45f, 0.78f, 0.3f);
         private static readonly Color LeafAutumn = new Color(0.95f, 0.65f, 0.2f);
@@ -76,7 +78,7 @@ namespace Bento.Mechanics
                 // Nas pontas: some afundando (fim) e nasce subindo (começo).
                 var fade = Mathf.Min(Mathf.Clamp01((d + FadeMeters * 0.5f) / FadeMeters), Mathf.Clamp01((_length + FadeMeters * 0.5f - d) / FadeMeters));
                 var pad = _leaves[i];
-                pad.T.localPosition = new Vector3(Mathf.Sin(d * 0.6f + i * 2f) * 0.4f, y - (1f - fade) * 1f, Mathf.Clamp(d, 0f, _length));
+                pad.T.localPosition = new Vector3(Mathf.Sin(d * 0.6f + i * 2f) * 0.4f, y - (1f - fade) * 1f, Mathf.Clamp(d, EdgeMeters, Mathf.Max(EdgeMeters, _length - EdgeMeters)));
                 pad.T.localRotation = Quaternion.Euler(Mathf.Sin(d * 1.1f + i) * 4f, Mathf.Sin(d * 0.4f + i) * 15f, Mathf.Cos(d * 0.9f + i) * 4f);
                 pad.T.localScale = Vector3.one * Mathf.Max(0.05f, fade);
                 pad.Solid = fade > 0.7f;

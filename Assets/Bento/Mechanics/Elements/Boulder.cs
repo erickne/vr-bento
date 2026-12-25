@@ -22,6 +22,8 @@ namespace Bento.Mechanics
         private static readonly Color Shade = new Color(0.22f, 0.2f, 0.2f);
 
         private float _length = 16f;                // m do corredor
+        // Cartão 91: caroços quase dentro da bola (passam meio por cento do raio), senão rolando eles entravam no chão.
+        private const float LumpAt = 0.78f;         // fração do raio até o centro dos caroços
         private float _radius = 1.2f;               // m da bola
         private float _speed = 6f;                  // m/s rolando
         private float _period = 7f;                 // s de um ciclo inteiro
@@ -77,7 +79,7 @@ namespace Bento.Mechanics
             var band = Art.Part(PrimitiveType.Cylinder, _spin, Vector3.zero, new Vector3(_radius * 2.04f, _radius * 0.12f, _radius * 2.04f), RockDark).transform;
             band.localRotation = Quaternion.Euler(90f, 0f, 0f);
             for (var i = 0; i < 4; i++)
-                Art.Part(PrimitiveType.Sphere, _spin, Quaternion.Euler(i * 70f, i * 95f, 0f) * Vector3.forward * (_radius * 0.92f), Vector3.one * (_radius * 0.45f), RockDark);
+                Art.Part(PrimitiveType.Sphere, _spin, Quaternion.Euler(i * 70f, i * 95f, 0f) * Vector3.forward * (_radius * LumpAt), Vector3.one * (_radius * 0.45f), RockDark);
             // Sombra no começo do trilho: cresce no aviso.
             _shadow = Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, 0.035f, 0f), new Vector3(_radius * 2f, 0.01f, _radius * 2f), Shade).transform;
             BiomeArt.NoShadow(_shadow.gameObject);

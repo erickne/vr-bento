@@ -375,7 +375,7 @@
    "y": 17.0,
    "z": 15.0,
    "yaw": 0,
-   "args": "floors=3;shape=round;roof=cone;flag=1;door=s;look=wood"
+   "args": "floors=3;shape=round;roof=flat;flag=1;door=s;look=wood"
   },
   {
    "type": "chest",

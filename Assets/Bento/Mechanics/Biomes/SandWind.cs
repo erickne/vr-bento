@@ -13,6 +13,8 @@ namespace Bento.Mechanics
         private const float WarnSeconds = 1f;        // s de aviso (bandeira sobe, poeira) antes da rajada
         private const float SoundRadius = 12f;       // m: perto disso a criança ouve o vento
         private const float DustRate = 18f;          // poeira por segundo soprando
+        private const int GroundSamples = 17;        // medidas do chão ao longo do caminho de cada grão
+        private const float GroundReachM = 4f;       // m acima e abaixo da base em que o grão procura o chão
 
         private Vector3 _dir = Vector3.right;
         private float _length = 8f;
@@ -21,6 +23,7 @@ namespace Bento.Mechanics
         private float _off = 2f;                     // s parado
         private float _clock;
         private Transform[] _grains;
+        private float[,] _ground;                    // m acima da base: chão embaixo de cada grão, ao longo do caminho
         private WindFlag _flag;
         private ParticleSystem _dust;
         private bool _wasWarning, _wasBlowing;
@@ -60,6 +63,32 @@ namespace Bento.Mechanics
             flow.SetParent(transform, false);
             flow.rotation = Quaternion.LookRotation(_dir);
             _dust = ElementArt.Streaks(flow, new Vector3(0f, 1f, _length * 0.5f), new Vector3(CorridorWidth, 1.8f, _length), GrainSpeed, 0f, sand);
+        }
+
+        // Cartão 91: mede o chão embaixo do caminho de cada grão, para o grão passar por cima de um degrau em vez de
+        // atravessá-lo.
+        private void Start()
+        {
+            Physics.SyncTransforms();
+            var side = Vector3.Cross(Vector3.up, _dir);
+            _ground = new float[GrainCount, GroundSamples];
+            for (var i = 0; i < GrainCount; i++)
+                for (var k = 0; k < GroundSamples; k++)
+                {
+                    var at = transform.position + _dir * (_length * k / (GroundSamples - 1f)) + side * (Lane(i) * CorridorWidth);
+                    _ground[i, k] = PathClearance.GroundBelow(transform, at, GroundReachM, GroundReachM, out var y) ? Mathf.Max(0f, y - transform.position.y) : 0f;
+                }
+        }
+
+        private static float Lane(int i) => Mathf.Repeat(i * 0.37f, 1f) - 0.5f;
+
+        private float GroundAt(int grain, float f)
+        {
+            if (_ground == null) return 0f;
+            var x = Mathf.Clamp01(f) * (GroundSamples - 1);
+            var k = Mathf.Min(GroundSamples - 2, Mathf.FloorToInt(x));
+            // O mais alto dos dois vizinhos: o grão de 0,9 m não pode raspar a quina do degrau.
+            return Mathf.Max(_ground[grain, k], _ground[grain, k + 1]);
         }
 
         private void Update()
@@ -103,8 +132,8 @@ namespace Bento.Mechanics
                 grain.gameObject.SetActive(Blowing);
                 if (!Blowing) continue;
                 var f = Mathf.Repeat(_clock * GrainSpeed / _length + i * 0.0625f, 1f);
-                var lane = Mathf.Repeat(i * 0.37f, 1f) - 0.5f;
-                grain.localPosition = _dir * (f * _length) + side * (lane * CorridorWidth) + Vector3.up * (0.4f + Mathf.Repeat(i * 0.23f, 1f) * 1.6f);
+                var lane = Lane(i);
+                grain.localPosition = _dir * (f * _length) + side * (lane * CorridorWidth) + Vector3.up * (GroundAt(i, f) + 0.4f + Mathf.Repeat(i * 0.23f, 1f) * 1.6f);
                 grain.localRotation = Quaternion.LookRotation(_dir) * Quaternion.Euler(0f, 90f, 0f);
             }
         }

@@ -81,10 +81,12 @@ namespace Bento.Mechanics
                 var x = Mathf.Repeat(_clock * _drift * _dir[i] + k * loop / RaftsPerLane + i * 1.3f, loop) - loop * 0.5f;
                 var pad = _rafts[i][k];
                 var bob = Mathf.Sin(_clock * 2f + i + k) * 0.04f;
-                pad.T.localPosition = new Vector3(x, bob, (i + 1) * LaneMeters);
-                // Nas pontas do rio a pedra afunda e some, para voltar do outro lado sem "teleportar" à vista.
+                // Nas pontas do rio a pedra afunda e encolhe até sumir, sem passar da margem (cartão 91: entrava nela),
+                // para voltar do outro lado sem "teleportar" à vista.
                 var edge = Mathf.InverseLerp(_span * 0.5f - 0.5f, _span * 0.5f + RaftRadius, Mathf.Abs(x));
-                pad.T.localPosition += Vector3.down * edge * 0.8f;
+                var inside = _span * 0.5f - RaftRadius * Mathf.Max(0.05f, 1f - edge);
+                pad.T.localPosition = new Vector3(Mathf.Clamp(x, -inside, inside), bob - edge * 0.8f, (i + 1) * LaneMeters);
+                pad.T.localScale = Vector3.one * Mathf.Max(0.05f, 1f - edge);
                 pad.Solid = edge < 0.6f;
             }
         }

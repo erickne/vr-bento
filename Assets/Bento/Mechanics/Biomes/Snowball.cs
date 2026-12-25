@@ -13,6 +13,10 @@ namespace Bento.Mechanics
         private const float BounceHeight = 3.2f;     // m do quique em cima da bola
         private const float CooldownSeconds = 0.6f;  // s entre dois toques
         private const float EndPause = 0.6f;         // s parada em cada ponta
+        // Cartão 91: manchas e caroços ficam quase dentro da bola (passam no máximo 4% do raio), senão rolando eles
+        // entravam no chão.
+        private const float ShadeAt = 0.68f;         // fração do raio até o centro das manchas azuis
+        private const float LumpAt = 0.78f;          // fração do raio até o centro dos caroços
 
         private float _radius = 0.8f;
         private float _speed = 3f;                   // m/s
@@ -48,14 +52,14 @@ namespace Bento.Mechanics
             // Manchas azuis que giram junto: mostram que está rolando.
             var shade = new Color(0.6f, 0.75f, 0.9f);
             foreach (var dir in new[] { Vector3.up, Vector3.right, Vector3.back, new Vector3(1f, 1f, 1f).normalized, new Vector3(-1f, -0.5f, 1f).normalized })
-                Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * 0.85f, Vector3.one * _radius * 0.7f, shade);
+                Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * ShadeAt, Vector3.one * _radius * 0.7f, shade);
             // Torrões de neve grudados: a bola fica encaroçada, não uma esfera lisa.
             var lump = new Color(1f, 1f, 1f);
             var ice = new Color(0.78f, 0.9f, 1f);
             for (var i = 0; i < 10; i++)
             {
                 var dir = Quaternion.Euler(i * 67f, i * 131f, 0f) * Vector3.forward;
-                Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * 0.92f, Vector3.one * _radius * (0.32f + 0.1f * (i % 3)), i % 3 == 0 ? ice : lump);
+                Art.Part(PrimitiveType.Sphere, _roll, dir * _radius * LumpAt, Vector3.one * _radius * (0.32f + 0.1f * (i % 3)), i % 3 == 0 ? ice : lump);
             }
             // Neve espirrando do chão enquanto rola.
             var spray = BiomeArt.Particles(_ball, new Vector3(0f, -_radius * 0.9f, 0f), new Color(1f, 1f, 1f, 0.9f), 0.12f, 0.6f, 10f,

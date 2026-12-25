@@ -315,9 +315,9 @@
    "type": "gate",
    "x": 10.0,
    "y": 0.0,
-   "z": -11.0,
+   "z": -11.2,
    "yaw": 0,
-   "args": "w=4;signal=gruta"
+   "args": "w=3.1;signal=gruta"
   }
  ],
  "missions": [
