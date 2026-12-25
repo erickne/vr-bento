@@ -23,7 +23,7 @@ namespace Bento.Core
 
         /// <summary>Os sons de fundo que existem; um tema escolhe um deles (ThemeDef.Ambience).</summary>
         public static readonly string[] Sounds =
-            { "forest", "cave", "lake", "mountain", "night", "desert", "volcano", "ice", "swamp", "clouds", "space", "mars", "candy" };
+            { "forest", "cave", "lake", "mountain", "night", "desert", "volcano", "ice", "swamp", "clouds", "space", "mars", "candy", "hum" };
 
         /// <summary>Uma camada de um lugar: o nome do laço e o volume dela (0 a 1).</summary>
         public readonly struct Layer
@@ -52,6 +52,8 @@ namespace Bento.Core
             { "cave", new[] { L("rumble", 0.6f), L("drips", 0.8f) } },
             { "volcano", new[] { L("lava", 0.9f), L("rumble", 0.4f), L("wind", 0.15f) } },
             { "space", new[] { L("spacehum", 0.8f), L("blips", 0.6f) } },
+            // salas amarelas (cartão 104): só o zumbido baixo das lâmpadas e um ronco longe
+            { "hum", new[] { L("spacehum", 0.7f), L("rumble", 0.2f) } },
         };
 
         /// <summary>Duração de cada laço, em segundos (todas diferentes: juntas, só repetem depois de muito tempo).</summary>
@@ -79,7 +81,7 @@ namespace Bento.Core
         public static Layer[] LayersOf(string sound) => Places.TryGetValue(sound ?? "", out var l) ? l : Places["forest"];
 
         /// <summary>Lugar fechado (eco nos efeitos, sem vento de altura).</summary>
-        public static bool Echoes(string sound) => sound == "cave" || sound == "volcano";
+        public static bool Echoes(string sound) => sound == "cave" || sound == "volcano" || sound == "hum";
         /// <summary>Lugar escuro: efeitos um tiquinho mais graves.</summary>
         public static bool Dark(string sound) => sound == "cave" || sound == "volcano" || sound == "night" || sound == "swamp";
         /// <summary>Lugar claro: efeitos um tiquinho mais agudos e alegres.</summary>

@@ -109,7 +109,7 @@ namespace Bento.Mechanics
                 case "penguin": case "crab": return RigGait.Waddle;
                 case "ghost": case "bomber": case "diver": case "flock": case "owl": case "bat": case "bee": case "dragonfly":
                 case "gull": case "vulture": case "balloonist": case "flyfish": case "stormcloud": case "cloudwhale":
-                case "firefly": case "popper": case "puffer": case "octopus": case "sandshark": case "sandworm":
+                case "firefly": case "popper": case "puffer": case "octopus": case "sandshark": case "sandworm": case "shadowking":
                 case "centipede": case "segment": case "spider":
                     return RigGait.Float;
                 default: return RigGait.Biped;

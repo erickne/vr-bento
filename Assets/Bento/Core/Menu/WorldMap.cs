@@ -35,6 +35,8 @@ namespace Bento.Core
         private static readonly Color Yellow = new Color(1f, 0.85f, 0.2f);
         private static readonly Color Grey = new Color(0.55f, 0.57f, 0.65f);
         private static readonly Color DarkGrey = new Color(0.3f, 0.32f, 0.4f);
+        private static readonly Color SecretYellow = new Color(0.93f, 0.84f, 0.5f);
+        private const float SecretPx = 140f;
 
         private GameContext _game;
         private Canvas _canvas;
@@ -76,6 +78,10 @@ namespace Bento.Core
         public event Action HubRequested;
         /// <summary>A criança tocou no botão de jogar a dois.</summary>
         public event Action FriendsRequested;
+        /// <summary>A criança tocou na porta da fase escondida (só aparece depois de achada).</summary>
+        public event Action SecretRequested;
+        /// <summary>Botão da fase escondida: uma porta amarela, sem número, no canto de baixo.</summary>
+        public Button SecretButton { get; private set; }
         /// <summary>Botão de jogar a dois (dois robôs), ao lado da nave.</summary>
         public Button FriendsButton { get; private set; }
         /// <summary>Botão da nave, ao lado do guarda-roupa.</summary>
@@ -153,6 +159,13 @@ namespace Bento.Core
                 dot.color = i == page ? Yellow : new Color(1f, 1f, 1f, 0.45f);
                 _pageDots.Add(dot);
             }
+        }
+
+        /// <summary>Mostra (found) ou esconde a porta da fase escondida; done troca o fundo para o verde de fase feita.</summary>
+        public void SetSecret(bool found, bool done)
+        {
+            SecretButton.gameObject.SetActive(found);
+            SecretButton.targetGraphic.color = done ? Green : SecretYellow;
         }
 
         /// <summary>Esconde o mapa.</summary>
@@ -250,6 +263,17 @@ namespace Bento.Core
             FriendsButton = friends.gameObject.AddComponent<Button>();
             FriendsButton.targetGraphic = friends;
             FriendsButton.onClick.AddListener(() => FriendsRequested?.Invoke());
+
+            // Fase escondida: só o desenho de uma porta, no canto de baixo à esquerda; nasce escondida.
+            var secret = UiKit.Picture("SecretButton", transform, Icons.Get("circle"), new Vector2(0f, 0f), c,
+                new Vector2(120f, 120f), new Vector2(SecretPx, SecretPx));
+            secret.color = SecretYellow;
+            secret.raycastTarget = true;
+            UiKit.Picture("Icon", secret.transform, Icons.Get("door"), c, c, Vector2.zero, new Vector2(SecretPx * 0.6f, SecretPx * 0.6f));
+            SecretButton = secret.gameObject.AddComponent<Button>();
+            SecretButton.targetGraphic = secret;
+            SecretButton.onClick.AddListener(() => SecretRequested?.Invoke());
+            secret.gameObject.SetActive(false);
         }
 
         private Button BuildArrow(string name, float anchorX, float x, float turn, int delta)

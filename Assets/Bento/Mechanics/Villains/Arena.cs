@@ -14,7 +14,8 @@ namespace Bento.Mechanics
     /// sinal "signal:&lt;signal&gt;" (padrão "boss"). Sem corações ou saindo do anel, tudo volta ao começo.
     /// Na luta o lugar fica dramático (cartão 82): em volta escurece (clima de luta do MoodDirector, em um segundo),
     /// a roda de braseiros acende e uma luz clara segue o chefão; vencido, a luz volta com festa de fogo colorido.
-    /// Argumentos: style=stone|log|crystal|ice; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart.
+    /// Argumentos: style=stone|log|crystal|ice; radius; boss (nome registrado); theme; hp; signal; pillars; springs; heart;
+    /// bar=altura em metros da vida grande (padrão 6,5; mais baixo em lugar com teto).
     /// </summary>
     public sealed class Arena : MechanicBehaviour
     {
@@ -122,6 +123,7 @@ namespace Bento.Mechanics
             BuildPillars(args.GetInt("pillars", 3), style);
             BuildHelpers(args.GetInt("springs", 0), args.GetBool("heart", true));
             BuildBar();
+            _bar.localPosition = Vector3.up * args.GetFloat("bar", BarHeightM);
             BuildFloor();
             if (_dark) BuildLamps();
             _stage = new ArenaStage(transform, _radius, _wallColor);

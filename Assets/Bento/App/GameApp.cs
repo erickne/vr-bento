@@ -22,6 +22,12 @@ namespace Bento.App
         private const float SavedGroundProbeM = 30f;     // quanto abaixo do ponto de volta salvo ainda conta como chão
         private const float SavedGroundLiftM = 1f;       // o raio parte um pouco acima do ponto (pés no chão)
         private static readonly string[] VillainLooks = { "deer", "hooded", "alien", "rival" };
+        /// <summary>As salas amarelas: fase escondida, fora da lista de fases, aberta por uma passagem secreta (cartão 104).</summary>
+        public const string SecretLevel = "oculta";
+        /// <summary>Contador do inventário que guarda a fase escondida no save: 1 achada, 2 terminada.</summary>
+        public const string SecretKey = "secret:" + SecretLevel;
+        /// <summary>O bicho que só mora na fase escondida; ganha página no álbum depois de entregue.</summary>
+        public const string SecretSpecies = "sombra";
         /// <summary>As espécies do álbum, na ordem dos mundos.</summary>
         public static readonly string[] AlbumSpecies =
         {
@@ -52,6 +58,12 @@ namespace Bento.App
         private Hud _hud;
         private WorldMap _map;
         private SaveData _saved;
+        // Fase escondida: de onde a criança entrou (fase, ponto, giro e a foto do progresso dela) e o pedido pendente.
+        private string _secretHost;
+        private Vector3 _secretSpot;
+        private float _secretYaw;
+        private SaveData _secretSave;
+        private int _secretMove;            // 0 nada, 1 entrar, 2 sair (feito no próximo Update, fora do evento)
         private bool _introSeen;
         private int _page;
         /// <summary>Fases por mundo no mapa quando a historinha não diz (story.json "levelsPerPage").</summary>
@@ -217,6 +229,18 @@ namespace Bento.App
             };
             _map.WardrobeRequested += ShowWardrobe;
             _map.HubRequested += () => { _map.Hide(); Begin(HubLevel); };
+            // Fase escondida já achada: a porta do mapa leva direto (e a saída de lá volta para o mapa).
+            _map.SecretRequested += () => { _map.Hide(); _secretHost = null; _secretSave = null; Begin(SecretLevel); };
+            Game.Events.Subscribe<Signal>(e =>
+            {
+                if (_level == null || _map.Visible || _title.Visible) return;
+                if (e.Name == OcultaKit.EnterSignal && _levelId != SecretLevel && _levelId != HubLevel) _secretMove = 1;
+                else if (e.Name == OcultaKit.ExitSignal && _levelId == SecretLevel) _secretMove = 2;
+            });
+            // Lá dentro o save não está ligado à fase (ela não é da historinha): grava nos marcos, apontando para a fase de fora.
+            Game.Events.Subscribe<MissionCompleted>(_ => SaveSecret());
+            Game.Events.Subscribe<SecretFound>(_ => SaveSecret());
+            Game.Events.Subscribe<CreatureDelivered>(_ => SaveSecret());
             // O espelho da nave abre o mesmo guarda-roupa, com a criança parada enquanto escolhe.
             Game.Events.Subscribe<Signal>(e =>
             {
@@ -227,7 +251,12 @@ namespace Bento.App
             // O álbum mora no inventário: assim ele entra no save sem campo novo.
             Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
 
-            Game.Events.Subscribe<LevelCompleted>(done => StartCoroutine(Next(done.Level)));
+            Game.Events.Subscribe<LevelCompleted>(done =>
+            {
+                // Terminar a fase escondida não mexe na jornada: só marca e a porta de saída leva de volta.
+                if (done.Level == SecretLevel) { Game.Inventory.Set(SecretKey, 2); SaveSecret(); return; }
+                StartCoroutine(Next(done.Level));
+            });
         }
 
         private void Start()
@@ -323,6 +352,13 @@ namespace Bento.App
         private void Update()
         {
             LogPad();
+            // Passagem da fase escondida: troca de fase aqui, fora do evento que pediu.
+            if (_secretMove != 0)
+            {
+                var move = _secretMove;
+                _secretMove = 0;
+                if (move == 1) EnterSecret(); else LeaveSecret();
+            }
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
@@ -427,6 +463,8 @@ namespace Bento.App
         private void ShowMap(string current)
         {
             PlayMusicFor(null);
+            _secretHost = null; _secretSave = null; _secretMove = 0;
+            _map.SetSecret(Game.Inventory.Get(SecretKey) > 0, Game.Inventory.Get(SecretKey) > 1);
             // Sem fase indicada (saiu da nave, save antigo): volta para onde a criança estava, nunca para o começo.
             if (System.Array.IndexOf(_levels, current) < 0) current = _lastLevel;
             var index = System.Array.IndexOf(_levels, current);
@@ -476,6 +514,12 @@ namespace Bento.App
             foreach (var species in AlbumSpecies) captured[species] = Game.Inventory.Get(AlbumPrefix + species);
             // Os vilões que foram para a mochila ganham página no mesmo álbum.
             var all = new System.Collections.Generic.List<string>(AlbumSpecies);
+            // A sombra das salas amarelas só ganha página depois de entregue: antes disso ninguém sabe que ela existe.
+            if (Game.Inventory.Get(AlbumPrefix + SecretSpecies) > 0)
+            {
+                all.Add(SecretSpecies);
+                captured[SecretSpecies] = Game.Inventory.Get(AlbumPrefix + SecretSpecies);
+            }
             foreach (var look in VillainLooks)
             {
                 all.Add(AlbumScreen.VillainPrefix + look);
@@ -503,8 +547,8 @@ namespace Bento.App
             _hud.SetVisible(true);
             _wardrobe.Apply(_motor.Avatar);
             Open(levelId, _saved);
-            // A visita à nave não gasta o save da fase: ao voltar, a fase continua de onde parou.
-            if (levelId != HubLevel) { _saved = null; _lastLevel = levelId; }
+            // A visita à nave (ou à fase escondida) não gasta o save da fase: ao voltar, a fase continua de onde parou.
+            if (levelId != HubLevel && levelId != SecretLevel) { _saved = null; _lastLevel = levelId; }
             Game.Player.Frozen = false;
             if (levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0 && !_coach.Running && !_coach.Finished) _coach.Begin();
         }
@@ -550,8 +594,64 @@ namespace Bento.App
                 Game.Camera.Snap();
             }
             // Na nave o save continua apontando para a fase da historinha (sem missão: o ponto de volta é da nave).
-            if (def.id == HubLevel) _save.Bind(_lastLevel ?? def.id, null); else _save.Bind(def.id, _missions);
+            if (def.id == HubLevel) _save.Bind(_lastLevel ?? def.id, null);
+            // Na fase escondida o save fica solto (SaveSecret grava à mão): nada de lá vira "fase atual" nem ponto de volta.
+            else if (def.id == SecretLevel) _save.Dispose();
+            else _save.Bind(def.id, _missions);
             _friends.Bridge?.BindLevel(def.id, _level.Spawned, def, _missions);
+        }
+
+        /// <summary>Verdadeiro com a criança dentro da fase escondida.</summary>
+        public bool InSecret => _level != null && _levelId == SecretLevel;
+
+        // Atravessou a parede: guarda de onde veio (fase, ponto e progresso) e abre as salas amarelas.
+        private void EnterSecret()
+        {
+            if (_level == null || _levelId == SecretLevel || _levelId == HubLevel) return;
+            _secretHost = _levelId;
+            _secretSpot = Game.Player.Body.position;
+            _secretYaw = Game.Player.Body.eulerAngles.y + 180f;   // na volta, de costas para a parede
+            _secretSave = _save.Capture(_secretHost, _missions);
+            if (Game.Inventory.Get(SecretKey) < 1) Game.Inventory.Set(SecretKey, 1);
+            Open(SecretLevel, null);
+            SaveSecret();
+            Game.Player.Frozen = false;
+        }
+
+        // Porta de saída: volta para a fase de onde entrou, no mesmo lugar e na mesma missão. Veio pelo mapa: volta ao mapa.
+        private void LeaveSecret()
+        {
+            if (!InSecret) return;
+            SaveSecret();
+            if (_secretHost == null) { ShowMap(null); return; }
+            var host = _secretHost; var spot = _secretSpot; var yaw = _secretYaw; var saved = _secretSave;
+            _secretHost = null; _secretSave = null;
+            Open(host, saved);
+            if (_level == null) { ShowMap(null); return; }
+            if (HasGroundBelow(spot))
+            {
+                Game.Player.Teleport(spot, yaw);
+                Game.Camera.Snap();
+            }
+            Game.Player.Frozen = false;
+        }
+
+        // Grava o perfil estando na fase escondida: inventário de agora (achou a fase, presente, álbum), mas fase,
+        // missão e ponto de volta da fase de fora. Quem fechar o jogo lá dentro reabre na fase de fora, sem perder nada.
+        private void SaveSecret()
+        {
+            if (!InSecret || _save == null) return;
+            // Veio pelo mapa: o progresso de fora é o que já está gravado no perfil.
+            var outside = _secretSave ?? StoryProgress.ForStory(_store.Load(_slot), _story);
+            var data = _save.Capture(_secretHost ?? outside?.level ?? _lastLevel ?? _levels[FirstOpen()], null);
+            if (outside != null && outside.level == data.level)
+            {
+                data.mission = outside.mission; data.step = outside.step;
+                data.respawnX = outside.respawnX; data.respawnY = outside.respawnY; data.respawnZ = outside.respawnZ;
+                data.hasRespawn = outside.hasRespawn;
+            }
+            else data.hasRespawn = false;
+            _store.Save(_slot, StoryProgress.Merge(_store.Load(_slot), data));
         }
 
         /// <summary>Há chão (colisor sólido, fora o corpo da criança) até SavedGroundProbeM abaixo do ponto?</summary>

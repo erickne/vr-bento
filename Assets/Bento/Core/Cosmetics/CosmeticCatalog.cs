@@ -91,6 +91,7 @@ namespace Bento.Core
             if (id == null) return null;
             for (var i = 0; i < Items.Count; i++) if (Items[i].Id == id) return Items[i];
             for (var i = 0; i < SpaceItems.Count; i++) if (SpaceItems[i].Id == id) return SpaceItems[i];
+            for (var i = 0; i < SecretItems.Count; i++) if (SecretItems[i].Id == id) return SecretItems[i];
             return null;
         }
 
@@ -99,6 +100,7 @@ namespace Bento.Core
         {
             var found = Items.FindAll(c => c.World == world);
             found.AddRange(SpaceItems.FindAll(c => c.World == world));
+            found.AddRange(SecretItems.FindAll(c => c.World == world));
             return found;
         }
 

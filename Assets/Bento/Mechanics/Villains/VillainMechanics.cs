@@ -79,6 +79,8 @@ namespace Bento.Mechanics
             registry.Register("boss_yeti", c => MechanicBehaviour.Create<YetiKing>(c, "YetiKing"));
             registry.Register("boss_worm", c => MechanicBehaviour.Create<WormQueen>(c, "WormQueen"));
             registry.Register("boss_glow", c => MechanicBehaviour.Create<GlowQueen>(c, "GlowQueen"));
+            // Fase escondida (cartão 104): a sombra grande que só fica tonta com as luzes acesas.
+            registry.Register("boss_shadow", c => MechanicBehaviour.Create<ShadowKing>(c, "ShadowKing"));
             registry.Register("boss_storm", c => MechanicBehaviour.Create<StormKing>(c, "StormKing"));
             registry.Register("boss_duo", c => MechanicBehaviour.Create<DuoKings>(c, "DuoKings"));
             registry.Register("boss_robot", c => MechanicBehaviour.Create<RobotKing>(c, "RobotKing"));

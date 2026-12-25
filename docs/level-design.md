@@ -337,6 +337,35 @@ Foto de todas: `docs/img/desafios/sheet-desafios.jpg`.
 O teste de alcance lê de `ChallengeReach.Link` o começo e o fim de cada desafio (como ponte), e de `ChallengeReach.Hazard`
 o chão de lava de `lavariver` e `lavatide`. Quem cria um desafio novo declara os dois ali.
 
+### Salas amarelas: a fase escondida (cartão 104)
+
+A fase `oculta` não está no `story.json`: não aparece no mapa nem conta na jornada. Entra-se por uma passagem
+escondida numa fase de fora e sai-se pela porta de saída, que devolve a criança ao mesmo lugar. Depois de achada
+(`secret:oculta` no inventário), o mapa mostra uma porta amarela, sem número, que leva direto. O tema `oculta`
+mora em `Resources/Stories/nave-do-bipe/themes.json`; as peças, em `Mechanics/Oculta`.
+
+| Peça | O que é | Argumentos (padrão) | Tamanho |
+|---|---|---|---|
+| `owall` | célula de parede amarela de 4 m; as vizinhas viram uma parede só, com rodapé, e um teto cobre a fase toda | `pillar=0` (pilar fino solto) | 1 célula |
+| `olight` | painel de luz no teto | `flicker=0` (pisca); `off=0` (queimada); `signal` (nasce apagada e acende pelo sinal) | 1 célula |
+| `odoor` | porta num vão de uma célula; abre pelo sinal | `signal`; `yaw=0` (90 para parede norte-sul) | 1 célula |
+| `oswitch` | interruptor gigante: chegar perto vira (uma vez) e publica `Signal` | `signal` | 1 x 1 |
+| `oprop` | móvel ou enfeite: `desk`, `shelf`, `cabinet` (seguram a criança), `plant`, `cooler`, `vent`, `arrow` | `kind=desk`; `h=2` (estante); `yaw` | até 2 x 1 |
+| `opool` | piscina rasa de azulejo com ilha e boia; a água não faz nada | `w=16`; `d=10` | w x d |
+| `oentrance` | a passagem escondida: laje sem colisor encostada na parede, com lâmpada fria que zumbe, e que pisca amarela; andar para dentro dela leva à fase `oculta` | `color` (cor da pedra); olha para +z | 2,2 x 0,2 |
+| `oexit` | porta de saída acesa; andar para dentro dela volta para a fase de fora (ou para o mapa) | olha para +z | 2 x 0,2 |
+
+O chefão é o `boss_shadow`, a sombra grande, numa `arena` com `boss=boss_shadow;pillars=0;bar=3.3` (`bar` é a altura
+da vida grande; o padrão de 6,5 m ficaria acima do teto). Ela ronda no escuro, incha (aviso) e dá um bote devagar; em
+volta do meio da arena nascem três placas de pisar, e cada uma acende por 9 s o painel do teto em cima dela. Com
+painéis bastantes acesos ao mesmo tempo (1 na fase 1, 2 na fase 2, 3 na fase 3) ela tapa os olhos, tonta: é a janela.
+Na fase 3 dá dois botes seguidos. O prêmio é um `secret` com `signal=boss`: só aparece quando ela é vencida.
+A missão `signal:boss` vem primeiro na lista, porque sinal só conta na missão da vez.
+
+A sombra tímida é um `creature` com `species=sombra;behavior=shadow`: fica parada e encolhida enquanto a criança
+olha para ela, vem atrás quando não olha, para a uns passos e nunca encosta. Vai para a bolha e para o cercadinho
+como os outros bichos, e só então ganha página no álbum.
+
 ## Regras que o teste confere
 
 `tools/test.sh edit` roda `ContentLevelsTests` e `ReachabilityTests`:

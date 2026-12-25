@@ -3,7 +3,10 @@ using UnityEngine;
 
 namespace Bento.Mechanics
 {
-    /// <summary>Baú-presente escondido com um item de personalização: ao encostar, o item vira da criança.</summary>
+    /// <summary>
+    /// Baú-presente escondido com um item de personalização: ao encostar, o item vira da criança.
+    /// Com signal=nome o presente é prêmio: só aparece (com festa) quando o sinal chega.
+    /// </summary>
     public sealed class Secret : MechanicBehaviour
     {
         private const float PickupRadiusM = 1.1f;
@@ -24,6 +27,10 @@ namespace Bento.Mechanics
         private float _hopIn;
         private string _id;
         private bool _owned;
+        private System.IDisposable _sub;
+
+        /// <summary>Falso enquanto o presente espera o sinal dele (signal=nome): não aparece nem pode ser pego.</summary>
+        public bool Shown => _visual.gameObject.activeSelf;
 
         /// <summary>Verdadeiro depois que a criança pegou o item.</summary>
         public bool Found { get; private set; }
@@ -63,7 +70,20 @@ namespace Bento.Mechanics
             {
                 Debug.LogWarning($"Bento: secret com id desconhecido '{_id}'.");
             }
+
+            var signal = args.GetString("signal", "");
+            if (signal == "") return;
+            _visual.gameObject.SetActive(false);
+            _sub = Game.Events.Subscribe<Signal>(e =>
+            {
+                if (e.Name != signal || Shown) return;
+                _visual.gameObject.SetActive(true);
+                Game.Audio.Play(Cue.Chime, transform.position);
+                Burst.Play(Game.LevelRoot, transform.position + Vector3.up * 0.6f, new Color(1f, 0.85f, 0.3f), 14, 3f, 0.7f);
+            });
         }
+
+        private void OnDestroy() => _sub?.Dispose();
 
         // Presente de quinas macias com laço de duas voltas (cartão 100). A caixa fica num filho para o Balanco
         // amassar sem brigar com o giro do _visual.
@@ -96,6 +116,7 @@ namespace Bento.Mechanics
 
         private void Update()
         {
+            if (!Shown) return;
             if (Found || _owned) { if (!Found) Spin(); return; }
             Spin();
             Hop();

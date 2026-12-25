@@ -25,14 +25,34 @@ namespace Bento.Core
         /// </summary>
         public string Story { get; set; }
 
-        /// <summary>Os itens da historinha, em ordem fixa.</summary>
-        public System.Collections.Generic.IReadOnlyList<Cosmetic> Items => CosmeticCatalog.ForStory(Story);
+        /// <summary>Os itens da historinha, em ordem fixa, e depois os de fase escondida que a criança já achou.</summary>
+        public System.Collections.Generic.IReadOnlyList<Cosmetic> Items
+        {
+            get
+            {
+                var story = CosmeticCatalog.ForStory(Story);
+                System.Collections.Generic.List<Cosmetic> all = null;
+                foreach (var c in CosmeticCatalog.Secret)
+                {
+                    if (!Owns(c.Id)) continue;
+                    if (all == null) all = new System.Collections.Generic.List<Cosmetic>(story);
+                    all.Add(c);
+                }
+                return all ?? story;
+            }
+        }
 
         /// <summary>Os mundos da historinha, na ordem dos contadores.</summary>
         public string[] Worlds => CosmeticCatalog.Worlds(Story);
 
         /// <summary>Os itens da historinha num slot.</summary>
-        public System.Collections.Generic.List<Cosmetic> ForSlot(string slot) => CosmeticCatalog.ForSlot(Story, slot);
+        public System.Collections.Generic.List<Cosmetic> ForSlot(string slot)
+        {
+            var list = CosmeticCatalog.ForSlot(Story, slot);
+            foreach (var c in CosmeticCatalog.Secret)
+                if (c.Slot == slot && Owns(c.Id)) list.Add(c);
+            return list;
+        }
 
         private bool InStory(Cosmetic item)
         {

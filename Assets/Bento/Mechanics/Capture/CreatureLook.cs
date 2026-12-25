@@ -220,6 +220,7 @@ namespace Bento.Mechanics
                 case "turtle": BuildTurtle(); break;
                 case "goat": BuildGoat(); break;
                 case "penguin": BuildPenguin(); break;
+                case "sombra": BuildShadow(); break;
                 default: BuildOther(color); break;
             }
             foreach (var j in new[] { RigJoint.EarL, RigJoint.EarR, RigJoint.Tail, RigJoint.Antenna })
@@ -289,6 +290,7 @@ namespace Bento.Mechanics
                 case "turtle": return (RigGait.Quadruped, 0.45f, 0.14f);
                 case "goat": return (RigGait.Quadruped, 1.1f, 0.42f);
                 case "penguin": return (RigGait.Waddle, 1f, 0.1f);
+                case "sombra": return (RigGait.Waddle, 0.8f, 0.08f);
                 default: return (RigGait.Hopper, 0.8f, 0.08f);
             }
         }
@@ -549,6 +551,31 @@ namespace Bento.Mechanics
                 Egg(flipper, new Vector3(side * 0.02f, -0.12f, 0f), new Vector3(0.06f, 0.3f, 0.14f), 0.2f, black);
                 var foot = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.09f, 0.08f, 0.03f));
                 Egg(foot, new Vector3(0f, -0.06f, 0.05f), new Vector3(0.12f, 0.04f, 0.16f), 0f, Orange);
+            }
+        }
+
+        // Sombra tímida das salas amarelas: gota azul-noite de olhos grandes, orelhinhas redondas e um rabinho de fumaça.
+        private void BuildShadow()
+        {
+            var night = new Color(0.16f, 0.15f, 0.30f);
+            var mist = new Color(0.34f, 0.33f, 0.56f);
+            Egg(_hips, new Vector3(0f, 0.3f, 0f), new Vector3(0.56f, 0.6f, 0.52f), 0.35f, night, true);
+            Egg(_hips, new Vector3(0f, 0.22f, 0.1f), new Vector3(0.36f, 0.3f, 0.3f), 0.2f, mist);
+            _head = J(RigJoint.Head, _hips, new Vector3(0f, 0.4f, 0.1f));
+            Ears(new Vector3(0.14f, 0.2f, -0.04f), new Vector3(0f, 0f, -18f), ear =>
+            {
+                Ball(ear, new Vector3(0f, 0.05f, 0f), 0.15f, night, true);
+                Ball(ear, new Vector3(0f, 0.05f, 0.04f), 0.08f, mist);
+            });
+            Eyes2(new Vector3(0.1f, 0.05f, 0.15f), 0.15f, Dark);
+            Cheeks(new Vector3(0.19f, -0.05f, 0.1f), 0.07f);
+            var tail = J(RigJoint.Tail, _hips, new Vector3(0f, 0.16f, -0.24f));
+            Ball(tail, new Vector3(0f, 0.04f, -0.06f), 0.16f, mist);
+            Ball(tail, new Vector3(0f, 0.12f, -0.16f), 0.1f, mist);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var foot = J(side < 0 ? RigJoint.LegL : RigJoint.LegR, _hips, new Vector3(side * 0.13f, 0.06f, 0.04f));
+                Egg(foot, new Vector3(0f, -0.025f, 0.04f), new Vector3(0.14f, 0.07f, 0.18f), 0f, night * 0.8f);
             }
         }
 

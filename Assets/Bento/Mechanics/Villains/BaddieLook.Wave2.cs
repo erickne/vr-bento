@@ -48,6 +48,7 @@ namespace Bento.Mechanics
                 case "yeti": Yeti(p, color ?? new Color(0.92f, 0.95f, 1f)); return true;
                 case "sandworm": Sandworm(p, color ?? new Color(0.8f, 0.55f, 0.35f)); return true;
                 case "firefly": Firefly(p, color ?? new Color(0.35f, 0.3f, 0.5f)); return true;
+                case "shadowking": ShadowKing(p, color ?? new Color(0.27f, 0.24f, 0.50f)); return true;
                 case "duo": Duo(p, color ?? new Color(0.3f, 0.6f, 0.95f)); return true;
                 case "robot": Robot(p, color ?? new Color(0.75f, 0.75f, 0.8f)); return true;
                 case "slime": Slime(p, color ?? new Color(0.45f, 0.9f, 0.4f)); return true;

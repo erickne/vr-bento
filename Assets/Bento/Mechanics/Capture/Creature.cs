@@ -23,6 +23,14 @@ namespace Bento.Mechanics
         private const float WaitMinS = 1f;
         private const float WaitMaxS = 2f;
         private const float TurnRateLerp = 8f;          // por segundo
+        // Sombra tímida ("shadow", cartão 104): vem atrás da criança só quando ela não está olhando.
+        private const float ShadowSightM = 16f;         // m: mais longe que isto ela não vem
+        private const float ShadowKeepM = 2.4f;         // m: chega até aqui e para (nunca encosta)
+        private const float ShadowSpeedMps = 2.6f;
+        private const float ShadowLookHalfDeg = 55f;    // dentro deste ângulo da frente da câmera conta como "olhando"
+        private const float ShadowBodyM = 0.3f;         // m de raio do corpo, para não atravessar parede
+        private const float ShadowDuck = 0.7f;          // olhada, ela se encolhe para esta fração da altura
+        private const float ShadowDuckPerS = 8f;
         // Chão
         private const float GroundProbeUpM = 3f;
         private const float GroundProbeDownM = 1f;
@@ -75,6 +83,8 @@ namespace Bento.Mechanics
         public Vector3 Home => _home;
         /// <summary>Está olhando a criança dançar (e pulando junto).</summary>
         public bool WatchingDance { get; private set; }
+        /// <summary>Sombra tímida: a criança está olhando para ela agora (e ela fica parada, encolhida).</summary>
+        public bool Watched { get; private set; }
         /// <summary>Meio do corpo, usado para mirar.</summary>
         public Vector3 Center => transform.position + Vector3.up * 0.35f;
 
@@ -234,6 +244,7 @@ namespace Bento.Mechanics
             _look.LookTarget = near ? Player.Body : null;
             if (_look.Viewer == null && Game != null && Game.Camera != null && Game.Camera.Camera != null)
                 _look.Viewer = Game.Camera.Camera.transform;
+            if (_behavior == "shadow") { Shadow(dt); return; }
             if (!flee && _behavior != "sleepy") moving = Wander(dt);
 
             // Pulinhos do "jumper" só enquanto anda; os outros ficam rente ao chão.
@@ -243,6 +254,51 @@ namespace Bento.Mechanics
                 Lift(Parabola(_hopPhase), JumperHopM);
             }
             else Lift(0f, 0f);
+        }
+
+        // Parada e encolhida enquanto é olhada; fora da vista, vem de mansinho até perto da criança.
+        private void Shadow(float dt)
+        {
+            Watched = false;
+            var scale = 1f;
+            if (Player != null)
+            {
+                var to = Planar(Player.Body.position - transform.position);
+                var forward = Game.Camera != null ? Game.Camera.PlanarForward : Player.Body.forward;
+                var seen = to.sqrMagnitude < ShadowSightM * ShadowSightM;
+                // "Olhando" é estar na frente da câmera (quem está atrás da criança mas na tela também conta).
+                var eye = Game.Camera != null && Game.Camera.Camera != null ? Game.Camera.Camera.transform.position : Player.Body.position;
+                Watched = seen && MoveMath.Looking(eye, forward, transform.position, ShadowLookHalfDeg);
+                if (Watched) scale = ShadowDuck;
+                else if (seen && to.magnitude > ShadowKeepM) Creep(to.normalized, dt);
+            }
+            _visual.localPosition = Vector3.zero;
+            var y = Mathf.Lerp(_visual.localScale.y, scale, 1f - Mathf.Exp(-ShadowDuckPerS * dt));
+            _visual.localScale = new Vector3(1f, y, 1f);
+        }
+
+        // Um passo que respeita parede: tenta reto, depois escorrega por x ou por z.
+        private void Creep(Vector3 dir, float dt)
+        {
+            if (CreepStep(dir, dt)) return;
+            var x = new Vector3(Mathf.Sign(dir.x), 0f, 0f);
+            var z = new Vector3(0f, 0f, Mathf.Sign(dir.z));
+            if (Mathf.Abs(dir.x) > 0.2f && CreepStep(x, dt)) return;
+            if (Mathf.Abs(dir.z) > 0.2f) CreepStep(z, dt);
+        }
+
+        private bool CreepStep(Vector3 dir, float dt)
+        {
+            var from = transform.position + Vector3.up * (ShadowBodyM + 0.15f);
+            var count = Physics.SphereCastNonAlloc(from, ShadowBodyM, dir, HitBuffer, ShadowSpeedMps * dt + 0.05f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (var i = 0; i < count; i++)
+            {
+                var other = HitBuffer[i].collider;
+                if (other.GetComponentInParent<Creature>() != null || (Player != null && other.transform.IsChildOf(Player.Body))) continue;
+                return false;
+            }
+            return Step(dir, ShadowSpeedMps, dt, float.MaxValue);
         }
 
         private bool Wander(float dt)

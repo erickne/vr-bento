@@ -1,0 +1,566 @@
+{
+ "id": "oculta",
+ "title": "Salas Amarelas",
+ "theme": "oculta",
+ "spawnYaw": 0,
+ "cell": 2,
+ "step": 1,
+ "height": [
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000",
+  "000000000000000000000000000000000000"
+ ],
+ "things": [
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "W..............W..L......L......L..W",
+  "Wa.L....L....L.W...................W",
+  "W.....n........W...................W",
+  "W........n.....A...................W",
+  "WF...L.....L...W.L................LW",
+  "W............n.W...................W",
+  "WWW..WWWWW..WWWW...................W",
+  "W.L....L...L..WW...............b.L.W",
+  "W..P..P..P..P.WW..L......L.........W",
+  "W....n.......nWWWWWWWWWWWWWWWWWWBWWW",
+  "W...L..F..L...W....................W",
+  "W..P..P..Pn.P.W.F.....O...n...O....W",
+  "W.F....L....O.W....n...............W",
+  "Wn.P..P..P..P.W...WWWWWWWWWWWWWWWWWW",
+  "W.L........L..W....................W",
+  "WW...WWWW...WWW.....P.......P......W",
+  "W......W....n.W.n.........z........W",
+  "W..L...W..L...W.........P......P...W",
+  "W.n....W......W..................n.W",
+  "W.....L.......WWWWWWWWWWWWWWWWWW...W",
+  "W.........WWWWW....................W",
+  "Wn..W....n..F.W..c.................W",
+  "W...W.S.......D....C.....C.....C...W",
+  "W.L.......L...W.............v......W",
+  "W.....L.......W.C...x............n.W",
+  "W.............W....................W",
+  "WWWWWWWWWWWWWWWWWWWWWWWWEWWWWWWWWWWW",
+  "WWWWWWWWWWWWWWW......F.....O.......W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW....................W",
+  "WWWWWWWWWWWWWWW.O................O.W",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+ ],
+ "legend": [
+  {
+   "key": "W",
+   "type": "owall",
+   "args": ""
+  },
+  {
+   "key": "P",
+   "type": "owall",
+   "args": "pillar=true"
+  },
+  {
+   "key": "L",
+   "type": "olight",
+   "args": ""
+  },
+  {
+   "key": "F",
+   "type": "olight",
+   "args": "flicker=true"
+  },
+  {
+   "key": "O",
+   "type": "olight",
+   "args": "off=true"
+  },
+  {
+   "key": "C",
+   "type": "olight",
+   "args": "signal=oculta-c"
+  },
+  {
+   "key": "A",
+   "type": "odoor",
+   "args": "signal=oculta-a;yaw=90"
+  },
+  {
+   "key": "B",
+   "type": "odoor",
+   "args": "signal=oculta-b"
+  },
+  {
+   "key": "D",
+   "type": "odoor",
+   "args": "signal=oculta-c;yaw=90"
+  },
+  {
+   "key": "E",
+   "type": "odoor",
+   "args": "signal=oculta-c"
+  },
+  {
+   "key": "a",
+   "type": "plate",
+   "args": "signal=oculta-a"
+  },
+  {
+   "key": "b",
+   "type": "oswitch",
+   "args": "signal=oculta-b"
+  },
+  {
+   "key": "c",
+   "type": "oswitch",
+   "args": "signal=oculta-c"
+  },
+  {
+   "key": "n",
+   "type": "nut",
+   "args": ""
+  },
+  {
+   "key": "x",
+   "type": "collectible",
+   "args": "kind=crystal"
+  },
+  {
+   "key": "z",
+   "type": "creature",
+   "args": "species=sombra;behavior=shadow;roam=3"
+  },
+  {
+   "key": "v",
+   "type": "pen",
+   "args": "radius=2.5"
+  }
+ ],
+ "entities": [
+  {
+   "type": "oexit",
+   "x": -23.0,
+   "y": 0.0,
+   "z": -11.95,
+   "yaw": 0,
+   "args": ""
+  },
+  {
+   "type": "oprop",
+   "x": -29.0,
+   "y": 0.0,
+   "z": -11.0,
+   "yaw": 0,
+   "args": "kind=plant"
+  },
+  {
+   "type": "oprop",
+   "x": -33.0,
+   "y": 0.0,
+   "z": 7.0,
+   "yaw": 90,
+   "args": "kind=cooler"
+  },
+  {
+   "type": "oprop",
+   "x": -8.05,
+   "y": 2.2,
+   "z": 1.0,
+   "yaw": 270,
+   "args": "kind=arrow"
+  },
+  {
+   "type": "oprop",
+   "x": -19.95,
+   "y": 3.0,
+   "z": 3.0,
+   "yaw": 90,
+   "args": "kind=vent"
+  },
+  {
+   "type": "oprop",
+   "x": -15.0,
+   "y": 0.0,
+   "z": -11.5,
+   "yaw": 0,
+   "args": "kind=cabinet"
+  },
+  {
+   "type": "oprop",
+   "x": -13.0,
+   "y": 0.0,
+   "z": -11.0,
+   "yaw": 0,
+   "args": "kind=plant"
+  },
+  {
+   "type": "oprop",
+   "x": -8.05,
+   "y": 3.0,
+   "z": 25.0,
+   "yaw": 270,
+   "args": "kind=vent"
+  },
+  {
+   "type": "oprop",
+   "x": -23.0,
+   "y": 0.0,
+   "z": 11.0,
+   "yaw": 0,
+   "args": "kind=plant"
+  },
+  {
+   "type": "oprop",
+   "x": -29.0,
+   "y": 0.0,
+   "z": 31.0,
+   "yaw": 0,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -29.0,
+   "y": 0.0,
+   "z": 35.0,
+   "yaw": 180,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -23.0,
+   "y": 0.0,
+   "z": 31.0,
+   "yaw": 0,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -23.0,
+   "y": 0.0,
+   "z": 35.0,
+   "yaw": 180,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -17.0,
+   "y": 0.0,
+   "z": 31.0,
+   "yaw": 0,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -17.0,
+   "y": 0.0,
+   "z": 35.0,
+   "yaw": 180,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -11.0,
+   "y": 0.0,
+   "z": 35.0,
+   "yaw": 180,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": -25.0,
+   "y": 0.0,
+   "z": 39.45,
+   "yaw": 0,
+   "args": "kind=cabinet"
+  },
+  {
+   "type": "oprop",
+   "x": -23.0,
+   "y": 0.0,
+   "z": 39.6,
+   "yaw": 0,
+   "args": "kind=shelf;h=2"
+  },
+  {
+   "type": "oprop",
+   "x": -21.0,
+   "y": 0.0,
+   "z": 39.6,
+   "yaw": 0,
+   "args": "kind=shelf;h=2.8"
+  },
+  {
+   "type": "oprop",
+   "x": -17.0,
+   "y": 0.0,
+   "z": 39.6,
+   "yaw": 0,
+   "args": "kind=shelf;h=2"
+  },
+  {
+   "type": "oprop",
+   "x": -15.0,
+   "y": 0.0,
+   "z": 39.45,
+   "yaw": 0,
+   "args": "kind=cabinet"
+  },
+  {
+   "type": "oprop",
+   "x": -13.0,
+   "y": 0.0,
+   "z": 39.3,
+   "yaw": 0,
+   "args": "kind=plant"
+  },
+  {
+   "type": "oprop",
+   "x": -33.0,
+   "y": 0.0,
+   "z": 29.0,
+   "yaw": 90,
+   "args": "kind=cooler"
+  },
+  {
+   "type": "oprop",
+   "x": -9.0,
+   "y": 3.0,
+   "z": 39.95,
+   "yaw": 0,
+   "args": "kind=vent"
+  },
+  {
+   "type": "collectible",
+   "x": -23.0,
+   "y": 2.0,
+   "z": 39.6,
+   "yaw": 0,
+   "args": "kind=crystal"
+  },
+  {
+   "type": "nut",
+   "x": -21.0,
+   "y": 2.8,
+   "z": 39.6,
+   "yaw": 0,
+   "args": ""
+  },
+  {
+   "type": "arena",
+   "x": 13.0,
+   "y": 0.0,
+   "z": -27.0,
+   "yaw": 0,
+   "args": "radius=9;boss=boss_shadow;style=stone;pillars=0;bar=3.3"
+  },
+  {
+   "type": "secret",
+   "x": 13.0,
+   "y": 0.0,
+   "z": -27.0,
+   "yaw": 0,
+   "args": "id=oculta_luminaria;signal=boss"
+  },
+  {
+   "type": "mood",
+   "x": 14.0,
+   "y": 0.0,
+   "z": -27.0,
+   "yaw": 0,
+   "args": "theme=oculta;w=40;h=8;d=26;dark=0.9;music=night;ambience=hum"
+  },
+  {
+   "type": "oprop",
+   "x": 11.0,
+   "y": 3.3,
+   "z": -14.05,
+   "yaw": 180,
+   "args": "kind=arrow"
+  },
+  {
+   "type": "opool",
+   "x": 16.0,
+   "y": 0.0,
+   "z": 31.0,
+   "yaw": 0,
+   "args": "w=24;d=10"
+  },
+  {
+   "type": "collectible",
+   "x": 16.0,
+   "y": 0.3,
+   "z": 31.0,
+   "yaw": 0,
+   "args": "kind=crystal"
+  },
+  {
+   "type": "oprop",
+   "x": 7.0,
+   "y": 3.0,
+   "z": 39.95,
+   "yaw": 0,
+   "args": "kind=vent"
+  },
+  {
+   "type": "oprop",
+   "x": 7.0,
+   "y": 0.0,
+   "z": 23.0,
+   "yaw": 0,
+   "args": "kind=plant"
+  },
+  {
+   "type": "oprop",
+   "x": 23.0,
+   "y": 2.2,
+   "z": 22.05,
+   "yaw": 180,
+   "args": "kind=arrow"
+  },
+  {
+   "type": "oprop",
+   "x": 9.0,
+   "y": 0.0,
+   "z": 11.0,
+   "yaw": 0,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": 19.0,
+   "y": 0.0,
+   "z": 2.4,
+   "yaw": 180,
+   "args": "kind=shelf;h=2"
+  },
+  {
+   "type": "oprop",
+   "x": 1.0,
+   "y": 0.0,
+   "z": 2.55,
+   "yaw": 180,
+   "args": "kind=cabinet"
+  },
+  {
+   "type": "oprop",
+   "x": 25.0,
+   "y": 0.0,
+   "z": -11.4,
+   "yaw": 0,
+   "args": "kind=desk"
+  },
+  {
+   "type": "oprop",
+   "x": 9.0,
+   "y": 3.0,
+   "z": -0.05,
+   "yaw": 0,
+   "args": "kind=vent"
+  },
+  {
+   "type": "mood",
+   "x": 14.0,
+   "y": 0.0,
+   "z": 4.0,
+   "yaw": 0,
+   "args": "theme=oculta;w=40;h=8;d=32;dark=0.93;music=night;ambience=hum"
+  }
+ ],
+ "missions": [
+  {
+   "id": "chefe",
+   "steps": [
+    {
+     "goal": "signal:boss",
+     "count": 1,
+     "icon": "star"
+    }
+   ]
+  },
+  {
+   "id": "nozes",
+   "steps": [
+    {
+     "goal": "collect:nut",
+     "count": 6,
+     "icon": "nut"
+    }
+   ]
+  },
+  {
+   "id": "cristais",
+   "steps": [
+    {
+     "goal": "collect:crystal",
+     "count": 3,
+     "icon": "crystal"
+    }
+   ]
+  },
+  {
+   "id": "sombra",
+   "steps": [
+    {
+     "goal": "deliver:sombra",
+     "count": 1,
+     "icon": "paw"
+    }
+   ]
+  },
+  {
+   "id": "saida",
+   "steps": [
+    {
+     "goal": "signal:oculta-sair",
+     "count": 1,
+     "icon": "door"
+    }
+   ]
+  }
+ ],
+ "items": []
+}

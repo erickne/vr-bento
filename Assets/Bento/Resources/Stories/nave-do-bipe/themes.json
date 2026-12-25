@@ -1,0 +1,32 @@
+{
+  "themes": [
+    {
+      "id": "oculta",
+      "from": "playground",
+      "hour": "Underground",
+      "top": "#9C8E72",
+      "side": "#E4D8A2",
+      "sky": "#2A2618",
+      "fog": "#C9B46C",
+      "light": "#FFF8E2",
+      "fogStart": 30,
+      "fogEnd": 95,
+      "dark": 0.3,
+      "treesPer100": 0,
+      "rocksPer100": 0,
+      "smallPer100": 0,
+      "skyClouds": 0,
+      "ground": "cave",
+      "border": "cave",
+      "borderLow": "#B79A5B",
+      "borderHigh": "#8E7742",
+      "particles": [
+        "none"
+      ],
+      "ambience": "hum",
+      "music": [
+        "night"
+      ]
+    }
+  ]
+}

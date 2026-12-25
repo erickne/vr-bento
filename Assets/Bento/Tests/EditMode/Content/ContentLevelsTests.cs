@@ -13,6 +13,7 @@ namespace Bento.Tests
         private static readonly string[] KnownTypes = new[]
         {
             "collectible", "nut", "gear", "heart", "spring", "checkpoint", "zone", "hazard", "block", "rocket",
+            "owall", "olight", "odoor", "oswitch", "oprop", "opool", "oentrance", "oexit", "mood",
             "prop", "creature", "pen", "powerup", "ability", "chest", "workshop",
             "platform", "plate", "bridge", "campfire", "hider", "hooded", "saucer",
             "deck", "house", "tunnel", "ladder", "zipline", "ropebridge", "stumps", "swing",
