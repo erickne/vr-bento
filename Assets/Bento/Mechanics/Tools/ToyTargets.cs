@@ -173,6 +173,15 @@ namespace Bento.Mechanics
         }
 
         /// <summary>Forte: estrelinhas douradas. Fraco: fumacinha cinza que cai. Normal: nada a mais.</summary>
+        private static readonly Color PuffColor = new Color(0.6f, 0.6f, 0.66f);
+
+        /// <summary>"Nada aqui": zumbido e fumacinha cinza, para o toque nunca parecer sem resposta.</summary>
+        public static void NothingHere(GameContext game, Vector3 at)
+        {
+            game.Audio.Play(Cue.VillainBuzz, at, 0.6f);
+            Burst.Play(game.LevelRoot, at, PuffColor, 8, 1.5f, 0.5f, 0.18f, 3f);
+        }
+
         public static void Feedback(GameContext game, Vector3 at, float power)
         {
             var parent = game?.LevelRoot;

@@ -34,6 +34,8 @@ namespace Bento.Mechanics
             Game.Player.Abilities.AddBuff(Stat.Speed, SpeedMultiplier, RideS);
             Game.Audio.Play(Cue.Dash, Game.Player.Center);
             Ring.Play(Game.LevelRoot, Game.Player.Body.position + Vector3.up * 0.05f, Wind, 1.4f, 0.35f);
+            // Faixas de vento para trás: a arrancada aparece mesmo com a criança ainda parada.
+            Burst.Play(Game.LevelRoot, Game.Player.Body.position - Game.Player.Body.forward * 0.6f + Vector3.up * 0.4f, Wind, 14, 4f, 0.6f, 0.25f, 0f);
         }
 
         protected override void Update()

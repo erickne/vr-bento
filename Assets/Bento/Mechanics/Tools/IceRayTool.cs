@@ -8,7 +8,7 @@ namespace Bento.Mechanics
     public sealed class IceRayTool : ToyTool
     {
         public const string Name = "icegun";
-        private const float RangeM = 14f;
+        public const float RangeM = 14f;
         private const float HitRadiusM = 0.8f;
         private const float BeamS = 0.25f;           // o raio fica à vista esse tempo
         private static readonly Color BeamColor = new Color(0.7f, 0.95f, 1f);
@@ -28,6 +28,7 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.IceShot, origin);
             Beam(origin, end);
             if (target != null) ToyTargets.Apply(Game, target, Name, origin, direction);
+            else ToyTargets.NothingHere(Game, end);   // errou: o raio some numa fumacinha
         }
 
         // Risco azul do cano até onde acertou, que some logo.

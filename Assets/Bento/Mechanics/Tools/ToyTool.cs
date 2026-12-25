@@ -19,6 +19,7 @@ namespace Bento.Mechanics
         protected GameContext Game;
         private float _cooldown;
         private float _queuedFor;
+        private bool _pendingMiss;                            // tocou sem poder usar (ex.: bota no ar): se não puder até o fim da fila, "nada aqui"
         private readonly List<Component> _buffer = new List<Component>();
 
         /// <summary>Nome do item no cinto e no campo "items" da fase.</summary>
@@ -59,12 +60,18 @@ namespace Bento.Mechanics
             var inHand = Game.Items.IsActive(Item);
             if (wasRecharging && inHand) Game.Events.Publish(new ToolRecharge { Tool = Item, Left = RechargeLeft });
             if (!inHand || Game.Input == null) { _queuedFor = 0f; return; }
-            if (Game.Input.Frame.UsePressed) _queuedFor = QueueS;
+            if (Game.Input.Frame.UsePressed) { _queuedFor = QueueS; _pendingMiss = _cooldown <= 0f && !Ready; }
             else _queuedFor -= Time.deltaTime;
+            if (_queuedFor <= 0f && _pendingMiss)
+            {
+                _pendingMiss = false;
+                if (Game.Player != null) ToyTargets.NothingHere(Game, Game.Player.Center);
+            }
             if (_queuedFor <= 0f || _cooldown > 0f) return;
             if (Game.Player == null || Game.Camera == null || Game.Player.Frozen) return;
             if (!Ready) return;
             _queuedFor = 0f;
+            _pendingMiss = false;
             _cooldown = CooldownS;
             Game.Events.Publish(new ToolRecharge { Tool = Item, Left = 1f });
             Aim(out var origin, out var direction, out var target);

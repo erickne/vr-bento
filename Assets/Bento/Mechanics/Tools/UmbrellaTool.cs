@@ -64,7 +64,14 @@ namespace Bento.Mechanics
                 // Caindo mais rápido que o guarda-chuva deixa: o pedido mínimo de subida faz o motor frear.
                 if (player.Velocity.y < -FallMps) player.RequestRise(BrakeRise);
             }
-            if (Open && !_wasOpen) _game.Audio.Play(Cue.Whoosh, player.Center, 0.7f);
+            if (Open && !_wasOpen)
+            {
+                _game.Audio.Play(Cue.Whoosh, player.Center, 0.7f);
+                _game.Events.Publish(new ToolUsed { Tool = Name, Origin = player.Center, Direction = Vector3.down });
+            }
+            // Tocou no chão (ou sem fôlego): "nada aqui", o guarda-chuva só abre caindo.
+            else if (inHand && !Open && _game.Input != null && _game.Input.Frame.UsePressed && !player.Frozen && (player.Grounded || Left <= 0f))
+                ToyTargets.NothingHere(_game, player.Center);
             _wasOpen = Open;
             // O anel em volta do ícone mostra quanto ele ainda aguenta aberto.
             if (inHand && !(wasFull && Left >= OpenS))

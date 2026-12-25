@@ -11,6 +11,7 @@ namespace Bento.Mechanics
         public const float RangeM = 7f;
         public const float ConeDeg = 35f;
         private const float LightPushMps = 8f;       // coisas leves com física
+        private const float GustPuffS = 0.8f;           // quanto tempo cada nuvem de vento fica à vista
         private const float LightMassKg = 5f;        // até esse peso o vento leva
         private static readonly Color AirColor = new Color(0.9f, 0.97f, 1f);
         private readonly List<Component> _buffer = new List<Component>();
@@ -28,13 +29,15 @@ namespace Bento.Mechanics
             flat.Normalize();
             Game.Audio.Play(Cue.BlowerGust, center);
             for (var i = 1; i <= 4; i++)
-                Burst.Play(Game.LevelRoot, center + flat * (i * 1.4f), AirColor, 5, 3f, 0.35f, 0.18f, 0f, true);
+                Burst.Play(Game.LevelRoot, center + flat * (i * 1.4f), AirColor, 8, 3f, GustPuffS, 0.35f, 0f, true);   // nuvens grandes que duram: dão para ver o vento
+            var moved = false;
             foreach (var t in ToyTargets.All(Game, _buffer))
             {
                 var to = ToyTargets.CenterOf(t) - center;
                 to.y = 0f;
                 if (to.magnitude > RangeM || Vector3.Angle(flat, to) > ConeDeg) continue;
                 ToyTargets.Apply(Game, t, Name, center, flat);
+                moved = true;
             }
             // Coisas leves (com física e soltas) também voam.
             var count = Physics.OverlapSphereNonAlloc(center, RangeM, _near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -45,7 +48,9 @@ namespace Bento.Mechanics
                 var to = body.position - center; to.y = 0f;
                 if (Vector3.Angle(flat, to) > ConeDeg) continue;
                 body.AddForce((flat + Vector3.up * 0.3f) * LightPushMps, ForceMode.VelocityChange);
+                moved = true;
             }
+            if (!moved) ToyTargets.NothingHere(Game, center + flat * 2f);   // só vento: a fumacinha avisa que não pegou em nada
         }
     }
 }

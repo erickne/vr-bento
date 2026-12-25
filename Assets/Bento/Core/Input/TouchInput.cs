@@ -354,9 +354,9 @@ namespace Bento.Core
             if (active && (frame.UseHeld || frame.UsePressed)) _newItemHintLeft = 0f;
             NewItemHintShowing = active && _newItemHintLeft > 0f;
             // Alvo bom ao alcance: o botão cresce e pisca no ritmo da batida.
-            var beat = _usePulse && active ? 1f + 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : 1f;
+            var beat = _usePulse ? 1f + 0.12f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : 1f;
             if (_use.Root.localScale.x != beat) _use.Root.localScale = Vector3.one * beat;
-            if (_usePulse && active && !NewItemHintShowing)
+            if (_usePulse && !NewItemHintShowing)
                 _use.Back.color = Color.Lerp(_use.Back.color, ComboHintColor, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f));
             if (!NewItemHintShowing) return;
             _newItemHintLeft -= Time.unscaledDeltaTime;

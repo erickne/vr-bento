@@ -41,6 +41,9 @@ namespace Bento.Mechanics
             Game.Audio.Play(Cue.Chime, player.Center);
             Ring.Play(Game.LevelRoot, player.Center, Flash, ScareRadiusM, 0.5f);
             Sparkle.Play(Game.LevelRoot, player.Center + Vector3.up * 0.5f, 10);
+            // O clarão: raios amarelos saindo da criança, para ler como "acendeu" até de dia.
+            Burst.Play(Game.LevelRoot, player.Center, Flash, 26, ScareRadiusM * 1.2f, 0.7f, 0.32f, 0f);
+            Ring.Play(Game.LevelRoot, player.Center, Flash, LightRadiusM, 0.8f);
             // O susto: quem está perto é empurrado para longe da luz (o mesmo empurrão do soprador, que todo vilão já entende).
             foreach (var t in ToyTargets.All(Game, _buffer))
             {

@@ -21,6 +21,7 @@ namespace Bento.Mechanics
             ToyTool.Attach<LanternTool>(game, parent);
             ToyTool.Attach<ShieldTool>(game, parent);
             ToyTool.Attach<SkateTool>(game, parent);
+            ItemLessons.Attach(game, parent);
         }
     }
 }

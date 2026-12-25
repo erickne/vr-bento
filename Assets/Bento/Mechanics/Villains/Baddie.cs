@@ -249,7 +249,6 @@ namespace Bento.Mechanics
                         Stun(seconds, false);   // tonto e parado enquanto o casco está fora: dá para chegar com calma
                         if (_disarmFx == null) _disarmFx = gameObject.AddComponent<DisarmFx>();
                         _disarmFx.Begin(this, Game, Pose, GuardPiece, HeightM, FlipsWhenDisarmed);
-                        if (Game.Inventory.Get(MagnetTool.TipUsed) == 0) Game.Inventory.Add(MagnetTool.TipUsed, 1);   // já aprendeu: a lição não volta
                         break;
                     }
                     Stun(ToyDazeS * hit.Power, false);

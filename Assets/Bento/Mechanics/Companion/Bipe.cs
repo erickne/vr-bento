@@ -247,7 +247,8 @@ namespace Bento.Mechanics
             _subs.Add(events.Subscribe<Signal>(e =>
             {
                 if (e.Name == "workshop_need") ShowOverride("nut");
-                else if (e.Name == MagnetTool.LessonSignal) { _lesson = MagnetTool.LessonIcons; _lessonT = LessonStepS * _lesson.Length; _rig.Play(RigShot.Hop); Refresh(); }
+                else if (e.Name != null && e.Name.StartsWith(ItemLessons.SignalPrefix, StringComparison.Ordinal) && ItemLessons.IconsOf(e.Name.Substring(ItemLessons.SignalPrefix.Length)) is string[] icons)
+                { _lesson = icons; _lessonT = LessonStepS * _lesson.Length; _rig.Play(RigShot.Hop); Refresh(); }
                 // Cartão 106: a criança chegou perto de um item do cinto. O Bipe mostra o ícone dele e comemora.
                 else if (e.Name != null && e.Name.StartsWith(ItemPickup.HintSignalPrefix, StringComparison.Ordinal))
                 {
