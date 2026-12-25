@@ -8,37 +8,36 @@ namespace Bento.Core
     /// <summary>O que a criança vê por cima do jogo: porcas, missão atual e efeitos ativos. Só ícones e números.</summary>
     public sealed class Hud : MonoBehaviour
     {
-        private const float CheckBarPx = 14f;      // altura da barra de progresso de cada tarefa
-        private const float CheckBarGapPx = 4f;    // vão entre o ícone e a barra
-        // Ajustes (tempos em segundos, tamanhos em pixels da tela de referência 1920x1080).
-        private const float PopScale = 1.3f;
-        private const float PopSeconds = 0.2f;
+        // Medidas em pixels da tela de referência 1920x1080; cores e cantos vêm do Estilo.
+        private const float CheckBarPx = 18f;      // altura da barra de progresso de cada tarefa
+        private const float CheckBarGapPx = 6f;    // vão entre o ícone e a barra
         private const int MaxDots = 8;
         private const float MissionStarSeconds = 2f;
         private const float LevelStarsSeconds = 4f;
-        private const float PauseCornerPx = 160f;
-        private const float DotPx = 32f;
-        private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
+        private const float PauseCornerPx = 130f;  // lugar do botão de pausa (canvas do toque) no canto de cima
+        private const float TopRowPx = Estilo.PillHeight;
+        private const float CounterWidthPx = 164f, CounterIconPx = 62f;
+        private const float MissionCardWidthPx = 400f, MissionCardHeightPx = 92f;
+        private const float MissionIconPx = 66f, MissionBarWidthPx = 190f;
+        private const float RightColumnTopPx = 112f;
+        private const float EffectWidthPx = 112f, EffectHeightPx = 124f;
 
         // Corações (só nos níveis com vidas).
-        private const float HeartPx = 52f;
+        private const float HeartPx = 46f;
         private const float HeartGapPx = 4f;
-        private const float HeartPadPx = 10f;
-        private const float HeartsRightPx = PauseCornerPx + 10f;
+        private const float HeartPadPx = 16f;
+        private const float HeartsRightPx = PauseCornerPx + Estilo.Space3;
         private const float HeartShakeSeconds = 0.6f;
         private const float HeartShakePx = 10f;
         private const float HeartBlinkHz = 8f;
-        private static readonly Color EmptyHeart = new Color(0.2f, 0.16f, 0.26f, 0.6f);
+        private static readonly Color EmptyHeart = new Color(0.3f, 0.24f, 0.4f, 0.85f);
 
         // Recarga do disparo e fôlego da corrida, embaixo no meio. Sem texto: anel que enche e barra.
-        private const float RechargePx = 72f;
-        private const float StaminaWidthPx = 260f;
-        private const float StaminaHeightPx = 22f;
-        private const float StatusBottomPx = 40f;
+        private const float RechargePx = 84f;
+        private const float StaminaWidthPx = 300f;
+        private const float StaminaHeightPx = 26f;
+        private const float StatusBottomPx = 0f;
         private const float RechargeDimAlpha = 0.35f;
-        private static readonly Color StaminaColor = new Color(0.35f, 0.9f, 0.4f, 1f);
-        private static readonly Color StaminaTiredColor = new Color(0.95f, 0.35f, 0.3f, 1f);
-        private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 1f);
 
         private static readonly string[] EffectStats = { Stat.Speed, Stat.Jump, Stat.Magnet };
 
@@ -60,13 +59,13 @@ namespace Bento.Core
         /// <summary>Vilões na mochila mostrados no HUD.</summary>
         public int ShownVillains { get; private set; }
         private GameObject _gearPill;
-        private float _nutPop = PopSeconds, _gearPop = PopSeconds;
+        private float _nutPop = Estilo.PopSeconds, _gearPop = Estilo.PopSeconds;
 
-        private GameObject _card;
+        private GameObject _card, _cardBody;
         private Image _cardIcon, _cardStar;
-        private RectTransform _dotsRow;
+        private Estilo.Bar _cardBar;
         private Text _countText;
-        private readonly List<Image> _dots = new List<Image>();
+        private RectTransform _safe;
         private float _cardTimer;
         private GameObject _levelStars;
         private float _levelTimer;
@@ -129,8 +128,9 @@ namespace Bento.Core
         public bool ShownExhausted { get; private set; }
 
         private GameObject _rechargeRoot, _staminaRoot;
-        private Image _rechargeIcon, _rechargeRing, _staminaFill;
-        private bool _sawRecharge;
+        private Image _rechargeIcon, _rechargeRing;
+        private Estilo.Bar _staminaBar;
+        private bool _sawRecharge, _staminaWasTired;
 
         /// <summary>A fileira de ícones do cinto de itens.</summary>
         public ItemBar ItemBar { get; private set; }
@@ -191,15 +191,19 @@ namespace Bento.Core
         {
             _game = game;
             _canvas = canvas;
+            // Tudo mora dentro da área segura do aparelho mais a margem do Estilo: de 4:3 a 21:9 nada some atrás de entalhe.
+            var safe = new GameObject("Safe", typeof(RectTransform), typeof(SafeArea));
+            _safe = (RectTransform)safe.transform;
+            _safe.SetParent(transform, false);
             BuildCounters();
             BuildMissionCard();
             BuildLevelStars();
             BuildRightColumn();
             BuildHearts();
             BuildStatus();
-            ItemBar = ItemBar.Create(game, transform);
+            ItemBar = ItemBar.Create(game, _safe);
             _subs.Add(game.Events.Subscribe<BeltChanged>(e => ShowActiveItem(e.Active)));
-            _checklist = UiKit.Anchored("Checklist", transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -146f), new Vector2(120f, 700f));
+            _checklist = UiKit.Anchored("Checklist", _safe, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -(TopRowPx + Estilo.Space4)), new Vector2(120f, 700f));
 
             _subs.Add(game.Events.Subscribe<InventoryChanged>(OnInventory));
             _subs.Add(game.Events.Subscribe<MissionStepStarted>(OnStepStarted));
@@ -244,22 +248,21 @@ namespace Bento.Core
             {
                 var current = i == ChecklistDone;
                 var done = i < ChecklistDone;
-                var size = current ? 104f : 76f;
-                var back = current ? new Color(1f, 1f, 1f, 0.96f) : done ? new Color(0.2f, 0.62f, 0.3f, 0.9f) : Glass;
-                var chip = UiKit.Panel("Task" + i, _checklist, back, corner, corner, new Vector2(0f, y), new Vector2(size, size));
-                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(_checkIcons[i]), middle, middle, Vector2.zero, Vector2.one * size * 0.7f);
-                if (!current && !done) icon.color = new Color(1f, 1f, 1f, 0.45f);
+                var size = current ? 96f : 70f;
+                var back = current ? Estilo.Accent : done ? Estilo.Good : Estilo.Locked;
+                var chip = UiKit.Picture("Task" + i, _checklist, Estilo.SpriteDisc(back), corner, corner, new Vector2(0f, y), new Vector2(size, size));
+                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(_checkIcons[i]), middle, middle, new Vector2(0f, size * 0.03f), Vector2.one * size * 0.66f);
+                if (!current && !done) icon.color = new Color(1f, 1f, 1f, 0.5f);
                 if (done)
-                    UiKit.Picture("Check", chip.transform, Icons.Get("check"), new Vector2(1f, 0f), middle, new Vector2(-8f, 8f), new Vector2(44f, 44f));
+                    UiKit.Picture("Check", chip.transform, Estilo.Glyph("tick"), new Vector2(1f, 0f), middle, new Vector2(-6f, 8f), new Vector2(38f, 38f));
                 _checkItems.Add(chip.gameObject);
                 // Barra de progresso de cada tarefa: cheia nas feitas, parcial na atual, vazia nas próximas.
-                var track = UiKit.Panel("Bar" + i, _checklist, new Color(0f, 0f, 0f, 0.45f), corner, corner, new Vector2(0f, y - size - CheckBarGapPx), new Vector2(size, CheckBarPx));
-                var part = done ? 1f : current ? ChecklistFraction : 0f;
-                if (part > 0f)
-                    UiKit.Panel("Fill", track.transform, new Color(0.35f, 0.9f, 0.4f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(2f, 0f), new Vector2(Mathf.Max(6f, (size - 4f) * part), CheckBarPx - 4f));
-                _checkItems.Add(track.gameObject);
+                var bar = Estilo.ProgressBar(_checklist, "Bar" + i, current ? Estilo.Accent : Estilo.Good, corner, corner,
+                    new Vector2(0f, y - size - CheckBarGapPx), new Vector2(size, CheckBarPx));
+                bar.Set(done ? 1f : current ? ChecklistFraction : 0f, true);
+                _checkItems.Add(bar.Root.gameObject);
                 ChecklistBars = i + 1;
-                y -= size + CheckBarGapPx + CheckBarPx + 10f;
+                y -= size + CheckBarGapPx + CheckBarPx + Estilo.Space2;
             }
         }
 
@@ -273,54 +276,50 @@ namespace Bento.Core
 
         private void BuildCounters()
         {
-            // Uma pastilha por coisa, estreitas: num iPad (4:3) o cartão da missão cabe ao lado sem encostar.
-            _nutText = Counter("Nuts", "nut", 30f, out _);
-            _gearText = Counter("Gears", "gear", 240f, out _gearPill);
-            // Engrenagem só aparece depois da primeira: um "0" não diz nada a quem não lê.
+            // Uma pílula por coisa, em fila no canto de cima: num iPad (4:3) o cartão da missão cabe ao lado sem encostar.
+            var step = CounterWidthPx + Estilo.Space3;
+            _nutText = Counter("Nuts", "nut", 0f, out _);
+            // Engrenagem e mochila só aparecem depois da primeira: um "0" não diz nada a quem não lê.
+            _gearText = Counter("Gears", "gear", step, out _gearPill);
             _gearPill.SetActive(false);
-            // Mochila: vilões que a criança encolheu. Também só aparece depois do primeiro.
-            _packText = Counter("Pack", "backpack", 30f, out _packPill);
-            // Embaixo das porcas: ao lado não cabe num iPad sem encostar no cartão da missão.
-            ((RectTransform)_packPill.transform).anchoredPosition = new Vector2(30f, -136f);
+            _packText = Counter("Pack", "backpack", step * 2f, out _packPill);
             _packPill.SetActive(false);
         }
 
         private Text Counter(string name, string icon, float x, out GameObject pill)
         {
             var corner = new Vector2(0f, 1f);
-            var bg = UiKit.Panel(name, transform, Glass, corner, corner, new Vector2(x, -30f), new Vector2(200f, 96f));
+            var bg = Estilo.Pill(_safe, name, Estilo.Surface, corner, corner, new Vector2(x, 0f), new Vector2(CounterWidthPx, TopRowPx), 0.94f);
             pill = bg.gameObject;
             var left = new Vector2(0f, 0.5f);
-            UiKit.Picture("Icon", bg.transform, Icons.Get(icon), left, left, new Vector2(14f, 0f), new Vector2(72f, 72f));
-            return UiKit.Label("Count", bg.transform, left, left, new Vector2(98f, 0f), new Vector2(96f, 90f));
+            var chip = UiKit.Picture("Icon", bg.transform, Estilo.SpriteDisc(Estilo.Cream), left, left, new Vector2(10f, 3f), Vector2.one * CounterIconPx);
+            UiKit.Picture("Glyph", chip.transform, Icons.Get(icon), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), Vector2.one * CounterIconPx * 0.74f);
+            return Estilo.Number(bg.transform, "Count", left, left, new Vector2(80f, 4f), new Vector2(Estilo.NumberBig * 1.7f, TopRowPx), Estilo.NumberBig - 8, TextAnchor.MiddleLeft);
         }
 
         private void BuildMissionCard()
         {
             var top = new Vector2(0.5f, 1f);
-            var bg = UiKit.Panel("MissionCard", transform, Glass,
-                top, top, new Vector2(0f, -30f), new Vector2(460f, 96f));
+            var mid = new Vector2(0.5f, 0.5f);
+            var bg = Estilo.Panel(_safe, "MissionCard", Estilo.Surface, top, top, new Vector2(0f, 0f), new Vector2(MissionCardWidthPx, MissionCardHeightPx), 0.94f);
             _card = bg.gameObject;
+            _cardBody = new GameObject("Body", typeof(RectTransform));
+            var body = (RectTransform)_cardBody.transform;
+            body.SetParent(_card.transform, false);
+            body.anchorMin = Vector2.zero; body.anchorMax = Vector2.one; body.offsetMin = body.offsetMax = Vector2.zero;
             var left = new Vector2(0f, 0.5f);
-            _cardIcon = UiKit.Picture("StepIcon", _card.transform, Icons.Get("circle"), left, left, new Vector2(16f, 0f), new Vector2(72f, 72f));
-            _dotsRow = UiKit.Anchored("Dots", _card.transform, left, left, new Vector2(108f, 0f), new Vector2(340f, 80f));
-            var layout = _dotsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 8f;
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.childControlWidth = false;
-            layout.childControlHeight = false;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-            _countText = UiKit.Label("DoneOfCount", _card.transform, left, left, new Vector2(118f, 0f), new Vector2(320f, 90f));
-            var center = new Vector2(0.5f, 0.5f);
-            _cardStar = UiKit.Picture("BigStar", _card.transform, Icons.Get("star"), center, center, Vector2.zero, new Vector2(84f, 84f));
+            var chip = UiKit.Picture("Chip", body, Estilo.SpriteDisc(Estilo.Cream), left, left, new Vector2(16f, 3f), Vector2.one * MissionIconPx);
+            _cardIcon = UiKit.Picture("StepIcon", chip.transform, Icons.Get("circle"), mid, mid, new Vector2(0f, 2f), Vector2.one * MissionIconPx * 0.74f);
+            _cardBar = Estilo.ProgressBar(body, "Bar", Estilo.Accent, left, left, new Vector2(100f, 4f), new Vector2(MissionBarWidthPx, 26f));
+            _countText = Estilo.Number(body, "DoneOfCount", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-18f, 4f), new Vector2(96f, 70f), Estilo.NumberSmall, TextAnchor.MiddleRight);
+            _cardStar = UiKit.Picture("BigStar", _card.transform, Icons.Get("star"), mid, mid, new Vector2(0f, 2f), new Vector2(84f, 84f));
             _card.SetActive(false);
         }
 
         private void BuildLevelStars()
         {
             var center = new Vector2(0.5f, 0.5f);
-            _levelStars = UiKit.Anchored("LevelStars", transform, center, center, Vector2.zero, new Vector2(900f, 300f)).gameObject;
+            _levelStars = UiKit.Anchored("LevelStars", _safe, center, center, Vector2.zero, new Vector2(900f, 300f)).gameObject;
             var star = Icons.Get("star");
             UiKit.Picture("StarA", _levelStars.transform, star, center, center, new Vector2(-300f, -20f), new Vector2(260f, 260f));
             UiKit.Picture("StarB", _levelStars.transform, star, center, center, new Vector2(0f, 30f), new Vector2(300f, 300f));
@@ -332,15 +331,15 @@ namespace Bento.Core
         {
             // No alto, à esquerda do botão de pausa; escondida até o app dizer que há corações (LivesChanged com Max > 0).
             var topRight = new Vector2(1f, 1f);
-            _hearts = UiKit.Panel("Hearts", transform, Glass, topRight, topRight,
-                new Vector2(-HeartsRightPx, -30f), new Vector2(100f, HeartPx + HeartPadPx * 2f)).rectTransform;
+            _hearts = Estilo.Pill(_safe, "Hearts", Estilo.Surface, topRight, topRight,
+                new Vector2(-HeartsRightPx, 0f), new Vector2(100f, TopRowPx), 0.94f).rectTransform;
             _hearts.gameObject.SetActive(false);
         }
 
         private void BuildRightColumn()
         {
             var topRight = new Vector2(1f, 1f);
-            var column = UiKit.Anchored("Right", transform, topRight, topRight, new Vector2(-30f, -PauseCornerPx), new Vector2(320f, 800f));
+            var column = UiKit.Anchored("Right", _safe, topRight, topRight, new Vector2(0f, -RightColumnTopPx), new Vector2(320f, 800f));
             var vertical = column.gameObject.AddComponent<VerticalLayoutGroup>();
             vertical.spacing = 14f;
             vertical.childAlignment = TextAnchor.UpperRight;
@@ -416,9 +415,9 @@ namespace Bento.Core
                 for (var i = 0; i < e.Max; i++)
                 {
                     var x = HeartPadPx + i * (HeartPx + HeartGapPx);
-                    _heartIcons.Add(UiKit.Picture("Heart" + i, _hearts, Icons.Get("heart"), left, left, new Vector2(x, 0f), new Vector2(HeartPx, HeartPx)));
+                    _heartIcons.Add(UiKit.Picture("Heart" + i, _hearts, Icons.Get("heart"), left, left, new Vector2(x, 3f), new Vector2(HeartPx, HeartPx)));
                 }
-                _hearts.sizeDelta = new Vector2(HeartPadPx * 2f + e.Max * HeartPx + (e.Max - 1) * HeartGapPx, HeartPx + HeartPadPx * 2f);
+                _hearts.sizeDelta = new Vector2(HeartPadPx * 2f + e.Max * HeartPx + (e.Max - 1) * HeartGapPx, TopRowPx);
             }
             var leftHearts = Mathf.Clamp(e.Left, 0, e.Max);
             // Perdeu: o último coração cheio que ficou vazio pisca e a fileira treme.
@@ -439,7 +438,7 @@ namespace Bento.Core
             _heartShake += dt;
             var done = _heartShake >= HeartShakeSeconds;
             var x = done ? 0f : Mathf.Sin(_heartShake * 60f) * HeartShakePx * (1f - _heartShake / HeartShakeSeconds);
-            _hearts.anchoredPosition = new Vector2(-HeartsRightPx + x, -30f);
+            _hearts.anchoredPosition = new Vector2(-HeartsRightPx + x, 0f);
             if (_heartLost >= 0 && _heartLost < _heartIcons.Count)
             {
                 var blink = !done && Mathf.Sin(_heartShake * HeartBlinkHz * Mathf.PI * 2f) > 0f;
@@ -452,23 +451,11 @@ namespace Bento.Core
             _cardTimer = 0f;
             _card.SetActive(true);
             _cardStar.gameObject.SetActive(false);
-            _cardIcon.gameObject.SetActive(true);
+            _cardBody.SetActive(true);
             MissionIcon = e.Icon ?? "";
             _cardIcon.sprite = Icons.Get(e.Icon);
             MissionDots = e.Count > 1 ? e.Count : 0;
             MissionDotsDone = 0;
-
-            foreach (var dot in _dots) UiKit.Kill(dot.gameObject);
-            _dots.Clear();
-            if (MissionDots > 0 && MissionDots <= MaxDots)
-            {
-                for (var i = 0; i < MissionDots; i++)
-                {
-                    var dot = UiKit.Picture("Dot" + i, _dotsRow, Icons.Get("circle"), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(DotPx, DotPx));
-                    _dots.Add(dot);
-                }
-            }
-            _dotsRow.gameObject.SetActive(true);
             RefreshDots(e.Count);
         }
 
@@ -481,17 +468,14 @@ namespace Bento.Core
             if (!Mathf.Approximately(part, ChecklistFraction)) { ChecklistFraction = part; DrawChecklist(); }
         }
 
+        // A tarefa de agora: a barra enche e o número diz quantos já foram. Passo único mostra só a barra.
         private void RefreshDots(int count)
         {
-            for (var i = 0; i < _dots.Count; i++)
-            {
-                var done = i < MissionDotsDone;
-                _dots[i].sprite = Icons.Get(done ? "check" : "circle");
-                _dots[i].color = done ? Color.white : new Color(1f, 1f, 1f, 0.35f);
-            }
-            var useNumbers = MissionDots > MaxDots;
-            _countText.gameObject.SetActive(useNumbers);
-            if (useNumbers) _countText.text = MissionDotsDone + "/" + Mathf.Max(count, MissionDots);
+            var total = Mathf.Max(count, MissionDots);
+            _cardBar.Set(total > 0 ? (float)MissionDotsDone / total : 0f);
+            var show = MissionDots > 1;
+            _countText.gameObject.SetActive(show);
+            if (show) _countText.text = MissionDotsDone + "/" + total;
         }
 
         private void OnMissionCompleted(MissionCompleted e)
@@ -499,9 +483,7 @@ namespace Bento.Core
             ChecklistFraction = 0f;
             if (ChecklistDone < _checkIcons.Length) { ChecklistDone++; DrawChecklist(); }
             _card.SetActive(true);
-            _cardIcon.gameObject.SetActive(false);
-            _dotsRow.gameObject.SetActive(false);
-            _countText.gameObject.SetActive(false);
+            _cardBody.SetActive(false);
             _cardStar.gameObject.SetActive(true);
             _cardTimer = MissionStarSeconds;
         }
@@ -530,18 +512,18 @@ namespace Bento.Core
         private Effect BuildEffect(string stat)
         {
             var topRight = new Vector2(1f, 1f);
-            var root = UiKit.Panel("Effect_" + stat, _effectStack, Glass, topRight, topRight, Vector2.zero, new Vector2(112f, 128f)).rectTransform;
+            var root = Estilo.Panel(_effectStack, "Effect_" + stat, Estilo.Surface, topRight, topRight, Vector2.zero, new Vector2(EffectWidthPx, EffectHeightPx), 0.94f).rectTransform;
             var top = new Vector2(0.5f, 1f);
-            UiKit.Picture("Icon", root, Icons.Get(stat), top, top, new Vector2(0f, -10f), new Vector2(80f, 80f));
+            UiKit.Picture("Icon", root, Icons.Get(stat), top, top, new Vector2(0f, -14f), new Vector2(72f, 72f));
             var bottom = new Vector2(0.5f, 0f);
-            UiKit.Panel("BarBack", root, new Color(0f, 0f, 0f, 0.5f), bottom, bottom, new Vector2(0f, 12f), new Vector2(88f, 16f));
-            var fill = UiKit.Panel("BarFill", root.Find("BarBack"), new Color(0.4f, 0.9f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(100f, 18f));
+            var back = Estilo.Well(root, "BarBack", bottom, bottom, new Vector2(0f, 18f), new Vector2(EffectWidthPx - 28f, 22f));
+            var fill = Estilo.Pill(back.transform, "BarFill", Estilo.Good, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(100f, 18f));
             var fillRect = fill.rectTransform;
             fillRect.anchorMin = new Vector2(0f, 0f);
             fillRect.anchorMax = new Vector2(1f, 1f);
             fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
+            fillRect.offsetMin = new Vector2(3f, 3f);
+            fillRect.offsetMax = new Vector2(-3f, -3f);
             return new Effect { Stat = stat, Root = root.gameObject, Fill = fillRect, Total = 1f };
         }
 
@@ -556,7 +538,9 @@ namespace Bento.Core
             else return;
             if (!_abilityIcons.Add(ability)) return;
             var right = new Vector2(1f, 0.5f);
-            UiKit.Picture("Ability_" + ability, _abilityRow, Icons.Get(icon), right, right, Vector2.zero, new Vector2(56f, 56f));
+            var mid = new Vector2(0.5f, 0.5f);
+            var chip = UiKit.Picture("Ability_" + ability, _abilityRow, Estilo.SpriteDisc(Estilo.Surface), right, right, Vector2.zero, new Vector2(64f, 64f));
+            UiKit.Picture("Icon", chip.transform, Icons.Get(icon), mid, mid, new Vector2(0f, 2f), new Vector2(44f, 44f));
         }
 
         // ---- quadro a quadro ----
@@ -569,6 +553,7 @@ namespace Bento.Core
             _gearPop = Pop(_gearText, _gearPop, dt);
             UpdateHearts(dt);
             UpdateStatus();
+            _cardBar.Tick(dt);
 
             if (_cardTimer > 0f)
             {
@@ -601,22 +586,18 @@ namespace Bento.Core
         private void BuildStatus()
         {
             var bottom = new Vector2(0.5f, 0f);
-            var status = UiKit.Anchored("Status", transform, bottom, bottom, new Vector2(0f, StatusBottomPx), new Vector2(600f, 120f));
+            var status = UiKit.Anchored("Status", _safe, bottom, bottom, new Vector2(0f, StatusBottomPx), new Vector2(600f, 140f));
             var middle = new Vector2(0.5f, 0.5f);
-            _rechargeRoot = UiKit.Panel("Recharge", status, Glass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero,
-                Vector2.one * (RechargePx + 16f)).gameObject;
-            _rechargeIcon = UiKit.Picture("Bubble", _rechargeRoot.transform, Icons.Get("bubble"), middle, middle, Vector2.zero, Vector2.one * RechargePx * 0.7f);
-            _rechargeRing = UiKit.Picture("Ring", _rechargeRoot.transform, TouchSprites.Rim, middle, middle, Vector2.zero, Vector2.one * RechargePx);
-            _rechargeRing.color = RingColor;
-            _rechargeRing.type = Image.Type.Filled;
-            _rechargeRing.fillMethod = Image.FillMethod.Radial360;
-            _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
+            var recharge = UiKit.Picture("Recharge", status, Estilo.SpriteDisc(Estilo.Surface), bottom, bottom, Vector2.zero, Vector2.one * (RechargePx + 16f));
+            _rechargeRoot = recharge.gameObject;
+            _rechargeIcon = UiKit.Picture("Bubble", recharge.transform, Icons.Get("bubble"), middle, middle, new Vector2(0f, 3f), Vector2.one * RechargePx * 0.62f);
+            var gauge = Estilo.RingGauge(recharge.transform, "Ring", Estilo.Accent, middle, middle, new Vector2(0f, 3f), RechargePx + 8f);
+            _rechargeRing = gauge.Fill;
             _rechargeRoot.SetActive(false);
 
-            _staminaRoot = UiKit.Panel("Stamina", status, Glass, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, RechargePx + 28f), new Vector2(StaminaWidthPx + 12f, StaminaHeightPx + 12f)).gameObject;
-            _staminaFill = UiKit.Panel("Fill", _staminaRoot.transform, StaminaColor, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(6f, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx));
+            _staminaBar = Estilo.ProgressBar(status, "Stamina", Estilo.Good, bottom, bottom,
+                new Vector2(0f, RechargePx + 30f), new Vector2(StaminaWidthPx, StaminaHeightPx));
+            _staminaRoot = _staminaBar.Root.gameObject;
             _staminaRoot.SetActive(false);
         }
 
@@ -638,15 +619,20 @@ namespace Bento.Core
             ShownExhausted = motor != null && motor.Exhausted;
             var showStamina = ShownStamina < 0.999f;
             if (_staminaRoot.activeSelf != showStamina) _staminaRoot.SetActive(showStamina);
-            _staminaFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(StaminaHeightPx, StaminaWidthPx * ShownStamina), StaminaHeightPx);
-            _staminaFill.color = ShownExhausted ? StaminaTiredColor : StaminaColor;
+            // O cansaço pinta a barra de vermelho (troca o desenho só quando muda).
+            if (ShownExhausted != _staminaWasTired || _staminaBar.Fill.sprite == null)
+            {
+                _staminaWasTired = ShownExhausted;
+                _staminaBar.Fill.sprite = Estilo.SpritePill(ShownExhausted ? Estilo.Bad : Estilo.Good);
+            }
+            _staminaBar.Set(ShownStamina, true);
         }
 
         private static float Pop(Text text, float time, float dt)
         {
-            if (time >= PopSeconds) return time;
+            if (time >= Estilo.PopSeconds) return time;
             time += dt;
-            var scale = Mathf.Lerp(PopScale, 1f, Mathf.Clamp01(time / PopSeconds));
+            var scale = Mathf.Lerp(Estilo.PopScale, 1f, Mathf.Clamp01(time / Estilo.PopSeconds));
             text.rectTransform.localScale = new Vector3(scale, scale, 1f);
             return time;
         }

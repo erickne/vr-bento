@@ -26,9 +26,12 @@ namespace Bento.Core
         private const float DefaultDpi = 160f;
         private const int CanvasOrder = 100;
         private const float RechargeDim = 0.35f;           // transparência do ícone de disparo enquanto recarrega
-        private static readonly Color RechargeColor = new Color(1f, 0.85f, 0.2f, 0.95f);
-        private static readonly Color RunOnColor = new Color(0.2f, 0.75f, 0.35f, 0.8f);
-        private static readonly Color RunTiredColor = new Color(0.85f, 0.3f, 0.25f, 0.55f);
+        // Cores do Estilo: o desenho do botão é um disco branco brilhante, e Image.color o tinge.
+        private const float ButtonAlpha = 0.9f;
+        private const float RingScale = 1.18f;              // o anel de recarga fica um pouco maior que o botão
+        private static readonly Color RechargeColor = Estilo.WithAlpha(Estilo.Accent, 0.95f);
+        private static readonly Color RunOnColor = Estilo.WithAlpha(Estilo.Good, ButtonAlpha);
+        private static readonly Color RunTiredColor = Estilo.WithAlpha(Estilo.Bad, 0.6f);
 
         // Dancinha no toque: segurar o dedo parado em cima do robô (cada vez, a próxima dança). Cartão 65.
         private const float DanceHoldSeconds = 0.45f;
@@ -47,8 +50,8 @@ namespace Bento.Core
         private const string FuelTool = "jetpack";
         private const float FuelEmpty = 0.03f;
         private const float FuelLow = 0.3f;
-        private static readonly Color FuelFullColor = new Color(0.3f, 0.9f, 0.45f, 0.95f);
-        private static readonly Color FuelLowColor = new Color(0.95f, 0.35f, 0.3f, 0.95f);
+        private static readonly Color FuelFullColor = Estilo.WithAlpha(Estilo.Good, 0.95f);
+        private static readonly Color FuelLowColor = Estilo.WithAlpha(Estilo.Bad, 0.95f);
 
         private enum Role { Ignored, Stick, Look, Jump, Use, Interact, Action, Pause, Run, Robot }
 
@@ -112,7 +115,14 @@ namespace Bento.Core
             touch._grantSub = game.Events.Subscribe<ItemGranted>(e => { touch._newItem = e.Item; touch._newItemHintLeft = NewItemHintSeconds; });
             // O botão de disparo mostra o item na mão (a bolha fica com o anel de sempre).
             touch._beltSub = game.Events.Subscribe<BeltChanged>(e =>
-                touch._use.Icon.sprite = e.Active == ItemBelt.Bubbler ? TouchSprites.Ring : Icons.Get(game.Items.IconOf(e.Active)));
+            {
+                var bubble = e.Active == ItemBelt.Bubbler;
+                touch._use.Icon.sprite = bubble ? TouchSprites.Ring : Icons.Get(game.Items.IconOf(e.Active));
+                // O anel da bolha é branco e escurece sobre o amarelo; o ícone colorido do item fica como é.
+                var tint = bubble ? Estilo.Ink : Color.white;
+                tint.a = touch._use.Icon.color.a;
+                touch._use.Icon.color = tint;
+            });
             // Depois do primeiro mergulho a dica não precisa mais aparecer.
             touch._hintSub = game.Events.Subscribe<ActionMove>(e => { if (e.Kind == "dive") touch._hintLeft = 0f; });
             return touch;
@@ -362,7 +372,7 @@ namespace Bento.Core
             var motor = _game?.Player as PlayerMotor;
             var on = motor != null && motor.RunOn;
             var tired = motor != null && motor.Exhausted;
-            _run.Back.color = tired ? RunTiredColor : on ? RunOnColor : Button_.IdleColor;
+            _run.Back.color = tired ? RunTiredColor : on ? RunOnColor : _run.Idle;
             var icon = _run.Icon.color;
             icon.a = tired ? RechargeDim : 0.95f;
             _run.Icon.color = icon;
@@ -436,22 +446,22 @@ namespace Bento.Core
             scaler.scaleFactor = 1f;
 
             var root = canvasGo.GetComponent<RectTransform>();
-            _stickBase = MakeImage("StickBase", root, TouchSprites.Circle, new Color(0.08f, 0.08f, 0.16f, 0.3f));
-            _stickPin = MakeImage("StickPin", root, TouchSprites.Circle, new Color(1f, 1f, 1f, 0.6f));
+            _stickBase = MakeImage("StickBase", root, Estilo.SpriteDisc(Color.white), Estilo.WithAlpha(Estilo.Surface, 0.34f));
+            _stickPin = MakeImage("StickPin", root, Estilo.SpriteDisc(Color.white), Estilo.WithAlpha(Estilo.Cream, 0.85f));
             _stickBase.gameObject.SetActive(false);
             _stickPin.gameObject.SetActive(false);
 
-            _jump = MakeButton("Jump", root, TouchSprites.TriangleUp);
-            _use = MakeButton("Use", root, TouchSprites.Ring);
-            _interact = MakeButton("Interact", root, TouchSprites.Hand);
-            _action = MakeButton("Action", root, TouchSprites.Bolt);
-            _pause = MakeButton("Pause", root, TouchSprites.Bars);
-            _run = MakeButton("Run", root, TouchSprites.Speed);
-            _rechargeRing = MakeImage("Recharge", _use.Root, TouchSprites.Rim, RechargeColor).GetComponent<Image>();
+            _jump = MakeButton("Jump", root, TouchSprites.TriangleUp, Estilo.Primary, Color.white);
+            _use = MakeButton("Use", root, TouchSprites.Ring, Estilo.Accent, Estilo.Ink);
+            _interact = MakeButton("Interact", root, TouchSprites.Hand, Estilo.Good, Color.white);
+            _action = MakeButton("Action", root, TouchSprites.Bolt, Estilo.Warn, Color.white);
+            _pause = MakeButton("Pause", root, TouchSprites.Bars, Estilo.Surface, Estilo.Cream);
+            _run = MakeButton("Run", root, TouchSprites.Speed, Estilo.Surface, Estilo.Cream);
+            _rechargeRing = MakeImage("Recharge", _use.Root, Estilo.SpriteRing(Estilo.StrokeRing), RechargeColor).GetComponent<Image>();
             var ringRt = (RectTransform)_rechargeRing.transform;
             ringRt.anchorMin = Vector2.zero; ringRt.anchorMax = Vector2.one;
             ringRt.offsetMin = ringRt.offsetMax = Vector2.zero;
-            ringRt.localScale = Vector3.one * 1.12f;
+            ringRt.localScale = Vector3.one * RingScale;
             _rechargeRing.type = Image.Type.Filled;
             _rechargeRing.fillMethod = Image.FillMethod.Radial360;
             _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
@@ -475,21 +485,22 @@ namespace Bento.Core
             return rt;
         }
 
-        private static Button_ MakeButton(string name, Transform parent, Sprite icon)
+        private static Button_ MakeButton(string name, Transform parent, Sprite icon, Color color, Color iconColor)
         {
-            var back = MakeImage(name, parent, TouchSprites.Circle, Button_.IdleColor);
-            var ic = MakeImage("Icon", back, icon, new Color(1f, 1f, 1f, 0.95f));
+            var idle = Estilo.WithAlpha(color, ButtonAlpha);
+            var back = MakeImage(name, parent, Estilo.SpriteDisc(Color.white), idle);
+            var ic = MakeImage("Icon", back, icon, Estilo.WithAlpha(iconColor, 0.95f));
             ic.anchorMin = Vector2.zero; ic.anchorMax = Vector2.one;
             ic.offsetMin = ic.offsetMax = Vector2.zero;
             ic.localScale = Vector3.one * 0.7f;
-            return new Button_ { Root = back, Back = back.GetComponent<Image>(), Icon = ic.GetComponent<Image>() };
+            return new Button_ { Root = back, Back = back.GetComponent<Image>(), Icon = ic.GetComponent<Image>(), Idle = idle, Pressed = Estilo.Darker(idle, 0.3f) };
         }
 
         /// <summary>Um botão redondo: posição, teste de toque e cor de apertado.</summary>
         private sealed class Button_
         {
-            public static readonly Color IdleColor = new Color(0.08f, 0.08f, 0.16f, 0.42f);
-            private static readonly Color PressedColor = new Color(0.08f, 0.08f, 0.16f, 0.7f);
+            public Color Idle;
+            public Color Pressed;
             public RectTransform Root;
             public Image Back;
             public Image Icon;
@@ -505,7 +516,7 @@ namespace Bento.Core
 
             public Vector2 Center => _center;
             public bool Hit(Vector2 p) => (p - _center).magnitude <= _diameter * 0.5f * 1.1f; // folga de 10%
-            public void SetPressed(bool pressed) => Back.color = pressed ? PressedColor : IdleColor;
+            public void SetPressed(bool pressed) => Back.color = pressed ? Pressed : Idle;
         }
     }
 }
