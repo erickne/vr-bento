@@ -36,6 +36,9 @@ Shader "Bento/Lake"
         _Glint ("Sun glint", Range(0,1)) = 0.5
         _Caustics ("Caustics", Range(0,1)) = 0.16
         _BankOut ("Beach at the foot of a high bank (m)", Float) = 0.45
+        _BankMin ("Least beach at a rounded high bank (m)", Float) = 0.3
+        _BankMax ("Widest beach at a rounded high bank (m)", Float) = 0.75
+        _BankRound ("Inner corner radius at a rounded high bank (m)", Float) = 1.6
         _MirrorFrom ("Mirror starts this far from land (m)", Float) = 0.8
         _MirrorFull ("Mirror full this far from land (m)", Float) = 2.6
         _MirrorWarp ("Mirror ripple", Float) = 0.05
@@ -59,6 +62,8 @@ Shader "Bento/Lake"
             fixed4 _Shallow, _Deep, _Abyss, _Bottom, _Sand, _FoamColor;
             float _Cell, _ClearM, _DeepM, _AbyssM, _ShoreIn, _ShoreOut, _FoamWidth, _Foam, _WaveSpeed, _WaveHeight;
             float _Reflect, _BankM, _Glint, _Caustics, _MirrorWarp, _BankOut, _MirrorFrom, _MirrorFull;
+            float _BankMin, _BankMax, _BankRound;
+            static const float RoundCell = 0.8;    // o arco do canto ocupa no máximo esta fração da célula
             // Espelho (WaterMirror): imagem da fase refletida, do tamanho da tela; _BentoMirrorOn = 0 sem ele.
             sampler2D _BentoMirror;
             float4 _BentoMirror_TexelSize;
@@ -120,6 +125,13 @@ Shader "Bento/Lake"
 
             inline float Bit(float mask, float value) { return fmod(floor(mask / value), 2.0); }
 
+            // Canto de dentro arredondado: distância até um arco de raio r encostado nas duas bordas (a e b são as
+            // distâncias até cada uma). Longe do canto vale a distância até a borda mais perto, limitada a r.
+            inline float RoundIn(float a, float b, float r)
+            {
+                return r - length(max(float2(r - a, r - b), 0.0));
+            }
+
             inline float3 Shade(float3 n, fixed shadow, float3 world)
             {
             #ifdef BENTO_FX
@@ -154,7 +166,8 @@ Shader "Bento/Lake"
                 o.pos = mul(UNITY_MATRIX_VP, world);
                 o.world = world.xyz;
                 o.cell = v.uv;
-                o.info = float4(floor(v.color.r * 255.0 + 0.5), v.color.g, v.depth.x, v.color.b);
+                // w: 0 margem baixa, 1 pé de barranco alto, 2 pé de barranco alto do terreno novo (margem redonda).
+                o.info = float4(floor(v.color.r * 255.0 + 0.5), v.color.g, v.depth.x, v.color.b + v.depth.y);
                 o.screen = ComputeScreenPos(o.pos);
                 o.fog = BentoFog(-mul(UNITY_MATRIX_V, world).z);
                 TRANSFER_SHADOW(o);
@@ -179,11 +192,25 @@ Shader "Bento/Lake"
                 if (Bit(mask, 32.0) > 0.5) d = min(d, length(float2(_Cell - c.x, c.y)));
                 if (Bit(mask, 64.0) > 0.5) d = min(d, length(float2(c.x, _Cell - c.y)));
                 if (Bit(mask, 128.0) > 0.5) d = min(d, length(float2(_Cell - c.x, _Cell - c.y)));
+                // Terreno novo, pé de barranco (cartão 102): a parede é reta e o lago ficava retangular. Nos cantos de
+                // dentro a margem faz um arco de raio _BankRound; no resto uma prainha de _BankMin a _BankMax acompanha
+                // a parede (nos cantos de fora ela já dá a volta em arco, pela distância ao canto).
+                float roundBank = step(1.5, i.info.w);
+                if (roundBank > 0.5)
+                {
+                    float r = min(_BankRound, _Cell * RoundCell);
+                    float w = Bit(mask, 1.0), e = Bit(mask, 2.0), so = Bit(mask, 4.0), no = Bit(mask, 8.0);
+                    if (w * so > 0.5) d = min(d, RoundIn(c.x, c.y, r));
+                    if (e * so > 0.5) d = min(d, RoundIn(_Cell - c.x, c.y, r));
+                    if (w * no > 0.5) d = min(d, RoundIn(c.x, _Cell - c.y, r));
+                    if (e * no > 0.5) d = min(d, RoundIn(_Cell - c.x, _Cell - c.y, r));
+                }
                 d = max(d, 0.0);
                 // Com sinal (positiva na água) e empurrada pelo ruído: a margem de verdade, em metros.
                 // Ao pé de barranco alto a água não sobe; a margem ondula para dentro dela, como uma prainha.
-                float landIn = lerp(_ShoreOut, _BankOut, step(0.5, i.info.w));
-                float shore = lerp(d, -d, 1.0 - isWater) + lerp(-landIn, _ShoreIn * (1.0 - step(0.5, i.info.w)), Wobble(p));
+                float landIn = lerp(lerp(_ShoreOut, _BankOut, step(0.5, i.info.w)), _BankMax, roundBank);
+                float waterIn = lerp(_ShoreIn * (1.0 - step(0.5, i.info.w)), -_BankMin, roundBank);
+                float shore = lerp(d, -d, 1.0 - isWater) + lerp(-landIn, waterIn, Wobble(p));
                 clip(shore + isWater * 10.0);   // na faixa de terra, some onde a água não chega
 
                 float3 w = Waves(p, t);

@@ -18,6 +18,8 @@ namespace Bento.Core
         /// água, em metros: encosta na superfície sem degrau e sem fresta por baixo.
         /// </summary>
         public const float BevelAboveWater = 0.01f;
+        /// <summary>Marca em uv2.y das células de água ao pé de barranco alto, na malha do terreno novo: margem redonda.</summary>
+        public const float RoundBank = 1f;
         /// <summary>Até onde a distância até a terra é procurada, em metros (depois disso é "sem fundo" de qualquer jeito).</summary>
         public const float MaxDepthM = 14f;
 
@@ -52,7 +54,10 @@ namespace Bento.Core
                 }
                 var center = def.CellCenter(r, c);
                 var y = water ? TerrainMesher.WaterSurfaceY : LandLift;
-                var color = new Color32((byte)mask, water ? (byte)255 : (byte)0, water && HighBank(def, r, c) ? (byte)255 : (byte)0, 255);
+                var high = water && HighBank(def, r, c);
+                var color = new Color32((byte)mask, water ? (byte)255 : (byte)0, high ? (byte)255 : (byte)0, 255);
+                // Terreno novo: ao pé de barranco alto a margem é redonda (o shader lê em uv2.y), como a beirada dele.
+                var round = bevel && high ? RoundBank : 0f;
                 if (bevel && !water)
                 {
                     BevelStrip(def, r, c, center, color, vertices, uvs, depths, colors, triangles);
@@ -65,7 +70,7 @@ namespace Bento.Core
                     var at = new Vector3(center.x - half + u * def.cell, y, center.z - half + v * def.cell);
                     vertices.Add(at);
                     uvs.Add(new Vector2(u * def.cell, v * def.cell));
-                    depths.Add(new Vector2(water ? LandDistance(def, at, r, c, reach) : 0f, 0f));
+                    depths.Add(new Vector2(water ? LandDistance(def, at, r, c, reach) : 0f, round));
                     colors.Add(color);
                 }
                 triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
