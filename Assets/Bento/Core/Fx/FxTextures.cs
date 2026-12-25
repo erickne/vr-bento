@@ -17,6 +17,8 @@ namespace Bento.Core
         public const int Puff = 0, PuffCount = 4;
         /// <summary>Quadros de uma figura só.</summary>
         public const int Dot = 4, Star = 5, Leaf = 6, Ring = 7, Paper = 8, Flame = 9, Drop = 10, Flake = 11, Streak = 12;
+        /// <summary>Pegada de bota com sulcos e dois riscos de derrapada (os rastros do chão; cartão 110).</summary>
+        public const int Foot = 13, Skid = 14;
 
         private const int EdgePx = 8;      // borda vazia de cada quadro (px): sobra 1 px vazio no último mipmap
         private const int MipLevels = 4;   // 128 → 16 px por quadro; abaixo disso os quadros vizinhos se misturam
@@ -40,6 +42,8 @@ namespace Bento.Core
                 Draw(px, Drop, DropAt);
                 Draw(px, Flake, FlakeAt);
                 Draw(px, Streak, StreakAt);
+                Draw(px, Foot, FootAt);
+                Draw(px, Skid, SkidAt);
                 _atlas = new Texture2D(size, size, TextureFormat.RGBA32, MipLevels, false)
                 {
                     name = "FxAtlas", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 0,
@@ -211,6 +215,30 @@ namespace Bento.Core
 
         /// <summary>Meia largura do miolo do risco de chuva, em fração do quadro.</summary>
         public const float StreakHalf = 0.16f;
+
+        // Pegada: sola de bota que enche o quadro (0,52 de largura por 0,8 de comprimento, ponta mais larga que o calcanhar)
+        // com três sulcos que deixam passar o chão claro.
+        private static Color FootAt(float x, float y)
+        {
+            const float halfLength = 0.4f, halfWidth = 0.26f;
+            var u = Mathf.Clamp(y / halfLength, -1f, 1f);
+            var width = halfWidth * (0.78f + 0.22f * (u + 1f) * 0.5f) * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u * u * u));
+            var inside = Mathf.Clamp01((width - Mathf.Abs(x)) / 0.03f) * Mathf.Clamp01((halfLength - Mathf.Abs(y)) / 0.03f);
+            var groove = 0f;
+            for (var k = 0; k < 3; k++) groove = Mathf.Max(groove, Mathf.Exp(-Mathf.Pow((y - (-0.04f + k * 0.14f)) / 0.018f, 2f)));
+            var plain = Smooth(-0.2f, -0.26f, y) + Smooth(0.3f, 0.34f, y);       // calcanhar e ponta lisos
+            var a = inside * (1f - 0.55f * groove * (1f - Mathf.Clamp01(plain)));
+            return new Color(1f, 1f, 1f, a);
+        }
+
+        // Derrapada: dois riscos compridos (um por pé) que somem nas pontas, com falhas de ruído (chão arrastado).
+        private static Color SkidAt(float x, float y)
+        {
+            var track = Mathf.Max(Mathf.Exp(-Mathf.Pow((x - 0.2f) / 0.05f, 2f)), Mathf.Exp(-Mathf.Pow((x + 0.2f) / 0.05f, 2f)));
+            var ends = Smooth(0.42f, 0.2f, Mathf.Abs(y));
+            var broken = Mathf.Lerp(0.55f, 1f, Noise(x * 14f + 3f, y * 9f, 91));
+            return new Color(1f, 1f, 1f, Mathf.Clamp01(track * ends * broken));
+        }
 
         private static Color DropAt(float x, float y)
         {
