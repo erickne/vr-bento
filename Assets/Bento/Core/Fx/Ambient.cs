@@ -97,28 +97,28 @@ namespace Bento.Core
             ["pollen"] = new Spec("Pollen", 50, 8f, 6f, 0.06f, 0.10f, 0.05f, 0.5f, 0.2f, BoxHeight.Mid, Tint(0.9f, new Color(1f, 0.95f, 0.55f), new Color(1f, 1f, 0.85f))),
             ["motes"] = new Spec("Motes", 70, 10f, 7f, 0.06f, 0.11f, 0.45f, 0.4f, 0.25f, BoxHeight.Mid, Tint(0.95f, new Color(0.55f, 0.9f, 1f), new Color(0.85f, 0.65f, 1f))),
             ["glints"] = new Spec("Glints", 60, 10f, 6f, 0.14f, 0.24f, 0f, 0.1f, 0.05f, BoxHeight.Water, Tint(1f, new Color(1f, 1f, 0.9f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
-            ["snow"] = new Spec("Snow", 50, 9.5f, 8f, 0.08f, 0.14f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.8f, 0.9f, 1f), new Color(0.65f, 0.8f, 1f)))
+            ["snow"] = new Spec("Snow", 50, 9.5f, 8f, 0.08f, 0.14f, -1.3f, 0.5f, 0.55f, BoxHeight.Tall, Tint(1f, new Color(0.72f, 0.8f, 0.95f), new Color(0.6f, 0.7f, 0.9f)))
             {
-                Near = new Spec("SnowNear", 50, 28f, 3.4f, 0.13f, 0.22f, -1.2f, 0.6f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.92f, 0.96f, 1f), new Color(0.78f, 0.88f, 1f))),
+                Near = new Spec("SnowNear", 50, 28f, 3.4f, 0.13f, 0.22f, -1.2f, 0.6f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.74f, 0.82f, 0.96f), new Color(0.62f, 0.72f, 0.92f))),
             },
             ["fireflies"] = new Spec("Fireflies", 36, 5f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.9f, 1f, 0.35f), new Color(1f, 0.95f, 0.5f))) { Blink = true },
             ["sand"] = new Spec("Sand", 90, 16f, 4f, 0.05f, 0.10f, -0.1f, 0.3f, 0.4f, BoxHeight.Low, Tint(0.85f, new Color(1f, 0.82f, 0.55f), new Color(0.92f, 0.66f, 0.40f))) { Wind = 3.2f },
             ["sparks"] = new Spec("Sparks", 70, 11f, 5f, 0.06f, 0.12f, 1.1f, 0.5f, 0.6f, BoxHeight.Low, Tint(1f, new Color(1f, 0.55f, 0.12f), new Color(1f, 0.86f, 0.30f))) { Blink = true },
             ["ash"] = new Spec("Ash", 30, 4f, 7f, 0.08f, 0.14f, -0.25f, 0.4f, 0.5f, BoxHeight.Tall, Tint(0.8f, new Color(0.32f, 0.28f, 0.28f), new Color(0.50f, 0.44f, 0.42f))),
-            ["flakes"] = new Spec("Flakes", 50, 9f, 7f, 0.07f, 0.12f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.92f, 0.97f, 1f), new Color(0.75f, 0.90f, 1f)))
+            ["flakes"] = new Spec("Flakes", 50, 9f, 7f, 0.07f, 0.12f, -0.9f, 0.4f, 0.5f, BoxHeight.Tall, Tint(1f, new Color(0.76f, 0.84f, 0.97f), new Color(0.64f, 0.76f, 0.94f)))
             {
                 Wind = 0.8f,
-                Near = new Spec("FlakesNear", 20, 11f, 4f, 0.1f, 0.17f, -0.8f, 0.5f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.95f, 0.98f, 1f), new Color(0.8f, 0.92f, 1f))) { Wind = 0.8f },
+                Near = new Spec("FlakesNear", 20, 11f, 4f, 0.1f, 0.17f, -0.8f, 0.5f, 0.5f, BoxHeight.Near, Tint(1f, new Color(0.76f, 0.84f, 0.97f), new Color(0.64f, 0.76f, 0.94f))) { Wind = 0.8f },
             },
             ["glitter"] = new Spec("Glitter", 40, 8f, 4f, 0.08f, 0.15f, 0f, 0.1f, 0.05f, BoxHeight.Low, Tint(1f, new Color(1f, 1f, 1f), new Color(0.7f, 0.95f, 1f))) { Blink = true },
             ["swamp-fireflies"] = new Spec("Fireflies", 30, 6f, 7f, 0.12f, 0.2f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.85f, 1f, 0.35f), new Color(1f, 0.95f, 0.45f))) { Blink = true },
             ["bubbles"] = new Spec("Bubbles", 20, 8f, 2.5f, 0.08f, 0.16f, 0.35f, 0.1f, 0.05f, BoxHeight.Water, Tint(0.8f, new Color(0.75f, 0.90f, 0.60f), new Color(0.90f, 1f, 0.80f))),
             // Cartão 60: chuva com respingos, vaga-lumes na caverna, ondinhas no lago, poeira no deserto,
             // pássaros cruzando o céu e sombra de nuvem passando no chão.
-            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.55f, new Color(0.75f, 0.85f, 1f), new Color(0.9f, 0.95f, 1f)))
+            ["rain"] = new Spec("Rain", 40, 50f, 1.2f, 0.03f, 0.05f, -9f, 0.2f, 0f, BoxHeight.Tall, Tint(0.75f, new Color(0.68f, 0.76f, 0.9f), new Color(0.8f, 0.86f, 0.96f)))
             {
                 Stretch = true, Wind = 0.6f,
-                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.05f, 0.08f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.6f, new Color(0.8f, 0.88f, 1f), new Color(0.92f, 0.96f, 1f))) { Stretch = true, Wind = 0.6f },
+                Near = new Spec("RainNear", 18, 60f, 0.5f, 0.05f, 0.08f, -10f, 0.2f, 0f, BoxHeight.Near, Tint(0.8f, new Color(0.7f, 0.78f, 0.92f), new Color(0.82f, 0.88f, 0.97f))) { Stretch = true, Wind = 0.6f },
             },
             ["splashes"] = new Spec("Splashes", 12, 14f, 0.35f, 0.25f, 0.4f, 0f, 0f, 0f, BoxHeight.Ground, Tint(0.6f, new Color(0.85f, 0.92f, 1f), Color.white)) { Shape = Look.Ring },
             ["cave-fireflies"] = new Spec("Fireflies", 30, 4f, 7f, 0.1f, 0.18f, 0f, 0.45f, 0.45f, BoxHeight.Low, Tint(1f, new Color(0.55f, 1f, 0.85f), new Color(0.95f, 1f, 0.5f))) { Blink = true },
@@ -243,11 +243,19 @@ namespace Bento.Core
         private static void Soft(ParticleSystem ps, Spec spec)
         {
             var star = spec.Name == "Glitter" || spec.Name == "Glints" || spec.Name == "Sparkles";
-            var look = spec.Spin ? Fx.Look.Leaf : spec.Stretch ? Fx.Look.Drop : star ? Fx.Look.Star : Fx.Look.Dot;
+            // Neve e chuva ganham contraste (borda escura no floco, miolo escuro no risco): branco no branco sumia.
+            var flake = spec.Name.StartsWith("Snow") || spec.Name.StartsWith("Flakes");
+            var look = spec.Spin ? Fx.Look.Leaf : spec.Stretch ? Fx.Look.Streak : star ? Fx.Look.Star : flake ? Fx.Look.Flake : Fx.Look.Dot;
             var glow = spec.Blink || spec.Name == "Sparks" || spec.Name == "Motes";
-            // Floco de perto mais claro que o chão de neve: senão branco em cima de branco some da vista do jogo.
-            var near = spec.Height == BoxHeight.Near && !spec.Stretch;
-            Fx.Style(ps, look, !glow, glow, Fx.NoGround, glow ? 0.4f : 0f, glow ? 1.3f : near ? NearBoost : 1f);
+            Fx.Style(ps, look, !glow, glow, Fx.NoGround, glow ? 0.4f : 0f, glow ? 1.3f : 1f);
+            if (look == Fx.Look.Flake)
+            {
+                var near = spec.Height == BoxHeight.Near;
+                var grow = near ? NearGrow : FlakeGrow;
+                var m = ps.main;
+                m.startSize = new ParticleSystem.MinMaxCurve(spec.MinSize * grow, spec.MaxSize * grow);
+                return;
+            }
             if (look != Fx.Look.Dot && look != Fx.Look.Star) return;
             // O ponto macio some na borda: um pouco maior para ocupar o mesmo lugar do quadradinho antigo.
             var main = ps.main;
@@ -255,7 +263,8 @@ namespace Bento.Core
         }
 
         private const float SoftGrow = 1.7f;
-        private const float NearBoost = 1.4f;        // força da cor dos flocos de perto
+        private const float FlakeGrow = 1.5f;        // floco tem borda: um pouco maior que o ponto para o mesmo miolo
+        private const float NearGrow = 1.8f;         // floco de perto da câmera, maior
 
         // Anel e disco deitados no chão (respingo, ondinha, sombra de nuvem) e pássaro que bate asa.
         private static void Shaped(ParticleSystem ps, ParticleSystemRenderer renderer, Spec spec)

@@ -16,7 +16,7 @@ namespace Bento.Core
         /// <summary>Primeira nuvem (as quatro nuvens são os quadros 0 a 3).</summary>
         public const int Puff = 0, PuffCount = 4;
         /// <summary>Quadros de uma figura só.</summary>
-        public const int Dot = 4, Star = 5, Leaf = 6, Ring = 7, Paper = 8, Flame = 9, Drop = 10;
+        public const int Dot = 4, Star = 5, Leaf = 6, Ring = 7, Paper = 8, Flame = 9, Drop = 10, Flake = 11, Streak = 12;
 
         private const int EdgePx = 8;      // borda vazia de cada quadro (px): sobra 1 px vazio no último mipmap
         private const int MipLevels = 4;   // 128 → 16 px por quadro; abaixo disso os quadros vizinhos se misturam
@@ -38,6 +38,8 @@ namespace Bento.Core
                 Draw(px, Paper, PaperAt);
                 Draw(px, Flame, FlameAt);
                 Draw(px, Drop, DropAt);
+                Draw(px, Flake, FlakeAt);
+                Draw(px, Streak, StreakAt);
                 _atlas = new Texture2D(size, size, TextureFormat.RGBA32, MipLevels, false)
                 {
                     name = "FxAtlas", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 0,
@@ -185,6 +187,25 @@ namespace Bento.Core
             var a = inside * Mathf.Clamp01(1.15f - t * 0.9f);
             var hot = Mathf.Clamp01(1f - Mathf.Abs(x) / Mathf.Max(0.02f, w)) * (1f - t);
             return new Color(1f, 0.85f + 0.15f * hot, 0.6f + 0.4f * hot, a);
+        }
+
+        // Floco de neve: miolo claro e borda macia mais escura (cinza-azulado vem da cor): aparece no céu e no chão branco.
+        private static Color FlakeAt(float x, float y)
+        {
+            var r = Mathf.Sqrt(x * x + y * y) / 0.36f;
+            var a = Mathf.Clamp01(1f - Smooth(0.7f, 1f, r));
+            var shade = Mathf.Lerp(1f, 0.42f, Smooth(0.25f, 0.85f, r));
+            return new Color(shade, shade, shade * 1.04f, a);
+        }
+
+        // Risco de chuva: fino e comprido, com o miolo um pouco escuro para aparecer no céu claro.
+        private static Color StreakAt(float x, float y)
+        {
+            const float half = 0.07f;
+            var t = Mathf.Abs(x) / half;
+            var a = Mathf.Clamp01(1f - t * t) * Mathf.Clamp01((0.42f - Mathf.Abs(y)) / 0.12f);
+            var shade = Mathf.Lerp(0.5f, 1f, Smooth(0f, 0.8f, t));
+            return new Color(shade, shade, shade * 1.05f, a);
         }
 
         private static Color DropAt(float x, float y)
