@@ -35,7 +35,7 @@ namespace Bento.Tests
             // Fumaça da casinha (floresta-1): o emissor "Smoke" mais perto do começo.
             yield return Open("floresta-1", a => app = a);
             var smoke = Nearest<ParticleSystem>(app, p => p.name == "Smoke");
-            if (smoke != null) yield return Look(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine");
+            if (smoke != null) yield return Look(app, smoke.transform.position + Vector3.up * 0.8f, 3.2f, 0.6f, "chamine", 5f);
             else Debug.Log("EFEITOS sem fumaça de casinha em floresta-1");
             // Poeira de pouso, poof de captura e comemoração, perto da criança.
             var feet = app.Game.Player.Body.position;
@@ -67,6 +67,16 @@ namespace Bento.Tests
             var torch = Nearest<Torch>(app, _ => true);
             if (torch != null) yield return Look(app, torch.transform.position, 3f, 0.2f, "tocha");
             else Debug.Log("EFEITOS sem tocha em caverna-4");
+            // Tocha de perto, de frente para a parede (a foto antiga não pegava nenhuma).
+            var flame = torch != null ? torch.GetComponentInChildren<FlameDance>() : null;
+            if (flame != null)
+            {
+                var f = flame.transform.position;
+                var torchEye = f + torch.transform.forward * 2.4f + Vector3.up * 0.2f + torch.transform.right * 0.6f;
+                app.Game.Player.Teleport(torchEye + torch.transform.forward * 2f, 0f);
+                yield return new WaitForSeconds(2.5f);
+                Shoot(app.Game.Camera.Camera, (torchEye, f + Vector3.up * 0.3f), "tocha-perto");
+            }
             Shoot(app.Game.Camera.Camera, null, "caverna4-jogo");
             Close(app);
             yield return null;
@@ -117,8 +127,52 @@ namespace Bento.Tests
             yield return Open("gelo-1", a => app = a);
             yield return new WaitForSeconds(2f);
             Shoot(app.Game.Camera.Camera, null, "neve-jogo");
+            // Neve de perto: olhando para a frente na altura do rosto, com os flocos passando na frente.
+            var face = app.Game.Player.Center + Vector3.up * 0.6f;
+            var ahead = Vector3.ProjectOnPlane(app.Game.Camera.Camera.transform.forward, Vector3.up).normalized;
+            Shoot(app.Game.Camera.Camera, (face - ahead * 1.5f, face + ahead * 6f + Vector3.up * 1.2f), "neve-perto");
             Close(app);
             yield return null;
+        }
+
+        /// <summary>Vídeo de 10 s (300 quadros a 30/s) de fumaça, fogo e gêiser no vulcão; com BENTO_EFEITOS_VIDEO=1.</summary>
+        [UnityTest]
+        public IEnumerator Efeitos_video()
+        {
+            if (string.IsNullOrEmpty(Dir) || System.Environment.GetEnvironmentVariable("BENTO_EFEITOS_VIDEO") != "1") yield break;
+            Directory.CreateDirectory(Dir);
+            GameApp app = null;
+            yield return Open("vulcao-1", a => app = a);
+            var game = app.Game;
+            game.Player.Frozen = true;
+            var geyser = Nearest<Geyser>(app, _ => true);
+            var at = geyser != null ? geyser.transform.position : game.Player.Body.position + game.Camera.PlanarForward * 6f;
+            var cam = game.Camera.Camera.transform;
+            var toward = Vector3.ProjectOnPlane(at - cam.position, Vector3.up).normalized;
+            var side = Vector3.Cross(Vector3.up, toward);
+            var made = new List<GameObject>
+            {
+                game.Mechanics.Spawn("bonfire", TestKit.At(game, at - side * 3.5f - toward * 1.5f)),
+            };
+            var chimney = new GameObject("Chamine").transform;
+            chimney.position = at + side * 3.5f - toward * 1f + Vector3.up * 1.5f;
+            Fx.Smoke(chimney, Vector3.zero, new Color(0.75f, 0.73f, 0.75f), 1.2f, 1.2f);
+            var eye = at - toward * 10f + Vector3.up * 2.5f;
+            game.Player.Teleport(eye - toward * 2f, 0f);
+            yield return new WaitForSeconds(3f);
+            Time.captureFramerate = 30;
+            try
+            {
+                for (var i = 0; i < 300; i++)
+                {
+                    Shoot(game.Camera.Camera, (eye, at + Vector3.up * 3f), $"quadro-{i:000}");
+                    yield return null;
+                }
+            }
+            finally { Time.captureFramerate = 0; }
+            foreach (var m in made) if (m != null) Object.Destroy(m);
+            Object.Destroy(chimney.gameObject);
+            Close(app);
         }
 
         /// <summary>Cena cheia: 12 fogueiras, 8 fumaças, 3 gêiseres e a chuva do pântano. Mede partículas, peças e tempo.</summary>
@@ -200,13 +254,13 @@ namespace Bento.Tests
         // Foto de perto: a câmera fica do lado de onde a criança começou, a dist metros, um pouco acima.
         // Como Near, mas antes leva a criança para trás da câmera e espera: o campo de efeitos liga os emissores
         // perto de onde a câmera do jogo de fato está (a foto não pode mostrar o efeito desligado por distância).
-        private static IEnumerator Look(GameApp app, Vector3 target, float dist, float up, string name)
+        private static IEnumerator Look(GameApp app, Vector3 target, float dist, float up, string name, float wait = 2.5f)
         {
             var origin = app.Game.Player.Body.position;
             var eye = Eye(app, origin, target, dist, up);
             var back = eye - target; back.y = 0f;
             app.Game.Player.Teleport(eye + back.normalized * 2.5f + Vector3.up * 0.3f, 0f);
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(wait);
             Shoot(app.Game.Camera.Camera, (eye, target), name);
         }
 

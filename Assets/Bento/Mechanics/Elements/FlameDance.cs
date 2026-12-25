@@ -8,7 +8,8 @@ namespace Bento.Mechanics
     {
         private const float DanceHz = 7f;            // batidas por segundo do tremular
         private const float Sway = 0.12f;            // fração da altura que a ponta balança
-        private const float GrowSpeed = 5f;          // quão rápido Size segue Target (1/s)
+        private const float GrowSpeed = 5f;
+        private const float MeshShare = 0.8f;        // fração da altura que a chama de malha ocupa          // quão rápido Size segue Target (1/s)
 
         private static readonly Color Outer = new Color(0.96f, 0.32f, 0.1f);
         private static readonly Color Middle = new Color(1f, 0.6f, 0.14f);
@@ -41,6 +42,8 @@ namespace Bento.Mechanics
             var count = ring + 2;
             _tongues = new Transform[count];
             _base = new Vector3[count];
+            // Malha um pouco menor que antes: a camada macia do kit (línguas de luz) é que dá o contorno.
+            height *= MeshShare;
             var w = height * 0.62f;
             // Língua grande de fora, a do meio, e as menores em volta.
             Add(0, Vector3.zero, new Vector3(w, height, w), Outer);
@@ -53,7 +56,7 @@ namespace Bento.Mechanics
             }
             // Camadas macias do kit por cima das línguas: halo que pisca, línguas de luz, brasas e fumacinha.
             // Antes do miolo: o miolo precisa ser o último filho (Update acha ele assim).
-            _fire = Fx.Fire(transform, Vector3.zero, height);
+            _fire = Fx.Fire(transform, Vector3.zero, height / MeshShare);
             var core = BiomeArt.Lathe("Flame", BiomeArt.FlameProfile, transform, new Vector3(0f, 0.03f, 0f), new Vector3(w * 0.36f, height * 0.42f, w * 0.36f), Inner);
             BiomeArt.Glowing(core);
         }

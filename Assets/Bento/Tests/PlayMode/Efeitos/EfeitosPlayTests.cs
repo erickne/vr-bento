@@ -1,5 +1,6 @@
 using System.Collections;
 using Bento.Core;
+using Bento.Core.Testing;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -147,6 +148,30 @@ namespace Bento.Tests
             Assert.IsTrue(burst == null);
             Assert.IsTrue(dust == null);
             Object.Destroy(root);
+        }
+
+        [UnityTest]
+        public IEnumerator Efeitos_pausa_de_cena_para_so_os_sinais()
+        {
+            var game = TestKit.Game(out var player, out _);
+            var root = game.LevelRoot.gameObject;
+            FxField.Apply(game, root.transform);
+            var smoke = Fx.Smoke(root.transform, Vector3.zero, Color.gray);
+            var warn = Fx.Smoke(root.transform, Vector3.right, Color.red);
+            FxEmitter.Attach(warn, signal: true);
+            yield return new WaitForSeconds(0.3f);
+            game.Pause.Hold(this);
+            yield return null;
+            yield return null;
+            // Cena: fumaça de enfeite continua viva; o aviso de perigo congela junto com a mecânica.
+            Assert.IsFalse(smoke.isPaused);
+            Assert.IsTrue(warn.isPaused);
+            game.Pause.Release(this);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(warn.isPaused);
+            Object.Destroy(root);
+            Object.Destroy(player.Body.gameObject);
         }
     }
 }

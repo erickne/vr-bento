@@ -19,14 +19,14 @@ namespace Bento.Mechanics
         private const float PoolRise = 0.12f;        // m que a água sobe no aviso
         private const float ShakeMeters = 0.05f;     // m de tremor da boca
         private const float JetLifeS = 0.75f;        // s que uma nuvem do jato leva da boca ao topo
-        private const float JetPuffM = 1.1f;         // m de cada nuvem de água do jato
-        private const float JetRate = 34f;           // nuvens por segundo no jato
+        private const float JetPuffM = 1.45f;        // m de cada nuvem de água do jato
+        private const float JetRate = 44f;           // nuvens por segundo no jato
         private const float CapRate = 16f;           // nuvens por segundo na espuma do topo
 
         private static readonly Color Rock = new Color(0.36f, 0.3f, 0.3f);
         private static readonly Color RockDark = new Color(0.22f, 0.18f, 0.19f);
         private static readonly Color Water = new Color(0.78f, 0.93f, 1f);
-        private static readonly Color JetColor = new Color(0.86f, 0.96f, 1f, 0.7f);
+        private static readonly Color JetColor = new Color(0.86f, 0.96f, 1f, 0.22f); // quase transparente: o volume vem das nuvens
         private static readonly Color Foam = new Color(0.97f, 0.99f, 1f);
         private static readonly Color Hot = new Color(1f, 0.62f, 0.2f);
 
@@ -88,13 +88,13 @@ namespace Bento.Mechanics
             jet.GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(JetColor);
             // Miolo mais branco, também translúcido: o volume da coluna vem das nuvens do jato (cartão 97).
             BiomeArt.NoShadow(BiomeArt.Lathe("GeyserColumn", BiomeArt.ColumnProfile, _column, Vector3.zero, new Vector3(0.55f, 1.04f, 0.55f), Foam))
-                .GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(new Color(Foam.r, Foam.g, Foam.b, 0.55f));
+                .GetComponent<Renderer>().sharedMaterial = BiomeArt.Mist(new Color(Foam.r, Foam.g, Foam.b, 0.18f));
             _cap = new GameObject("Cap").transform;
             _cap.SetParent(transform, false);
             // As bolas de espuma de plástico viraram nuvens macias (jato e topo); os vetores ficam vazios.
             _capPuffs = new Transform[0];
             _risers = new Transform[0];
-            _jet = JetCloud("GeyserJet", transform, new Vector3(0f, 0.2f, 0f), ColumnRadius * 0.55f, 4f, 40);
+            _jet = JetCloud("GeyserJet", transform, new Vector3(0f, 0.2f, 0f), ColumnRadius * 0.55f, 4f, 56);
             _capFoam = JetCloud("GeyserCap", _cap, Vector3.zero, 0.5f, 70f, 16);
             _mist = Fx.Mist(transform, new Vector3(0f, 0.4f, 0f), new Vector3(CraterSize * 1.6f, 0.4f, CraterSize * 1.6f), new Color(0.95f, 0.98f, 1f, 0.35f), 0.6f);
             _steam = BiomeArt.Particles(transform, new Vector3(0f, 0.25f, 0f), new Color(1f, 1f, 1f, 0.7f), 0.7f, 1.6f, 3f, new Vector3(0.25f, 1.4f, 0.25f), 0.5f);

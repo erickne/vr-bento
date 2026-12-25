@@ -185,14 +185,14 @@ namespace Bento.Core
         /// </summary>
         public static ParticleSystem Smoke(Transform parent, Vector3 at, Color color, float scale = 1f, float strength = 1f, float alpha = 0.55f)
         {
-            var ps = NewSystem("Smoke", parent, at, Mathf.RoundToInt(16 * strength) + 4);
+            var ps = NewSystem("Smoke", parent, at, Mathf.RoundToInt(20 * strength) + 4);
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(3.2f, 4.4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.35f * scale, 0.55f * scale);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.28f * scale, 0.42f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
             main.startColor = new ParticleSystem.MinMaxGradient(color, Color.Lerp(color, Color.white, 0.25f));
             var emission = ps.emission;
-            emission.rateOverTime = 3.2f * strength;
+            emission.rateOverTime = 4.5f * strength;
             var shape = ps.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Sphere;
@@ -201,7 +201,7 @@ namespace Bento.Core
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
             // Sobe rápido no começo e vai perdendo força: a nuvem "assenta" no vento.
-            velocity.y = new ParticleSystem.MinMaxCurve(0.75f * scale, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.35f));
+            velocity.y = new ParticleSystem.MinMaxCurve(1.1f * scale, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.45f));
             velocity.x = new ParticleSystem.MinMaxCurve(0f, AnimationCurve.Linear(0f, 0f, 1f, 0f));
             velocity.z = new ParticleSystem.MinMaxCurve(0f, AnimationCurve.Linear(0f, 0f, 1f, 0f));
             var noise = ps.noise;
@@ -254,23 +254,23 @@ namespace Bento.Core
             halo.Play();
 
             // Línguas: gotas de fogo que sobem e esfriam (branco-amarelo, laranja, vermelho, some).
-            var tongues = NewSystem("FireTongues", root.transform, new Vector3(0f, h * 0.15f, 0f), 12);
+            var tongues = NewSystem("FireTongues", root.transform, new Vector3(0f, h * 0.3f, 0f), 16);
             var tm = tongues.main;
             tm.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.55f);
-            tm.startSize = new ParticleSystem.MinMaxCurve(h * 0.45f, h * 0.7f);
+            tm.startSize = new ParticleSystem.MinMaxCurve(h * 0.8f, h * 1.15f); // maior que a chama de malha: abraça ela por fora
             tm.startRotation = new ParticleSystem.MinMaxCurve(-0.25f, 0.25f);
             tm.simulationSpace = ParticleSystemSimulationSpace.Local;
             var te = tongues.emission;
-            te.rateOverTime = 14f;
+            te.rateOverTime = 20f;
             var ts = tongues.shape;
             ts.enabled = true;
             ts.shapeType = ParticleSystemShapeType.Circle;
-            ts.radius = h * 0.16f;
+            ts.radius = h * 0.22f;
             ts.rotation = new Vector3(90f, 0f, 0f);
             var tv = tongues.velocityOverLifetime;
             tv.enabled = true;
             tv.space = ParticleSystemSimulationSpace.Local;
-            tv.y = new ParticleSystem.MinMaxCurve(h * 1.3f, h * 1.9f);
+            tv.y = new ParticleSystem.MinMaxCurve(h * 1.5f, h * 2.2f);
             tv.x = new ParticleSystem.MinMaxCurve(0f, 0f);
             tv.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             var tsz = tongues.sizeOverLifetime;
@@ -322,7 +322,7 @@ namespace Bento.Core
             // Fumaça fina por cima (só em fogo grande; chama de lampião não fumega).
             if (h >= 0.5f)
             {
-                var smoke = Smoke(root.transform, new Vector3(0f, h * 1.05f, 0f), new Color(0.3f, 0.28f, 0.28f), 0.7f * h, 0.45f, 0.28f);
+                var smoke = Smoke(root.transform, new Vector3(0f, h * 1.3f, 0f), new Color(0.3f, 0.28f, 0.28f), 0.7f * h, 0.45f, 0.28f);
                 FxEmitter.Attach(smoke, windy: true).MinQuality = 2;
             }
             return root;

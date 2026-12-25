@@ -27,6 +27,7 @@ namespace Bento.Core
         private bool[] _near = new bool[16];
         private float _pick;
         private bool _paused;
+        private bool _scene;                         // pausa de cena (GameContext.Pause): só os sinais param
         private bool _over;
         private Vector3 _wind = new Vector3(0.45f, 0f, 0.15f);
 
@@ -199,8 +200,16 @@ namespace Bento.Core
 
         private void LateUpdate()
         {
-            if (Fx.Paused != _paused) SetPaused(Fx.Paused);
+            if (Fx.Paused != _paused)
+            {
+                SetPaused(Fx.Paused);
+                if (!_paused && _scene) HoldSignals(true);
+            }
             if (_paused) return;
+            // Cena de história: fumaça e fogo seguem vivos (o mundo não morre), mas sinal de perigo congela
+            // junto com a mecânica que ele anuncia (o gêiser parado não pode ficar avisando).
+            var scene = _game != null && _game.Pause != null && _game.Pause.Active;
+            if (scene != _scene) HoldSignals(scene);
 
             var live = 0;
             for (var i = _emitters.Count - 1; i >= 0; i--)
@@ -258,6 +267,13 @@ namespace Bento.Core
             var cam = _game != null && _game.Camera != null ? _game.Camera.Camera : null;
             has = cam != null;
             return has ? cam.transform.position : Vector3.zero;
+        }
+
+        private void HoldSignals(bool hold)
+        {
+            _scene = hold;
+            foreach (var e in _emitters)
+                if (e != null && e.Signal && e.System != null) { if (hold) e.System.Pause(true); else e.System.Play(true); }
         }
 
         private void SetPaused(bool paused)

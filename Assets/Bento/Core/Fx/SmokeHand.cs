@@ -17,7 +17,8 @@ namespace Bento.Core
         private const float CurlRad = 1.25f;             // rad que cada junta dobra com a mão fechada
         private const float GrabSeconds = 0.45f;         // s para fechar
         private const float OpenSeconds = 0.6f;          // s para abrir
-        private const float ArmShare = 0.18f;            // fração das nuvens que vão para o braço
+        private const float ArmShare = 0.12f;
+        private const float MinSizeM = 0.05f;            // abaixo disto (cena encolheu a mão) não solta nada            // fração das nuvens que vão para o braço
         private static readonly float[] FingerLength = { 0.55f, 0.82f, 0.92f, 0.84f, 0.64f }; // × tamanho (polegar primeiro)
         private static readonly float[] JointShare = { 0.45f, 0.33f, 0.22f };
         private static readonly Color Smoke = new Color(0.17f, 0.13f, 0.14f, 0.9f);
@@ -34,7 +35,10 @@ namespace Bento.Core
 
         private ParticleSystem _smoke;
         private ParticleSystem _glow;
-        private float _size;
+        private float _size, _baseSize;
+        private bool _reaching;                           // falso: a palma segue o objeto (a cena move e escala ele)
+        private Vector3 _faceWant;                        // para onde a palma quer olhar sem Reach (mundo)
+        private Vector3 _faceNow;
         private Vector3 _wrist;
         private Vector3 _from, _to;                       // palma: onde estava e para onde vai
         private Vector3 _faceFrom, _faceTo;               // para onde a palma olha
@@ -50,6 +54,8 @@ namespace Bento.Core
         public float Reached => Mathf.Clamp01(_reachT / _reachS);
         /// <summary>Verdadeiro depois de Dissolve, quando a última nuvem sumiu (o objeto some no fim do quadro).</summary>
         public bool Gone { get; private set; }
+        /// <summary>Falso para a mão de cena: depois de desfeita ela só para (quem criou é dono do objeto).</summary>
+        public bool DestroyWhenGone = true;
         /// <summary>Onde está o meio da palma agora (mundo).</summary>
         public Vector3 Palm { get; private set; }
 
@@ -66,8 +72,9 @@ namespace Bento.Core
 
         private void Build(float size)
         {
-            _size = size;
+            _size = _baseSize = size;
             _wrist = transform.position;
+            _faceWant = _faceNow = transform.forward;
             // Parada: palma levantada acima do pulso, olhando para a frente do objeto.
             _from = _to = _wrist + Vector3.up * size * 0.9f;
             _faceFrom = _faceTo = transform.forward;
@@ -107,7 +114,8 @@ namespace Bento.Core
         public void Reach(Vector3 point, float seconds)
         {
             _from = Palm;
-            _faceFrom = _faceTo;
+            _faceFrom = _faceNow;
+            _reaching = true;
             _reachT = 0f;
             _reachS = Mathf.Max(0.05f, seconds);
             Aim(point);
@@ -120,6 +128,12 @@ namespace Bento.Core
             var face = dir.sqrMagnitude > 0.01f ? dir.normalized : transform.forward;
             _faceTo = face;
             _to = point - face * _size * 0.35f;
+        }
+
+        /// <summary>Sem Reach: vira a palma devagar para dir (mundo), por exemplo a direção em que a cena empurra a mão.</summary>
+        public void Face(Vector3 dir)
+        {
+            if (dir.sqrMagnitude > 0.0001f) _faceWant = dir.normalized;
         }
 
         /// <summary>Fecha a mão (agarra).</summary>
@@ -141,11 +155,24 @@ namespace Bento.Core
             if (Gone) return;
             if (Fx.Hold(_smoke) | Fx.Hold(_glow)) return;
             var dt = Time.deltaTime;
-            if (_target != null && _reachT < _reachS) Aim(_target.position);
-            _reachT = Mathf.Min(_reachS, _reachT + dt);
-            var k = Mathf.SmoothStep(0f, 1f, Reached);
-            Palm = Vector3.Lerp(_from, _to, k);
-            var face = Vector3.Slerp(_faceFrom, _faceTo, k);
+            _wrist = transform.position;
+            _size = _baseSize * Mathf.Abs(transform.lossyScale.x);
+            Vector3 face;
+            if (_reaching)
+            {
+                if (_target != null && _reachT < _reachS) Aim(_target.position);
+                _reachT = Mathf.Min(_reachS, _reachT + dt);
+                var k = Mathf.SmoothStep(0f, 1f, Reached);
+                Palm = Vector3.Lerp(_from, _to, k);
+                face = Vector3.Slerp(_faceFrom, _faceTo, k);
+            }
+            else
+            {
+                // Mão de cena: a palma fica acima do pulso do objeto e vira para onde pedirem.
+                Palm = transform.TransformPoint(Vector3.up * _baseSize * 0.9f);
+                face = Vector3.Slerp(_faceNow, _faceWant, Mathf.Clamp01(dt * 3f));
+            }
+            _faceNow = face;
             _curl = Mathf.MoveTowards(_curl, _curlTo, _curlSpeed * dt);
             Pose(Palm, face.sqrMagnitude > 0.001f ? face.normalized : Vector3.forward);
 
@@ -154,8 +181,14 @@ namespace Bento.Core
             {
                 _dissolve += dt;
                 fade = 1f - Mathf.Clamp01(_dissolve / _dissolveS);
-                if (_dissolve >= _dissolveS + SmokeLifeS * 1.6f) { Gone = true; Destroy(gameObject); return; }
+                if (_dissolve >= _dissolveS + SmokeLifeS * 1.6f)
+                {
+                    Gone = true;
+                    if (DestroyWhenGone) Destroy(gameObject);
+                    return;
+                }
             }
+            if (_size < MinSizeM) return; // encolhida pela cena: nada a soltar
             var q = Mathf.Max(0.5f, Fx.RateScale);
             _smokeDebt += SmokePerSecond * q * fade * dt;
             _glowDebt += GlowPerSecond * q * fade * dt;
@@ -171,20 +204,21 @@ namespace Bento.Core
             up.Normalize();
             var right = Vector3.Cross(up, face).normalized;
             var s = _size;
-            var palmH = s * 0.42f;
-            Set(0, _wrist, palm - up * palmH * 0.45f, s * 0.2f, ArmShare);
-            Set(1, palm - up * palmH * 0.35f, palm + up * palmH * 0.35f, s * 0.24f, 0.2f);
+            var palmH = s * 0.4f;
+            Set(0, _wrist, palm - up * palmH * 0.5f, s * 0.16f, ArmShare * s);
+            Set(1, palm - up * palmH * 0.3f, palm + up * palmH * 0.3f, s * 0.2f, 0.28f * s);
             var t = Time.time;
             for (var f = 0; f < Fingers; f++)
             {
                 var thumb = f == 0;
                 // Base: polegar do lado e mais embaixo; os outros quatro em leque na borda de cima da palma.
-                var side = thumb ? 1.2f : 0.75f - (f - 1) * 0.5f;
-                var start = palm + right * side * s * 0.2f + up * (thumb ? -palmH * 0.1f : palmH * 0.48f);
-                var spread = thumb ? 0.9f : (f - 2.5f) * -0.12f * (1f - _curl * 0.7f);
+                var side = thumb ? 1.15f : 0.75f - (f - 1) * 0.5f;
+                var start = palm + right * side * s * 0.2f + up * (thumb ? -palmH * 0.15f : palmH * 0.45f);
+                // Dedos em leque (aberta) e juntos (fechada); o polegar sai de lado.
+                var spread = thumb ? 1.05f : (f - 2.5f) * -0.2f * (1f - _curl * 0.75f);
                 var dir = (Quaternion.AngleAxis(spread * Mathf.Rad2Deg, face) * up).normalized;
                 var bend = Vector3.Cross(face, dir).normalized; // eixo da dobra (perto de "direita")
-                var len = FingerLength[f] * s * 0.55f;
+                var len = FingerLength[f] * s * 0.72f;
                 // Mexe um pouco sozinho: fumaça viva, não estátua.
                 var wiggle = 0.08f * Mathf.Sin(t * 2.3f + f * 1.7f);
                 var a = 0f;
@@ -194,7 +228,7 @@ namespace Bento.Core
                     a += (_curl * CurlRad * (thumb ? 0.7f : 1f)) + wiggle;
                     var d = Quaternion.AngleAxis(-a * Mathf.Rad2Deg, bend) * dir;
                     var q = p + d * len * JointShare[j];
-                    var thick = s * (thumb ? 0.11f : 0.095f) * (1f - j * 0.18f);
+                    var thick = s * (thumb ? 0.085f : 0.075f) * (1f - j * 0.15f);
                     Set(2 + f * Joints + j, p, q, thick, len * JointShare[j]);
                     p = q;
                 }
@@ -226,12 +260,13 @@ namespace Bento.Core
             {
                 _smokeDebt -= 1f;
                 var i = PickBone();
-                var at = Vector3.Lerp(_a[i], _b[i], Random.value) + Random.insideUnitSphere * _r[i] * 0.3f;
+                var at = Vector3.Lerp(_a[i], _b[i], Random.value) + Random.insideUnitSphere * _r[i] * 0.25f;
                 // Desfazendo: as nuvens saem para fora e para cima, cada vez mais rápido.
-                var away = (at - Palm).normalized * (0.4f + scatter * 3f) * _size * 0.3f + Vector3.up * scatter * _size * 0.4f;
+                var away = (at - Palm).normalized * (0.08f + scatter * 3f) * _size * 0.3f + Vector3.up * scatter * _size * 0.4f;
                 p.position = at;
                 p.velocity = Random.insideUnitSphere * _size * 0.04f + away + Vector3.up * _size * 0.03f;
-                p.startSize = _r[i] * Random.Range(1.15f, 1.6f);
+                // Nuvem só um pouco maior que o osso: o contorno do dedo fica nítido contra o céu.
+                p.startSize = _r[i] * Random.Range(1.5f, 1.9f);
                 p.startLifetime = SmokeLifeS * Random.Range(0.8f, 1.2f) * (1f + scatter);
                 p.startColor = Color.Lerp(Smoke, SmokeEdge, Random.value * 0.6f);
                 p.rotation = Random.Range(0f, 360f);
