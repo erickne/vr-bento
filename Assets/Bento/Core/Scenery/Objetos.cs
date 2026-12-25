@@ -26,6 +26,7 @@ namespace Bento.Core
 
         private static readonly int FlagId = Shader.PropertyToID("_VrFxObjetos");
         private static readonly int KindId = Shader.PropertyToID("_Kind");
+        private const string PropName = "ObjetosProp";   // filho com a malha nova de um enfeite de primitivos
         private const int WallHeight = 9;   // degraus: parede de cenário, ninguém anda em cima
         // Enfeites de cenário que não são coisa do chão: ficam como estão.
         private static readonly string[] Skip = { "Cloud", "Rainbow" };
@@ -50,6 +51,9 @@ namespace Bento.Core
             public Mesh OldMesh, NewMesh;
             public int Leaves;
             public float Far;
+            public int Crown;       // 0 = só arredonda, 1 = copa de bolas, 2 = pinheiro de cones
+            public bool HideAtFull; // parte de primitivo que a malha nova do enfeite substitui
+            public bool OnlyAtFull; // a malha nova do enfeite
         }
 
         private GameContext _game;
@@ -111,6 +115,8 @@ namespace Bento.Core
             {
                 var piece = _pieces[i];
                 if (piece.Renderer == null) continue;
+                if (piece.HideAtFull || piece.OnlyAtFull) piece.Renderer.enabled = piece.OnlyAtFull == (state == 2);
+                if (piece.OnlyAtFull) continue;
                 piece.Renderer.sharedMaterials = state > 0 ? piece.NewMaterials : piece.OldMaterials;
                 if (piece.NewMesh != null && piece.Filter != null) piece.Filter.sharedMesh = state == 2 ? piece.NewMesh : piece.OldMesh;
             }
@@ -146,9 +152,10 @@ namespace Bento.Core
         // Guarda cada peça do cenário com o material e a malha de antes e os novos.
         private void Grab()
         {
+            var replaced = Remake();
             foreach (var renderer in _scenery.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (Skipped(renderer.transform)) continue;
+                if (Skipped(renderer.transform) || renderer.name == PropName) continue;
                 var olds = renderer.sharedMaterials;
                 var news = new Material[olds.Length];
                 var changed = false;
@@ -159,16 +166,22 @@ namespace Bento.Core
                     changed |= news[i] != olds[i];
                     if (i < 31 && news[i] != olds[i] && Mathf.Abs(olds[i].GetFloat(KindId) - (float)ToyLook.Kind.Leaf) < 0.5f) leaves |= 1 << i;
                 }
-                if (!changed) continue;
-                var piece = new Piece { Renderer = renderer, OldMaterials = olds, NewMaterials = news };
+                var hidden = replaced.Contains(renderer);
+                if (!changed && !hidden) continue;
+                var piece = new Piece { Renderer = renderer, OldMaterials = olds, NewMaterials = news, HideAtFull = hidden };
                 var filter = renderer.GetComponent<MeshFilter>();
-                if (filter != null && filter.sharedMesh != null && IsOrganic(renderer.transform, filter.sharedMesh)
-                    && ObjetosMesh.Volume(filter.sharedMesh, leaves) != filter.sharedMesh)
+                if (!hidden && filter != null && filter.sharedMesh != null && IsOrganic(renderer.transform, filter.sharedMesh))
                 {
-                    piece.Filter = filter;
-                    piece.OldMesh = filter.sharedMesh;
-                    piece.Leaves = leaves;
-                    piece.Far = FarFromPath(renderer.transform.position);
+                    var crown = leaves == 0 ? 0 : CrownOf(renderer.transform, filter.sharedMesh);
+                    var probe = crown > 0 ? ObjetosCopa.Tree(filter.sharedMesh, leaves, crown == 2, false, 0) : ObjetosMesh.Volume(filter.sharedMesh, leaves);
+                    if (probe != filter.sharedMesh)
+                    {
+                        piece.Filter = filter;
+                        piece.OldMesh = filter.sharedMesh;
+                        piece.Leaves = leaves;
+                        piece.Crown = crown;
+                        piece.Far = FarFromPath(renderer.transform.position);
+                    }
                 }
                 _pieces.Add(piece);
             }
@@ -182,8 +195,10 @@ namespace Bento.Core
                 foreach (var i in order)
                 {
                     var piece = _pieces[i];
-                    if (piece.NewMesh != null || (pass == 0 && piece.Leaves == 0)) continue;
-                    var volume = ObjetosMesh.Volume(piece.OldMesh, piece.Leaves, pass == 0);
+                    if (piece.NewMesh != null) continue;
+                    var volume = piece.Crown > 0
+                        ? ObjetosCopa.Tree(piece.OldMesh, piece.Leaves, piece.Crown == 2, pass == 0, Variant(piece.Renderer.transform.position))
+                        : ObjetosMesh.Volume(piece.OldMesh, piece.Leaves, pass == 0);
                     var extra = Count(volume) - Count(piece.OldMesh);
                     if (MeshTriangles + extra > (pass == 0 ? room * FineShare : room)) continue;
                     MeshTriangles += extra;
@@ -192,6 +207,84 @@ namespace Bento.Core
                     _pieces[i] = piece;
                 }
         }
+
+        // Enfeites de primitivos (pinheiro de neve, árvore torta, cogumelo, árvore queimada): uma malha nova por enfeite,
+        // num filho só, e as partes de antes escondidas no nível cheio. Devolve as partes que a malha nova substitui.
+        private HashSet<MeshRenderer> Remake()
+        {
+            var replaced = new HashSet<MeshRenderer>();
+            var roots = new List<Transform>();
+            foreach (var t in _scenery.GetComponentsInChildren<Transform>(true))
+                if (ObjetosCopa.PropParts(t.name) > 0 && !Skipped(t)) roots.Add(t);
+            foreach (var root in roots)
+            {
+                var parts = new List<MeshRenderer>();
+                foreach (Transform child in root)
+                {
+                    var renderer = child.GetComponent<MeshRenderer>();
+                    if (renderer != null && renderer.enabled && renderer.sharedMaterial != null) parts.Add(renderer);
+                }
+                var materials = PropMaterials(root.name, parts);
+                if (materials == null) continue;
+                var mesh = ObjetosCopa.Prop(root.name, Variant(root.position));
+                var go = new GameObject(PropName, typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(root, false);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                var made = go.GetComponent<MeshRenderer>();
+                made.sharedMaterials = materials;
+                made.enabled = false;
+                var old = 0;
+                for (var i = 0; i < parts.Count; i++)
+                {
+                    if (!Replaced(root.name, i)) continue;
+                    replaced.Add(parts[i]);
+                    old += Count(parts[i].GetComponent<MeshFilter>().sharedMesh);
+                }
+                MeshTriangles += Count(mesh) - old;
+                Volumes++;
+                _pieces.Add(new Piece { Renderer = made, OnlyAtFull = true });
+            }
+            return replaced;
+        }
+
+        // Quais partes de antes a malha nova cobre (pela ordem em que SceneryBuilder as cria); cipó e bolinha ficam.
+        private static bool Replaced(string name, int part) => name == "twisted" ? part < 4 : name == "bigshroom" ? part < 2 : true;
+
+        // Materiais da malha nova, pelas cores das partes de antes: sem contorno, folha como folha.
+        private static Material[] PropMaterials(string name, List<MeshRenderer> parts)
+        {
+            Material Of(int part, ToyLook.Kind kind) =>
+                ObjetosEstilo.Scenery(ToyLook.Paint(parts[part].sharedMaterial.color, ToyLook.Finish.Matte, kind, false));
+            switch (name)
+            {
+                case "snowpine":
+                    return parts.Count < 3 ? null : new[] { Of(0, ToyLook.Kind.Wood), Of(1, ToyLook.Kind.Leaf), Of(2, ToyLook.Kind.Leaf) };
+                case "twisted":
+                    return parts.Count < 4 ? null : new[] { Of(0, ToyLook.Kind.Wood), Of(2, ToyLook.Kind.Leaf) };
+                case "bigshroom":
+                    return parts.Count < 2 ? null : new[] { Of(0, ToyLook.Kind.Plastic), Of(1, ToyLook.Kind.Plastic) };
+                case "burnt":
+                    return parts.Count < 1 ? null : new[] { Of(0, ToyLook.Kind.Wood) };
+                default:
+                    return null;
+            }
+        }
+
+        // Qual variação da árvore esta peça usa: sai do lugar dela, igual em toda execução.
+        private static int Variant(Vector3 at) => Mathf.Abs(Mathf.FloorToInt(at.x * 3.1f) * 73 + Mathf.FloorToInt(at.z * 2.7f) * 151) % 4;
+
+        // Copa de bolas (1) ou pinheiro de cones (2) para árvore e moita; 0 para o resto (cacto, palmeira, pedra).
+        private int CrownOf(Transform piece, Mesh mesh)
+        {
+            var name = mesh.name;
+            for (var t = piece; t != null && t != _scenery; t = t.parent)
+                if (Has(t.name, "tree") || Has(t.name, "bush")) { name = t.name; break; }
+            if (!Has(name, "tree") && !Has(name, "bush")) return 0;
+            if (Has(name, "palm")) return 0;
+            return Has(name, "pine") || Has(name, "cone") ? 2 : 1;
+        }
+
+        private static bool Has(string name, string word) => name.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0;
 
         // Distância (m, no chão) até a célula de andar mais perto: quem está junto do caminho é visto de perto.
         private float FarFromPath(Vector3 at)

@@ -193,7 +193,7 @@ namespace Bento.Tests
             foreach (var renderer in scenery.GetComponentsInChildren<MeshRenderer>())
             {
                 var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-                if (mesh != null && mesh.name.StartsWith("volume_"))
+                if (mesh != null && (mesh.name.StartsWith("volume_") || mesh.name.StartsWith("copa_")))
                 {
                     volumes++;
                     foreach (var n in mesh.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
@@ -387,6 +387,58 @@ namespace Bento.Tests
                 }
                 Object.Destroy(mesh);
             }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Objetos_copa_de_bolas_cabe_na_arvore_de_antes()
+        {
+            // Árvore de teste: um cubo de tronco (sub-malha 0) e um cubo de copa em cima (sub-malha 1).
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _extra.Add(cube);
+            var box = cube.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = new List<Vector3>();
+            foreach (var v in box.vertices) vertices.Add(new Vector3(v.x * 0.3f, v.y + 0.5f, v.z * 0.3f));
+            foreach (var v in box.vertices) vertices.Add(new Vector3(v.x * 2f, v.y * 2f + 2f, v.z * 2f));
+            var crown = new List<int>();
+            foreach (var i in box.triangles) crown.Add(i + box.vertexCount);
+            var source = new Mesh { name = "tree_teste" };
+            source.SetVertices(vertices);
+            source.subMeshCount = 2;
+            source.SetTriangles(box.triangles, 0);
+            source.SetTriangles(crown, 1);
+            source.RecalculateBounds();
+
+            foreach (var pine in new[] { false, true })
+                foreach (var fine in new[] { false, true })
+                {
+                    var tree = ObjetosCopa.Tree(source, 1 << 1, pine, fine, 0);
+                    Assert.AreNotSame(source, tree);
+                    Assert.AreSame(tree, ObjetosCopa.Tree(source, 1 << 1, pine, fine, 0), "em cache");
+                    Assert.AreEqual(2, tree.subMeshCount, "os mesmos materiais de antes");
+                    Assert.Greater(tree.GetIndexCount(0), 0u);
+                    Assert.Greater(tree.GetIndexCount(1), 0u);
+                    var grown = source.bounds;
+                    grown.Expand(0.25f);   // o pé do tronco abre um pouco (raiz)
+                    Assert.IsTrue(grown.Contains(tree.bounds.min) && grown.Contains(tree.bounds.max), "a árvore nova cabe na de antes");
+                    Assert.AreEqual(source.bounds.min.y, tree.bounds.min.y, 0.01f, "o pé continua no chão");
+                    Assert.Greater(tree.bounds.max.y, source.bounds.max.y - 0.5f, "a copa continua da mesma altura");
+                    foreach (var n in tree.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
+                    Assert.AreEqual(tree.vertexCount, tree.colors32.Length);
+                    Assert.Less(Triangles(tree), fine ? 520 : 260, "poucos triângulos por árvore");
+                }
+            Assert.AreSame(source, ObjetosCopa.Tree(source, 0, false, false, 0), "sem folha não é árvore de bolas");
+            foreach (var name in ObjetosCopa.PropNames)
+            {
+                var prop = ObjetosCopa.Prop(name, 0);
+                Assert.IsNotNull(prop, name);
+                Assert.AreEqual(ObjetosCopa.PropParts(name), prop.subMeshCount, name);
+                Assert.Less(prop.bounds.size.y, 1.2f, name + ": do tamanho do enfeite de antes");
+                Assert.AreEqual(0f, prop.bounds.min.y, 0.02f, name + ": pé no chão");
+                foreach (var n in prop.normals) Assert.AreEqual(1f, n.magnitude, 0.01f);
+            }
+            Assert.IsNull(ObjetosCopa.Prop("igloo", 0));
+            Object.Destroy(source);
             yield return null;
         }
 

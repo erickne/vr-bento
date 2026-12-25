@@ -59,7 +59,7 @@ Shader "Bento/Toy"
             sampler2D _VrToyNoise;
             // Cartão 98: 0 = objetos de antes, 1 = só cor (nível Leve), 2 = cor, malha e vento.
             float _Scenery, _VrFxObjetos;
-            static const float GustM = 0.075;        // m de balanço a mais da copa nas rajadas
+            static const float GustM = 0.11;        // m de balanço a mais da copa nas rajadas
             static const float FlutterM = 0.012;     // m de tremor fino das folhas
             static const float VaryLeaf = 0.13;      // quanto o tom da copa muda de uma árvore para outra
             static const float VaryOther = 0.07;     // tronco, pedra e casa mudam menos
@@ -383,11 +383,21 @@ Shader "Bento/Toy"
             #pragma multi_compile_shadowcaster
             #include "UnityCG.cginc"
             struct v2f { V2F_SHADOW_CASTER; UNITY_VERTEX_OUTPUT_STEREO };
+            float _Scenery, _VrFxObjetos, _Kind;
+            static const float CrownShrinkM = 0.14;   // m: a copa de bolas encolhe na sombra que lança
             v2f vert(appdata_base v)
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                // Cartão 98: bola de poucos lados faz sombra facetada em si mesma. A copa lança a sombra de um
+                // pouco mais para dentro (só no mapa de sombra da luz, não na profundidade da câmera).
+                if (unity_LightShadowBias.z != 0.0)
+                {
+                    float crown = _Scenery * step(1.5, _VrFxObjetos) * step(3.5, _Kind) * step(_Kind, 4.5);
+                    float scale = max(length(float3(unity_ObjectToWorld[0].x, unity_ObjectToWorld[1].x, unity_ObjectToWorld[2].x)), 1e-4);
+                    v.vertex.xyz -= v.normal * (CrownShrinkM * crown / scale);
+                }
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }
