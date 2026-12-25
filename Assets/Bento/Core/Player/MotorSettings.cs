@@ -58,12 +58,12 @@ namespace Bento.Core
         public float RollDistance = 2.5f;
         /// <summary>Rolar: duração, em segundos.</summary>
         public float RollSeconds = 0.4f;
-        /// <summary>Corrida: segundos de corrida com o fôlego cheio.</summary>
-        public float RunStaminaSeconds = 6f;
-        /// <summary>Corrida: segundos para o fôlego encher do zero.</summary>
-        public float RunRefillSeconds = 3f;
+        /// <summary>Corrida: segundos de corrida com o fôlego cheio. 12 s (cartão 106): com 6 s a criança cansava no meio do caminho.</summary>
+        public float RunStaminaSeconds = 12f;
+        /// <summary>Corrida: segundos para o fôlego encher do zero. Mais rápido que antes (3 s) para não esperar parada.</summary>
+        public float RunRefillSeconds = 2f;
         /// <summary>Corrida: segundos parado de correr antes de o fôlego começar a voltar.</summary>
-        public float RunRefillDelay = 0.5f;
+        public float RunRefillDelay = 0.3f;
         /// <summary>Corrida: parte do fôlego (0..1) que precisa voltar para ligar de novo depois de acabar.</summary>
         public float RunRestartFraction = 0.25f;
 

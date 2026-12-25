@@ -35,6 +35,7 @@ namespace Bento.Mechanics
         private const int MaxDots = 8;
         private const float StepShowS = 6f;
         private const float OverrideShowS = 3f;
+        private const float ItemHintShowS = 5f;     // item do cinto perto: o balão fica mais tempo
         private const float ReminderEveryS = 20f;
         private const float ReminderShowS = 4f;
         private const int BackdropPx = 64;
@@ -234,14 +235,23 @@ namespace Bento.Mechanics
             }));
             _subs.Add(events.Subscribe<MissionCompleted>(e => ShowOverride("star")));
             _subs.Add(events.Subscribe<CreatureEscaped>(e => { ShowOverride("bubble"); _rig.Play(RigShot.Look); }));
-            _subs.Add(events.Subscribe<Signal>(e => { if (e.Name == "workshop_need") ShowOverride("nut"); }));
+            _subs.Add(events.Subscribe<Signal>(e =>
+            {
+                if (e.Name == "workshop_need") ShowOverride("nut");
+                // Cartão 106: a criança chegou perto de um item do cinto. O Bipe mostra o ícone dele e comemora.
+                else if (e.Name != null && e.Name.StartsWith(ItemPickup.HintSignalPrefix, StringComparison.Ordinal))
+                {
+                    ShowOverride(_game.Items.IconOf(e.Name.Substring(ItemPickup.HintSignalPrefix.Length)), ItemHintShowS);
+                    _rig.Play(RigShot.Hop);
+                }
+            }));
         }
 
-        private void ShowOverride(string icon)
+        private void ShowOverride(string icon, float seconds = OverrideShowS)
         {
             _game.Audio?.Play(Cue.BipeChirp, transform.position, 0.5f);
             _override = icon;
-            _overrideT = OverrideShowS;
+            _overrideT = seconds;
             Refresh();
         }
 

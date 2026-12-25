@@ -122,4 +122,6 @@ L.mission("casco", ("checkpoint:*", 3, "jump"))
 L.mission("raio", ("signal:raio", 1, "check"))
 L.mission("motor", ("collect:gear", 3, "gear"))
 L.mission("nave", ("zone:nave", 1, "star"))
+# Cartão 106: mochila a jato ao lado da bandeira do meio (quem pulou a fase 3 acha aqui).
+L.entity(23, 52, "itempickup", "id=jetpack")
 finish(L)

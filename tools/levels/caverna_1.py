@@ -157,4 +157,10 @@ L.mission("bichos", ("deliver:*", 3, "paw"))
 L.mission("saliencia", ("collect:gear", 1, "gear"))
 L.mission("troncos", ("checkpoint:*", 3, "flag"))
 L.mission("nave", ("collect:gear", 2, "gear"), ("zone:nave", 1, "star"))
-kit64a.save(L)
+# ---------- cartão 106: a mochila a jato logo na fase 3 ----------
+# Pedestal com luz no caminho das nozes, à vista de quem nasce; ao lado, um pilar alto demais para o pulo
+# (5 m) com três nozes em cima: o primeiro lugar que pede a mochila.
+L.entity(33, 10, "itempickup", "id=jetpack")
+L.entity(29, 11, "block", "w=3;h=5;d=3")
+L.entity(29, 10.5, "nut", y=6); L.entity(29, 11, "nut", y=6); L.entity(29, 11.5, "nut", y=6)
+kit64a.save(L, items=["jetpack"])

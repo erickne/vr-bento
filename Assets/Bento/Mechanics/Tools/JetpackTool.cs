@@ -19,6 +19,19 @@ namespace Bento.Mechanics
         public const float GroundRefillPerS = 0.4f;  // enche devagar pisando no chão (fração do tanque por segundo)
         public const float FallGravity = 0.45f;      // gravidade ao soltar no ar: cai devagar
         private const float PuffEveryS = 0.22f;      // fumacinha e som enquanto o jato sopra
+        /// <summary>No óculos todo toque é pulo: segurar o toque no ar por este tempo (s) liga o jato.</summary>
+        public const float GogglesJetDelayS = 0.25f;
+        /// <summary>Marca no inventário (vai no save) de quem já usou o jato uma vez: a dica some para sempre.</summary>
+        public const string TipKind = "tip:jetpack";
+        /// <summary>Tempo (s) da dica de primeiro uso em cada fase, até a criança usar o jato.</summary>
+        public const float PromptS = 12f;
+        private const float PromptAboveHeadM = 2.3f;  // terceira pessoa: em cima da cabeça
+        private const float PromptAheadM = 2.2f;      // primeira pessoa e óculos: na frente dos olhos
+        private const float PromptEyeM = 1.5f;
+        private const float PromptIconM = 0.7f;
+        private const float PromptBobM = 0.25f;
+        private const float PromptBobHz = 1.6f;
+        private static readonly Color PromptArrow = new Color(1f, 0.85f, 0.1f);
         private static readonly Vector3 BackOffset = new Vector3(0f, 0.85f, -0.32f);
         private static readonly Color White = new Color(0.95f, 0.95f, 0.97f);
         private static readonly Color Gray = new Color(0.45f, 0.47f, 0.52f);
@@ -28,7 +41,9 @@ namespace Bento.Mechanics
         private static readonly Color Smoke = new Color(0.85f, 0.85f, 0.88f);
 
         private GameContext _game;
-        private Transform _pack, _flames, _gauge;
+        private Transform _pack, _flames, _gauge, _prompt;
+        private float _promptLeft = PromptS;
+        private IDisposable _grantSub;
         private float _groundY;
         private float _airTime;
         private float _puff;
@@ -41,6 +56,8 @@ namespace Bento.Mechanics
         public bool Firing { get; private set; }
         /// <summary>A queda lenta está ligada neste quadro.</summary>
         public bool Gliding { get; private set; }
+        /// <summary>A dica de primeiro uso (ícone da mochila e seta para cima) está à vista.</summary>
+        public bool PromptShown => _prompt != null && _prompt.gameObject.activeSelf;
 
         /// <summary>Liga a mochila à partida e registra o item no cinto.</summary>
         public static JetpackTool Attach(GameContext game, Transform parent)
@@ -52,13 +69,17 @@ namespace Bento.Mechanics
             game.Items.Register(Name, "jetpack");
             // O posto de combustível (fuelpad) publica este sinal: enche rápido.
             tool._fuelSub = game.Events.Subscribe<Signal>(e => { if (e.Name == Jetpack.FuelSignal) tool.Fuel = TankS; });
+            // Acabou de achar a mochila: a dica de uso aparece de novo, cheia.
+            tool._grantSub = game.Events.Subscribe<ItemGranted>(e => { if (e.Item == Name) tool._promptLeft = PromptS; });
             return tool;
         }
 
         private void OnDestroy()
         {
             _fuelSub?.Dispose();
+            _grantSub?.Dispose();
             if (_pack != null) Destroy(_pack.gameObject);
+            if (_prompt != null) Destroy(_prompt.gameObject);
         }
 
         private void Update()
@@ -85,13 +106,17 @@ namespace Bento.Mechanics
             if (inHand && !player.Frozen && !player.Held && _game.Input != null)
             {
                 var height = player.Body.position.y - _groundY;
-                var held = _game.Input.Frame.UseHeld;
+                var frame = _game.Input.Frame;
+                // No óculos não há botão de usar (todo toque é pulo): pular e continuar segurando no ar liga o jato.
+                var goggles = _game.Camera != null && _game.Camera.Goggles;
+                var held = frame.UseHeld || (goggles && frame.JumpHeld && !player.Grounded && _airTime >= GogglesJetDelayS);
                 if (held && Fuel > 0f && height < MaxHeightM && _airTime < MaxAirS)
                 {
                     player.RequestRise(RiseMps);
                     Fuel = Mathf.Max(0f, Fuel - dt);
                     Firing = true;
                     _flew = true;
+                    if (_game.Inventory != null && _game.Inventory.Get(TipKind) == 0) _game.Inventory.Add(TipKind, 1);
                 }
                 else if (_flew && !player.Grounded)
                 {
@@ -104,6 +129,7 @@ namespace Bento.Mechanics
             if (inHand && !(wasFull && Fuel >= TankS))
                 _game.Events.Publish(new ToolRecharge { Tool = Name, Left = 1f - Fuel / TankS });
             Draw(dt);
+            UpdatePrompt(player, inHand, dt);
         }
 
         private void Draw(float dt)
@@ -124,6 +150,51 @@ namespace Bento.Mechanics
             var level = Fuel / TankS;
             _gauge.localScale = new Vector3(0.08f, Mathf.Max(0.01f, 0.26f * level), 0.02f);
             _gauge.localPosition = new Vector3(0f, -0.18f + 0.13f * level, -0.105f);
+        }
+
+        // Dica sem texto do primeiro uso: o ícone da mochila com uma seta para cima, pulando, até a criança voar.
+        private void UpdatePrompt(IPlayer player, bool inHand, float dt)
+        {
+            var want = inHand && _promptLeft > 0f && !player.Frozen && (_game.Inventory == null || _game.Inventory.Get(TipKind) == 0);
+            if (!want)
+            {
+                if (_prompt != null && _prompt.gameObject.activeSelf) _prompt.gameObject.SetActive(false);
+                return;
+            }
+            _promptLeft -= dt;
+            EnsurePrompt();
+            if (!_prompt.gameObject.activeSelf) _prompt.gameObject.SetActive(true);
+            var cam = _game.Camera;
+            var bob = Mathf.Abs(Mathf.Sin(Time.time * PromptBobHz * Mathf.PI)) * PromptBobM;
+            Vector3 at;
+            if (cam != null && cam.FirstPerson)
+            {
+                var forward = cam.PlanarForward; forward.y = 0f;
+                forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+                at = player.Body.position + forward * PromptAheadM + Vector3.up * PromptEyeM;
+            }
+            else at = player.Body.position + Vector3.up * PromptAboveHeadM;
+            _prompt.position = at + Vector3.up * bob;
+            var view = cam?.Camera != null ? cam.Camera.transform.position : at - Vector3.forward;
+            var away = _prompt.position - view; away.y = 0f;
+            if (away.sqrMagnitude > 0.0001f) _prompt.rotation = Quaternion.LookRotation(away);
+        }
+
+        private void EnsurePrompt()
+        {
+            if (_prompt != null) return;
+            _prompt = new GameObject("JetpackPrompt").transform;
+            _prompt.SetParent(_game.LevelRoot != null ? _game.LevelRoot : transform, true);
+            var icon = new GameObject("Icon").transform;
+            icon.SetParent(_prompt, false);
+            var sprite = icon.gameObject.AddComponent<SpriteRenderer>();
+            sprite.sprite = Icons.Get(_game.Items.IconOf(Name));
+            var px = sprite.sprite != null ? sprite.sprite.bounds.size.x : 1f;
+            icon.localScale = Vector3.one * (PromptIconM / Mathf.Max(0.01f, px));
+            // Seta para cima ao lado do ícone: "segure e suba".
+            Art.Cone(_prompt, new Vector3(PromptIconM * 0.85f, 0.05f, 0f), new Vector3(0.35f, 0.4f, 0.35f), PromptArrow);
+            Art.Part(PrimitiveType.Cylinder, _prompt, new Vector3(PromptIconM * 0.85f, -0.1f, 0f), new Vector3(0.14f, 0.15f, 0.14f), PromptArrow);
+            _prompt.gameObject.SetActive(false);
         }
 
         // A mochila nas costas da criança (filha do corpo, vira junto).

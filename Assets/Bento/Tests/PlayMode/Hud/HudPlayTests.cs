@@ -177,8 +177,9 @@ namespace Bento.Tests
             while (Time.time < end) yield return null;
             Assert.IsTrue(motor.RunOn);
             Assert.IsTrue(hud.StaminaShown);
-            Assert.Less(hud.ShownStamina, 0.9f);
-            Assert.Greater(hud.ShownStamina, 0.7f);
+            // 1 s de corrida com 12 s de fôlego: perto de 0,92.
+            Assert.Less(hud.ShownStamina, 0.96f);
+            Assert.Greater(hud.ShownStamina, 0.85f);
             _input.Held.Move = Vector2.zero;
             Object.Destroy(motor.gameObject);
             Object.Destroy(floor);
