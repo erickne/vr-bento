@@ -97,9 +97,6 @@ namespace Bento.Tests
         // O que é de enfeite ou de perigo por desenho: não precisa segurar.
         private static bool SkipVisual(string type, Renderer r)
         {
-            // Corrimão de deque só desenhado (tábua fina de 8 cm): defeito conhecido, não corrigido aqui porque 31 fases usam
-            // rail=true e a entrada delas pode depender de atravessar o corrimão; ver relatório do cartão 76.
-            if (type == "deck" && Mathf.Min(r.bounds.size.x, r.bounds.size.z) < 0.1f) return true;
             if (r.GetComponentInParent<CapsuleCollider>() != null) return true;   // modelo com cápsula própria
             for (var t = r.transform; t != null; t = t.parent)
                 if (t.GetComponent<Collectible>() != null) return true;
