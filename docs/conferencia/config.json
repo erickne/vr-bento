@@ -4,7 +4,7 @@
     "modelo": "haiku",
     "escalar_para": "sonnet",
     "imagem_largura": 640,
-    "max_fotos_por_chamada": 12,
+    "max_fotos_por_chamada": 30,
     "folha_largura": 1600
   },
   "app_id": "br.com.erickne.vrbento",
@@ -35,6 +35,15 @@
     "fases_padrao": [
       "floresta-1",
       "pantano-1"
+    ],
+    "fases_um_por_tipo": [
+      "floresta-1",
+      "pantano-1",
+      "lago-1",
+      "caverna-1",
+      "floresta-2",
+      "floresta-3",
+      "lago-3"
     ]
   }
 }

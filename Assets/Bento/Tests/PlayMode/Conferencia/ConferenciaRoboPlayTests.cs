@@ -200,6 +200,11 @@ namespace Bento.Tests
             if (player == null) return;
             var load = player.ClipLoader;
             player.ClipLoader = path => { _voices.Add(Path.GetFileName(path)); return load(path); };
+            // As cenas de apresentação das missões carregam as falas pelo diretor de cenas (não pelo narrador): conta as duas vias.
+            var director = typeof(GameApp).GetField("_cutscene", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(app) as CutsceneDirector;
+            if (director == null) return;
+            var loadScene = director.ClipLoader;
+            director.ClipLoader = path => { _voices.Add(Path.GetFileName(path)); return loadScene(path); };
         }
 
         // Cada missão: explicação (cena de apresentação), meio e vitória.
@@ -285,7 +290,7 @@ namespace Bento.Tests
                 var behind = Vector3.Distance(cam.transform.position, compass.position) > Vector3.Distance(cam.transform.position, body.position);
                 var ok = !(behind && over > ArrowOverlapMax);
                 Metric("seta", level, "seta-" + names[k], ok, "atrás do robô=" + behind + " sobreposição=" + over.ToString("0.00"));
-                if (k == 0 || k == 4 || !ok) Shot(cam, "seta-" + names[k], level);
+                Shot(cam, "seta-" + names[k], level);   // as 8 direções, para o revisor ver cada uma
             }
             UnityEngine.Object.Destroy(probe.gameObject);
         }

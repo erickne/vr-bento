@@ -18,6 +18,8 @@ namespace Bento.Core
         private const float BeaconBobHz = 1.4f;
         private const float CompassRadiusM = 1.3f;     // distância da setinha aos pés
         private const float CompassHideM = 2.5f;         // perto do alvo a setinha some
+        private const float CompassHeadGapM = 0.45f;   // terceira pessoa: da ponta de baixo da setinha ao topo da cabeça (antena e chapéu contam)
+        private const float CompassOverheadScale = 1.5f; // terceira pessoa: a setinha sobre a cabeça é maior, para a criança ler
         private const float HeadGapM = 0.6f;           // folga entre a ponta da seta e o topo da cabeça (antena e chapéu contam)
         private const float MaxLiftM = 1.6f;           // a seta nunca sobe mais que isto por causa de um robô (não sai do quadro)
         private const float OverRobotRadiusM = 1.2f;   // robô a esta distância (no chão) do alvo pode bater na seta
@@ -160,9 +162,34 @@ namespace Bento.Core
             _compass.gameObject.SetActive(show);
             if (!show) return;
             var dir = way.normalized;
+            var cam = _game.Camera?.Camera;
+            if (cam != null && !_game.Camera.FirstPerson && !_game.Camera.Goggles && OverHead(cam, dir)) return;
+            _compass.localScale = Vector3.one;
             _compass.position = new Vector3(feet.x, feet.y - 0.35f, feet.z) + dir * CompassRadiusM;
             // Deitada no chão, com a ponta para o alvo.
             _compass.rotation = Quaternion.LookRotation(Vector3.down, dir);
+        }
+
+        // Terceira pessoa: a setinha fica de frente para a lente, bem acima da cabeça (antena e chapéu contam), e aponta como num mapa visto de cima:
+        // para a frente da câmera = para cima na tela. Assim a forma aparece inteira em qualquer direção e nunca cruza o robô.
+        private bool OverHead(Camera cam, Vector3 dir)
+        {
+            var avatar = _game.Player.Body != null ? _game.Player.Body.GetComponentInChildren<PlayerAvatar>() : null;
+            if (avatar == null || !avatar.ShownInWorld) return false;
+            var camT = cam.transform;
+            var flat = camT.forward; flat.y = 0f;
+            flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.forward;
+            var right = Vector3.Cross(Vector3.up, flat);
+            // Para a frente da câmera = para cima na tela; para a direita = para a direita. O desenho fica de face para a lente.
+            var face = camT.forward;
+            var up = Vector3.ProjectOnPlane(camT.up * Vector3.Dot(dir, flat) + camT.right * Vector3.Dot(dir, right), face);
+            if (up.sqrMagnitude < 1e-4f) up = camT.up;
+            _compass.localScale = Vector3.one * CompassOverheadScale;
+            var half = 0.45f * CompassOverheadScale * 0.9f;   // meia altura do desenho (tamanho 0.45)
+            var at = avatar.transform.position;
+            _compass.position = new Vector3(at.x, avatar.TopY() + CompassHeadGapM + half, at.z);
+            _compass.rotation = Quaternion.LookRotation(face, up.normalized);
+            return true;
         }
 
         // A peça de maior prioridade que responde ao objetivo; empate, a mais perto.

@@ -30,7 +30,6 @@ namespace Bento.Mechanics
         private const float RewardRingM = 1.6f;
         private const float LowFraction = 0.25f;
         private const float TurnLerp = 10f;
-        private const float IntroRunAtS = 1.2f;         // na cena de apresentação, ele sai correndo aqui
 
         private readonly List<Vector3> _loop = new List<Vector3>();
         private float _baseSpeed, _baseTime;
@@ -247,12 +246,12 @@ namespace Bento.Mechanics
                 {
                     var dt = Mathf.Max(0f, t - last);
                     last = t;
-                    if (t < IntroRunAtS)
+                    if (t < intro.ActionAtS)
                     {
                         _body.position = _loop[0] + Vector3.up * (Mathf.Abs(Mathf.Sin(t * 9f)) * DodgeHopM * 0.5f);
                         return;
                     }
-                    if (t - dt < IntroRunAtS) { _villain?.SetFleeing(true); _villain?.Warn(); _baddie?.Warn(); Game.Audio.Play(Cue.VillainDash, _body.position, 0.8f); }
+                    if (t - dt < intro.ActionAtS) { _villain?.SetFleeing(true); _villain?.Warn(); _baddie?.Warn(); Game.Audio.Play(Cue.VillainDash, _body.position, 0.8f); }
                     Run(Speed * dt, dt);
                 }
             };

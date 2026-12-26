@@ -35,8 +35,8 @@ namespace Bento.Mechanics
         private MechanicIntro _intro;
         private bool _introDone;
 
-        /// <summary>Começo do nome das cenas de apresentação no save ("missao_race" etc.): uma por tipo, por perfil.</summary>
-        public const string IntroPrefix = "missao_";
+        /// <summary>Começo do nome das cenas de apresentação no save ("missao2_race" etc.): uma por tipo, por perfil. O "2" marca a cena refeita: quem viu a antiga vê esta uma vez.</summary>
+        public const string IntroPrefix = "missao2_";
 
         /// <summary>Nome do desafio na fase (o "id" do objetivo).</summary>
         public string Id { get; private set; }

@@ -1,0 +1,218 @@
+{
+  "regras": [
+    "Cena que apresenta cada tipo de missão (MechanicIntro), uma vez por perfil. Três falas do Bipe, nesta ordem: o perigo, o objetivo, o que a criança faz.",
+    "Frases curtas, palavras simples, sem nomes difíceis. O clip é missao-<tipo>-1, -2 e -3."
+  ],
+  "cenas": [
+    {
+      "id": "missao-race",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-race-1",
+          "personagem": "bipe",
+          "texto": "Olha, uma corrida!"
+        },
+        {
+          "clip": "missao-race-2",
+          "personagem": "bipe",
+          "texto": "Passe por todas as argolas."
+        },
+        {
+          "clip": "missao-race-3",
+          "personagem": "bipe",
+          "texto": "Corra! O tempo está passando."
+        }
+      ]
+    },
+    {
+      "id": "missao-escape",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-escape-1",
+          "personagem": "bipe",
+          "texto": "Cuidado! Vem uma pedra!"
+        },
+        {
+          "clip": "missao-escape-2",
+          "personagem": "bipe",
+          "texto": "A saída é a bandeira."
+        },
+        {
+          "clip": "missao-escape-3",
+          "personagem": "bipe",
+          "texto": "Corra sem parar!"
+        }
+      ]
+    },
+    {
+      "id": "missao-chase",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-chase-1",
+          "personagem": "bipe",
+          "texto": "Olha o ladrão!"
+        },
+        {
+          "clip": "missao-chase-2",
+          "personagem": "bipe",
+          "texto": "Alcance ele para pegar o prêmio."
+        },
+        {
+          "clip": "missao-chase-3",
+          "personagem": "bipe",
+          "texto": "Corra atrás dele!"
+        }
+      ]
+    },
+    {
+      "id": "missao-defend",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-defend-1",
+          "personagem": "bipe",
+          "texto": "Bichinhos querem apagar a fogueira!"
+        },
+        {
+          "clip": "missao-defend-2",
+          "personagem": "bipe",
+          "texto": "Proteja a fogueira."
+        },
+        {
+          "clip": "missao-defend-3",
+          "personagem": "bipe",
+          "texto": "Espante todos eles."
+        }
+      ]
+    },
+    {
+      "id": "missao-targets",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-targets-1",
+          "personagem": "bipe",
+          "texto": "Olha os balões lá no alto!"
+        },
+        {
+          "clip": "missao-targets-2",
+          "personagem": "bipe",
+          "texto": "Estoure todos eles."
+        },
+        {
+          "clip": "missao-targets-3",
+          "personagem": "bipe",
+          "texto": "Fique embaixo e jogue a bolha."
+        }
+      ]
+    },
+    {
+      "id": "missao-rescue",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-rescue-1",
+          "personagem": "bipe",
+          "texto": "Tem bichinhos presos!"
+        },
+        {
+          "clip": "missao-rescue-2",
+          "personagem": "bipe",
+          "texto": "Vamos salvar todos."
+        },
+        {
+          "clip": "missao-rescue-3",
+          "personagem": "bipe",
+          "texto": "Chegue perto da gaiola."
+        }
+      ]
+    },
+    {
+      "id": "missao-escort",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-escort-1",
+          "personagem": "bipe",
+          "texto": "O bichinho está perdido!"
+        },
+        {
+          "clip": "missao-escort-2",
+          "personagem": "bipe",
+          "texto": "Leve ele até o cercadinho."
+        },
+        {
+          "clip": "missao-escort-3",
+          "personagem": "bipe",
+          "texto": "Ande devagar e espere ele."
+        }
+      ]
+    },
+    {
+      "id": "missao-puzzle",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-puzzle-1",
+          "personagem": "bipe",
+          "texto": "As luzes acendem em ordem."
+        },
+        {
+          "clip": "missao-puzzle-2",
+          "personagem": "bipe",
+          "texto": "Lembre da ordem das luzes."
+        },
+        {
+          "clip": "missao-puzzle-3",
+          "personagem": "bipe",
+          "texto": "Pise nas luzes na mesma ordem."
+        }
+      ]
+    },
+    {
+      "id": "missao-sneak",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-sneak-1",
+          "personagem": "bipe",
+          "texto": "Cuidado com as lanternas!"
+        },
+        {
+          "clip": "missao-sneak-2",
+          "personagem": "bipe",
+          "texto": "Chegue até a bandeira."
+        },
+        {
+          "clip": "missao-sneak-3",
+          "personagem": "bipe",
+          "texto": "Espere a luz passar e corra."
+        }
+      ]
+    },
+    {
+      "id": "missao-carry",
+      "historia": "nave-do-bipe",
+      "falas": [
+        {
+          "clip": "missao-carry-1",
+          "personagem": "bipe",
+          "texto": "Os ovos rolaram para longe!"
+        },
+        {
+          "clip": "missao-carry-2",
+          "personagem": "bipe",
+          "texto": "Leve cada um até o ninho."
+        },
+        {
+          "clip": "missao-carry-3",
+          "personagem": "bipe",
+          "texto": "Pegue e deixe no ninho."
+        }
+      ]
+    }
+  ]
+}

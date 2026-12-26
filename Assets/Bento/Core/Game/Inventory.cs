@@ -32,6 +32,13 @@ namespace Bento.Core
             return true;
         }
 
+        /// <summary>Zera tudo (cada item avisa o HUD). Ao abrir outro perfil: nada de um perfil passa para o outro.</summary>
+        public void Clear()
+        {
+            foreach (var kind in new List<string>(_counts.Keys)) Set(kind, 0);
+            _counts.Clear();
+        }
+
         public void Set(string kind, int total)
         {
             _counts[kind] = total;

@@ -187,6 +187,8 @@ namespace Bento.Core
         public float moodEnd;
         /// <summary>Peças da fase que continuam vivas durante a pausa (ex.: "kind:hooded", cuja capa voa).</summary>
         public string[] keepAlive = Array.Empty<string>();
+        /// <summary>Gira o palco em volta da criança até o lado mais livre (chão firme, sem parede no caminho nem logo atrás dos atores).</summary>
+        public bool stageFree;
         /// <summary>Cena montada no código que, ao chegar no fim, fica parada na última tomada até alguém chamar ReleaseHold (entrada de chefão).</summary>
         public bool hold;
         /// <summary>As falas em ordem, cada uma com a voz de quem fala; vazio = só o áudio único de Clip.</summary>

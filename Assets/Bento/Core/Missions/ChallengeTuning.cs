@@ -18,8 +18,17 @@ namespace Bento.Core
         /// <summary>Resgate: abrir as gaiolas dos bichinhos antes de a barra do tempo acabar.</summary>
         public const string Rescue = "rescue";
 
+        /// <summary>Escolta: levar um bichinho pelo caminho até o cercadinho, esperando por ele.</summary>
+        public const string Escort = "escort";
+        /// <summary>Enigma: repetir a sequência de lajes que acendem.</summary>
+        public const string Puzzle = "puzzle";
+        /// <summary>Furtividade: atravessar sem entrar na luz dos holofotes que giram.</summary>
+        public const string Sneak = "sneak";
+        /// <summary>Transporte: levar as cargas, uma de cada vez, até o ninho antes de o tempo acabar.</summary>
+        public const string Carry = "carry";
+
         /// <summary>Todos os tipos, na ordem em que aparecem nas fases.</summary>
-        public static readonly string[] All = { Race, Chase, Escape, Defend, Targets, Rescue };
+        public static readonly string[] All = { Race, Chase, Escape, Defend, Targets, Rescue, Escort, Puzzle, Sneak, Carry };
 
         /// <summary>O objetivo (ou a chave "tipo:id") é de um desafio?</summary>
         public static bool Is(string goal)

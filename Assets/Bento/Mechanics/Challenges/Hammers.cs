@@ -127,7 +127,7 @@ namespace Bento.Mechanics
                 if (s == 2 || (s == 3 && t < 0.3f))
                 {
                     var z = _arms[i].localPosition.z;
-                    if (FeetInside(transform, new Vector3(0f, 0.6f, z), new Vector3(_width + 0.3f, 1.6f, StripeDepth))) Hurt(HeadBand);
+                    if (FeetInside(transform, new Vector3(0f, 0.6f, z), new Vector3(_width + 0.3f, 1.6f, StripeDepth))) Strike(HeadBand);
                 }
             }
             _tick -= dt;

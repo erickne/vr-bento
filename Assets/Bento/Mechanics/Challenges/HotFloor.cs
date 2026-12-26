@@ -78,7 +78,7 @@ namespace Bento.Mechanics
                 if (s == 0) ChallengeArt.Untint(_looks[i]); else ChallengeArt.Tint(_looks[i], color);
                 BiomeArt.Rate(_steam[i], s == 2 ? 20f : s == 1 ? 6f * t : 0f);
                 if (s == 1) warmNear |= PlayerWithin(_rows[i].T.position, 4f);
-                if (s == 2 && IsOn(_rows[i])) Hurt(Hot);
+                if (s == 2 && IsOn(_rows[i])) Strike(Hot);
             }
             if (Player != null && transform.InverseTransformPoint(Player.Body.position).z < 0f) SafePoint(Player.Body.position);
             _tick -= dt;

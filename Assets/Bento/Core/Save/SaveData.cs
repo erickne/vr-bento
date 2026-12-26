@@ -3,6 +3,16 @@ using UnityEngine;
 
 namespace Bento.Core
 {
+    /// <summary>Onde a criança parou numa fase: missão, passo e ponto de volta.</summary>
+    [Serializable]
+    public sealed class LevelPoint
+    {
+        public string level;
+        public string mission;
+        public int step;
+        public float x, y, z;
+    }
+
     /// <summary>Tudo que a criança já conquistou num perfil. Vai e volta por JSON.</summary>
     [Serializable]
     public sealed class SaveData
@@ -16,6 +26,8 @@ namespace Bento.Core
         public Counter[] inventory = Array.Empty<Counter>();
         public string[] completedLevels = Array.Empty<string>();
         public float respawnX, respawnY, respawnZ;
+        /// <summary>O último ponto de cada fase jogada (cada fase guarda o próprio). Save antigo não tem: vazio.</summary>
+        public LevelPoint[] levelPoints = Array.Empty<LevelPoint>();
         public bool hasRespawn;
         /// <summary>O progresso das outras historinhas do perfil (a de cima é a que está sendo jogada).</summary>
         public StorySlot[] stories = Array.Empty<StorySlot>();

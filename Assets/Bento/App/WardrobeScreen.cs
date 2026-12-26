@@ -30,6 +30,11 @@ namespace Bento.App
         private const float ArrowSpreadX = 210f;
         private const float BorderPx = 14f;
         private const float CursorScale = 1.1f;
+        // Placa do item bloqueado: onde conseguir
+        private const float WhereWidthPx = 106f;
+        private const float WhereHeightPx = 52f;
+        private const float WhereIconPx = 36f;
+        private const int WhereFontPx = 36;
         // Contadores por mundo: duas fileiras (5 e 4) no alto
         private const int CountersPerRow = 5;
         private const float CounterWidthPx = 150f;
@@ -516,6 +521,22 @@ namespace Bento.App
             ring.color = Gold;
             var body = Panel("LockBody", tile.transform, Gold, c, c, corner + new Vector2(0f, -5f), new Vector2(28f, 22f));
             body.raycastTarget = false;
+            BuildWhere(tile.transform, item);
+        }
+
+        // Como conseguir, sem texto: o mundo (o mesmo ícone do contador) e o número da fase no mapa que esconde o item.
+        private void BuildWhere(Transform tile, Cosmetic item)
+        {
+            var number = _wardrobe.LevelNumber(item.Id);
+            if (number <= 0) return;
+            var c = new Vector2(0.5f, 0.5f);
+            var left = new Vector2(0f, 0.5f);
+            var plate = Panel("Where", tile, MenuKit.PanelDark, c, left, new Vector2(-TilePx / 2f + 8f, -TilePx / 2f + 8f + WhereHeightPx / 2f),
+                new Vector2(WhereWidthPx, WhereHeightPx));
+            var icon = Picture("World", plate.transform, Icons.Get(WorldIcon(item.World)), left, left, new Vector2(8f, 0f), new Vector2(WhereIconPx, WhereIconPx));
+            icon.color = WorldColor(item.World);
+            Label("Level", plate.transform, left, left, new Vector2(WhereIconPx + 14f, 0f), new Vector2(WhereWidthPx - WhereIconPx - 14f, WhereHeightPx), WhereFontPx)
+                .text = number.ToString();
         }
 
         // Item ainda não achado: mesma cor, mais apagada (antes era uma silhueta preta e a tela ficava toda escura).

@@ -196,6 +196,8 @@ namespace Bento.App
             // As falas curtas que ensinam ("vamos lá", "pegue as nozes") também são uma vez por perfil (cartão 124).
             _voice.IsHeard = key => _save != null && _save.HasHeard(key);
             _voice.MarkHeard = key => _save?.MarkHeard(key);
+            // Na primeira fase a dica da coleta espera o tutorial dos controles acabar (ele ainda nem começou ao abrir a fase).
+            _voice.HoldGuidance = () => TutorialPending(_levelId);
             _narration = NarrationPlayer.Create(Game, transform);
             _narration.Volume = ParentsPanel.SavedSfx;
             // "Já ouvida" mora no save do perfil: jogar a fase de novo não repete a fala.
@@ -544,6 +546,9 @@ namespace Bento.App
             JourneyRestart.Run(_store, _slot);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
+            // Cada perfil é só dele: a memória do perfil jogado antes não vaza para o que abre agora (perfil novo sai do zero).
+            Game.Inventory.Clear();
+            Game.Player.Abilities.RevokeAll();
             Game.Items.Configure(BarMode.Free, Game.Inventory);
             Game.Items.ClearBarChoices();   // as escolhas da barra são de cada perfil
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
@@ -832,10 +837,15 @@ namespace Bento.App
             return false;
         }
 
+        // Só a primeira fase ensina os controles, uma vez: quem já concluiu alguma fase (ou terminou o tutorial) já sabe.
+        private bool TutorialPending(string levelId) =>
+            _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && levelId == _levels[0]
+            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0);
+
         // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
         private void StartCoach(string levelId)
         {
-            if (levelId != _levels[0] || Game.Inventory.Get(TutorialDone) != 0 || _coach.Running || _coach.Finished) return;
+            if (!TutorialPending(levelId) || _coach.Running) return;
             if (Game.Transition != null) Game.Transition.WhenIdle(() => { if (!_coach.Running && !_coach.Finished) _coach.Begin(); });
             else _coach.Begin();
         }
