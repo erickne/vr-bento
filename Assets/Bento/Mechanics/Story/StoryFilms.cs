@@ -8,6 +8,11 @@ namespace Bento.Mechanics
         /// <summary>Id do filme do final (toca depois da última fase).</summary>
         public const string Final = "final";
 
+        /// <summary>O id do filme do final da historinha: "final" na primeira; nas outras, "&lt;historinha&gt;-final".</summary>
+        public static string FinalOf(string story) => string.IsNullOrEmpty(story) || story == "nave-do-bipe" ? Final : story + FinalSuffix;
+
+        private const string FinalSuffix = "-final";
+
         /// <summary>Um roteiro novo para o filme id, ou null se ele não tem roteiro em 3D.</summary>
         public static FilmScript Script(string id)
         {
@@ -29,7 +34,11 @@ namespace Bento.Mechanics
         public static FilmScript For(NarrationFilm def)
         {
             if (def == null) return null;
-            return Script(def.id) ?? (DataFilm.Buildable(def) && def.id != null && def.id.StartsWith(Narration.TransitionPrefix, System.StringComparison.Ordinal) ? new DataFilm(def) : null);
+            if (Script(def.id) is FilmScript made) return made;
+            // Montados só pelos dados: as transições entre fases e o final de cada historinha.
+            var fromData = def.id != null && (def.id.StartsWith(Narration.TransitionPrefix, System.StringComparison.Ordinal)
+                                              || def.id.EndsWith(FinalSuffix, System.StringComparison.Ordinal));
+            return fromData && DataFilm.Buildable(def) ? new DataFilm(def) : null;
         }
     }
 }

@@ -428,7 +428,7 @@ namespace Bento.App
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
             _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking;
-            _bipe.Talking = _narration.Busy || _cutscene.Talking || _opening.BipeTalking || _films.BipeTalking;
+            _bipe.Talking = _narration.Busy || _cutscene.BipeTalking || _opening.BipeTalking || _films.BipeTalking;
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
             {
@@ -995,7 +995,7 @@ namespace Bento.App
                 Game.Player.Frozen = true;
                 _hud.SetVisible(false);
                 // Cartão 126: o final em 3D na própria fase (a nave consertada, os amigos, a decolagem); sem ele, o cartão desenhado.
-                var final = _narration.Book.Film(StoryFilms.Final);
+                var final = _narration.Book.Film(StoryFilms.FinalOf(_story));
                 if (final != null && PlayFilm(final, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)))) return;
                 _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)));
             });

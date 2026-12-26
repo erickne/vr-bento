@@ -40,3 +40,17 @@ Os dois passos precisam ser rodados de novo sempre que o `transicoes.json` mudar
 | sem `icones` na fala | Os desenhos do balão saem de palavras do texto (engrenagem, nave, radar, olha, amigo, corre, casa...) |
 
 O texto de `acao` não é lido ao pé da letra. Ele só escolhe o jeito de encenar, pelas palavras da tabela acima.
+
+## O final de cada historinha (cartão 128)
+
+- `nave-do-bipe`: o filme `final` (roteiro à mão, `FinalFilm`), com as vozes de cada amigo.
+- Outras historinhas: o filme `<historinha>-final` do `narration.json`, montado só pelos dados (`DataFilm`). O
+  `espaco-final` pousa a nave no Planeta Parafuso, a turma comemora e o Bipe pergunta se quer viver tudo de novo.
+- O jogo escolhe o id por `StoryFilms.FinalOf`. Sem o filme, toca o cartão desenhado de sempre.
+
+## Cenas de dentro da fase com várias vozes (cartão 128)
+
+`python3 tools/narration/cenas_vozes.py` copia as falas de `falas-personagens.json` para o campo `lines` de cada cena do
+`cutscenes.json` da historinha. O `CutsceneDirector` toca as falas em fila, com 0,6 s de pausa entre elas, e a cena dura
+o que elas pedem (as tomadas se esticam). O Bipe só mexe a boca nas falas dele. Fala sem áudio é pulada; cena sem `lines`
+toca o áudio único `<id>.mp3`. Rode de novo sempre que o `falas-personagens.json` mudar.

@@ -142,6 +142,16 @@ namespace Bento.Core
         public string color;
     }
 
+    /// <summary>Uma fala de uma cena: o áudio (na pasta narration) e quem fala.</summary>
+    [Serializable]
+    public sealed class CutsceneLine
+    {
+        /// <summary>Nome do áudio, sem extensão.</summary>
+        public string clip;
+        /// <summary>Quem fala (bipe, heroi, magma, ferrugem, capuz, zuca); vazio = o Bipe.</summary>
+        public string speaker;
+    }
+
     /// <summary>Uma cena de história: quando toca, quanto dura, a voz do Bipe, as tomadas e as ações.</summary>
     [Serializable]
     public sealed class CutsceneDef
@@ -174,6 +184,8 @@ namespace Bento.Core
         public string[] keepAlive = Array.Empty<string>();
         /// <summary>Cena montada no código que, ao chegar no fim, fica parada na última tomada até alguém chamar ReleaseHold (entrada de chefão).</summary>
         public bool hold;
+        /// <summary>As falas em ordem, cada uma com a voz de quem fala; vazio = só o áudio único de Clip.</summary>
+        public CutsceneLine[] lines = Array.Empty<CutsceneLine>();
         /// <summary>As tomadas, em ordem.</summary>
         public CutsceneShot[] shots = Array.Empty<CutsceneShot>();
         /// <summary>As ações, por instante.</summary>
@@ -203,6 +215,7 @@ namespace Bento.Core
                 foreach (var s in book.scenes)
                 {
                     if (s == null) continue;
+                    s.lines ??= Array.Empty<CutsceneLine>();
                     s.shots ??= Array.Empty<CutsceneShot>();
                     s.actions ??= Array.Empty<CutsceneAction>();
                     s.keepAlive ??= Array.Empty<string>();
