@@ -26,7 +26,12 @@ namespace Bento.Mechanics
         private const float BetweenWavesS = 2.5f;
         private const float PestScale = 0.6f;
         private const float PoofS = 0.4f;
-        private const float RingM = 2.6f;               // anel de dica: fique aqui perto
+        private const float RingM = 2.6f;
+        private const int IntroPests = 3;               // bichinhos na cena de apresentação
+        private const float IntroAngleDeg = 200f;       // de que lado da fogueira eles vêm na cena
+        private const float IntroSpreadDeg = 25f;
+        private const float IntroMarchAtS = 0.8f;
+        private const float IntroStopM = 0.6f;          // param este tanto antes de chegar (a cena não apaga a fogueira)               // anel de dica: fique aqui perto
         private static readonly Color Log = new Color(0.55f, 0.35f, 0.2f);
         private static readonly Color Flame = new Color(1f, 0.5f, 0.12f);
         private static readonly Color FlameCore = new Color(1f, 0.85f, 0.3f);
@@ -249,6 +254,44 @@ namespace Bento.Mechanics
         }
 
         protected override void OnWon() => Game.Audio.Play(Cue.Crackle, transform.position);
+
+        // Cena de apresentação: uma fila de bichinhos vem andando para a fogueira (e para pertinho dela, sem apagar);
+        // o balão de coração na fogueira mostra que ela tem vida.
+        protected override MechanicIntroSpec IntroSpec()
+        {
+            var last = 0f;
+            var count = Mathf.Min(_pests.Count, IntroPests);
+            var from = transform.position + Quaternion.Euler(0f, IntroAngleDeg, 0f) * Vector3.forward * _spawnM;
+            return new MechanicIntroSpec
+            {
+                Danger = Ground(from + Vector3.up * 2f), Goal = transform.position, ActionIcon = "defend", GoalIcon = "heart",
+                Pose = (t, intro) =>
+                {
+                    var dt = Mathf.Max(0f, t - last);
+                    last = t;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var p = _pests[i];
+                        var at = IntroMarchAtS + i * SpawnEveryS * 0.5f;
+                        if (t < at) continue;
+                        if (!p.T.gameObject.activeSelf)
+                        {
+                            var a = (IntroAngleDeg + (i - (count - 1) * 0.5f) * IntroSpreadDeg) * Mathf.Deg2Rad;
+                            p.T.position = Ground(transform.position + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * _spawnM + Vector3.up * 2f);
+                            p.T.localScale = Vector3.one;
+                            p.T.gameObject.SetActive(true);
+                            Game.Audio.Play(Cue.ScenePop, p.T.position, 0.5f);
+                        }
+                        var to = VillainMotion.Planar(transform.position - p.T.position);
+                        if (to.magnitude <= FireReachM + IntroStopM) { p.Look.Drive(0f); continue; }
+                        var dir = to.normalized;
+                        p.T.position = Ground(p.T.position + dir * Speed * dt + Vector3.up);
+                        p.T.rotation = Quaternion.LookRotation(dir, Vector3.up);
+                        p.Look.Drive(Speed * PestScale);
+                    }
+                }
+            };
+        }
 
         protected override void Measure(out float fill, out int pips, out int pipsDone, out bool low)
         {

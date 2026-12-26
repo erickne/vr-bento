@@ -142,6 +142,29 @@ namespace Bento.Mechanics
             }
         }
 
+        // Cena de apresentação: o robozinho-fantasma corre pelas argolas e cada uma acende (verde) quando ele passa.
+        protected override MechanicIntroSpec IntroSpec()
+        {
+            if (_rings.Count == 0) return null;
+            var ground = new List<Vector3>();
+            foreach (var r in _rings) ground.Add(r - Vector3.up * RingHeightM);
+            return new MechanicIntroSpec
+            {
+                Danger = ground[0], Goal = ground[ground.Count - 1], ActionIcon = "race", GoalIcon = "flag", Ghost = ground,
+                Pose = (t, intro) =>
+                {
+                    var g = intro.GhostPosition;
+                    if (g == null || _passed >= _rings.Count) return;
+                    var d = g.Value - (_rings[_passed] - Vector3.up * RingHeightM);
+                    d.y = 0f;
+                    if (d.magnitude > _baseRadius) return;
+                    _passed++;
+                    Game.Audio.Play(Cue.Chime, _rings[_passed - 1], 0.6f);
+                    Paint();
+                }
+            };
+        }
+
         protected override void Measure(out float fill, out int pips, out int pipsDone, out bool low)
         {
             fill = _timeTotal > 0f ? _timeLeft / _timeTotal : 1f;

@@ -32,6 +32,11 @@ namespace Bento.Mechanics
         private float _meterT;
         private bool _respawning;
         private bool _meterShown;
+        private MechanicIntro _intro;
+        private bool _introDone;
+
+        /// <summary>Começo do nome das cenas de apresentação no save ("missao_race" etc.): uma por tipo, por perfil.</summary>
+        public const string IntroPrefix = "missao_";
 
         /// <summary>Nome do desafio na fase (o "id" do objetivo).</summary>
         public string Id { get; private set; }
@@ -43,6 +48,10 @@ namespace Bento.Mechanics
         public int Fails { get; private set; }
         /// <summary>A trilha de dica está no chão.</summary>
         public bool TrailShown => _trail != null && _trail.gameObject.activeSelf;
+        /// <summary>A cena de apresentação deste desafio vai tocar ou está tocando (o desafio espera ela acabar).</summary>
+        public bool IntroPending => _intro != null && _intro.Active;
+        /// <summary>A cena de apresentação, enquanto existe (para a captura fotografar).</summary>
+        public MechanicIntro Intro => _intro;
 
         /// <summary>Tipo (race, escape, chase, defend).</summary>
         protected abstract string Kind { get; }
@@ -96,6 +105,11 @@ namespace Bento.Mechanics
         protected virtual void OnWon() { }
         /// <summary>A barra do HUD: quanto cheia, bolinhas, e se está acabando.</summary>
         protected abstract void Measure(out float fill, out int pips, out int pipsDone, out bool low);
+        /// <summary>
+        /// A cena de apresentação (a primeira vez que o tipo aparece no perfil): perigo, objetivo, ícones e quem mexe nas
+        /// peças durante ela. null = sem cena. Depois da cena o desafio volta ao começo (ResetChallenge).
+        /// </summary>
+        protected virtual MechanicIntroSpec IntroSpec() => null;
 
         // ---- Ciclo ----
 
@@ -111,12 +125,36 @@ namespace Bento.Mechanics
             Phase = ChallengePhase.Armed;
             _rearm = 0f;
             ResetChallenge();
-            Hint();
+            if (!StartIntro()) Hint();
             ShowTrail(Tuning.Trail);
+        }
+
+        // A primeira vez do tipo no perfil: a cena mostra o desafio antes; depois só a dica rápida de figuras.
+        private bool StartIntro()
+        {
+            if (_introDone || Fails > 0) return false;
+            var key = IntroPrefix + Kind;
+            if (MechanicIntro.Seen(Game, key)) { _introDone = true; return false; }
+            MechanicIntroSpec spec = null;
+            try { spec = IntroSpec(); }
+            catch (Exception e) { Debug.LogWarning("MissionChallenge: sem cena de " + Kind + ": " + e.Message); }
+            if (spec == null) { _introDone = true; return false; }
+            spec.Key = key;
+            _intro = MechanicIntro.Play(Game, transform, spec, () =>
+            {
+                _intro = null;
+                _introDone = true;
+                if (Phase != ChallengePhase.Armed) return;
+                ResetChallenge();
+                Hint();
+            });
+            if (_intro == null) _introDone = true;
+            return _intro != null;
         }
 
         private void Sleep()
         {
+            if (_intro != null) { Destroy(_intro.gameObject); _intro = null; }
             Phase = ChallengePhase.Off;
             ResetChallenge();
             ShowTrail(false);
@@ -176,7 +214,7 @@ namespace Bento.Mechanics
             switch (Phase)
             {
                 case ChallengePhase.Armed:
-                    if (!ClockRuns) break;
+                    if (_intro != null || !ClockRuns) break;
                     _rearm -= dt;
                     if (_rearm <= 0f && ReadyToStart()) Begin();
                     break;

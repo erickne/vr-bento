@@ -22,6 +22,7 @@ namespace Bento.Mechanics
         private const float RumbleEveryS = 1.2f;
         private const float CrashS = 0.8f;              // tempo virando pó na saída
         private const float WaitBobM = 0.08f;
+        private const float IntroRollAtS = 1.2f;        // na cena de apresentação, a pedra começa a rolar aqui
         private static readonly Color Rock = new Color(0.6f, 0.57f, 0.62f);
         private static readonly Color RockDark = new Color(0.42f, 0.4f, 0.47f);
 
@@ -190,6 +191,24 @@ namespace Bento.Mechanics
             _crashT -= dt;
             _boulder.localScale = Vector3.one * Mathf.Max(0.01f, _crashT / CrashS);
             if (_crashT <= 0f) { _boulder.gameObject.SetActive(false); _crashT = -1f; }
+        }
+
+        // Cena de apresentação: a pedra balança, começa a rolar pelo caminho e a saída brilha.
+        protected override MechanicIntroSpec IntroSpec()
+        {
+            var last = 0f;
+            return new MechanicIntroSpec
+            {
+                Danger = _path[0], DangerActor = _boulder, Goal = ExitPoint, ActionIcon = "escape", GoalIcon = "flag",
+                Pose = (t, intro) =>
+                {
+                    var dt = Mathf.Max(0f, t - last);
+                    last = t;
+                    if (t < IntroRollAtS) { _ball.localPosition = Vector3.up * (_radius + Mathf.Abs(Mathf.Sin(t * 12f)) * WaitBobM); return; }
+                    if (t - dt < IntroRollAtS) Game.Audio.Play(Cue.Rumble, _boulder.position, 0.8f);
+                    Roll(Speed * dt);
+                }
+            };
         }
 
         protected override void Measure(out float fill, out int pips, out int pipsDone, out bool low)

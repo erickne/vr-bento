@@ -30,6 +30,7 @@ namespace Bento.Mechanics
         private const float RewardRingM = 1.6f;
         private const float LowFraction = 0.25f;
         private const float TurnLerp = 10f;
+        private const float IntroRunAtS = 1.2f;         // na cena de apresentação, ele sai correndo aqui
 
         private readonly List<Vector3> _loop = new List<Vector3>();
         private float _baseSpeed, _baseTime;
@@ -231,6 +232,30 @@ namespace Bento.Mechanics
                 var at = _body.position + new Vector3(Mathf.Cos(a), 0.3f, Mathf.Sin(a)) * RewardRingM;
                 if (Game.Mechanics.Has(_reward)) Game.Mechanics.Spawn(_reward, new SpawnContext { Game = Game, Parent = parent, Position = at });
             }
+        }
+
+        // Cena de apresentação: o fujão pula com o prêmio na mão (o balão mostra o prêmio) e sai correndo pelo caminho.
+        protected override MechanicIntroSpec IntroSpec()
+        {
+            if (_body == null || _loop.Count < 2) return null;
+            var last = 0f;
+            var far = _loop[_loop.Count / 2];
+            return new MechanicIntroSpec
+            {
+                Danger = _loop[0], DangerActor = _body, Goal = far, ActionIcon = "chase", GoalIcon = _reward == "gear" ? "gear" : "nut",
+                Pose = (t, intro) =>
+                {
+                    var dt = Mathf.Max(0f, t - last);
+                    last = t;
+                    if (t < IntroRunAtS)
+                    {
+                        _body.position = _loop[0] + Vector3.up * (Mathf.Abs(Mathf.Sin(t * 9f)) * DodgeHopM * 0.5f);
+                        return;
+                    }
+                    if (t - dt < IntroRunAtS) { _villain?.SetFleeing(true); _villain?.Warn(); _baddie?.Warn(); Game.Audio.Play(Cue.VillainDash, _body.position, 0.8f); }
+                    Run(Speed * dt, dt);
+                }
+            };
         }
 
         protected override void Measure(out float fill, out int pips, out int pipsDone, out bool low)
