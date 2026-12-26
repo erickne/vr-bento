@@ -66,6 +66,7 @@ namespace Bento.Tests
                 app.Title.SelectStory(Story);
                 yield return new WaitForSeconds(0.5f);
 
+                if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_ROBOS_SO_TITULO"))) { Object.Destroy(app.gameObject); yield return null; continue; }
                 app.Title.PlayButton.onClick.Invoke();
                 yield return new WaitForSeconds(1.2f);
                 Shot(cam, dir, tag, "3-mapa");
