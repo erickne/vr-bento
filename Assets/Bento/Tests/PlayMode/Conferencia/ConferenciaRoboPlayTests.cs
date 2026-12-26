@@ -260,7 +260,7 @@ namespace Bento.Tests
                 var behind = Vector3.Distance(cam.transform.position, compass.position) > Vector3.Distance(cam.transform.position, body.position);
                 var ok = !(behind && over > ArrowOverlapMax);
                 Metric("seta", level, "seta-" + names[k], ok, "atrás do robô=" + behind + " sobreposição=" + over.ToString("0.00"));
-                if (k == 0 || k == 4 || !ok) Shot(cam, "seta-" + names[k], level);
+                Shot(cam, "seta-" + names[k], level);   // as 8 direções, para o revisor ver cada uma
             }
             UnityEngine.Object.Destroy(probe.gameObject);
         }

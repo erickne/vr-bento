@@ -13,12 +13,19 @@ crit = json.load(open(f"{root}/docs/conferencia/criterios.json"))["pedidos"]
 regras = json.load(open(f"{res}/regras.json")) if os.path.exists(f"{res}/regras.json") else []
 folhas = sorted(glob.glob(f"{res}/folhas/*.jpg"))
 registro = open(f"{res}/robo-registro.txt").read()[:4000] if os.path.exists(f"{res}/robo-registro.txt") else ""
+medidas = ""
+if os.path.exists(f"{res}/robo/medidas.jsonl"):  # resumo das medidas do robô por tipo (a seta nas 8 direções, voz, texto cortado...)
+    resumo = {}
+    for l in open(f"{res}/robo/medidas.jsonl"):
+        if l.strip():
+            m = json.loads(l); k = resumo.setdefault(m["tipo"], [0, 0, set()]); k[0] += 1; k[1] += 0 if m["ok"] else 1; k[2].add(m["fase"])
+    medidas = "\n".join(f"medida {t}: {n} medidas, {f} falhas, fases {sorted(fs)}" for t, (n, f, fs) in resumo.items())
 roteiro = open(f"{root}/docs/conferencia/revisor.md").read()
 chamadas = {"n": 0, "modelos": {}}
 
 def chamar(modelo, itens):
     prompt = roteiro + "\n\n# Entrada\ncriterios:\n" + json.dumps(itens, ensure_ascii=False) + "\n\nregras:\n" + json.dumps(regras, ensure_ascii=False)[:3000] \
-        + "\n\nregistro do robô:\n" + registro + "\n\nfolhas (leia com a ferramenta Read):\n" + "\n".join(folhas[:cfg["max_fotos_por_chamada"]])
+        + "\n\nmedidas do robô (resumo):\n" + medidas + "\n\nregistro do robô:\n" + registro + "\n\nfolhas (leia com a ferramenta Read):\n" + "\n".join(folhas[:cfg["max_fotos_por_chamada"]])
     chamadas["n"] += 1; chamadas["modelos"][modelo] = chamadas["modelos"].get(modelo, 0) + 1
     if os.environ.get("REVISOR_SIMULAR"):
         return {"itens": [{"id": c["id"], "resultado": "aprovado", "foto": "simulado", "motivo": "simulado"} for c in itens], "extras": [], "veredito": "aprovado"}
