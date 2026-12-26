@@ -716,7 +716,11 @@ namespace Bento.Core
             // A tela pode ter mudado de tamanho com o palco desligado: o aspecto volta a seguir a tela.
             if (_camera != null) _camera.ResetAspect();
             if (_flora != null) Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
+            // Cena parada, vista de perto: sem suavização as bordas e os contornos aparecem serrilhados.
+            ScreenAa.Title(true);
         }
+
+        private void OnDisable() => ScreenAa.Title(false);
 
         private void Update()
         {
