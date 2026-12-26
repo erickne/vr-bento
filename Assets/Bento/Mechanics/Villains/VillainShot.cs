@@ -132,12 +132,8 @@ namespace Bento.Mechanics
                 if (_mark != null) { Destroy(_mark.gameObject); _mark = null; }
                 return;
             }
-            if (!player.Frozen && (_fair == null || !_fair.PlayerSafe) && !ShieldTool.Absorb(_game))
-            {
-                _game.Events.Publish(new PlayerCaught { By = "shot:" + Kind, Position = player.Body.position });
-                player.Respawn();
-                _game.Audio.Play(Cue.Respawn, transform.position);
-            }
+            if (Damage.CanHit(_game) && (_fair == null || !_fair.PlayerSafe) && !ShieldTool.Absorb(_game))
+                Damage.Hit(_game, "shot:" + Kind, transform.position);
             Finish();
         }
 

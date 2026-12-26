@@ -26,6 +26,8 @@ namespace Bento.Core
         private CharacterController _controller;
         private MotorModel _model;
         private PlayerAvatar _avatar;
+        /// <summary>O boneco está na piscada de proteção depois de perder um coração.</summary>
+        public bool Blinking => Time.time < _blinkUntil;
         /// <summary>O boneco da criança, para vestir os itens do guarda-roupa.</summary>
         public PlayerAvatar Avatar => _avatar;
         private bool _grounded;
@@ -44,6 +46,8 @@ namespace Bento.Core
         // O boneco reage ao que acontece em volta (cartão 80): susto, volta, bolha que sai, bichos na bolha atrás.
         private readonly System.Collections.Generic.List<System.IDisposable> _listening = new System.Collections.Generic.List<System.IDisposable>();
         private int _carrying;
+        private float _blinkUntil;   // Time.time até quando o boneco pisca (protegido depois de um golpe)
+        private const float BlinkHz = 5f;   // piscadas por segundo
 
         public MotorSettings Settings { get; private set; }
 
@@ -101,6 +105,7 @@ namespace Bento.Core
         {
             _listening.Add(events.Subscribe<PlayerCaught>(_ => _avatar.Hit()));
             _listening.Add(events.Subscribe<PlayerRespawned>(_ => _avatar.Appear()));
+            _listening.Add(events.Subscribe<PlayerHurt>(e => _blinkUntil = Time.time + e.Seconds));
             _listening.Add(events.Subscribe<ToolUsed>(e => { if (e.Tool == "bubbler") _avatar.Aim(e.Direction); }));
             _listening.Add(events.Subscribe<CreatureBubbled>(e =>
             {
@@ -174,11 +179,19 @@ namespace Bento.Core
             _game.Audio.Play(Cue.Respawn, RespawnPoint);
         }
 
+        // Piscando, o desenho some e volta várias vezes por segundo; fora disso fica sempre à vista.
+        private void UpdateBlink()
+        {
+            var hide = Time.time < _blinkUntil && Mathf.Repeat(Time.time * BlinkHz, 1f) < 0.5f;
+            if (hide != _avatar.BlinkHidden) _avatar.SetBlinkHidden(hide);
+        }
+
         private void Update()
         {
             var dt = Mathf.Min(Time.deltaTime, MaxDeltaTime);
             if (dt <= 0f) return;
 
+            UpdateBlink();
             var camera = _game.Camera;
             var firstPerson = camera != null && camera.FirstPerson;
             _avatar.SetVisible(!firstPerson);

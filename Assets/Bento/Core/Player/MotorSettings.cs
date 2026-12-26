@@ -58,14 +58,18 @@ namespace Bento.Core
         public float RollDistance = 2.5f;
         /// <summary>Rolar: duração, em segundos.</summary>
         public float RollSeconds = 0.4f;
-        /// <summary>Corrida: segundos de corrida com o fôlego cheio. 12 s (cartão 106): com 6 s a criança cansava no meio do caminho.</summary>
-        public float RunStaminaSeconds = 12f;
-        /// <summary>Corrida: segundos para o fôlego encher do zero. Mais rápido que antes (3 s) para não esperar parada.</summary>
-        public float RunRefillSeconds = 2f;
+        /// <summary>
+        /// Corrida: segundos de corrida com o fôlego cheio. 24 s (cartão 119, pedido do pai: o fôlego dobrou): eram 12 s.
+        /// O fôlego vai de 0 a 1, então dobrar a capacidade com o mesmo gasto por segundo é dobrar este tempo e o de encher,
+        /// e metade dos custos e da fração de reinício (o gasto e a recarga reais por segundo não mudam).
+        /// </summary>
+        public float RunStaminaSeconds = 24f;
+        /// <summary>Corrida: segundos para o fôlego encher do zero. 4 s: a mesma recarga por segundo de antes (2 s para metade da capacidade).</summary>
+        public float RunRefillSeconds = 4f;
         /// <summary>Corrida: segundos parado de correr antes de o fôlego começar a voltar.</summary>
         public float RunRefillDelay = 0.3f;
         /// <summary>Corrida: parte do fôlego (0..1) que precisa voltar para ligar de novo depois de acabar.</summary>
-        public float RunRestartFraction = 0.25f;
+        public float RunRestartFraction = 0.125f;
 
         // --- Combinações com a corrida (cartão 65). Pensadas para não alcançar mais longe que o pulo longo da arrancada. ---
         /// <summary>Combinação: quanto um botão pode vir antes ou depois do outro e ainda valer "junto", em segundos.</summary>
@@ -75,7 +79,7 @@ namespace Bento.Core
         /// <summary>Mergulho: velocidade para a frente, em m/s. Mais comprido que o pulo correndo.</summary>
         public float DiveSpeed = 8f;
         /// <summary>Mergulho: parte do fôlego (0..1) que ele gasta.</summary>
-        public float DiveStaminaCost = 0.15f;
+        public float DiveStaminaCost = 0.075f;
         /// <summary>Cambalhota (corrida + pulo de novo no ar, uma vez): altura do impulso, em metros.</summary>
         public float SpinHeight = 0.35f;
         /// <summary>Cambalhota: empurrão extra para a frente, em m/s.</summary>
@@ -87,7 +91,7 @@ namespace Bento.Core
         /// <summary>Escorregão: duração, em segundos.</summary>
         public float SlideSeconds = 0.6f;
         /// <summary>Escorregão: parte do fôlego (0..1) que ele gasta.</summary>
-        public float SlideStaminaCost = 0.15f;
+        public float SlideStaminaCost = 0.075f;
         /// <summary>Pulo de parede (correndo, no ar, encostado numa parede): altura, em metros.</summary>
         public float WallJumpHeight = 1.2f;
         /// <summary>Pulo de parede: velocidade para longe da parede, em m/s.</summary>

@@ -33,8 +33,11 @@ namespace Bento.Core
     /// <summary>A criança caiu num buraco ou perigo e voltou ao último ponto seguro. Nunca há "morte".</summary>
     public struct PlayerRespawned { public Vector3 Position; }
 
-    /// <summary>Os corações da criança mudaram (perdeu, achou ou encheu de novo). Max 0 = corações infinitos (fácil). Publicado por Lives.</summary>
+    /// <summary>Os corações da criança mudaram (perdeu, achou ou encheu de novo). Max 0 = sem corações (HUD escondido). Publicado por Lives.</summary>
     public struct LivesChanged { public int Left; public int Max; }
+
+    /// <summary>A criança perdeu um coração e ainda tem outros (cartão 119): pisca e fica protegida por Seconds, sem sair do lugar. Publicado por Lives.</summary>
+    public struct PlayerHurt { public string By; public Vector3 Position; public float Seconds; }
 
     /// <summary>A vida do chefão mudou (Visible falso quando a luta acaba ou recomeça). Publicado pela arena; o HUD desenha a barra.</summary>
     public struct BossHealthChanged { public string Id; public int Current; public int Max; public bool Visible; }
@@ -56,7 +59,7 @@ namespace Bento.Core
     /// <summary>A criança venceu um vilão (pisão ou bolha): ele encolheu e foi para a mochila. Look diz qual.</summary>
     public struct VillainCaptured { public string Look; public Vector3 Position; }
 
-    /// <summary>Um vilão pegou a criança. Ela volta ao último ponto seguro; ninguém se machuca.</summary>
+    /// <summary>Um vilão (ou perigo) pegou a criança: o boneco leva o susto e o som toca. Ninguém se machuca; quem decide o que perde é Lives.</summary>
     public struct PlayerCaught { public string By; public Vector3 Position; }
 
     /// <summary>Sinal genérico de uma mecânica (alavanca, botão, porta). Missões podem esperar por ele.</summary>

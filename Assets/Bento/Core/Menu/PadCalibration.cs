@@ -8,7 +8,7 @@ namespace Bento.Core
     /// <summary>
     /// Calibração do joystick (cartão 118), só com desenhos: o controle sem letras e uma letra A grande que pulsa.
     /// O botão de rosto que a pessoa apertar vira o A (embaixo e à direita dão os dois layouts; em cima e à esquerda
-    /// giram as outras letras). Abre sozinha na primeira vez que um controle novo aparece, e pelo painel dos pais.
+    /// giram as outras letras). Só abre quando os pais pedem, pelo painel deles: nunca sozinha.
     /// Nunca prende o jogo no toque: qualquer toque, ou o botão redondo, pula (e não pergunta de novo).
     /// </summary>
     public sealed class PadCalibration : MonoBehaviour
@@ -24,7 +24,6 @@ namespace Bento.Core
         private RectTransform _card, _letter, _done;
         private Image _pad;
         private float _openedAt, _doneAt = -1f;
-        private bool _askedThisRun;
 
         /// <summary>A tela está aberta.</summary>
         public bool IsOpen => _canvas != null && _canvas.gameObject.activeSelf;
@@ -98,12 +97,8 @@ namespace Bento.Core
         private void Update()
         {
             var pad = Gamepad.current;
-            if (!IsOpen)
-            {
-                // Primeira vez com este controle: pergunta uma vez por execução (e nunca mais depois de responder ou pular).
-                if (!_askedThisRun && PadLayouts.NeedsCalibration(pad)) { _askedThisRun = true; Open(); }
-                return;
-            }
+            // Nunca abre sozinha (pedido do pai): só o botão "recalibrar" do painel dos pais chama Open().
+            if (!IsOpen) return;
             var t = Time.unscaledTime - _openedAt;
             if (_doneAt >= 0f)
             {

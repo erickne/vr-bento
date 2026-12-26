@@ -37,7 +37,8 @@ namespace Bento.Mechanics
         }
 
         /// <summary>A criança está protegida agora (zona segura ou logo depois do respawn)?</summary>
-        public bool PlayerSafe => _grace > 0f || (_game?.Player != null && InSafeZone(_game.Player.Body.position));
+        public bool PlayerSafe => _grace > 0f || (_game?.Lives != null && _game.Lives.Protected)
+                                  || (_game?.Player != null && InSafeZone(_game.Player.Body.position));
 
         public void Dispose() => _sub?.Dispose();
     }

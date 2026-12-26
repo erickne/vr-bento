@@ -26,6 +26,8 @@ namespace Bento.Core
         public GamePause Pause { get; }
         /// <summary>O diretor das cenas (cartão 113: a entrada dos chefões toca por ele). Null nos testes sem App.</summary>
         public CutsceneDirector Cutscenes { get; set; }
+        /// <summary>Os corações da fase (cartão 119). Null nos testes sem App: aí um golpe volta ao ponto seguro, como antes.</summary>
+        public Lives Lives { get; set; }
         public IAudio Audio { get; set; } = new NullAudio();
         public IInput Input { get; set; }
         public IPlayer Player { get; set; }

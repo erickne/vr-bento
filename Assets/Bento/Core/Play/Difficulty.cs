@@ -2,7 +2,7 @@ using System;
 
 namespace Bento.Core
 {
-    /// <summary>Os três níveis de dificuldade. O padrão (Easy) é o jogo sem perder nada.</summary>
+    /// <summary>Os três níveis de dificuldade. O padrão (Easy) tem mais corações e nenhuma barra de ferramentas.</summary>
     public enum DifficultyLevel { Easy = 0, Normal = 1, Hard = 2 }
 
     /// <summary>Números de cada dificuldade e o jeito de guardá-la por perfil (no mesmo save do inventário).</summary>
@@ -10,16 +10,18 @@ namespace Bento.Core
     {
         /// <summary>Nome do contador no save onde o nível fica guardado (0, 1 ou 2).</summary>
         public const string SaveKind = "difficulty";
+        /// <summary>Corações por fase no Fácil (pedido do pai: em toda dificuldade um golpe tira um coração; só a quantidade muda).</summary>
+        public const int EasyHearts = 5;
         /// <summary>Corações por fase no Normal.</summary>
-        public const int NormalHearts = 5;
+        public const int NormalHearts = 4;
         /// <summary>Corações por fase no Difícil.</summary>
         public const int HardHearts = 3;
         /// <summary>Multiplicador da velocidade dos vilões no Difícil (20% mais rápidos).</summary>
         public const float HardVillainSpeed = 1.2f;
 
-        /// <summary>Corações por fase. 0 quer dizer infinitos (não se perde nada).</summary>
+        /// <summary>Corações por fase: 5, 4 e 3. Nunca 0: não existe mais "coração infinito".</summary>
         public static int Hearts(DifficultyLevel level) =>
-            level == DifficultyLevel.Normal ? NormalHearts : level == DifficultyLevel.Hard ? HardHearts : 0;
+            level == DifficultyLevel.Normal ? NormalHearts : level == DifficultyLevel.Hard ? HardHearts : EasyHearts;
 
         /// <summary>Multiplicador da velocidade dos vilões; quem aplica é o app.</summary>
         public static float VillainSpeed(DifficultyLevel level) =>

@@ -27,8 +27,8 @@ namespace Bento.Tests
         [Test]
         public void HeartsPerDifficulty()
         {
-            Assert.AreEqual(0, Difficulty.Hearts(DifficultyLevel.Easy));
-            Assert.AreEqual(5, Difficulty.Hearts(DifficultyLevel.Normal));
+            Assert.AreEqual(5, Difficulty.Hearts(DifficultyLevel.Easy));
+            Assert.AreEqual(4, Difficulty.Hearts(DifficultyLevel.Normal));
             Assert.AreEqual(3, Difficulty.Hearts(DifficultyLevel.Hard));
             Assert.AreEqual(1f, Difficulty.VillainSpeed(DifficultyLevel.Easy));
             Assert.AreEqual(1f, Difficulty.VillainSpeed(DifficultyLevel.Normal));
@@ -39,23 +39,25 @@ namespace Bento.Tests
         public void NormalStartsFullAndAnnounces()
         {
             var lives = Make(DifficultyLevel.Normal);
-            Assert.AreEqual(5, lives.Left);
-            Assert.AreEqual(5, lives.Max);
+            Assert.AreEqual(4, lives.Left);
+            Assert.AreEqual(4, lives.Max);
             Assert.AreEqual(1, _changed);
-            Assert.AreEqual(5, _lastLeft);
-            Assert.AreEqual(5, _lastMax);
+            Assert.AreEqual(4, _lastLeft);
+            Assert.AreEqual(4, _lastMax);
         }
 
         [Test]
-        public void EasyNeverLosesAnything()
+        public void EasyHasFiveHeartsLikeTheOthersLoseThem()
         {
+            // Cartão 119: o fácil não tem mais corações infinitos; só tem mais corações.
             var lives = Make(DifficultyLevel.Easy);
-            Assert.IsTrue(lives.Infinite);
-            for (var i = 0; i < 20; i++) { Fall(); _now += 5f; }
+            Assert.IsFalse(lives.Infinite);
+            Assert.AreEqual(5, lives.Left);
+            Assert.AreEqual(5, _lastMax);
+            for (var i = 0; i < 5; i++) { Fall(); _now += 5f; }
             Assert.AreEqual(0, lives.Left);
-            Assert.IsFalse(lives.Empty);
-            Assert.AreEqual(0, _out);
-            Assert.AreEqual(0, _lastMax);
+            Assert.IsTrue(lives.Empty);
+            Assert.AreEqual(1, _out);
         }
 
         [Test]
@@ -63,8 +65,8 @@ namespace Bento.Tests
         {
             var lives = Make(DifficultyLevel.Normal);
             Fall();
-            Assert.AreEqual(4, lives.Left);
-            Assert.AreEqual(4, _lastLeft);
+            Assert.AreEqual(3, lives.Left);
+            Assert.AreEqual(3, _lastLeft);
         }
 
         [Test]
@@ -74,12 +76,12 @@ namespace Bento.Tests
             Fall();
             _now += 1.9f;
             Fall();
-            Assert.AreEqual(4, lives.Left);
+            Assert.AreEqual(3, lives.Left);
             Assert.IsTrue(lives.Protected);
             _now += 0.2f;
             Assert.IsFalse(lives.Protected);
             Fall();
-            Assert.AreEqual(3, lives.Left);
+            Assert.AreEqual(2, lives.Left);
         }
 
         [Test]
@@ -113,15 +115,15 @@ namespace Bento.Tests
         {
             var lives = Make(DifficultyLevel.Normal);
             _game.Events.Publish(new Collected { Kind = "heart", Amount = 1 });
-            Assert.AreEqual(5, lives.Left, "cheio não passa do máximo");
+            Assert.AreEqual(4, lives.Left, "cheio não passa do máximo");
             Fall();
             _now += 3f;
             Fall();
-            Assert.AreEqual(3, lives.Left);
+            Assert.AreEqual(2, lives.Left);
             _game.Events.Publish(new Collected { Kind = "heart", Amount = 1 });
-            Assert.AreEqual(4, lives.Left);
+            Assert.AreEqual(3, lives.Left);
             _game.Events.Publish(new Collected { Kind = "nut", Amount = 1 });
-            Assert.AreEqual(4, lives.Left);
+            Assert.AreEqual(3, lives.Left);
         }
 
         [Test]
@@ -139,7 +141,7 @@ namespace Bento.Tests
             var lives = Make(DifficultyLevel.Normal);
             lives.Dispose();
             Fall();
-            Assert.AreEqual(5, lives.Left);
+            Assert.AreEqual(4, lives.Left);
         }
 
         [Test]

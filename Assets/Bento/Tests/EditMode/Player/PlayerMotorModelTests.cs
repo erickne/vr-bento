@@ -158,13 +158,14 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void StaminaLastsAboutTwelveSecondsThenRunningTurnsOff()
+        public void StaminaLastsAboutTwentyFourSecondsThenRunningTurnsOff()
         {
+            // Cartão 119: o fôlego dobrou (eram 12 s).
             Run(1, toggleFirst: true);
-            Run(Mathf.RoundToInt(11.5f / Dt));
-            Assert.IsTrue(_model.RunOn, "ainda tem fôlego aos 11,5 s");
+            Run(Mathf.RoundToInt(23.5f / Dt));
+            Assert.IsTrue(_model.RunOn, "ainda tem fôlego aos 23,5 s");
             Run(Mathf.RoundToInt(0.6f / Dt));
-            Assert.IsFalse(_model.RunOn, "o fôlego acabou perto dos 12 s");
+            Assert.IsFalse(_model.RunOn, "o fôlego acabou perto dos 24 s");
             Assert.IsTrue(_model.Exhausted);
             Assert.AreEqual(0f, _model.Stamina, 0.001f);
             Assert.AreEqual(_settings.WalkSpeed, Run(30), 0.01f, "sem fôlego só anda, sem castigo");
@@ -174,10 +175,10 @@ namespace Bento.Tests
         public void ExhaustedRunWaitsForAQuarterBeforeTurningOnAgain()
         {
             Run(1, toggleFirst: true);
-            Run(Mathf.RoundToInt(12.2f / Dt));
+            Run(Mathf.RoundToInt(24.2f / Dt));
             Assert.IsTrue(_model.Exhausted);
-            // Pausa de 0,3 s e então 2 s para encher: 25% chega perto de 0,3 + 0,5 = 0,8 s depois de acabar
-            // (0,2 s disso já passaram andando cansado no fim dos 12,2 s).
+            // Pausa de 0,3 s e então 4 s para encher do zero: 12,5% (3 s de corrida, o mesmo de antes) chega perto de
+            // 0,3 + 0,5 = 0,8 s depois de acabar (0,2 s disso já passaram andando cansado no fim dos 24,2 s).
             Run(Mathf.RoundToInt(0.3f / Dt), toggleFirst: true, moving: false);
             Assert.IsFalse(_model.RunOn, "com menos de 25% o toque não liga");
             Assert.Less(_model.Stamina, _settings.RunRestartFraction);
@@ -188,7 +189,7 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void StaminaRefillsInTwoSecondsAfterAShortRest()
+        public void StaminaRefillsAtTheSameRatePerSecondAfterAShortRest()
         {
             Run(1, toggleFirst: true);
             Run(Mathf.RoundToInt(6f / Dt));
@@ -197,7 +198,7 @@ namespace Bento.Tests
             Run(Mathf.RoundToInt(0.25f / Dt));
             Assert.AreEqual(low, _model.Stamina, 0.001f, "nada volta antes de 0,3 s");
             Run(Mathf.RoundToInt(0.1f / Dt + 1.0f / Dt));
-            Assert.AreEqual(1f, _model.Stamina, 0.02f, "metade vazia enche em 1 s");
+            Assert.AreEqual(1f, _model.Stamina, 0.02f, "um quarto vazio enche em 1 s (a recarga por segundo não mudou)");
         }
 
         [Test]

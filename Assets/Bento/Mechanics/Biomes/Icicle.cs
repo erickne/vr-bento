@@ -127,10 +127,10 @@ namespace Bento.Mechanics
             if (Player != null)
             {
                 var rel = Player.Body.position - transform.position;
-                if (new Vector2(rel.x, rel.z).magnitude <= HitRadius && tipY <= rel.y + BodyHeight && tipY + Length >= rel.y)
+                if (new Vector2(rel.x, rel.z).magnitude <= HitRadius && tipY <= rel.y + BodyHeight && tipY + Length >= rel.y && Damage.CanHit(Game))
                 {
                     Break(Mathf.Max(0.1f, tipY));
-                    Player.Respawn();
+                    Damage.Hit(Game, "icicle", transform.position);
                     return;
                 }
             }

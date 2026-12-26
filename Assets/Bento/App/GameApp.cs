@@ -642,6 +642,7 @@ namespace Bento.App
             _levelId = def.id;
             _lives?.Dispose();
             _lives = new Lives(Game, Difficulty.Load(_store, _slot));
+            Game.Lives = _lives;   // bichos e perigos tiram coração por aqui (cartão 119)
             _lives.Announce();
 
             // A fala do começo da fase (só na primeira vez) toma o lugar do "vamos lá" do Bipe.
@@ -760,13 +761,15 @@ namespace Bento.App
             if (playlist.Length > 0) _audio.PlayPlaylist(playlist, Music.IsGenerated(playlist[0]) ? 0 : -1); else _audio.PlayMusic(Music.Calm());
         }
 
-        // Acabaram os corações: ninguém "morre", a fase só começa de novo com os corações cheios.
+        // Acabaram os corações: ninguém "morre". A criança volta ao último ponto seguro (o checkpoint) com os corações cheios,
+        // sem recomeçar a fase inteira (cartão 119).
         private IEnumerator Retry()
         {
             Game.Player.Frozen = true;
             yield return new WaitForSeconds(SecondsBeforeRetry);
             if (_level == null || _title.Visible || _map.Visible) yield break;
-            Open(_levelId, null);
+            Game.Player.Respawn();   // com Lives vazio o respawn não tira nada
+            _lives.Reset();
             Game.Player.Frozen = false;
         }
 

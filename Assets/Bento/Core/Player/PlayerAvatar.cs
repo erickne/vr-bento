@@ -394,6 +394,29 @@ namespace Bento.Core
             return anchor;
         }
 
+        private readonly System.Collections.Generic.List<Renderer> _blinkHidden = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>O boneco está sumido neste quadro da piscada (depois de levar um golpe).</summary>
+        public bool BlinkHidden => _blinkHidden.Count > 0;
+
+        /// <summary>Esconde ou devolve o desenho do boneco sem desligar o objeto (a piscada de quem está protegido). Só mexe no que estava visível.</summary>
+        public void SetBlinkHidden(bool hidden)
+        {
+            if (hidden)
+            {
+                if (_blinkHidden.Count > 0) return;
+                foreach (var r in GetComponentsInChildren<Renderer>(false))
+                {
+                    if (!r.enabled || r is TrailRenderer || r is ParticleSystemRenderer) continue;
+                    r.enabled = false;
+                    _blinkHidden.Add(r);
+                }
+                return;
+            }
+            foreach (var r in _blinkHidden) if (r != null) r.enabled = true;
+            _blinkHidden.Clear();
+        }
+
         /// <summary>Mostra ou esconde o boneco inteiro (no óculos a câmera fica dentro da cabeça: some tudo).</summary>
         public void SetVisible(bool visible)
         {

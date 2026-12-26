@@ -599,15 +599,12 @@ namespace Bento.Mechanics
             return MoveMath.Planar(feet - transform.position).magnitude <= radius * Reach && Mathf.Abs(feet.y - transform.position.y) < CatchHeightM;
         }
 
-        /// <summary>Pegou a criança: ela volta ao ponto seguro (sem machucar). Falso se ela estava protegida.</summary>
+        /// <summary>Pegou a criança: tira um coração e a empurra, sem machucar (cartão 119). Falso se ela estava protegida.</summary>
         protected bool Catch()
         {
-            if (Fair.PlayerSafe || Player.Frozen) return false;
+            if (Fair.PlayerSafe || Player.Frozen || !Damage.CanHit(Game)) return false;
             if (ShieldTool.Absorb(Game)) return false;   // a bolha-escudo segurou este encostão
-            Game.Events.Publish(new PlayerCaught { By = Type, Position = Player.Body.position });
-            Player.Respawn();
-            Game.Audio.Play(Cue.Respawn, transform.position);
-            return true;
+            return Damage.Hit(Game, Type, transform.position);
         }
 
         /// <summary>Empurra a criança (vento, barrigada, confete): sem tirar coração. Falso se ela estava protegida.</summary>

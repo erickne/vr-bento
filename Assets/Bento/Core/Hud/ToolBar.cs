@@ -17,7 +17,6 @@ namespace Bento.Core
         private const float GapPx = 12f;
         private const float PadPx = 14f;
         private const float SwitchW = 60f, SwitchH = 36f;   // interruptor do difícil
-        private const float HintPx = 64f;            // desenho do controle ao lado (joystick)
         private const float TapSlackPx = 8f;
         private const float EdgeGapPx = 20f;         // vão entre a barra e os botões de toque
         private const float HaloHz = 1.6f;
@@ -46,7 +45,6 @@ namespace Bento.Core
         private Vector2 _layoutAt;
         private float _layoutEdge;
         private System.Func<Vector2, bool> _previousTap;
-        private bool _gamepad;
 
         /// <summary>Verdadeiro enquanto a barra aparece (normal e difícil).</summary>
         public bool Shown => _row != null && _row.gameObject.activeSelf;
@@ -143,9 +141,6 @@ namespace Bento.Core
                 if (f.UsePressed && belt.IsOff(belt.Active)) Wobble(belt.Active);
             }
 
-            var pad = _game.Input != null && _game.Input.Device != InputDeviceKind.Touch;
-            if (pad != _gamepad) { _gamepad = pad; _key = null; Redraw(); }
-
             Animate(belt);
             var edge = EdgeScreenPx();
             if (new Vector2(UnityEngine.Screen.width, UnityEngine.Screen.height) != _layoutAt || !Mathf.Approximately(edge, _layoutEdge)) Layout();
@@ -209,8 +204,7 @@ namespace Bento.Core
         {
             var belt = _game.Items;
             var want = belt.Mode != BarMode.Free;
-            var key = belt.Mode + "|" + string.Join(",", belt.BarItems()) + "|" + belt.Active + "|" + (_gamepad ? "p" + PadLayouts.Current().Code : "t")
-                      + "|" + OffList(belt) + "|" + string.Join(",", belt.Available);
+            var key = belt.Mode + "|" + string.Join(",", belt.BarItems()) + "|" + belt.Active + "|" + OffList(belt) + "|" + string.Join(",", belt.Available);
             if (_lastActive != null && _lastActive != belt.Active && want) _game.Audio.Play(Cue.ItemSwitch);
             _lastActive = belt.Active;
             if (key == _key && _row.gameObject.activeSelf == want) return;
@@ -275,15 +269,6 @@ namespace Bento.Core
                 }
                 _slots.Add(slot);
             }
-            // Joystick: o controle com o ombro aceso de cada lado (L1 volta, R1 avança); no difícil, o botão de cima liga e desliga.
-            if (_gamepad)
-            {
-                var hy = h * 0.5f;
-                _decor.Add(UiKit.Picture("HintL", _row, Estilo.Glyph("bumper-l"), Vector2.zero, Mid, new Vector2(-HintPx * 0.5f - 6f, hy), Vector2.one * HintPx).gameObject);
-                _decor.Add(UiKit.Picture("HintR", _row, Estilo.Glyph("bumper-r"), Vector2.zero, Mid, new Vector2(w + HintPx * 0.5f + 6f, hy), Vector2.one * HintPx).gameObject);
-                if (toggle)
-                    _decor.Add(UiKit.Picture("HintN", _row, Estilo.PadFace(PadLayouts.Current(), "Y"), Vector2.zero, Mid, new Vector2(w + HintPx * 1.5f + 12f, hy), Estilo.PadBox(HintPx * 1.3f)).gameObject);
-            }
             Layout();
         }
 
@@ -312,9 +297,8 @@ namespace Bento.Core
             _safe.GetWorldCorners(corners);
             float left = corners[0].x, right = corners[2].x;               // pixels de tela (overlay)
             var limit = Mathf.Min(right, _layoutEdge - EdgeGapPx * scale);
-            var hintExtra = _gamepad ? (HintPx + 6f) : 0f;
             var rowW = _row.sizeDelta.x;
-            var total = rowW + hintExtra * 2f + (_gamepad && _game.Items.Mode == BarMode.BarToggle ? HintPx + 6f : 0f);
+            var total = rowW;   // a barra só tem as ferramentas: o desenho dos botões do joystick mora na ajuda da pausa
             // Sempre no tamanho cheio (toque mínimo). Se não cabe ao lado dos botões de toque, sobe para cima da fileira deles.
             _fit = 1f;
             var widthScr = total * scale;
@@ -324,7 +308,7 @@ namespace Bento.Core
             if (leftScr + widthScr > edgeLimit) leftScr = edgeLimit - widthScr;
             leftScr = Mathf.Max(left, leftScr);
             _row.localScale = Vector3.one;
-            var x = (leftScr - left) / scale + hintExtra;
+            var x = (leftScr - left) / scale;
             _lift = 0f;
             if (raised && _game.Input is InputRouter router)
                 _lift = Mathf.Max(0f, (router.TouchControlsTopPx - corners[0].y) / scale + Estilo.Space2);

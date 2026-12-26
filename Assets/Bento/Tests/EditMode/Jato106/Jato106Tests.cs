@@ -74,15 +74,16 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void Jato106_corrida_dura_doze_segundos_e_volta_rapido()
+        public void Jato106_corrida_dura_vinte_e_quatro_segundos_e_volta_rapido()
         {
+            // Cartão 119: o fôlego dobrou (eram 12 s); gasto e recarga por segundo iguais.
             var s = new MotorSettings();
-            Assert.AreEqual(12f, s.RunStaminaSeconds, 0.001f);
-            Assert.LessOrEqual(s.RunRefillSeconds, 2f);
+            Assert.AreEqual(24f, s.RunStaminaSeconds, 0.001f);
+            Assert.AreEqual(4f, s.RunRefillSeconds, 0.001f);
             Assert.LessOrEqual(s.RunRefillDelay, 0.3f);
-            // Mergulho e escorregão continuam a mesma parte do fôlego: dá para fazer ~6 seguidos.
-            Assert.AreEqual(0.15f, s.DiveStaminaCost, 0.001f);
-            Assert.AreEqual(0.15f, s.SlideStaminaCost, 0.001f);
+            // Mergulho e escorregão custam o mesmo de antes em segundos de corrida (1,8 s): dá para fazer ~13 seguidos.
+            Assert.AreEqual(0.075f, s.DiveStaminaCost, 0.001f);
+            Assert.AreEqual(0.075f, s.SlideStaminaCost, 0.001f);
         }
 
         [Test]

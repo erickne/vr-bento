@@ -74,7 +74,7 @@ namespace Bento.Mechanics
 
             _cooldown = CooldownSeconds;
             _squash = 1f;
-            if (_hurt) { Player.Respawn(); return; }
+            if (_hurt) { Damage.Hit(Game, "cactus", transform.position); return; }
             var away = flat.sqrMagnitude > 0.0001f ? flat.normalized : -Player.Body.forward;
             Player.Launch(away * PushSpeed + Vector3.up * HopSpeed);
             Game.Audio.Play(Cue.Land, transform.position);

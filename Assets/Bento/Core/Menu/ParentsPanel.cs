@@ -25,7 +25,7 @@ namespace Bento.Core
         private static readonly Vector2 VisualAtPx = new Vector2(455f, 200f); // à direita dos volumes
 
         private static readonly Vector2 PadToggleAtPx = new Vector2(455f, 350f);   // acima do visual
-        private static readonly Vector2 PadCalibrateAtPx = new Vector2(455f, -95f);  // abaixo do visual, fora do controle dos sons
+        private static readonly Vector2 PadCalibrateAtPx = new Vector2(455f, 60f);   // coluna dos botões do visual e do layout, longe da linha de apagar perfil
 
         private static readonly Color DeleteColor = MenuKit.Slate;
         private static readonly Color ConfirmColor = MenuKit.Red;
@@ -179,10 +179,10 @@ namespace Bento.Core
             picture.raycastTarget = false;
             _padToggleImage = picture;
             PadToggle.onClick.AddListener(() => { PadLayouts.Toggle(); RefreshPad(); });
-            CalibrateButton = MenuKit.OrbButton("PadCalibrate", _panel.transform, center, PadCalibrateAtPx, VisualPx * 0.8f, MenuKit.Green, null);
-            var cal = UiKit.Picture("Pad", CalibrateButton.transform, Estilo.PadFace(PadMap.FromLayout(LabelLayout.AOnSouth), "", false), center, center, new Vector2(-6f, 4f), Estilo.PadBox(VisualPx * 0.7f));
+            CalibrateButton = MenuKit.OrbButton("PadCalibrate", _panel.transform, center, PadCalibrateAtPx, VisualPx, MenuKit.Green, null);
+            var cal = UiKit.Picture("Pad", CalibrateButton.transform, Estilo.PadFace(PadMap.FromLayout(LabelLayout.AOnSouth), "", false), center, center, new Vector2(-8f, 5f), Estilo.PadBox(VisualPx * 0.85f));
             cal.raycastTarget = false;
-            var letter = UiKit.Picture("A", CalibrateButton.transform, Estilo.PadLetterSprite(PadLabel.A), center, center, new Vector2(30f, -22f), Vector2.one * 52f);
+            var letter = UiKit.Picture("A", CalibrateButton.transform, Estilo.PadLetterSprite(PadLabel.A), center, center, new Vector2(38f, -27f), Vector2.one * 64f);
             letter.raycastTarget = false;
             CalibrateButton.onClick.AddListener(() => { Close(); CalibrateRequested?.Invoke(); });
         }

@@ -576,13 +576,14 @@ namespace Bento.Mechanics
 
         private void Catch()
         {
+            // Protegida (2 s depois de um golpe) ou parada numa cena: o vilão não pega de novo e nada é gasto.
+            if (!Damage.CanHit(Game)) return;
             // A bolha-escudo segurou: o vilão desiste e volta para casa.
             if (ShieldTool.Absorb(Game)) { State = VillainState.Return; return; }
-            Game.Events.Publish(new PlayerCaught { By = _look, Position = Player.Body.position });
+            // Um golpe tira um coração e empurra; a criança só volta ao ponto seguro quando os corações acabam (cartão 119).
+            if (!Damage.Hit(Game, _look, transform.position)) return;
             var lost = Mathf.Min(NutsLostMax, Game.Inventory.Get(NutKind));
             if (lost > 0) Game.Inventory.Spend(NutKind, lost);
-            Player.Respawn();
-            Game.Audio.Play(Cue.Respawn, transform.position);
             State = VillainState.Return;
         }
 

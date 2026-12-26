@@ -86,7 +86,7 @@ namespace Bento.Mechanics
                 {
                     _cooldown = 1f;
                     Burst.Play(transform, Player.Center, Spark, 12, 3f, 0.5f, 0.12f, -2f);
-                    Player.Respawn();
+                    Damage.Hit(Game, "flame", transform.position);
                 }
             }
         }

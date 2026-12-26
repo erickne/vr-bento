@@ -37,34 +37,35 @@ namespace Bento.Tests
             var lives = new Lives(_game, DifficultyLevel.Normal);
             yield return null;
             Assert.IsTrue(hud.HeartsVisible);
-            Assert.AreEqual(5, hud.ShownHearts);
-            Assert.AreEqual(5, hud.ShownHeartSlots);
+            Assert.AreEqual(4, hud.ShownHearts);
+            Assert.AreEqual(4, hud.ShownHeartSlots);
 
             _player.Respawn();
             yield return null;
-            Assert.AreEqual(4, hud.ShownHearts);
+            Assert.AreEqual(3, hud.ShownHearts);
             Assert.IsTrue(hud.HeartsShaking);
 
             yield return new WaitForSeconds(0.8f);
             Assert.IsFalse(hud.HeartsShaking);
 
             _game.Events.Publish(new Collected { Kind = "heart", Amount = 1 });
-            Assert.AreEqual(5, hud.ShownHearts);
+            Assert.AreEqual(4, hud.ShownHearts);
             lives.Dispose();
         }
 
         [UnityTest]
-        public IEnumerator EasyShowsNoHearts()
+        public IEnumerator EasyShowsFiveHearts()
         {
+            // Cartão 119: o fácil também mostra e perde corações (antes eram infinitos e a fileira ficava escondida).
             var hud = Hud.Create(_game, _root.transform);
             var lives = new Lives(_game, DifficultyLevel.Easy);
             yield return null;
-            Assert.IsFalse(hud.HeartsVisible);
-            Assert.AreEqual(0, hud.ShownHearts);
-            Assert.AreEqual(0, hud.ShownHeartSlots);
+            Assert.IsTrue(hud.HeartsVisible);
+            Assert.AreEqual(5, hud.ShownHearts);
+            Assert.AreEqual(5, hud.ShownHeartSlots);
             _player.Respawn();
             yield return null;
-            Assert.IsFalse(hud.HeartsVisible);
+            Assert.AreEqual(4, hud.ShownHearts);
             lives.Dispose();
         }
 
