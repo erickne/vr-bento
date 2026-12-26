@@ -28,6 +28,11 @@ namespace Bento.Tests
         private const float FeetSinkMaxM = 0.06f;        // quanto a sola pode ficar abaixo do chão, m
         private const float SlowFrameS = 0.1f;           // quadro mais lento que isto conta como queda de quadros
         private const float ArrowDistanceM = 8f;
+        private const int FeetFrames = 90;               // quadros olhando os pés parados
+        private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
+        private const float SolidMinHeightM = 0.8f, SolidMaxHeightM = 30f, SolidMinWidthM = 0.6f;   // o que parece sólido
+        // Coisas que não são sólidas de propósito: céu, nuvem, brilho, água, fumaça, sinais de jogo.
+        private static readonly string[] SoftWords = { "sky", "cloud", "glow", "water", "shadow", "blob", "beam", "mist", "fog", "smoke", "ray", "halo", "aura", "arrow", "beacon", "compass", "ring", "balloon", "mark", "hint", "grass", "flower", "leaf", "firefl", "light", "star", "bubble", "spark", "ghost", "intro", "probe", "nebula", "moon", "sun" };
         private static readonly Dictionary<string, Vector2Int> Screens = new Dictionary<string, Vector2Int>
         {
             { "ipad", new Vector2Int(1024, 768) },        // 4:3
@@ -102,23 +107,46 @@ namespace Bento.Tests
             _worstFrame = Mathf.Max(_worstFrame, dt);
         }
 
-        // As telas fora da fase: inicial, dificuldade, escolha da história, configurações e loja.
+        // As telas fora da fase, abertas pelos botões de verdade: inicial, configurações, loja, dificuldade, escolha da história, mapa e guarda-roupa.
         private IEnumerator Menus()
         {
-            var app = GameApp.Create(new MemorySaveStore(), null, null);
+            // Perfil com progresso e porcas (para a loja e o mapa terem o que mostrar); dificuldade já escolhida.
+            var levels = LevelLoader.Levels(Story);
+            var store = new MemorySaveStore();
+            var done = new string[Mathf.Min(4, levels.Length)]; Array.Copy(levels, done, done.Length);
+            store.Save(0, new SaveData { story = Story, level = levels[Mathf.Min(3, levels.Length - 1)], completedLevels = done,
+                inventory = new[] { new SaveData.Counter { kind = "nut", total = 900 }, new SaveData.Counter { kind = "gear", total = 86 } } });
+            for (var slot = 0; slot < 3; slot++) { Difficulty.Save(store, slot, DifficultyLevel.Normal); Difficulty.SaveCounter(store, slot, Difficulty.GuideKind, 1); }
+            var app = GameApp.Create(store);
             yield return null;
-            for (var i = 0; i < 30; i++) { yield return null; Track(); }
-            var cam = Camera.main != null ? Camera.main : UnityEngine.Object.FindFirstObjectByType<Camera>();
+            var cam = app.Game.Camera.Camera;
+            yield return new WaitForSeconds(3.5f); Track();
             Shot(cam, "tela-inicial", "-"); CutOff("tela-inicial", "-");
-            Try(() => app.DifficultyScreen.Show(0)); yield return Frames(10); Shot(cam, "dificuldade", "-"); CutOff("dificuldade", "-");
-            Try(() => app.DifficultyScreen.Hide());
-            Try(() => app.StoryScreen.Show(app.Title.Stories, app.Title.Story)); yield return Frames(10); Shot(cam, "escolha", "-"); CutOff("escolha", "-");
-            Try(() => app.StoryScreen.Hide());
-            Try(() => app.Title.Parents.Open()); yield return Frames(10); Shot(cam, "configuracoes", "-"); CutOff("configuracoes", "-");
-            Try(() => app.Title.Parents.Close());
-            Try(() => app.Shop.Show(0, Story)); yield return Frames(10); Shot(cam, "loja", "-"); CutOff("loja", "-");
-            UnityEngine.Object.Destroy(app.gameObject);
+            Try(() => app.Title.Parents.Open()); yield return new WaitForSeconds(1f);
+            Shot(cam, "configuracoes", "-"); CutOff("configuracoes", "-");
+            Try(() => app.Title.Parents.Close()); yield return new WaitForSeconds(0.5f);
+            Try(() => app.Title.ShopButton.onClick.Invoke()); yield return new WaitForSeconds(2.5f);
+            Shot(cam, "loja", "-"); CutOff("loja", "-");
+            UnityEngine.Object.Destroy(app.gameObject); yield return null;
+
+            // Perfil novo: ao jogar vem a dificuldade, depois a escolha da história, depois o mapa.
+            app = GameApp.Create(new MemorySaveStore());
             yield return null;
+            cam = app.Game.Camera.Camera;
+            yield return new WaitForSeconds(3.5f);
+            Try(() => app.Title.PlayButton.onClick.Invoke()); yield return new WaitForSeconds(2f);
+            Shot(cam, "dificuldade", "-"); CutOff("dificuldade", "-");
+            Try(() => { app.DifficultyScreen.Cards[1].onClick.Invoke(); app.DifficultyScreen.OkButton.onClick.Invoke(); }); yield return new WaitForSeconds(2f);
+            if (app.StoryScreen.Visible)
+            {
+                Shot(cam, "escolha", "-"); CutOff("escolha", "-");
+                Try(() => app.StoryScreen.OkButton.onClick.Invoke()); yield return new WaitForSeconds(2f);
+            }
+            for (var i = 0; i < 40 && !app.Map.Visible; i++) yield return new WaitForSeconds(0.25f);
+            Shot(app.Game.Camera.Camera, "mapa", "-"); CutOff("mapa", "-");
+            Try(() => app.Map.WardrobeButton.onClick.Invoke()); yield return new WaitForSeconds(2.5f);
+            Shot(app.Game.Camera.Camera, "guarda-roupa", "-"); CutOff("guarda-roupa", "-");
+            UnityEngine.Object.Destroy(app.gameObject); yield return null;
         }
 
         private IEnumerator Frames(int n) { for (var i = 0; i < n; i++) { yield return null; Track(); } }
@@ -156,6 +184,8 @@ namespace Bento.Tests
             Shot(cam, "inicio", level);
             CutOff("inicio", level);
             Feet(game, level);
+            yield return FeetStill(level);
+            Solids(game, level);
             HudInScene(app, level);
             yield return Arrows(app, game, level);
             yield return Missions(app, game, level);
@@ -309,6 +339,61 @@ namespace Bento.Tests
         {
             var list = Environment.GetEnvironmentVariable("BENTO_CONF_IGNORAR");
             return !string.IsNullOrEmpty(list) && list.Split(',').Any(i => i.Length > 0 && name.StartsWith(i));
+        }
+
+        // Pés parados: com o robô sem andar, a sola não mexe de um quadro para o outro e não afunda. Vale para todo robô à vista (criança, amigo, atores).
+        private IEnumerator FeetStill(string level)
+        {
+            var avatars = UnityEngine.Object.FindObjectsByType<PlayerAvatar>(FindObjectsSortMode.None).Where(a => a.isActiveAndEnabled && a.ShownInWorld).ToList();
+            if (avatars.Count == 0) yield break;
+            var low = new Dictionary<PlayerAvatar, (float min, float max)>();
+            for (var f = 0; f < FeetFrames; f++)
+            {
+                yield return null; Track();
+                foreach (var a in avatars)
+                {
+                    if (a == null) continue;
+                    var gap = SoleGap(a.transform);
+                    if (float.IsNaN(gap)) continue;
+                    low[a] = low.TryGetValue(a, out var v) ? (Mathf.Min(v.min, gap), Mathf.Max(v.max, gap)) : (gap, gap);
+                }
+            }
+            foreach (var kv in low)
+            {
+                var shake = kv.Value.max - kv.Value.min;
+                Metric("pes", level, "pes-parados-" + kv.Key.name, shake <= FeetShakeMaxM, "oscila " + shake.ToString("0.000") + " m em " + FeetFrames + " quadros");
+                Metric("pes", level, "pes-sem-afundar-" + kv.Key.name, kv.Value.min >= -FeetSinkMaxM, "sola " + kv.Value.min.ToString("0.000") + " m do chão");
+            }
+        }
+
+        // Distância da sola ao chão embaixo do robô (negativa = afundado); NaN sem chão.
+        private static float SoleGap(Transform root)
+        {
+            var parts = BodyRenderers(root);
+            if (parts.Length == 0) return float.NaN;
+            var sole = parts.Min(r => r.bounds.min.y);
+            var hits = Physics.RaycastAll(new Ray(root.position + Vector3.up * 1f, Vector3.down), 4f, ~0, QueryTriggerInteraction.Ignore).Where(h => !h.transform.IsChildOf(root)).OrderBy(h => h.distance).ToArray();
+            return hits.Length == 0 ? float.NaN : sole - hits[0].point.y;
+        }
+
+        // Objeto que parece sólido (grande e de malha) tem de ter colisão que cubra o desenho; senão a criança atravessa.
+        private void Solids(GameContext game, string level)
+        {
+            var root = game.LevelRoot; if (root == null) return;
+            var bad = new Dictionary<string, int>(); var seen = 0;
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                var b = r.bounds;
+                if (b.size.y < SolidMinHeightM || Mathf.Max(b.size.x, b.size.z) < SolidMinWidthM || b.size.y > SolidMaxHeightM) continue;
+                var lower = r.name.ToLower();
+                if (SoftWords.Any(w => lower.Contains(w))) continue;
+                var owner = r.transform; while (owner.parent != null && owner.parent != root) owner = owner.parent;
+                if (SoftWords.Any(w => owner.name.ToLower().Contains(w))) continue;
+                seen++;
+                var covered = owner.GetComponentsInChildren<Collider>(false).Any(c => c.enabled && !c.isTrigger && c.bounds.Intersects(b));
+                if (!covered) bad[owner.name] = (bad.TryGetValue(owner.name, out var n) ? n : 0) + 1;
+            }
+            Metric("solido", level, "objeto-solido-tem-colisao", bad.Count == 0, seen + " peças grandes vistas; sem colisão: " + string.Join(", ", bad.OrderByDescending(k => k.Value).Take(8).Select(k => k.Key + "x" + k.Value)));
         }
 
         // Elementos de tela (imagem ou texto) que ficam só em parte dentro da tela.
