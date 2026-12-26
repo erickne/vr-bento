@@ -20,10 +20,11 @@ echo "robô: fases $FASES"
 OUT="$RES/robo"; mkdir -p "$OUT" "$RES/folhas"
 [ -d "$ROOT/Library" ] || { echo "FALHA     robô: sem Library (copie com: cp -Rc <checkout>/Library $ROOT/Library)"; exit 1; }
 IGN=$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo']['ignorar_cortado_prefixos']))")
-run() { BENTO_CONF_IGNORAR="$IGN" BENTO_CONF_DIR="$OUT" BENTO_CONF_FASES="$FASES" "$UNITY" -batchmode -projectPath "$ROOT" -runTests -testPlatform PlayMode \
+SOK=$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('solido_sem_colisao_ok_prefixos',[])))")
+run() { BENTO_CONF_SOLIDOS_OK="$SOK" BENTO_CONF_IGNORAR="$IGN" BENTO_CONF_DIR="$OUT" BENTO_CONF_FASES="$FASES" "$UNITY" -batchmode -projectPath "$ROOT" -runTests -testPlatform PlayMode \
   -assemblyNames Bento.Tests.PlayMode -testFilter ConferenciaRoboPlayTests -testResults "$OUT/resultado.xml" -logFile "$OUT/unity.log" >/dev/null 2>&1; }
 T0=$(date +%s)
-if [ -x "$SLOT" ]; then "$SLOT" bash -c "$(declare -f run); ROOT='$ROOT'; UNITY='$UNITY'; OUT='$OUT'; FASES='$FASES'; IGN='$IGN'; run"; else
+if [ -x "$SLOT" ]; then "$SLOT" bash -c "$(declare -f run); ROOT='$ROOT'; UNITY='$UNITY'; OUT='$OUT'; FASES='$FASES'; IGN='$IGN'; SOK='$SOK'; run"; else
   for i in $(seq 1 480); do mkdir /private/tmp/bento-unity.lock 2>/dev/null && break; sleep 5; done; trap 'rmdir /private/tmp/bento-unity.lock 2>/dev/null' EXIT; run; fi
 [ -s "$OUT/medidas.jsonl" ] || { echo "FALHA     robô: o Unity não gerou medidas (veja $OUT/unity.log)"; grep -E "error CS|Exception" "$OUT/unity.log" | sort -u | head -5; exit 1; }
 cp "$OUT/robo-registro.txt" "$RES/robo-registro.txt"

@@ -28,6 +28,8 @@ namespace Bento.Tests
         private const float FeetSinkMaxM = 0.06f;        // quanto a sola pode ficar abaixo do chão, m
         private const float SlowFrameS = 0.1f;           // quadro mais lento que isto conta como queda de quadros
         private const float ArrowDistanceM = 8f;
+        private const float SolidReachM = 40f;         // só vale objeto a esta distância da criança
+        private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private const int FeetFrames = 90;               // quadros olhando os pés parados
         private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
         private const float SolidMinHeightM = 0.8f, SolidMaxHeightM = 30f, SolidMinWidthM = 0.6f;   // o que parece sólido
@@ -386,10 +388,13 @@ namespace Bento.Tests
             return hits.Length == 0 ? float.NaN : sole - hits[0].point.y;
         }
 
-        // Objeto que parece sólido (grande e de malha) tem de ter colisão que cubra o desenho; senão a criança atravessa.
+        // Objeto que parece sólido (grande e de malha) tem de barrar quem anda até ele: um raio horizontal na direção do centro dele,
+        // vindo do lado da criança, tem de bater em colisão do próprio objeto. Se o raio passa direto, a criança atravessa.
         private void Solids(GameContext game, string level)
         {
-            var root = game.LevelRoot; if (root == null) return;
+            var root = game.LevelRoot; if (root == null || game.Player == null) return;
+            Physics.SyncTransforms();
+            var from = game.Player.Center;
             var bad = new Dictionary<string, int>(); var seen = 0;
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
             {
@@ -398,12 +403,27 @@ namespace Bento.Tests
                 var lower = r.name.ToLower();
                 if (SoftWords.Any(w => lower.Contains(w))) continue;
                 var owner = r.transform; while (owner.parent != null && owner.parent != root) owner = owner.parent;
-                if (SoftWords.Any(w => owner.name.ToLower().Contains(w))) continue;
+                var ownerName = owner.name.ToLower();
+                if (SoftWords.Any(w => ownerName.Contains(w)) || _solidOk.Any(w => ownerName.StartsWith(w))) continue;
+                var side = new Vector3(from.x - b.center.x, 0f, from.z - b.center.z);
+                if (side.magnitude > SolidReachM) continue;   // longe demais para a criança chegar de verdade
+                side = side.sqrMagnitude > 1e-4f ? side.normalized : Vector3.forward;
+                var y = b.min.y + Mathf.Min(0.6f, b.size.y * 0.5f);
+                var reach = b.extents.magnitude + 3f;
+                var origin = new Vector3(b.center.x, y, b.center.z) + side * reach;
+                var ray = new Ray(origin, -side);
+                if (!b.IntersectRay(ray, out var entry)) continue;
                 seen++;
-                var covered = owner.GetComponentsInChildren<Collider>(false).Any(c => c.enabled && !c.isTrigger && c.bounds.Intersects(b));
-                if (!covered) bad[owner.name] = (bad.TryGetValue(owner.name, out var n) ? n : 0) + 1;
+                var barred = false; var blocked = false;
+                foreach (var hit in Physics.RaycastAll(ray, reach + b.extents.magnitude, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+                {
+                    if (hit.transform.IsChildOf(game.Player.Body) || hit.transform.IsChildOf(owner)) { barred = hit.transform.IsChildOf(owner); if (barred) break; else continue; }
+                    if (hit.distance < entry - 0.1f) { blocked = true; break; }   // outra coisa barra antes: não dá para chegar por este lado
+                }
+                if (barred || blocked) continue;
+                bad[owner.name] = (bad.TryGetValue(owner.name, out var n) ? n : 0) + 1;
             }
-            Metric("solido", level, "objeto-solido-tem-colisao", bad.Count == 0, seen + " peças grandes vistas; sem colisão: " + string.Join(", ", bad.OrderByDescending(k => k.Value).Take(8).Select(k => k.Key + "x" + k.Value)));
+            Metric("solido", level, "objeto-solido-tem-colisao", bad.Count == 0, seen + " peças grandes ao alcance; atravessáveis: " + string.Join(", ", bad.OrderByDescending(k => k.Value).Take(10).Select(k => k.Key + "x" + k.Value)));
         }
 
         // Elementos de tela (imagem ou texto) que ficam só em parte dentro da tela.
