@@ -1,0 +1,32 @@
+{
+ "regras": [
+  "Cena que apresenta cada tipo de missão (MechanicIntro), uma vez por perfil. Três falas do Bipe, nesta ordem: o perigo, o objetivo, o que a criança faz.",
+  "Frases curtas, palavras simples, sem nomes difíceis. O clip é missao-<tipo>-1, -2 e -3."
+ ],
+ "cenas": [
+  {"id": "missao-race", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-race-1", "personagem": "bipe", "texto": "Olha só! Hoje é dia de corrida."},
+   {"clip": "missao-race-2", "personagem": "bipe", "texto": "Tem argolas no caminho. Passe por todas elas."},
+   {"clip": "missao-race-3", "personagem": "bipe", "texto": "Corra, corra, corra! Antes que o tempo acabe."}]},
+  {"id": "missao-escape", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-escape-1", "personagem": "bipe", "texto": "Cuidado! Uma pedra enorme vai rolar."},
+   {"clip": "missao-escape-2", "personagem": "bipe", "texto": "A saída é lá embaixo, onde brilha a bandeira."},
+   {"clip": "missao-escape-3", "personagem": "bipe", "texto": "Corra sem parar! Não deixe a pedra te pegar."}]},
+  {"id": "missao-chase", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-chase-1", "personagem": "bipe", "texto": "Olha o ladrão! Ele pegou o nosso prêmio e saiu correndo."},
+   {"clip": "missao-chase-2", "personagem": "bipe", "texto": "Para pegar o prêmio, é só alcançar o ladrão."},
+   {"clip": "missao-chase-3", "personagem": "bipe", "texto": "Corra atrás dele e encoste!"}]},
+  {"id": "missao-defend", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-defend-1", "personagem": "bipe", "texto": "Os bichinhos querem apagar a fogueira!"},
+   {"clip": "missao-defend-2", "personagem": "bipe", "texto": "Proteja a fogueira. Ela tem vida."},
+   {"clip": "missao-defend-3", "personagem": "bipe", "texto": "Corra até os bichinhos e espante todos."}]},
+  {"id": "missao-targets", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-targets-1", "personagem": "bipe", "texto": "Veja só! Tem balões de alvo lá no alto."},
+   {"clip": "missao-targets-2", "personagem": "bipe", "texto": "Estoure todos eles."},
+   {"clip": "missao-targets-3", "personagem": "bipe", "texto": "Fique embaixo de cada um e jogue a bolha."}]},
+  {"id": "missao-rescue", "historia": "nave-do-bipe", "falas": [
+   {"clip": "missao-rescue-1", "personagem": "bipe", "texto": "Ai, ai! Tem bichinhos presos nas gaiolas."},
+   {"clip": "missao-rescue-2", "personagem": "bipe", "texto": "Vamos salvar todos eles."},
+   {"clip": "missao-rescue-3", "personagem": "bipe", "texto": "Chegue pertinho de cada gaiola para abrir a porta."}]}
+ ]
+}
