@@ -49,6 +49,7 @@ namespace Bento.Core
             Listen<Signal>(e => Report("signal:" + e.Name, 1));
             Listen<AbilityGranted>(e => Report("ability:" + e.Ability, 1));
             Listen<CheckpointReached>(e => Report("checkpoint:" + e.Id, 1));
+            Listen<ChallengeWon>(e => Report(e.Kind + ":" + e.Id, 1));
             BeginStep();
         }
 
@@ -62,6 +63,16 @@ namespace Bento.Core
             Done = 0;
             Finished = false;
             if (_started && !_disposed) BeginStep();
+        }
+
+        /// <summary>
+        /// Recomeça no que o save guardou, passando antes pelo MissionSaveMap: save de missões antigas cai num lugar
+        /// que existe (passo além do fim volta ao começo da missão). Missão desconhecida: a fase começa do começo.
+        /// </summary>
+        public void RestoreSaved(string missionId, int step)
+        {
+            var (mission, mapped) = MissionSaveMap.Map(_levelId, missionId, step, _missions);
+            if (mission != null) Restore(mission, mapped);
         }
 
         /// <summary>Solta todas as inscrições.</summary>
@@ -96,8 +107,10 @@ namespace Bento.Core
             if (Done >= count) { CloseStep(step); BeginStep(); }
         }
 
+        // Desafio vencido também é "na hora": ganhar a corrida de outra fase não adianta a desta.
         private static bool IsMoment(string key) =>
-            key.StartsWith("zone:", StringComparison.OrdinalIgnoreCase) || key.StartsWith("signal:", StringComparison.OrdinalIgnoreCase);
+            key.StartsWith("zone:", StringComparison.OrdinalIgnoreCase) || key.StartsWith("signal:", StringComparison.OrdinalIgnoreCase)
+            || ChallengeKinds.Is(key);
 
         // Quanto já aconteceu para este objetivo e ainda não foi gasto por um passo anterior igual.
         private int Available(string goal)

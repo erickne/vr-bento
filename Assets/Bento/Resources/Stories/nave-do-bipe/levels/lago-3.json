@@ -407,6 +407,14 @@
    "z": 3.0,
    "yaw": 0,
    "args": "floors=2;look=wood"
+  },
+  {
+   "type": "rescue",
+   "x": -45.0,
+   "y": 1.0,
+   "z": -29.0,
+   "yaw": 0.0,
+   "args": "id=gaiolas;time=30;species=bunny;points=-4,10|-6,1|4,-4|8,1"
   }
  ],
  "missions": [
@@ -414,9 +422,9 @@
    "id": "andar",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 4,
-     "icon": "nut"
+     "goal": "rescue:gaiolas",
+     "count": 1,
+     "icon": "rescue"
     }
    ]
   },

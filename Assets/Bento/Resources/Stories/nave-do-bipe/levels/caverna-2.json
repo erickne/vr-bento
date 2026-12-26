@@ -455,6 +455,14 @@
    "z": 17.55,
    "yaw": 180,
    "args": ""
+  },
+  {
+   "type": "escape",
+   "x": -54.0,
+   "y": 8.0,
+   "z": 25.0,
+   "yaw": 0.0,
+   "args": "id=rocha;speed=4.4;lead=1.5;r=1.4;path=0,0,6|0,0,0|0,-1,-9|0,-4,-25|0,-7,-40|0,-8,-47|0,-8,-53"
   }
  ],
  "missions": [
@@ -512,9 +520,9 @@
    "id": "nave",
    "steps": [
     {
-     "goal": "collect:gear",
-     "count": 2,
-     "icon": "gear"
+     "goal": "escape:rocha",
+     "count": 1,
+     "icon": "escape"
     },
     {
      "goal": "zone:nave",

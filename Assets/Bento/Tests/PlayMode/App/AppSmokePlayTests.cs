@@ -200,6 +200,10 @@ namespace Bento.Tests
                         case "zone": game.Events.Publish(new ZoneEntered { Zone = parts[1] }); break;
                         case "signal": game.Events.Publish(new Signal { Name = parts[1] }); break;
                         case "ability": game.Events.Publish(new AbilityGranted { Ability = parts[1] }); break;
+                        default:
+                            // Desafios do cartão 123 (race, escape, chase, defend): a peça publica que venceu.
+                            if (ChallengeKinds.Is(step.goal)) game.Events.Publish(new ChallengeWon { Kind = parts[0], Id = parts[1] });
+                            break;
                     }
             }
             yield return null;

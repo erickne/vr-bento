@@ -60,6 +60,9 @@ namespace Bento.Mechanics
             _subs.Add(e.Subscribe<AbilityGranted>(a => { if (a.Ability == Ability.Glide) Say("glide", true); }));
             _subs.Add(e.Subscribe<LevelCompleted>(_ => Say("done", true)));
             _subs.Add(e.Subscribe<PlayerRespawned>(_ => Say("again", false)));
+            // Cartão 123: desafio vencido ganha "muito bem"; falhou, "de novo" (falas que já existem).
+            _subs.Add(e.Subscribe<ChallengeWon>(_ => Say("nice", true)));
+            _subs.Add(e.Subscribe<ChallengeFailed>(_ => Say("again", false)));
         }
 
         // Falas que ensinam ou apresentam (cartão 124): tocam uma vez por perfil, nunca de novo ao entrar, tentar outra vez

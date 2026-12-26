@@ -381,6 +381,14 @@
    "z": 24.8,
    "yaw": 0,
    "args": "w=3;signal=cabana"
+  },
+  {
+   "type": "race",
+   "x": -44.0,
+   "y": 0.0,
+   "z": -29.0,
+   "yaw": 0.0,
+   "args": "id=trilha;time=18;rings=0,0|6,-4|13,-1|11,7|3,10"
   }
  ],
  "missions": [
@@ -388,9 +396,9 @@
    "id": "andar",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 5,
-     "icon": "nut"
+     "goal": "race:trilha",
+     "count": 1,
+     "icon": "race"
     }
    ]
   },
