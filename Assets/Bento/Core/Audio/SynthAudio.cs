@@ -31,7 +31,10 @@ namespace Bento.Core
         private const float DuckUpSeconds = 0.6f;       // tempo para voltar
         private const float HeightWindM = 12f;          // subir isto acima do ponto mais baixo: vento no máximo
         private const float HeightWindGain = 0.6f;      // quanto o vento cresce lá em cima
-        private const int LoopSources = 4;              // fontes de lugar tocando ao mesmo tempo
+        private const int LoopSources = 3;              // fontes de lugar tocando ao mesmo tempo
+        private const int SameLoopMax = 2;              // do mesmo laço (24 tochas = 24 fogueiras): só as 2 mais perto soam
+        /// <summary>Corte (Hz) do passa-alta da música: a gravada tem tom contínuo de 50 a 85 Hz que o alto-falante do tablet devolve como "brrr".</summary>
+        public const float MusicHighPassHz = 180f;
         private const float LoopHearM = 14f;            // fonte de lugar mais longe que isto não toca
         private const float LoopRefreshSeconds = 0.25f; // quanto em quanto tempo escolhe as fontes mais perto
         private const float BossStingCooldownS = 5f;
@@ -159,12 +162,14 @@ namespace Bento.Core
             m.transform.SetParent(transform, false);
             _music = NewSource(m);
             _music.loop = true;
+            MusicFilter(_music);
             // Raiz própria, fora dos filhos: o teste antigo conta as fontes sob SynthAudio (máx. 9).
             _ambRoot = new GameObject("SynthAudioAmbience");
             // Segunda fonte de música: a que sai enquanto a nova entra.
             var m2 = new GameObject("MusicCross");
             m2.transform.SetParent(_ambRoot.transform, false);
             _musicOld = NewSource(m2);
+            MusicFilter(_musicOld);
             ApplyMusic();
             _loopSrc = new AudioSource[LoopSources];
             _loopOwner = new int[LoopSources];
@@ -218,6 +223,15 @@ namespace Bento.Core
             _recharge.TryGetValue(r.Tool, out var before);
             _recharge[r.Tool] = r.Left;
             if (before > 0.02f && r.Left <= 0.001f) Play(Cue.BubbleReady, null, 0.7f);
+        }
+
+        // Passa-alta do Unity na fonte da música (as faixas gravadas não mudam; o corte vale para toda música).
+        private static void MusicFilter(AudioSource src)
+        {
+            // Um filtro só por fonte (o Unity não aceita dois): 12 dB por oitava tira o tom de 84 Hz da faixa do título.
+            var hp = src.gameObject.AddComponent<AudioHighPassFilter>();
+            hp.cutoffFrequency = MusicHighPassHz;
+            hp.highpassResonanceQ = 1f;
         }
 
         private static AudioSource NewSource(GameObject go)
@@ -661,7 +675,7 @@ namespace Bento.Core
                 int best = -1; float bestD = LoopHearM * LoopHearM;
                 for (int i = 0; i < _loopAt.Count && hasEar; i++)
                 {
-                    if (Owned(i, s)) continue;
+                    if (Owned(i, s) || SameLoopPlaying(_loopName[i], s)) continue;
                     float d = (_loopAt[i].position - ear).sqrMagnitude;
                     if (d < bestD) { bestD = d; best = i; }
                 }
@@ -676,6 +690,18 @@ namespace Bento.Core
                 src.Play();
             }
             FollowLoops();
+        }
+
+        // Quantas outras fontes já tocam um laço com esse nome (24 tochas juntas somavam num chiado só).
+        private bool SameLoopPlaying(string name, int except)
+        {
+            int c = 0;
+            for (int s = 0; s < _loopOwner.Length; s++)
+            {
+                int o = _loopOwner[s];
+                if (s != except && o >= 0 && o < _loopName.Count && _loopName[o] == name) c++;
+            }
+            return c >= SameLoopMax;
         }
 
         private bool Owned(int loop, int except)

@@ -92,18 +92,11 @@ namespace Bento.Core
             sun.type = LightType.Directional;
             sun.color = theme.SunColor * theme.LightTint;
             sun.intensity = 1f - 0.6f * theme.Dark;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = theme.Dark > 0f ? DimShadowStrength : 1f;
-            sun.shadowBias = 0.05f;
-            sun.shadowNormalBias = 0.4f;
+            SombraSetup.Sun(sun, theme.Dark > 0f ? DimShadowStrength : 1f);
             if (!ToyLook.Off) ToyLook.ApplyLight(Palette.For(theme), sun, theme.Dark);
             else ToyLook.SetCave(0f);
 
-            QualitySettings.shadows = ShadowQuality.All;
-            QualitySettings.shadowResolution = ShadowResolution.High;
-            QualitySettings.shadowProjection = ShadowProjection.StableFit;
-            QualitySettings.shadowCascades = 2;
-            QualitySettings.shadowDistance = 45f;
+            SombraSetup.Quality(SombraSetup.LevelDistanceM);
         }
 
         // Céu do alto: 25% mais escuro e mais saturado que o do horizonte.

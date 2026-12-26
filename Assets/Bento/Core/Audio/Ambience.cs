@@ -17,6 +17,12 @@ namespace Bento.Core
         public const int LayerRate = Synth.SampleRate / 2;
         private const float EdgeFadeSeconds = 0.02f;   // laço antigo: amostra zero nas pontas
         private const float SeamSeconds = 0.5f;         // camadas: meio segundo de emenda cruzada
+        /// <summary>Corte (Hz) do passa-alta de toda camada: o alto-falante do iPad não toca grave, devolve só "brrr".</summary>
+        public const float LayerHighPassHz = 80f;
+        /// <summary>Volume médio (RMS, 0 a 1) máximo de uma camada: o pico fixo deixava as de grave contínuo bem mais altas que o resto.</summary>
+        public const float LayerMaxRms = 0.05f;      // -26 dBFS
+        /// <summary>Volume médio máximo das camadas de zumbido contínuo (caverna, vulcão, espaço): ficam bem baixinho.</summary>
+        public const float DroneMaxRms = 0.03f;      // -30,5 dBFS
 
         private static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
         private static readonly Dictionary<string, AudioClip> LayerCache = new Dictionary<string, AudioClip>();
@@ -132,11 +138,50 @@ namespace Bento.Core
         {
             float seconds = Lengths.TryGetValue(layer, out var s) ? s : LoopSeconds;
             var full = Render(layer, seconds);
+            // sem grave: o que sobra abaixo de 80 Hz só faz o alto-falante zumbir
+            HighPass(full, LayerHighPassHz, Synth.SampleRate);
             // metade da taxa: média de duas em duas (já tira o agudo que não cabe); o pico é acertado depois
             var half = new float[full.Length / 2];
             for (int i = 0; i < half.Length; i++) half[i] = 0.5f * (full[2 * i] + full[2 * i + 1]);
             Normalize(half, PeakVolume);
+            CapRms(half, IsDrone(layer) ? DroneMaxRms : LayerMaxRms);
             return half;
+        }
+
+        /// <summary>Camadas feitas de tom contínuo (zumbido): as que mais cansam o ouvido.</summary>
+        public static bool IsDrone(string layer) => layer == "rumble" || layer == "spacehum" || layer == "lava" || layer == "lavapool";
+
+        /// <summary>Se o volume médio passa de max, abaixa o laço inteiro até max (nunca sobe).</summary>
+        private static void CapRms(float[] d, float max)
+        {
+            float rms = Synth.Rms(d);
+            if (rms <= max || rms <= 1e-6f) return;
+            Synth.Gain(d, max / rms);
+        }
+
+        /// <summary>
+        /// Passa-alta de dois polos, circular: o laço é filtrado três vezes seguidas e fica a do meio, então o fim
+        /// ainda emenda no começo sem degrau.
+        /// </summary>
+        public static void HighPass(float[] d, float hz, int rate)
+        {
+            int n = d.Length;
+            if (n == 0) return;
+            float rc = 1f / (2f * Mathf.PI * hz), dt = 1f / rate, a = rc / (rc + dt);
+            var y = new float[n * 3];
+            for (int i = 0; i < y.Length; i++) y[i] = d[i % n];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float prevX = y[0], prevY = 0f;
+                for (int i = 0; i < y.Length; i++)
+                {
+                    float x = y[i];
+                    prevY = a * (prevY + x - prevX);
+                    prevX = x;
+                    y[i] = prevY;
+                }
+            }
+            System.Array.Copy(y, n, d, 0, n);
         }
 
         /// <summary>Gera a camada em Synth.SampleRate com "seconds" de laço já emendado.</summary>
@@ -164,8 +209,9 @@ namespace Bento.Core
                     break;
                 case "drips": Drips(d, seed, seconds); break;
                 case "rumble":
-                    Hum(d, 55f, 0.5f, 1, seconds); Hum(d, 82.5f, 0.15f, 2, seconds);
-                    Bed(d, seam, seed, 0.008f, 1, 0.35f);
+                    // ronco longe: ruído grave com um tom de 110 Hz por baixo (o de 55 Hz virava "brrr" no alto-falante pequeno)
+                    Hum(d, 110f, 0.06f, 1, seconds); Hum(d, 165f, 0.02f, 2, seconds);
+                    Bed(d, seam, seed, 0.03f, 1, 0.9f);
                     break;
                 case "lava": Lava(d, seam, seed, seconds); break;
                 case "icewind": IceWind(d, seam, seed, seconds); break;
@@ -182,8 +228,8 @@ namespace Bento.Core
                     break;
                 case "bells": Bells(d, seed, seconds); break;
                 case "spacehum":
-                    Hum(d, 50f, 0.45f, 1, seconds); Hum(d, 75f, 0.2f, 2, seconds); Hum(d, 150f, 0.05f, 3, seconds);
-                    Bed(d, seam, seed, 0.02f, 1, 0.25f);
+                    Hum(d, 100f, 0.08f, 1, seconds); Hum(d, 150f, 0.05f, 2, seconds); Hum(d, 200f, 0.02f, 3, seconds);
+                    Bed(d, seam, seed, 0.04f, 1, 0.8f);
                     break;
                 case "blips": Blips(d, seed, seconds); break;
                 case "fire":
@@ -216,13 +262,16 @@ namespace Bento.Core
 
         private static void Insects(float[] d, int seam, int seed)
         {
-            // zumbido de bichinhos: ruído agudo bem baixo, pulsando 30 vezes por segundo, que vai e vem
+            // bichinhos ao longe: chiado agudo bem fino que vai e vem devagar (duas ondas lentas, nada de pulsar rápido).
+            // Antes o chiado pulsava 30 vezes por segundo: era o "brrrrr" que a criança ouvia na floresta.
             var bed = new float[d.Length];
             Bed(bed, seam, seed, 0.9f, 3, 0.12f);
+            HighPass(bed, 3000f, Synth.SampleRate);
             for (int i = 0; i < d.Length; i++)
             {
-                float t = (float)i / Synth.SampleRate;
-                d[i] += bed[i] * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 30f * t));
+                float t = (float)i / d.Length;
+                float swell = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 2f * t) * Mathf.Sin(2f * Mathf.PI * 3f * t + 1f);
+                d[i] += bed[i] * swell * swell * 2f;
             }
         }
 
@@ -263,9 +312,9 @@ namespace Bento.Core
 
         private static void Lava(float[] d, int seam, int seed, float seconds)
         {
-            Hum(d, 40f, 0.45f, 1, seconds);
-            Hum(d, 60f, 0.15f, 2, seconds);
-            Bed(d, seam, seed, 0.015f, 2, 0.35f);
+            Hum(d, 100f, 0.06f, 1, seconds);
+            Hum(d, 120f, 0.03f, 2, seconds);
+            Bed(d, seam, seed, 0.03f, 2, 0.9f);
             var rng = new System.Random(seed + 5);
             int count = (int)(seconds * 1.5f);
             for (int i = 0; i < count; i++)

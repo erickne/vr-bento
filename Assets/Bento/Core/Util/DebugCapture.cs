@@ -85,7 +85,8 @@ namespace Bento.Core
                    + " aaTela=" + QualitySettings.antiAliasing + " vsync=" + QualitySettings.vSyncCount + " alvoFps=" + Application.targetFrameRate
                    + " grafico=" + Grafico.Tier + " escolhido=" + Grafico.Chosen + " guardado=" + Grafico.Saved + " travado=" + Grafico.Locked
                    + " msaaRT4=" + SystemInfo.GetRenderTextureSupportedMSAASampleCount(new RenderTextureDescriptor(256, 256, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4 })
-                   + " logoUnity=" + (SplashScreen.isFinished ? "acabou" : "na frente");
+                   + " logoUnity=" + (SplashScreen.isFinished ? "acabou" : "na frente")
+                   + " " + GogglesDisplay.XrLine() + " " + CameraRects();
         }
 
         /// <summary>Carimbo de tempo: segundos reais desde a abertura e quadro.</summary>
@@ -158,11 +159,28 @@ namespace Bento.Core
                    + " hdr=" + cam.allowHDR + " ordem=" + cam.depth + " ligada=" + cam.isActiveAndEnabled;
         }
 
+        /// <summary>Retângulo (rect) e pixels de cada câmera ligada: metade da largura na tela indica imagem dividida.</summary>
+        public static string CameraRects()
+        {
+            var sb = new System.Text.StringBuilder("cameras=");
+            var all = Camera.allCameras;
+            for (var i = 0; i < all.Length; i++)
+            {
+                var c = all[i];
+                if (i > 0) sb.Append(',');
+                sb.Append(c.name).Append("[rect=").Append(c.rect.x.ToString("0.##")).Append(' ').Append(c.rect.y.ToString("0.##")).Append(' ')
+                  .Append(c.rect.width.ToString("0.##")).Append('x').Append(c.rect.height.ToString("0.##"))
+                  .Append(" px=").Append(c.pixelWidth).Append('x').Append(c.pixelHeight)
+                  .Append(" olho=").Append(c.stereoTargetEye).Append(']');
+            }
+            return sb.ToString();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
             if (!On) return;
-            Info("abertura do app: logo do Unity " + (SplashScreen.isFinished ? "já acabou" : "na frente"));
+            Info("abertura do app: logo do Unity " + (SplashScreen.isFinished ? "já acabou" : "na frente") + " " + GogglesDisplay.XrLine() + " " + CameraRects());
             Runner().WatchBoot();
         }
     }

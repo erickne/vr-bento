@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEditor.XR.Management;
 using UnityEditor.XR.Management.Metadata;
@@ -118,6 +119,55 @@ namespace VrBento.EditorTools
             var manager = all.SettingsForBuildTarget(group).AssignedSettings;
             if (!XRPackageMetadataStore.AssignLoader(manager, CardboardLoader, group))
                 Debug.LogError($"VrBento: não consegui ativar o Cardboard para {group}.");
+            KeepXrOffAtBoot(all, group);
+        }
+
+        /// <summary>
+        /// O óculos nunca sobe sozinho: o XR não inicia na abertura do app (a tela abria dividida e só se corrigia
+        /// um segundo depois). Quem liga é <c>GogglesDisplay.Set(true)</c>, quando a criança aperta o botão do óculos.
+        /// Chamado por Configure (toda compilação passa por ele) e pelo teste Som120.
+        /// </summary>
+        public static void KeepXrOffAtBoot(XRGeneralSettingsPerBuildTarget all, BuildTargetGroup group)
+        {
+            var general = all.SettingsForBuildTarget(group);
+            if (general == null) return;
+            var changed = general.InitManagerOnStart;
+            general.InitManagerOnStart = false;
+            var manager = general.AssignedSettings;
+            if (manager != null)
+            {
+                changed |= manager.automaticLoading || manager.automaticRunning;
+                manager.automaticLoading = false;
+                manager.automaticRunning = false;
+                EditorUtility.SetDirty(manager);
+            }
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(all);
+            if (changed) Debug.Log($"VrBento: XR desligado na abertura para {group}.");
+        }
+
+        /// <summary>Verdadeiro se o XR de {group} está configurado para NÃO iniciar na abertura (usado pelo teste).</summary>
+        public static bool XrOffAtBoot(BuildTargetGroup group)
+        {
+            if (!EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget all)) return true;
+            var general = all.SettingsForBuildTarget(group);
+            if (general == null) return true;
+            var manager = general.AssignedSettings;
+            return !general.InitManagerOnStart && (manager == null || (!manager.automaticLoading && !manager.automaticRunning));
+        }
+    }
+
+    /// <summary>Antes de qualquer compilação do app: garante que o XR não inicia na abertura (mesmo sem rodar Configure).</summary>
+    public class XrBootGuard : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (!EditorBuildSettings.TryGetConfigObject(XRGeneralSettings.k_SettingsKey, out XRGeneralSettingsPerBuildTarget all)) return;
+            foreach (var group in new[] { BuildTargetGroup.Android, BuildTargetGroup.iOS })
+                if (all.HasSettingsForBuildTarget(group)) ProjectSetup.KeepXrOffAtBoot(all, group);
+            AssetDatabase.SaveAssets();
         }
     }
 }
