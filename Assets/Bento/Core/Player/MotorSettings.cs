@@ -3,8 +3,8 @@ namespace Bento.Core
     /// <summary>Números de ajuste do jeito de andar e pular. Os padrões foram pensados para uma criança de 6 anos.</summary>
     public sealed class MotorSettings
     {
-        /// <summary>Velocidade andando, em m/s.</summary>
-        public float WalkSpeed = 3.5f;
+        /// <summary>Velocidade andando, em m/s. 4,1 (pedido do pai: andar um pouco mais rápido; eram 3,5).</summary>
+        public float WalkSpeed = 4.1f;
         /// <summary>Velocidade correndo, em m/s.</summary>
         public float RunSpeed = 5.5f;
         /// <summary>Quão rápido chega na velocidade alvo, em m/s².</summary>

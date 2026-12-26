@@ -31,7 +31,7 @@ namespace Bento.Core
         private const float BankDegPerTurn = 0.0045f;     // graus de deitar na curva por (grau/s · m/s)
         private const float MaxBankDegrees = 12f;
         private const float HalfStrideM = 0.16f;          // meio passo mais longo (a perna é curta)
-        private const float MaxStepRate = 20f;            // rad/s de fase: acima disso o passo desliza um pouco
+        private const float MaxStepRate = 22f;            // rad/s de fase: acima disso o passo desliza um pouco
         private const float WalkLiftM = 0.065f;           // altura do pé no meio do passo
         private const float RunLiftM = 0.13f;
         private const float RunBounceM = 0.035f;          // correndo, o corpo sobe no voo da passada
