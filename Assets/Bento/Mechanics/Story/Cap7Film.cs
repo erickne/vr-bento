@@ -60,11 +60,11 @@ namespace Bento.Mechanics
             var across = Vector3.Cross(Vector3.up, CamDir);
             _fallDir = (-across * 0.8f - CamDir * 0.6f).normalized;
             _tipAxis = Vector3.Cross(Vector3.up, _fallDir);
-            _land = Film.Ground(_rest) + Vector3.up * 0.55f;
+            _land = Film.Ground(HeroAt - across * 3.6f + Ahead * 1.5f) + Vector3.up * 0.55f;
             _skidTo = _land + FilmKit.Flat(_fallDir, Vector3.forward) * SkidM;
             _fallFrom = _land - _fallDir * FallAcrossM + Vector3.up * FallHeightM;
             _lieRot = Quaternion.AngleAxis(LieDeg, _tipAxis) * Quaternion.LookRotation(FilmKit.Flat(_fallDir, Vector3.forward)) * Quaternion.Euler(0f, 0f, 0f);
-            _crashCam = Film.Ground(Pair + CamDir * 13f) + Vector3.up * 1.6f;
+            _crashCam = Pair + CamDir * 9f - across * 1.2f + Vector3.up * 0.9f;
             // Árvores gigantes atrás da nave e do par (do lado oposto à câmera): o mundo ficou enorme.
             for (var i = 0; i < Giants.Length; i++)
             {
@@ -255,8 +255,8 @@ namespace Bento.Mechanics
             var side = Vector3.Cross(Vector3.up, dir);
             var away = Vector3.Dot(side, _skidTo - HeroAt) > 0f ? -side : side;
             var from = HeroAt - dir * 2.6f + away * 1.2f + Vector3.up * 1.5f;
-            var to = HeroAt - dir * 5.5f + away * 2.2f + Vector3.up * 3.8f;
-            var look = Vector3.Lerp(HeroAt + Vector3.up + dir * 2.5f, Vector3.Lerp(HeroAt, GearAt, 0.4f) + Vector3.up, k);
+            var to = HeroAt - dir * 4.6f + away * 1.8f + Vector3.up * 2.6f;
+            var look = Vector3.Lerp(HeroAt + Vector3.up + dir * 2.5f, Vector3.Lerp(HeroAt, GearAt, 0.4f) + Vector3.up * 0.3f, k);
             Film.Aim(HeroAt + Vector3.up * 1.2f, Vector3.Lerp(from, to, k), look);
         }
 

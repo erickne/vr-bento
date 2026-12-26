@@ -11,7 +11,7 @@ namespace Bento.Mechanics
     public sealed class Cap8Film : ChapterFilm
     {
         private static readonly float[] MinS = { 5f, 4.5f, 3.2f };
-        private const float VolcanoM = 95f, VolcanoScale = 2.2f;
+        private const float VolcanoM = 80f, VolcanoScale = 3f;
         private const float KingScale = 7f;
         private const int Orbit = 6;
         private const float OrbitM = 9f;
@@ -41,7 +41,7 @@ namespace Bento.Mechanics
             StagePair();
             _dir = FilmKit.Flat(-CamDir + Right * 0.25f, Ahead);
             _far = HeroAt + _dir * VolcanoM;
-            var baseY = HeroAt.y - 12f;
+            var baseY = HeroAt.y - 24f;   // nas nuvens o chão é alto: o vulcão sobe de lá de baixo
             Film.Prop("volcano", new Vector3(_far.x, baseY, _far.z), 0f, VolcanoScale);
             _kingAt = new Vector3(_far.x, baseY + 14f * VolcanoScale - 1f, _far.z);
             _king = Film.Prop("magma", _kingAt, Quaternion.LookRotation(-_dir).eulerAngles.y, KingScale);
@@ -55,15 +55,15 @@ namespace Bento.Mechanics
             _kingGlow = Film.Lamp("KingGlow", _kingAt + Vector3.up * 8f - _dir * 6f, Ember, 40f, 4f);
             _flash = Film.Lamp("Lightning", Pair + Vector3.up * 30f + _dir * 20f, Lightning, 120f, 0f);
             Film.Sky(false, Storm);
-            Film.Fog(40f, 220f);
+            Film.Fog(260f, 900f);         // a neblina branca das nuvens apagaria o vulcão
         }
 
         /// <inheritdoc/>
         public override void Enter(int shot)
         {
             if (shot == 0) PlacePair(_dir);
-            if (shot == 1) { Film.PlaceHero(HeroAt, HeroAt + _dir); Film.StageBipe(BipeAt, HeroHead); }
-            if (shot == 2) Film.PlaceHero(HeroAt, BipeAt);
+            if (shot == 1) { Film.PlaceHero(HeroAt, HeroAt + CamDir); Film.StageBipe(BipeAt, BipeAt + CamDir * 3f - Right); }
+            if (shot == 2) { Film.PlaceHero(HeroAt, HeroAt + CamDir * 3f + Right); Film.StageBipe(BipeAt, HeroHead); }
         }
 
         /// <inheritdoc/>

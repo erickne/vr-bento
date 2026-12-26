@@ -54,7 +54,7 @@ namespace Bento.Mechanics
             _deer = Friend("deer", -across * 3.6f - CamDir * 0.6f, 0.9f);
             _zuca = Friend("zuca", -across * 2.2f + CamDir * 0.9f, 1f);
             _ferrugem = Friend("ferrugem", across * 2.3f + CamDir * 0.9f, 1f);
-            _bunny = Friend("bunny", across * 3.4f - CamDir * 0.3f, 1f);
+            _bunny = Friend("bunny", across * 1.6f + CamDir * 1.4f, 1f);
             Friend("alien", -across * 4.4f + CamDir * 0.5f, 1f);
             _saucer = Film.Prop("saucer", Pair + across * 4.6f - CamDir * 1.2f + Vector3.up * 3.6f, 0f, 1.3f);
             Film.Cast(Narration.Zuca, _zuca, 1.5f, 0.5f);
@@ -130,8 +130,8 @@ namespace Bento.Mechanics
             var face = _focus.position + Vector3.up * (_focus == _bunny ? 0.55f : _focus == _ferrugem ? 1.1f : 0.95f);
             var toPair = FilmKit.Flat(Pair - _focus.position, CamDir);
             var dir = FilmKit.Flat(toPair + CamDir * 0.8f, CamDir);
-            var near = _focus == _bunny ? 1.6f : 2.2f;
-            Film.Aim(face, face + dir * near + Vector3.up * 0.15f, face - Vector3.up * 0.05f);
+            var near = _focus == _bunny ? 1.8f : 2.2f;
+            Film.Aim(face, face + dir * near + Vector3.up * 0.4f, face - Vector3.up * 0.05f);
         }
 
         // Tomada 3: o Bipe na porta conta; no fim da fala ele entra, e a nave acende.
@@ -181,8 +181,8 @@ namespace Bento.Mechanics
             if (_fxT <= 0f)
             {
                 _fxT = FireworkEveryS;
-                var at = Pair - CamDir * 14f + Vector3.up * Random.Range(14f, 24f) + Vector3.Cross(Vector3.up, CamDir) * Random.Range(-12f, 12f);
-                Burst.Play(Film.Root, at, Party[Random.Range(0, Party.Length)], 30, 7f, 1.2f, 0.25f, 1.5f);
+                var at = Pair - CamDir * 8f + Vector3.up * Random.Range(9f, 15f) + Vector3.Cross(Vector3.up, CamDir) * Random.Range(-7f, 7f);
+                Burst.Play(Film.Root, at, Party[Random.Range(0, Party.Length)], 60, 6f, 1.4f, 0.5f, 1.5f);
                 if (_fwLamp == null) _fwLamp = Film.Lamp("Firework", at, Gold, 25f, 0f);
                 _fwLamp.transform.position = at;
                 _fwLamp.color = Party[Random.Range(0, Party.Length)];
@@ -190,7 +190,7 @@ namespace Bento.Mechanics
             }
             if (_fwLamp != null) _fwLamp.intensity = 2.5f * Mathf.Clamp01(1f - (FireworkEveryS - _fxT) / 0.35f);
             var cam = Pair + CamDir * 4f + Vector3.up * 1f;
-            Film.Aim(Pair, cam, Pair - CamDir * 14f + Vector3.up * 16f);
+            Film.Aim(Pair, cam, Pair - CamDir * 8f + Vector3.up * 11f);
         }
 
         private void Smoke(float dt)
