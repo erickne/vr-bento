@@ -44,6 +44,9 @@ namespace Bento.Core
             _events?.Publish(new AbilityGranted { Ability = ability });
         }
 
+        /// <summary>Tira as habilidades permanentes (o perfil aberto devolve as dele).</summary>
+        public void RevokeAll() => _permanent.Clear();
+
         /// <summary>Efeito temporário. O mesmo stat pego de novo renova o tempo, não acumula.</summary>
         public void AddBuff(string stat, float multiplier, float seconds)
         {

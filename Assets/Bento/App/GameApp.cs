@@ -546,6 +546,9 @@ namespace Bento.App
             JourneyRestart.Run(_store, _slot);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
+            // Cada perfil é só dele: a memória do perfil jogado antes não vaza para o que abre agora (perfil novo sai do zero).
+            Game.Inventory.Clear();
+            Game.Player.Abilities.RevokeAll();
             Game.Items.Configure(BarMode.Free, Game.Inventory);
             Game.Items.ClearBarChoices();   // as escolhas da barra são de cada perfil
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
