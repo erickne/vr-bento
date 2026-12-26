@@ -146,7 +146,7 @@ def prepare_store_project(profile_name, sha, build_number)
   UI.user_error!("Export do Unity não encontrado em #{src} (exporte o Xcode pelo Unity)") unless File.exist?(File.join(src, "Unity-iPhone.xcodeproj"))
   FileUtils.rm_rf(WORK_DIR)
   FileUtils.mkdir_p(WORK_DIR)
-  sh("rsync", "-a", "--exclude", "build", "#{src}/", "#{WORK_DIR}/")
+  sh("rsync", "-a", "--exclude", "/build", "#{src}/", "#{WORK_DIR}/")
   apply_store_icon
 
   project_path = File.join(WORK_DIR, "Unity-iPhone.xcodeproj")
