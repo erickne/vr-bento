@@ -67,6 +67,8 @@ end
 # Keychain efêmero só deste app: evita errSecInternalComponent em sessão headless e não
 # mexe nos keychains de outros apps (skillforge-ci, dina-ci...). Não vira o keychain padrão.
 def setup_ci_keychain
+  # Guarda a lista ANTES de criar: create_keychain já acrescenta o novo keychain a ela.
+  @original_keychains ||= user_keychain_list
   path = File.expand_path("~/Library/Keychains/#{KEYCHAIN_NAME}")
   delete_keychain(name: KEYCHAIN_NAME) if File.exist?(path)
   create_keychain(
@@ -163,6 +165,23 @@ default_platform(:ios)
 platform :ios do
   after_all { |_lane| restore_keychain_search_list }
   error { |_lane, _exception| restore_keychain_search_list }
+
+  desc "ESCREVE no match compartilhado: cria só o profile appstore do vr-bento (reusa o cert existente). Só sob pedido."
+  lane :certs do
+    api_key = asc_api_key
+    UI.user_error!("MATCH_PASSWORD não definido") if ENV["MATCH_PASSWORD"].to_s.empty?
+    ci_path = setup_ci_keychain
+    restrict_keychain_search_list(ci_path)
+    # Sem force: nunca regenera cert nem profiles dos outros apps.
+    match(
+      type: "appstore",
+      app_identifier: BUNDLE_ID,
+      api_key: api_key,
+      readonly: false,
+      keychain_name: KEYCHAIN_NAME,
+      keychain_password: KEYCHAIN_PASSWORD,
+    )
+  end
 
   desc "Gera o .ipa assinado (match readonly) a partir do export do Unity, sem enviar nada"
   lane :build do
