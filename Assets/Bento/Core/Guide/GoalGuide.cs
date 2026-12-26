@@ -18,6 +18,11 @@ namespace Bento.Core
         private const float BeaconBobHz = 1.4f;
         private const float CompassRadiusM = 1.3f;     // distância da setinha aos pés
         private const float CompassHideM = 2.5f;         // perto do alvo a setinha some
+        private const float HeadGapM = 0.6f;           // folga entre a ponta da seta e o topo da cabeça (antena e chapéu contam)
+        private const float MaxLiftM = 1.6f;           // a seta nunca sobe mais que isto por causa de um robô (não sai do quadro)
+        private const float OverRobotRadiusM = 1.2f;   // robô a esta distância (no chão) do alvo pode bater na seta
+        private const float LiftRiseS = 0.1f;
+        private const float LiftFallS = 0.35f;
         private const int ZTestAlways = 8;
         private const string FallbackCheckpoint = "checkpoint:*";
         private const string FallbackZone = "zone:*";
@@ -29,6 +34,9 @@ namespace Bento.Core
         private readonly List<MechanicBehaviour> _pieces = new List<MechanicBehaviour>();
         private Transform _beacon;
         private Transform _compass;
+        private readonly List<PlayerAvatar> _robots = new List<PlayerAvatar>();
+        private float _tipBelowM = 0.6f;     // do pivô da seta grande até a ponta
+        private float _lift, _liftVel;
         private string _goal;
         private float _scan;
 
@@ -66,6 +74,10 @@ namespace Bento.Core
 
             _beacon = Arrow("Beacon", paint, 0.9f);
             _beacon.localRotation = Quaternion.Euler(180f, 0f, 0f);   // ponta para baixo
+            // A ponta fica abaixo do pivô: medida nos desenhos, para a folga da cabeça ser exata.
+            var low = float.MaxValue;
+            foreach (var r in _beacon.GetComponentsInChildren<Renderer>()) low = Mathf.Min(low, r.bounds.min.y);
+            if (low < float.MaxValue) _tipBelowM = Mathf.Max(0.2f, _beacon.position.y - low);
             _compass = Arrow("Compass", paint, 0.45f);
             _beacon.gameObject.SetActive(false);
             _compass.gameObject.SetActive(false);
@@ -107,7 +119,13 @@ namespace Bento.Core
             // O alvo sumiu (foi pego, desligou) ou deixou de responder: procura outro já, sem esperar a volta.
             // (object) para ver também o alvo destruído, que o Unity diz ser null; sem alvo, a volta normal procura.
             var lost = (object)Target != null && (Target == null || !Target.isActiveAndEnabled || !Target.Answers(ActiveGoal));
-            if (_scan <= 0f || (lost && !string.IsNullOrEmpty(_goal))) { _scan = ScanEverySeconds; Target = Find(); }
+            if (_scan <= 0f || (lost && !string.IsNullOrEmpty(_goal)))
+            {
+                _scan = ScanEverySeconds;
+                Target = Find();
+                // Os robôs da partida (a criança e o amigo): a seta se afasta da cabeça de quem estiver embaixo dela.
+                if (transform.parent != null) transform.parent.GetComponentsInChildren(true, _robots);
+            }
             if (Target == null || !Target.isActiveAndEnabled || _game.Player == null)
             {
                 _beacon.gameObject.SetActive(false);
@@ -118,7 +136,21 @@ namespace Bento.Core
             var at = Target.transform.position;
             var bob = Mathf.Abs(Mathf.Sin(Time.time * Mathf.PI * BeaconBobHz)) * BeaconBobM;
             _beacon.gameObject.SetActive(true);
-            _beacon.position = at + Vector3.up * (BeaconHeightM + bob);
+            // Robô embaixo da seta (a criança parada no alvo, pulando, o amigo): a ponta fica HeadGapM acima do topo real
+            // da cabeça, com antena e chapéu. Sobe rápido e desce devagar para não tremer.
+            var wanted = 0f;
+            foreach (var robot in _robots)
+            {
+                if (robot == null || !robot.ShownInWorld) continue;
+                var off = robot.transform.position - at;
+                off.y = 0f;
+                if (off.magnitude > OverRobotRadiusM) continue;
+                var pivot = robot.TopY() + HeadGapM + _tipBelowM;
+                wanted = Mathf.Max(wanted, pivot - (at.y + BeaconHeightM));
+            }
+            wanted = Mathf.Clamp(wanted, 0f, MaxLiftM);
+            _lift = Mathf.SmoothDamp(_lift, wanted, ref _liftVel, wanted > _lift ? LiftRiseS : LiftFallS);
+            _beacon.position = at + Vector3.up * (BeaconHeightM + _lift + bob);
             _beacon.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
 
             var feet = _game.Player.Center;
