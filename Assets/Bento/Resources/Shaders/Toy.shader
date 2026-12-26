@@ -26,6 +26,10 @@ Shader "Bento/Toy"
         // para a criança reconhecer o robô, o Bipe e o amarelo de mexer em qualquer bioma.
         _Neutral ("Neutral light", Range(0,1)) = 0
         _TexAmount ("Texture Amount", Range(0,1)) = 1
+        // Estêncil (só o macacão inteiro usa): a cor escreve _SRef e o contorno só desenha onde não há macacão, para as peças lerem como uma só.
+        _SRef ("Stencil ref", Float) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _SComp ("Stencil comp (contorno)", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _SPass ("Stencil pass (cor)", Float) = 0
     }
     SubShader
     {
@@ -33,6 +37,7 @@ Shader "Bento/Toy"
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
+            Stencil { Ref [_SRef] Comp Always Pass [_SPass] }
             // Sem descarte de face: morros de fundo e folhas são vistos por dentro; a normal vira para a câmera.
             Cull Off
             ZTest [_ZTest]
@@ -336,6 +341,7 @@ Shader "Bento/Toy"
             Cull Front
             ZWrite On
             Offset 2, 2
+            Stencil { Ref [_SRef] Comp [_SComp] }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

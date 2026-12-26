@@ -10,11 +10,13 @@ namespace Bento.Core
     /// </summary>
     public static class Shapes
     {
-        private const int BallRings = 12;
-        private const int BallSegments = 18;
-        private const int BoxGrid = 5;          // quadradinhos por lado de cada face da caixa
-        private const int LimbSegments = 12;
-        private const int CapRings = 4;
+        /// <summary>Verdadeiro só nas imagens de loja: malhas com muito mais segmentos (quinas lisas). Fica falso no jogo.</summary>
+        public static bool Fine;
+        private static int BallRings => Fine ? 40 : 12;
+        private static int BallSegments => Fine ? 64 : 18;
+        private static int BoxGrid => Fine ? 28 : 5;     // quadradinhos por lado de cada face da caixa
+        private static int LimbSegments => Fine ? 48 : 12;
+        private static int CapRings => Fine ? 14 : 4;
         private const float ShadeLow = 0.8f;    // cor dos vértices na barriga
         private const float GlossLow = 0.74f;
         private const float GlossSpot = 0.16f;  // quanto o brilho soma no ponto mais claro
@@ -72,6 +74,7 @@ namespace Bento.Core
 
         private static Mesh Cached(string key, System.Func<Mesh> make)
         {
+            if (Fine) key = "fino" + key;
             if (Meshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
             mesh = make();
             mesh.name = key;

@@ -42,23 +42,30 @@ namespace Bento.Tests
             var game = app.Game;
             game.Player.Frozen = true;
 
-            // ---------- Ícone: rosto de três quartos, fundo transparente (o degradê entra depois) ----------
+            var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var keepShadows = new LightShadows[lights.Length];
+            for (var i = 0; i < lights.Length; i++) keepShadows[i] = lights[i].shadows;
+
+            // ---------- Ícone: rosto sorrindo de três quartos, malhas finas, sem sombra projetada (o fundo entra depois) ----------
+            for (var i = 0; i < lights.Length; i++) lights[i].shadows = LightShadows.None;
+            Shapes.Fine = true;
             var root = new GameObject("IconRoot").transform;
             root.position = new Vector3(0f, -500f, 0f);
             var avatar = PlayerAvatar.Create(root);
-            avatar.transform.localRotation = Quaternion.Euler(0f, 24f, 0f);
+            avatar.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
+            avatar.Portrait();
+            Shapes.Fine = false;
             var cgo = new GameObject("IconCamera");
             var cam = cgo.AddComponent<Camera>();
             cam.enabled = false;
-            cam.orthographic = false;
-            cam.fieldOfView = 26f;   // perspectiva suave: o rosto não distorce
+            cam.fieldOfView = 26f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
             cam.nearClipPlane = 0.1f; cam.farClipPlane = 30f;
             cam.allowMSAA = true; cam.allowHDR = false;
             cam.aspect = 1f;
-            var focus = root.position + new Vector3(0f, 0.93f, 0.1f);
-            cam.transform.position = focus + new Vector3(0f, 0.04f, 1.8f);
+            var focus = root.position + new Vector3(0f, 0.945f, 0.1f);
+            cam.transform.position = focus + new Vector3(0f, 0.02f, 1.38f);
             cam.transform.rotation = Quaternion.LookRotation(focus - cam.transform.position, Vector3.up);
             yield return null;
             var rt = PreviewShot.Create("Icone", IconPx, IconPx, 8);
@@ -66,76 +73,91 @@ namespace Bento.Tests
             Write(rt, Path.Combine(dir, "icone-robo-2048.pam"), true);
             PreviewShot.Release(rt);
             Object.Destroy(cgo); Object.Destroy(root.gameObject);
+            for (var i = 0; i < lights.Length; i++) lights[i].shadows = keepShadows[i];
 
-            // ---------- Abertura: floresta, robô, Bipe e a nave no meio ----------
-            var body = game.Player.Body;
-            var start = body.position;
-            var fwd = Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized;
-            var right = Vector3.Cross(Vector3.up, fwd);
-            var robotAt = start + fwd * 9f - right * 0.5f;   // fora da linha de moedas do nível
-            var camPos = start - fwd * 3.2f;
-            var toCam = camPos - robotAt; toCam.y = 0f;
-            game.Player.Teleport(robotAt, Quaternion.LookRotation(toCam.normalized + right * 0.35f).eulerAngles.y);
-            yield return null;
-            var ground = robotAt.y;   // o raio para baixo acerta enfeites no alto; o pé do robô é o chão certo
-            var shipAt = start + fwd * 9.8f + right * 1.3f;
-            shipAt.y = ground;
-            var ship = BuildShip(shipAt);
+            // ---------- Abertura: palco da floresta do título, com o robô acenando, o Bipe e a nave ----------
             var bipe = Object.FindFirstObjectByType<Bipe>();
-            var gcam = game.Camera.Camera;
-            gcam.fieldOfView = 30f;
-            gcam.aspect = (float)SplashW / SplashH;
-            gcam.transform.position = new Vector3(camPos.x, ground + 1.6f, camPos.z);
-            var centre = (robotAt + shipAt) * 0.5f;
-            var aim = new Vector3(centre.x, ground + 1.35f, centre.z);
-            gcam.transform.rotation = Quaternion.LookRotation(aim - gcam.transform.position, Vector3.up);
+            var stage = TitleStage.Create(null, new[] { new Color(1f, 0.6f, 0.2f), new Color(0.3f, 0.55f, 0.95f), new Color(0.65f, 0.4f, 0.85f) });
+            yield return new WaitForSeconds(2.5f);
+            foreach (var t in stage.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Pedestal") || t.name == "BigRobot" || t.name == "Ship" || t.name == "Stars") t.gameObject.SetActive(false);
+            var o = stage.transform.position;
+            Vector3 At(float x, float y, float z) => o + new Vector3(x, y, z);
+
+            foreach (var l in lights)
+                if (l.type == LightType.Directional)
+                {
+                    l.color = new Color(1f, 0.93f, 0.8f);   // luz quente de tarde
+                    l.transform.rotation = Quaternion.Euler(38f, 32f, 0f);
+                    l.shadows = LightShadows.Soft; l.shadowStrength = 0.6f;
+                }
+
+            Shapes.Fine = true;
+            var robotRoot = new GameObject("RoboAbertura").transform;
+            robotRoot.position = At(0f, 0f, -0.6f);
+            var robot = PlayerAvatar.Create(robotRoot);
+            robot.transform.localRotation = Quaternion.Euler(0f, 168f, 0f);
+            robot.Portrait();
+            foreach (var t in robot.GetComponentsInChildren<Transform>()) if (t.name == "ArmR") t.localRotation = Quaternion.Euler(0f, 0f, 158f);
+            BuildRocket(At(1.1f, 0f, 0.3f), 18f);
+            Shapes.Fine = false;
+
+            var camPos = At(0.1f, 1.0f, -10.8f);
+            var bipeAt = At(-0.7f, 1.4f, -0.9f);
             if (bipe != null)
             {
-                bipe.transform.position = robotAt + right * 0.4f - fwd * 0.6f + Vector3.up * (ground - robotAt.y + 1.75f);
-                foreach (var t in bipe.GetComponentsInChildren<Transform>(true)) if (t.name == "Balloon") t.gameObject.SetActive(false);   // sem balão: nada de HUD
+                bipe.transform.position = bipeAt;
+                foreach (var t in bipe.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name == "Balloon") t.gameObject.SetActive(false);   // sem balão: nada de HUD
+                    if (t.name == "Visual") t.rotation = Quaternion.LookRotation((camPos - bipeAt).normalized);   // de frente para a câmera
+                }
             }
-            // Tira do quadro o que é de jogo (setas de missão, porcas do caminho): a imagem da loja não é um HUD.
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
-            {
-                var n = t.name.ToLowerInvariant();
-                if (n.Contains("arrow") || n.Contains("marker") || n.Contains("nut") || n.Contains("coin") || n.Contains("pointer") || n.Contains("beacon") || n.Contains("quest") || n.Contains("checkpoint") || n.Contains("zone") || n.Contains("gate") || n.Contains("lever") || n.Contains("goalguide") || n.Contains("compass") || n.Contains("movetrail") || n.Contains("footprints"))
-                t.gameObject.SetActive(false);
-            }
+            var scam = stage.Camera;
+            scam.enabled = false;
+            scam.fieldOfView = 30f;
+            scam.aspect = (float)SplashW / SplashH;
+            scam.transform.position = camPos;
+            scam.transform.rotation = Quaternion.LookRotation(At(0.2f, 1.0f, 0f) - camPos, Vector3.up);
             var srt = PreviewShot.Create("Abertura", SplashW, SplashH, 4);
-            var keepTarget = gcam.targetTexture;
-            gcam.targetTexture = srt;
-            gcam.Render();
-            gcam.targetTexture = keepTarget;
+            var keepTarget = scam.targetTexture;
+            scam.targetTexture = srt;
+            scam.Render();
+            scam.targetTexture = keepTarget;
             Write(srt, Path.Combine(dir, "splash-2732x2048.ppm"), false);
             PreviewShot.Release(srt);
-            Object.Destroy(ship.gameObject);
 
+            Object.Destroy(stage.gameObject);
             Object.Destroy(app.gameObject);
             yield return null; yield return null;
             Grafico.Tier = keepTier; Grafico.Locked = keepLock;
         }
 
-        // A nave do Bipe: a mesma forma da do palco do título (o foguete branco e vermelho).
-        private static Transform BuildShip(Vector3 at)
+        // Foguete de brinquedo: cápsula lisa, nariz em cone, vigia redonda com aro, três nadadeiras arredondadas, faixa e bocal.
+        // Mesmas peças e mesmo contorno dos personagens; 1,9 m, perto de 1,6 vez o robô.
+        private static Transform BuildRocket(Vector3 at, float yaw)
         {
-            const float height = 4.5f, radius = 0.9f;
-            var white = new Color(0.93f, 0.94f, 0.97f); var red = new Color(0.9f, 0.25f, 0.2f); var glass = new Color(0.35f, 0.75f, 0.95f);
-            var ship = new GameObject("Ship").transform;
-            ship.position = at;
-            ship.rotation = Quaternion.Euler(0f, 200f, -4f);
-            Art.Part(PrimitiveType.Cylinder, ship, new Vector3(0f, height * 0.45f, 0f), new Vector3(radius * 2f, height * 0.32f, radius * 2f), white);
-            Art.Cone(ship, new Vector3(0f, height * 0.77f, 0f), new Vector3(radius * 2f, height * 0.23f, radius * 2f), red);
-            Art.Part(PrimitiveType.Cylinder, ship, new Vector3(0f, height * 0.1f, 0f), new Vector3(radius * 1.3f, height * 0.04f, radius * 1.3f), new Color(0.3f, 0.3f, 0.36f));
-            Art.Part(PrimitiveType.Sphere, ship, new Vector3(0f, height * 0.55f, -radius * 0.9f), new Vector3(0.7f, 0.7f, 0.25f), glass);
+            var white = new Color(0.97f, 0.97f, 0.99f); var red = new Color(0.92f, 0.27f, 0.24f);
+            var blue = new Color(0.25f, 0.5f, 0.95f); var glass = new Color(0.35f, 0.72f, 1f);
+            var rim = new Color(1f, 0.8f, 0.25f); var dark = new Color(0.3f, 0.3f, 0.38f);
+            var root = new GameObject("Foguete").transform;
+            root.position = at;
+            root.rotation = Quaternion.Euler(0f, yaw, 0f);
+            Shapes.Box(root, new Vector3(0f, 0.82f, 0f), new Vector3(0.56f, 1.25f, 0.56f), 0.28f, white, true);
+            Shapes.Spike(root, new Vector3(0f, 1.27f, 0f), 0.63f, 0.29f, red);
+            Shapes.Egg(root, new Vector3(0f, 0.55f, 0f), new Vector3(0.6f, 0.12f, 0.6f), 0f, blue, true);
+            Shapes.Ball(root, new Vector3(0f, 0.95f, -0.245f), new Vector3(0.32f, 0.32f, 0.1f), rim, true);
+            Shapes.Ball(root, new Vector3(0f, 0.95f, -0.285f), new Vector3(0.23f, 0.23f, 0.08f), glass, true);
             for (var i = 0; i < 3; i++)
             {
-                var angle = (i * 120f + 60f) * Mathf.Deg2Rad;
-                var pos = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius * 1.15f + Vector3.up * height * 0.14f;
-                var fin = Art.Part(PrimitiveType.Cube, ship, pos, new Vector3(0.18f, height * 0.28f, 0.9f), red);
-                fin.transform.localRotation = Quaternion.Euler(0f, i * 120f + 60f, 0f);
+                var pivot = new GameObject("Nadadeira" + i).transform;
+                pivot.SetParent(root, false);
+                pivot.localRotation = Quaternion.Euler(0f, i * 120f, 0f);
+                var fin = Shapes.Egg(pivot, new Vector3(0f, 0.3f, 0.34f), new Vector3(0.1f, 0.5f, 0.34f), 0f, red, true);
+                fin.transform.localRotation = Quaternion.Euler(16f, 0f, 0f);
             }
-            ship.localScale = Vector3.one * 0.62f;
-            return ship;
+            Shapes.Limb(root, new Vector3(0f, 0.26f, 0f), 0.17f, 0.14f, 0.2f, dark);
+            return root;
         }
 
         // PAM (com alfa) ou PPM (sem): o ImageMagick lê os dois; o projeto não tem o módulo de conversão de imagem.
