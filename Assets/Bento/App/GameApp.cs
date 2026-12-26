@@ -197,7 +197,7 @@ namespace Bento.App
             _voice.IsHeard = key => _save != null && _save.HasHeard(key);
             _voice.MarkHeard = key => _save?.MarkHeard(key);
             // Na primeira fase a dica da coleta espera o tutorial dos controles acabar (ele ainda nem começou ao abrir a fase).
-            _voice.HoldGuidance = () => _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && _levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0;
+            _voice.HoldGuidance = () => TutorialPending(_levelId);
             _narration = NarrationPlayer.Create(Game, transform);
             _narration.Volume = ParentsPanel.SavedSfx;
             // "Já ouvida" mora no save do perfil: jogar a fase de novo não repete a fala.
@@ -834,10 +834,15 @@ namespace Bento.App
             return false;
         }
 
+        // Só a primeira fase ensina os controles, uma vez: quem já concluiu alguma fase (ou terminou o tutorial) já sabe.
+        private bool TutorialPending(string levelId) =>
+            _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && levelId == _levels[0]
+            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0);
+
         // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
         private void StartCoach(string levelId)
         {
-            if (levelId != _levels[0] || Game.Inventory.Get(TutorialDone) != 0 || _coach.Running || _coach.Finished) return;
+            if (!TutorialPending(levelId) || _coach.Running) return;
             if (Game.Transition != null) Game.Transition.WhenIdle(() => { if (!_coach.Running && !_coach.Finished) _coach.Begin(); });
             else _coach.Begin();
         }

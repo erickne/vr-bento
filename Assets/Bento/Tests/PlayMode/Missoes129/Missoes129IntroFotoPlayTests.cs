@@ -69,9 +69,11 @@ namespace Bento.Tests
                 }
                 var next = 0;
                 var t0 = Time.time;
+                var tBegan = -1f;
                 while (challenge.IntroPending && Time.time < t0 + 60f)
                 {
                     var d = game.Cutscenes;
+                    if (tBegan < 0f && challenge.Intro != null && challenge.Intro.Began) tBegan = Time.time;
                     if (challenge.Intro != null && challenge.Intro.Began && next < ShotAtS.Length && d.Elapsed >= ShotAtS[next])
                     {
                         Hud109Tela.Capture(game.Camera.Camera, Path.Combine(dir, kind + "-" + next + ".ppm"));
@@ -79,7 +81,7 @@ namespace Bento.Tests
                     }
                     yield return null;
                 }
-                log.AppendLine(level + ": " + kind + " fotos=" + next + " duracao=" + (Time.time - t0).ToString("0.0") + " s");
+                log.AppendLine(level + ": " + kind + " fotos=" + next + " espera=" + (tBegan - t0).ToString("0.0") + " s cena=" + (Time.time - tBegan).ToString("0.0") + " s total=" + (Time.time - t0).ToString("0.0") + " s");
                 File.WriteAllText(Path.Combine(dir, "resultado.txt"), log.ToString());
                 UnityEngine.Object.Destroy(app.gameObject);
                 yield return null;
