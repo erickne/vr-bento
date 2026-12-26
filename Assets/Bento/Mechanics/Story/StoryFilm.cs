@@ -388,8 +388,10 @@ namespace Bento.Mechanics
             foreach (var pair in _cast)
             {
                 var a = pair.Value;
-                if (a.Who == null || pair.Key == Narration.Bipe) continue;
+                if (a.Who == null) continue;
                 var speaking = _talk.Speaker == pair.Key;
+                if (speaking) Boca.Fala(pair.Key == Narration.Hero ? Avatar()?.transform : a.Who, _talk.Current.Clip, _talk.LineTime);
+                if (pair.Key == Narration.Bipe) continue;
                 if (pair.Key == Narration.Hero) { if (speaking) FilmKit.Nod(Avatar(), _clock.Time); continue; }
                 if (a.Rig != null) { if (speaking) FilmKit.Nod(a.Rig, _clock.Time); continue; }
                 a.Who.localScale = speaking ? a.Scale * (1f + BobAmount * Mathf.Abs(Mathf.Sin(_clock.Time * BobHz * Mathf.PI))) : a.Scale;

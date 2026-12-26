@@ -263,6 +263,9 @@ namespace Bento.Core
         public string Speaker => Talking ? _speaker : "";
         /// <summary>O nome do áudio que toca agora (null se nenhum).</summary>
         public string SpeakingClip => Talking ? _speaking : null;
+        /// <summary>O áudio da fala de agora (null se ninguém) e o segundo em que está.</summary>
+        public AudioClip SpeakingAudio => Talking ? _source.clip : null;
+        public float SpeakingTime => Talking ? _source.clip.length - _voiceLeft : 0f;
         /// <summary>É o Bipe quem fala agora (ele mexe a boca só nas falas dele).</summary>
         public bool BipeTalking => Talking && (string.IsNullOrEmpty(_speaker) || _speaker == Narration.Bipe);
         /// <summary>Segundos de cena desde o começo (relógio da cena).</summary>
@@ -672,8 +675,21 @@ namespace Bento.Core
 
         // Toca as falas em fila, com uma pausa entre elas. A primeira começa no mesmo quadro que o relógio da cena:
         // um quadro travado não deixa a voz na frente da imagem.
+        // O Bipe é do App; aqui mexem a boca a criança e os atores da cena. Quem não está em cena é só voz.
+        private Transform SpeakerActor(string who)
+        {
+            if (who == Narration.Hero) return _game.Player?.Body;
+            if (who == Narration.Bipe) return null;
+            var prop = PropOf(_def, who == Narration.Capuz ? CapuzNames : who == Narration.Magma ? MagmaNames : new[] { who });
+            if (prop == null)
+                foreach (var a in _def.actions)
+                    if (a != null && a.act == Cutscene.ActSpawn && a.prop == (who == Narration.Capuz ? "hooded" : who)) { prop = a.name; break; }
+            return prop != null && _named.TryGetValue(prop, out var actor) ? actor : null;
+        }
+
         private void PlayVoice(float step)
         {
+            if (_speaker != "") Boca.Fala(SpeakerActor(_speaker), _source.clip, _source.clip.length - _voiceLeft);
             // O fim da fala conta no relógio da cena (não no do áudio): a pausa e a próxima fala andam com a imagem.
             if (_speaker != "")
             {

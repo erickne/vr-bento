@@ -303,10 +303,14 @@ namespace Bento.Core
             }
             else src.spatialBlend = 0f;
             src.Play();
+            LastClip = src.clip;
             _sfxPriority[slot] = priority;
             _sfxStarted[slot] = now;
             AutoDuck(resolved);
         }
+
+        /// <summary>O áudio do último Play, ou null se ele foi descartado (a boca de quem resmunga acompanha).</summary>
+        public AudioClip LastClip { get; private set; }
 
         /// <summary>Quanto a mistura abaixou o último som que tocou (1 = nada).</summary>
         public float LastGain { get; private set; } = 1f;

@@ -193,6 +193,7 @@ namespace Bento.Mechanics
             State = ThiefState.Flee;
             // "Hã?!" e sai correndo: a mesma voz do macaco ladrão, curta.
             Game.Audio.Play(Cue.VoiceMonkeyWarn, transform.position, 0.6f);
+            Boca.Grito(transform, (Game.Audio as SynthAudio)?.LastClip);
             _body.SetFleeing(true);
             _run = 0f;
             _rest = 0f;

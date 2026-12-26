@@ -307,6 +307,7 @@ namespace Bento.Core
             _mouthO = Shapes.Ball(_headPivot, new Vector3(0f, 0.868f, 0.232f) - NeckAt, new Vector3(0.045f, 0.05f, 0.01f), FaceGlow);
             _grin.SetActive(false);
             _mouthO.SetActive(false);
+            Boca.Criar(_headPivot, new Vector3(0f, 0.868f, 0.236f) - NeckAt, 0.11f, FaceGlow, _smile, _grin, _mouthO);
             _antenna = Anchor("Antenna", _headPivot, AntennaAt - NeckAt);
             Shapes.Limb(_antenna, new Vector3(0f, 0.1f, 0f), 0.1f, 0.014f, 0.014f, Light);
             Shapes.Ball(_antenna, new Vector3(0f, 0.12f, 0f), Vector3.one * 0.075f, new Color(1f, 0.35f, 0.4f), true);

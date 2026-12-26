@@ -19,7 +19,7 @@ namespace Bento.Mechanics
         private readonly Dictionary<string, float> _lastSaid = new Dictionary<string, float>();
         private AudioSource _source;
         private string _waiting;
-        private float _quietUntil;
+        private float _quietUntil, _startedAt;
 
         /// <summary>Volume das falas (0 a 1).</summary>
         public float Volume { get => _source.volume; set => _source.volume = Mathf.Clamp01(value); }
@@ -31,6 +31,8 @@ namespace Bento.Mechanics
         public Func<string, bool> IsHeard { get; set; }
         /// <summary>Guarda no save que a fala de ensino começou a tocar (quem sai no meio dela não a ouve de novo).</summary>
         public Action<string> MarkHeard { get; set; }
+        /// <summary>Chamado a cada quadro com a fala que toca e o segundo dela.</summary>
+        public Action<AudioClip, float> Mouth { get; set; }
         /// <summary>Verdadeiro quando outra voz tem a vez (a narração da história): fala importante espera, enfeite cai.</summary>
         public Func<bool> Hush { get; set; }
         private bool Hushed => Hush != null && Hush();
@@ -131,11 +133,14 @@ namespace Bento.Mechanics
             if (clip == null) return;
             _source.clip = clip;
             _source.Play();
+            _startedAt = Time.time;
             _quietUntil = Time.time + clip.length + GapSeconds;
         }
 
         private void Update()
         {
+            // A boca do Bipe é dele: quem a liga é o App.
+            if (Busy && _source.clip != null) Mouth?.Invoke(_source.clip, Time.time - _startedAt);
             // O tutorial acabou: a dica da missão que ficou esperando é dita agora.
             if (_heldGuide != null && (HoldGuidance == null || !HoldGuidance()))
             {

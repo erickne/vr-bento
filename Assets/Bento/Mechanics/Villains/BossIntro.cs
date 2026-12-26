@@ -292,6 +292,7 @@ namespace Bento.Mechanics
             _game.Audio.Play(Cue.Land, _spot, 1f);
             _game.Audio.Play(Cue.Gong, _spot, 0.9f);
             _game.Audio.Play(Cue.VoiceBossWarn, _spot, 1f);
+            Boca.Grito(_boss, (_game.Audio as SynthAudio)?.LastClip);
             if (_rig != null) { _rig.Play(RigShot.Attack); _rig.FaceOverride = RigFace.Angry; }
             _dir.MarkBossIntroduced(_key);
             _game.Audio.Battle(true, _track);

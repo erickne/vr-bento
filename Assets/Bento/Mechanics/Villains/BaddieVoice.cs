@@ -59,6 +59,7 @@ namespace Bento.Mechanics
             Last = "voice_" + _voice + "_" + kind;
             Played++;
             _game.Audio.Play(Last, _self.position, _volume * volume);
+            if (kind != "step") Boca.Grito(_self, (_game.Audio as SynthAudio)?.LastClip);
         }
 
         /// <summary>Um quadro: resmungo e passos.</summary>

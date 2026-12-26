@@ -628,6 +628,9 @@ namespace Bento.Mechanics
             try
             {
                 if (_talk.Speaker == Narration.Hero) FilmKit.Nod(Avatar(), _clock.Time);
+                var fala = _talk.Current;
+                if (fala != null)
+                    Boca.Fala(fala.Speaker == Narration.Hero ? Avatar()?.transform : fala.Speaker == Narration.Bipe && _bipe != null ? _bipe.transform : null, fala.Clip, _talk.LineTime);
                 Ties(cam);
             }
             catch (Exception e) { Broke("câmera", e); BeginReturn(); }

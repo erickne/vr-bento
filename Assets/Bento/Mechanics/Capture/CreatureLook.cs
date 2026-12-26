@@ -325,6 +325,7 @@ namespace Bento.Mechanics
             foreach (var side in new[] { -1f, 1f })
                 Ball(_head, new Vector3(side * 0.06f, 0.01f, 0.19f), 0.1f, White);
             Ball(_head, new Vector3(0f, 0.05f, 0.22f), 0.045f, Pink);
+            Boca.Criar(_head, new Vector3(0f, -0.048f, 0.248f), 0.09f, Dark);
             Ears(new Vector3(0.07f, 0.2f, 0.02f), new Vector3(-6f, 0f, 10f), ear =>
             {
                 Egg(ear, new Vector3(0f, 0.15f, 0f), new Vector3(0.1f, 0.36f, 0.06f), -0.15f, color);

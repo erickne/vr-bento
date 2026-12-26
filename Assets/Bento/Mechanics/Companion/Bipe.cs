@@ -181,6 +181,7 @@ namespace Bento.Mechanics
             var smile = Shapes.Egg(head, new Vector3(0f, 0.07f, 0.175f), new Vector3(0.1f, 0.035f, 0.01f), 0f, EyeColor);
             _rig.AddFace(RigFace.Neutral, mouth);
             _rig.AddFace(RigFace.Happy, smile);
+            Boca.Criar(head, new Vector3(0f, 0.072f, 0.178f), 0.09f, EyeColor, mouth, smile);
             var antenna = _rig.AddJoint(RigJoint.Antenna, head, new Vector3(0f, 0.28f, 0f));
             Shapes.Limb(antenna, new Vector3(0f, 0.1f, 0f), 0.1f, 0.012f, 0.012f, Metal);
             Shapes.Ball(antenna, new Vector3(0f, 0.12f, 0f), 0.065f * Vector3.one, Color.red, true);

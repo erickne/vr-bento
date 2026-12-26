@@ -76,6 +76,9 @@ namespace Bento.Core
         public string CurrentLine => _current?.Key ?? "";
         /// <summary>Segundos que faltam da fala atual.</summary>
         public float CurrentLeft => _current != null ? _left : 0f;
+        /// <summary>O áudio da fala atual (null se nenhuma) e o segundo em que está.</summary>
+        public AudioClip CurrentClip => _current?.Clip;
+        public float CurrentTime => _played;
         /// <summary>O ícone do manifesto para este pedaço da fala ("" se nenhum).</summary>
         public string CurrentIcon
         {

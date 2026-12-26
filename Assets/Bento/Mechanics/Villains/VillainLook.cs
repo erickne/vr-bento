@@ -187,6 +187,7 @@ namespace Bento.Mechanics
             Ball(_head, new Vector3(0f, 0.42f, 0.18f), new Vector3(0.4f * plump, 0.37f * plump, 0.42f), coat, true);
             Egg(_head, new Vector3(0f, 0.33f, 0.38f), new Vector3(0.22f, 0.18f, 0.26f), 0f, cream);
             Ball(_head, new Vector3(0f, 0.37f, 0.5f), new Vector3(0.09f, 0.07f, 0.07f), Ink, true);
+            Boca.Criar(_head, new Vector3(0f, 0.28f, 0.5f), 0.13f, Ink);
             foreach (var side in new[] { -1f, 1f })
             {
                 EyeAndBrow(side, new Vector3(0.11f, 0.48f, 0.34f), 0.1f, Ink);
@@ -218,7 +219,8 @@ namespace Bento.Mechanics
                 Limb(arm, Vector3.zero, 0.28f, 0.09f, 0.11f, purple);
                 Ball(arm, new Vector3(0f, -0.4f, 0.02f), Vector3.one * 0.15f, face, true);
             }
-            Box(_head, new Vector3(0f, 0.06f, 0.255f), new Vector3(0.14f, 0.04f, 0.02f), 0.01f, Color.white);
+            var sorriso = Box(_head, new Vector3(0f, 0.06f, 0.255f), new Vector3(0.14f, 0.04f, 0.02f), 0.01f, Color.white);
+            Boca.Criar(_head, new Vector3(0f, 0.055f, 0.268f), 0.14f, Ink, sorriso.gameObject);
         }
 
         // Alienígena: verde-limão de três olhos, cabeçona, antenas com bolinhas que balançam.
@@ -234,7 +236,8 @@ namespace Bento.Mechanics
             EyeAndBrow(-1f, new Vector3(0.22f, 0.36f, 0.27f), 0.15f, dark);
             EyeAndBrow(1f, new Vector3(0.22f, 0.36f, 0.27f), 0.15f, dark);
             EyeAndBrow(1f, new Vector3(0f, 0.46f, 0.31f), 0.15f, dark, false);
-            Box(_head, new Vector3(0f, 0.15f, 0.3f), new Vector3(0.28f, 0.04f, 0.04f), 0.015f, dark);
+            var risco = Box(_head, new Vector3(0f, 0.15f, 0.3f), new Vector3(0.28f, 0.04f, 0.04f), 0.015f, dark);
+            Boca.Criar(_head, new Vector3(0f, 0.14f, 0.335f), 0.24f, Ink, risco.gameObject);
             var antenna = J(RigJoint.Antenna, _head, new Vector3(0f, 0.62f, 0f));
             foreach (var side in new[] { -1f, 1f })
             {
@@ -259,6 +262,7 @@ namespace Bento.Mechanics
             Box(_head, new Vector3(0f, 0.25f, 0.19f), new Vector3(0.42f, 0.24f, 0.08f), 0.06f, Ink);
             EyeAndBrow(-1f, new Vector3(0.1f, 0.25f, 0.235f), 0.09f, red * 0.6f);
             EyeAndBrow(1f, new Vector3(0.1f, 0.25f, 0.235f), 0.09f, red * 0.6f);
+            Boca.Criar(_head, new Vector3(0f, 0.11f, 0.222f), 0.2f, Ink);
             var antenna = J(RigJoint.Antenna, _head, new Vector3(0f, 0.45f, 0f));
             Limb(antenna, new Vector3(0f, 0.3f, 0f), 0.28f, 0.03f, 0.03f, steel);
             Ball(antenna, new Vector3(0f, 0.36f, 0f), Vector3.one * 0.12f, EyeGlow, true);
