@@ -31,6 +31,12 @@ namespace Bento.Core
         private static readonly Vector2 ViewPx = new Vector2(170f, 130f);
         private static readonly Vector2 CornerAtPx = new Vector2(-150f, 105f);
         private const float ViewGapPx = 40f;
+        // Botão da lojinha: no alto, à esquerda da engrenagem (o céu ali está livre), com as porcas e as engrenagens do perfil ao lado do desenho.
+        private static readonly Vector2 ShopPx = new Vector2(330f, 150f);
+        private const float ShopGearGapPx = 50f;
+        private const float ShopIconPx = 112f;
+        private const float ShopPulse = 0.035f;
+        private const float ShopPulseHz = 0.8f;
         private const float GearPx = 120f;
         private const float GearRingPx = 160f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
@@ -76,10 +82,13 @@ namespace Bento.Core
         private Image _gogglesRing;
         private ViewButton _view;
         private Image _gearFill;
+        private Image _shopBack, _shopRing;
+        private Text _shopNuts, _shopGears;
+        private bool _shopFocus, _nextWasDown;
         private bool _showGoggles = true;
         private bool _gearHeld;
         private float _gearTime;
-        private bool _axisArmed = true;
+        private bool _axisArmed = true, _yArmed = true;
         private bool _jumpWasDown, _toolWasDown;
         private StoryInfo[] _stories = Array.Empty<StoryInfo>();
         private RectTransform _storyRow;
@@ -103,6 +112,10 @@ namespace Bento.Core
         public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
         /// <summary>Slot e modo de visão escolhidos quando a criança aperta jogar.</summary>
         public event Action<int, ViewMode> PlayRequested;
+        /// <summary>A criança tocou na lojinha (o perfil e a historinha escolhidos estão em Slot e Story).</summary>
+        public event Action ShopRequested;
+        /// <summary>Botão da lojinha (para testes).</summary>
+        public Button ShopButton { get; private set; }
         /// <summary>Botão de jogar (para testes).</summary>
         public Button PlayButton { get; private set; }
         /// <summary>Botão do óculos (para testes).</summary>
@@ -159,7 +172,10 @@ namespace Bento.Core
             var frame = ReadFrame();
             _jumpWasDown = frame.JumpPressed;
             _toolWasDown = frame.SwitchToolPressed;
+            _nextWasDown = frame.ItemNextPressed;
             _axisArmed = false;
+            _yArmed = false;
+            _shopFocus = false;
             ResetGear();
         }
 
@@ -170,6 +186,15 @@ namespace Bento.Core
             ResetGear();
             _canvas.gameObject.SetActive(false);
             _stage.gameObject.SetActive(false);
+        }
+
+        /// <summary>Relê o save: o robô de cada pedestal e as porcas do botão da lojinha (depois de comprar).</summary>
+        public void Refresh() => RefreshStars();
+
+        /// <summary>Com a lojinha por cima, o palco 3D de trás para de desenhar (e volta quando ela fecha).</summary>
+        public void SetCovered(bool covered)
+        {
+            if (_stage != null && _canvas.gameObject.activeSelf) _stage.gameObject.SetActive(!covered);
         }
 
         /// <summary>
@@ -268,6 +293,7 @@ namespace Bento.Core
             View = ViewChoice.Load(_store, slot);
             _view.Show(View);
             FollowProfileStory();
+            RefreshShopCounters();
             for (var i = 0; i < ProfileCount; i++)
             {
                 var on = i == slot;
@@ -309,6 +335,7 @@ namespace Bento.Core
             BuildPlay();
             BuildGoggles();
             BuildView();
+            BuildShop();
             BuildGear();
             BuildFade();
 
@@ -441,6 +468,46 @@ namespace Bento.Core
             _view.Rect.anchoredPosition = CornerAtPx - new Vector2(left, 0f);
         }
 
+        private void BuildShop()
+        {
+            var anchor = Vector2.one;
+            var pos = new Vector2(-MenuKit.MarginPx - GearPx - ShopGearGapPx - ShopPx.x * 0.5f, -MenuKit.MarginPx - GearPx * 0.5f);
+            _shopRing = MenuKit.Toy("ShopFocus", _safe, Yellow, anchor, Vector2.one * 0.5f, pos, ShopPx + Vector2.one * 36f);
+            _shopRing.raycastTarget = false;
+            _shopRing.gameObject.SetActive(false);
+            _shopBack = MenuKit.Toy("ShopButton", _safe, new Color(1f, 0.62f, 0.25f), anchor, Vector2.one * 0.5f, pos, ShopPx);
+            _shopBack.raycastTarget = true;
+            _shopBack.gameObject.AddComponent<MenuPress>();
+            var c = new Vector2(0.5f, 0.5f);
+            UiKit.Picture("Shop", _shopBack.transform, Estilo.Glyph("shop"), c, c, new Vector2(-ShopPx.x * 0.5f + ShopIconPx * 0.5f + 22f, 4f),
+                Vector2.one * ShopIconPx).raycastTarget = false;
+            var x = 30f;
+            UiKit.Picture("NutIcon", _shopBack.transform, Icons.Get("nut"), c, c, new Vector2(x - 6f, 34f), Vector2.one * 50f).raycastTarget = false;
+            _shopNuts = Estilo.Number(_shopBack.transform, "Nuts", c, new Vector2(0f, 0.5f), new Vector2(x + 26f, 34f), new Vector2(110f, 56f),
+                Estilo.NumberSmall + 6, TextAnchor.MiddleLeft);
+            UiKit.Picture("GearIcon", _shopBack.transform, Icons.Get("gear"), c, c, new Vector2(x - 6f, -34f), Vector2.one * 50f).raycastTarget = false;
+            _shopGears = Estilo.Number(_shopBack.transform, "Gears", c, new Vector2(0f, 0.5f), new Vector2(x + 26f, -34f), new Vector2(110f, 56f),
+                Estilo.NumberSmall + 6, TextAnchor.MiddleLeft);
+            ShopButton = _shopBack.gameObject.AddComponent<Button>();
+            ShopButton.targetGraphic = _shopBack;
+            ShopButton.transition = Selectable.Transition.None;
+            ShopButton.onClick.AddListener(RequestShop);
+        }
+
+        private void RequestShop()
+        {
+            _game.Audio?.Play(Cue.UiOpen);
+            ShopRequested?.Invoke();
+        }
+
+        private void RefreshShopCounters()
+        {
+            if (_shopNuts == null) return;
+            ShopLedger.Peek(_store, Slot, Story, out var nuts, out var gears);
+            _shopNuts.text = nuts.ToString();
+            _shopGears.text = gears.ToString();
+        }
+
         private void BuildGear()
         {
             var c = new Vector2(0.5f, 0.5f);
@@ -488,6 +555,7 @@ namespace Bento.Core
                 _count[i].text = saved ? (data.completedLevels?.Length ?? 0).ToString() : "";
                 _plus[i].SetActive(!saved);
             }
+            RefreshShopCounters();
         }
 
         private void RequestPlay()
@@ -508,6 +576,9 @@ namespace Bento.Core
             var pop = MenuKit.BackOut((_playTime - PlayPopDelay) / PlayPopSeconds);
             var pulse = 1f + PlayPulse * Mathf.Sin(_playTime * PlayPulseHz * Mathf.PI * 2f);
             _playHalo.localScale = Vector3.one * (pop * pulse);
+            // O botão da lojinha respira devagar quando o joystick está nele.
+            _shopRing.gameObject.SetActive(_shopFocus);
+            _shopBack.rectTransform.localScale = Vector3.one * (_shopFocus ? 1f + ShopPulse * Mathf.Sin(_playTime * ShopPulseHz * Mathf.PI * 2f) : 1f);
         }
 
         private void ResetGear()
@@ -542,8 +613,20 @@ namespace Bento.Core
                 Select(Mathf.Clamp(Slot + (x > 0f ? 1 : -1), 0, ProfileCount - 1));
             }
 
+            // Empurrar para cima leva o foco à lojinha, para baixo volta ao jogar; o ombro direito abre direto.
+            var y = frame.Move.y;
+            if (Mathf.Abs(y) < AxisRelease) _yArmed = true;
+            else if (_yArmed && Mathf.Abs(y) >= AxisPush)
+            {
+                _yArmed = false;
+                _shopFocus = y > 0f;
+            }
+            var next = frame.ItemNextPressed && !_nextWasDown;
+            _nextWasDown = frame.ItemNextPressed;
+            if (next) { ShopButton.onClick.Invoke(); return; }
+
             if (tool && _showGoggles) SetGoggles(!Goggles);
-            if (jump) PlayButton.onClick.Invoke();
+            if (jump) (_shopFocus ? ShopButton : PlayButton).onClick.Invoke();
         }
 
         private void UpdateGear()

@@ -38,6 +38,13 @@ namespace Bento.Core
                     if (all == null) all = new System.Collections.Generic.List<Cosmetic>(story);
                     all.Add(c);
                 }
+                // O que a criança comprou na lojinha (cartão 116) também aparece aqui.
+                foreach (var c in CosmeticCatalog.ShopItems)
+                {
+                    if (!Owns(c.Id)) continue;
+                    if (all == null) all = new System.Collections.Generic.List<Cosmetic>(story);
+                    all.Add(c);
+                }
                 return all ?? story;
             }
         }
@@ -50,6 +57,8 @@ namespace Bento.Core
         {
             var list = CosmeticCatalog.ForSlot(Story, slot);
             foreach (var c in CosmeticCatalog.Secret)
+                if (c.Slot == slot && Owns(c.Id)) list.Add(c);
+            foreach (var c in CosmeticCatalog.ShopItems)
                 if (c.Slot == slot && Owns(c.Id)) list.Add(c);
             return list;
         }
@@ -109,8 +118,8 @@ namespace Bento.Core
         /// <summary>Quantos itens o mundo esconde.</summary>
         public int TotalCount(string world) => CosmeticCatalog.ForWorld(world).Count;
 
-        /// <summary>Veste o boneco com o que está em uso e tira o resto.</summary>
-        public void Apply(PlayerAvatar avatar)
+        /// <summary>Veste o boneco com o que está em uso e tira o resto. tryOn (a lojinha) prova um item no lugar do que está no mesmo slot.</summary>
+        public void Apply(PlayerAvatar avatar, Cosmetic tryOn = null)
         {
             if (avatar == null) return;
             avatar.ResetBodyColors();
@@ -119,7 +128,7 @@ namespace Bento.Core
             Empty(avatar.FeetAnchor);
             foreach (var slot in CosmeticSlot.All)
             {
-                var item = CosmeticCatalog.Find(Worn(slot));
+                var item = tryOn != null && tryOn.Slot == slot ? tryOn : CosmeticCatalog.Find(Worn(slot));
                 if (item == null) continue;
                 switch (slot)
                 {

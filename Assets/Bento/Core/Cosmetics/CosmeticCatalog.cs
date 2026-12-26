@@ -92,6 +92,8 @@ namespace Bento.Core
             for (var i = 0; i < Items.Count; i++) if (Items[i].Id == id) return Items[i];
             for (var i = 0; i < SpaceItems.Count; i++) if (SpaceItems[i].Id == id) return SpaceItems[i];
             for (var i = 0; i < SecretItems.Count; i++) if (SecretItems[i].Id == id) return SecretItems[i];
+            var shop = ShopItems;
+            for (var i = 0; i < shop.Count; i++) if (shop[i].Id == id) return shop[i];
             return null;
         }
 

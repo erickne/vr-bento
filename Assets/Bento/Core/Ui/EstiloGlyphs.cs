@@ -24,7 +24,7 @@ namespace Bento.Core
             // Cartão 112: controle com o ombro/gatilho aceso, dedo que toca, interruptor e gaveta (ferramenta guardada).
             ["bumper-l"] = r => Controller(r, 0), ["bumper-r"] = r => Controller(r, 1), ["trigger-r"] = r => Controller(r, 2),
             ["button-n"] = r => Controller(r, 3), ["finger"] = Finger, ["switch-on"] = r => Switch(r, true), ["switch-off"] = r => Switch(r, false),
-            ["drawer"] = Drawer, ["no"] = NoMark, ["question"] = Question, ["infinity"] = Infinity,
+            ["shop"] = Shop, ["hat"] = Hat, ["boot"] = Boot, ["shirt"] = Shirt, ["comet"] = Comet, ["drawer"] = Drawer, ["no"] = NoMark, ["question"] = Question, ["infinity"] = Infinity,
         };
 
         /// <summary>Verdadeiro se o desenho é daqui (não dos ícones do jogo).</summary>
@@ -155,6 +155,52 @@ namespace Bento.Core
             r.Box(64, 46, 36, 28, 10, 0, new Color(1f, 0.82f, 0.25f));
             r.Circle(64, 50, 7, new Color(0.25f, 0.15f, 0.3f));
             r.Box(64, 38, 3.5f, 8, 1.5f, 0, new Color(0.25f, 0.15f, 0.3f));
+        }
+
+        // Barraquinha de loja: toldo listrado, balcão e uma moeda em cima.
+        private static void Shop(Raster r)
+        {
+            var red = new Color(0.95f, 0.3f, 0.35f);
+            r.Box(64, 38, 40, 26, 6, 0, new Color(0.85f, 0.6f, 0.35f));
+            r.Box(64, 50, 46, 7, 3, 0, new Color(0.65f, 0.4f, 0.22f));
+            r.Box(64, 86, 52, 20, 8, 0, red);
+            for (var i = -2; i <= 2; i += 2) r.Box(64 + i * 20, 86, 10, 20, 3, 0, Color.white);
+            r.Circle(64, 70, 11, new Color(1f, 0.82f, 0.2f));
+            r.Ring(64, 70, 7, 3, new Color(0.8f, 0.55f, 0.1f));
+        }
+
+        // Abas da lojinha: chapéu, bota, camiseta e cometa (a mochila vem dos ícones do jogo).
+        private static void Hat(Raster r)
+        {
+            r.Box(64, 40, 52, 8, 6, 0, new Color(0.35f, 0.3f, 0.6f));
+            r.Box(64, 66, 32, 26, 14, 0, new Color(0.45f, 0.4f, 0.8f));
+            r.Box(64, 52, 33, 6, 2, 0, new Color(1f, 0.82f, 0.2f));
+        }
+
+        private static void Boot(Raster r)
+        {
+            r.Box(50, 74, 20, 36, 8, 0, new Color(0.95f, 0.45f, 0.3f));
+            r.Box(68, 40, 38, 16, 10, 0, new Color(0.95f, 0.45f, 0.3f));
+            r.Box(68, 26, 40, 6, 3, 0, Color.white);
+            r.Box(50, 100, 22, 6, 3, 0, Color.white);
+        }
+
+        private static void Shirt(Raster r)
+        {
+            var c = new Color(0.3f, 0.75f, 0.45f);
+            r.Box(64, 52, 30, 34, 8, 0, c);
+            r.Box(30, 84, 20, 12, 6, 30, c);
+            r.Box(98, 84, 20, 12, 6, -30, c);
+            r.Box(64, 90, 30, 14, 8, 0, c);
+            r.Circle(64, 92, 12, new Color(0.18f, 0.4f, 0.25f));
+        }
+
+        private static void Comet(Raster r)
+        {
+            r.Circle(88, 86, 22, new Color(1f, 0.82f, 0.2f));
+            r.Circle(62, 62, 15, new Color(1f, 0.6f, 0.3f));
+            r.Circle(44, 46, 10, new Color(1f, 0.45f, 0.5f));
+            r.Circle(32, 34, 6, new Color(0.7f, 0.5f, 0.95f));
         }
 
         private static void Pad(Raster r)

@@ -22,7 +22,9 @@ namespace Bento.Core
         private const float FarClip = 130f;              // m: o domo do céu tem 100 m
         private const float SwayM = 0.45f;               // vai e vem para os lados
         private const float SwayLiftM = 0.12f;
-        private const float SwaySeconds = 9f;            // um vai e volta
+        private const float SwaySeconds = 9f;
+        private const float IdleYawDegrees = 14f;          // o robô parado vira um pouco para cada lado
+        private const float IdleSeconds = 5f;              // um vai e volta            // um vai e volta
         /// <summary>Largura máxima da textura, em pixels (o iPad não precisa de mais para o fundo).</summary>
         private const int MaxTextureWidthOff = 1280;    // px: o nível Off fica barato, mas sem escada
         private const int MaxTextureWidth = 1920;        // px: a tela do iPad passa disso; 4x de serrilhado a mais custaria 100 MB+
@@ -215,6 +217,7 @@ namespace Bento.Core
         {
             var list = CosmeticCatalog.ForSlot(slot);
             foreach (var c in CosmeticCatalog.Secret) if (c.Slot == slot) list.Add(c);
+            foreach (var c in CosmeticCatalog.ShopItems) if (c.Slot == slot) list.Add(c);
             return list;
         }
 
@@ -792,6 +795,9 @@ namespace Bento.Core
                 spin = 360f * Mathf.SmoothStep(0f, 1f, t);
             }
             p.Hop.localPosition = new Vector3(0f, y, 0f);
+            // Parado, o robô balança devagar para os lados (os dormindo ficam quietos).
+            if (!p.Empty && p.HopLeft <= 0f)
+                spin += IdleYawDegrees * (selected ? 1f : 0.6f) * Mathf.Sin(_time * Mathf.PI * 2f / IdleSeconds + p.Root.position.x);
             p.Hop.localRotation = Quaternion.Euler(0f, spin, 0f);
 
             if (!p.Empty) return;
