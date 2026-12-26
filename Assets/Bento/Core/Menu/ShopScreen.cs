@@ -367,6 +367,14 @@ namespace Bento.Core
             _gearText = Estilo.Number(pill.transform, "Gears", Mid, new Vector2(0f, 0.5f), new Vector2(80f, 0f), new Vector2(150f, 80f),
                 Estilo.NumberBig, TextAnchor.MiddleLeft);
 
+            // Saldo grande encolhe para caber na sua metade, sem passar por cima do ícone ao lado.
+            foreach (var number in new[] { _nutText, _gearText })
+            {
+                number.horizontalOverflow = HorizontalWrapMode.Wrap;
+                number.resizeTextForBestFit = true;
+                number.resizeTextMaxSize = Estilo.NumberBig;
+            }
+
             for (var i = 0; i < Slots.Length; i++)
             {
                 var slot = Slots[i];

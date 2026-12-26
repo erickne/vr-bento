@@ -16,7 +16,10 @@ namespace Bento.Core
         private const float LevelStarsSeconds = 4f;
         private const float PauseCornerPx = 130f;  // lugar do botão de pausa (canvas do toque) no canto de cima
         private const float TopRowPx = Estilo.PillHeight;
-        private const float CounterWidthPx = 164f, CounterIconPx = 62f;
+        private const float CounterIconPx = 62f;
+        private const float CounterTextXPx = 80f;   // onde o número começa, depois do ícone
+        private const float CounterPadPx = 20f;     // sobra depois do último algarismo
+        private const int CounterFontSize = Estilo.NumberBig - 16;
         private const float MissionCardWidthPx = 400f, MissionCardHeightPx = 92f;
         private const float MissionIconPx = 66f, MissionBarWidthPx = 190f;
         private const float BossCardWidthPx = MissionCardWidthPx, BossCardHeightPx = 84f, BossBarWidthPx = 230f;
@@ -91,7 +94,7 @@ namespace Bento.Core
         private float _heartShake = HeartShakeSeconds;
         private int _heartLost = -1;
 
-        private RectTransform _abilityRow, _effectStack;
+        private RectTransform _abilityRow, _effectStack, _counters;
         private readonly HashSet<string> _abilityIcons = new HashSet<string>();
         private readonly List<Effect> _effects = new List<Effect>();
 
@@ -301,25 +304,44 @@ namespace Bento.Core
 
         private void BuildCounters()
         {
-            // Uma pílula por coisa, em fila no canto de cima: num iPad (4:3) o cartão da missão cabe ao lado sem encostar.
-            var step = CounterWidthPx + Estilo.Space3;
-            _nutText = Counter("Nuts", "nut", 0f, out _);
+            // Uma pílula por coisa, em fila no canto de cima. Cada uma tem a largura do seu número (LayoutCounters).
+            var corner = new Vector2(0f, 1f);
+            _counters = UiKit.Anchored("Counters", _safe, corner, corner, Vector2.zero, new Vector2(0f, TopRowPx));
+            _nutText = Counter("Nuts", "nut", out _);
             // Engrenagem e mochila só aparecem depois da primeira: um "0" não diz nada a quem não lê.
-            _gearText = Counter("Gears", "gear", step, out _gearPill);
+            _gearText = Counter("Gears", "gear", out _gearPill);
             _gearPill.SetActive(false);
-            _packText = Counter("Pack", "backpack", step * 2f, out _packPill);
+            _packText = Counter("Pack", "backpack", out _packPill);
             _packPill.SetActive(false);
         }
 
-        private Text Counter(string name, string icon, float x, out GameObject pill)
+        private Text Counter(string name, string icon, out GameObject pill)
         {
             var corner = new Vector2(0f, 1f);
-            var bg = Estilo.Pill(_safe, name, Estilo.Surface, corner, corner, new Vector2(x, 0f), new Vector2(CounterWidthPx, TopRowPx), 0.94f);
+            var bg = Estilo.Pill(_counters, name, Estilo.Surface, corner, corner, Vector2.zero, new Vector2(TopRowPx, TopRowPx), 0.94f);
             pill = bg.gameObject;
             var left = new Vector2(0f, 0.5f);
             var chip = UiKit.Picture("Icon", bg.transform, Estilo.SpriteDisc(Estilo.Cream), left, left, new Vector2(10f, 3f), Vector2.one * CounterIconPx);
             UiKit.Picture("Glyph", chip.transform, Icons.Get(icon), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), Vector2.one * CounterIconPx * 0.74f);
-            return Estilo.Number(bg.transform, "Count", left, left, new Vector2(80f, 4f), new Vector2(Estilo.NumberBig * 1.7f, TopRowPx), Estilo.NumberBig - 8, TextAnchor.MiddleLeft);
+            return Estilo.Number(bg.transform, "Count", left, left, new Vector2(CounterTextXPx, 4f), new Vector2(Estilo.NumberBig * 1.7f, TopRowPx), CounterFontSize, TextAnchor.MiddleLeft);
+        }
+
+        // As pílulas crescem com o número e a fila nunca passa do cartão da missão, que fica no meio: se não cabe, encolhe junta.
+        private void LayoutCounters()
+        {
+            var x = 0f;
+            foreach (var text in new[] { _nutText, _gearText, _packText })
+            {
+                var pill = (RectTransform)text.transform.parent;
+                if (!pill.gameObject.activeSelf) continue;
+                var width = CounterTextXPx + text.preferredWidth + CounterPadPx;
+                pill.sizeDelta = new Vector2(width, TopRowPx);
+                pill.anchoredPosition = new Vector2(x, 0f);
+                x += width + Estilo.Space3;
+            }
+            var room = _safe.rect.width * 0.5f - MissionCardWidthPx * 0.5f - Estilo.Space3;
+            var used = x - Estilo.Space3;
+            _counters.localScale = Vector3.one * (room > 0f && used > room ? room / used : 1f);
         }
 
         private void BuildMissionCard()
@@ -598,6 +620,7 @@ namespace Bento.Core
             _nutPop = Pop(_nutText, _nutPop, dt);
             _gearPop = Pop(_gearText, _gearPop, dt);
             UpdateHearts(dt);
+            LayoutCounters();
             UpdateStatus();
             _cardBar.Tick(dt);
             _bossBar.Tick(dt);

@@ -25,7 +25,9 @@ namespace Bento.Tests
             Assert.DoesNotThrow(() => touch.Read());
 
             touch.SetVisible(false);
-            Assert.IsFalse(touch.Canvas.gameObject.activeSelf);
+            Assert.IsFalse(touch.ControlsShown);
+            Assert.IsTrue(touch.Canvas.transform.Find("Pause").gameObject.activeInHierarchy, "a pausa fica à vista com o joystick");
+            Assert.IsFalse(touch.Canvas.transform.Find("Jump").gameObject.activeSelf);
             touch.SetVisible(true);
             Assert.IsTrue(touch.Canvas.gameObject.activeSelf);
 

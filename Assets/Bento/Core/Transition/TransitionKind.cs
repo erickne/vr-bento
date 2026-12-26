@@ -9,11 +9,11 @@ namespace Bento.Core
         Menu,
         /// <summary>Menus, na volta: a mesma cortina, da direita para a esquerda.</summary>
         MenuBack,
-        /// <summary>Entrar e sair de fase: um círculo fecha na criança e abre na tela nova, na cor do céu.</summary>
+        /// <summary>Entrar e sair de fase: um círculo preto fecha na criança e abre na tela nova.</summary>
         Iris,
         /// <summary>Voltar ao ponto de salvar: o mesmo círculo, mais curto.</summary>
         Respawn,
-        /// <summary>Cenas de história: some até a cor escura e volta.</summary>
+        /// <summary>Cenas de história: some no preto e volta.</summary>
         Cut,
         /// <summary>Chegada do chefão: recorte torto em diagonal, cor de aviso e clarão.</summary>
         Boss,
@@ -41,21 +41,18 @@ namespace Bento.Core
             Out = outSeconds; In = inSeconds; Color = color; FreezeWorld = freezeWorld;
         }
 
-        /// <summary>Azul-céu da marca, um pouco mais claro: o céu das fases.</summary>
-        public static readonly Color Sky = Estilo.Lighter(Estilo.Primary, 0.12f);
-
         /// <summary>O plano de cada tipo.</summary>
         public static TransitionPlan For(TransitionKind kind)
         {
             switch (kind)
             {
                 case TransitionKind.Menu:
-                case TransitionKind.MenuBack: return new TransitionPlan(0.2f, 0.2f, Estilo.Surface, false);
-                case TransitionKind.Iris: return new TransitionPlan(0.35f, 0.35f, Sky, true);
-                case TransitionKind.Respawn: return new TransitionPlan(0.25f, 0.25f, Sky, true);
-                case TransitionKind.Cut: return new TransitionPlan(0.3f, 0.3f, Estilo.WellColor, false);
-                case TransitionKind.Boss: return new TransitionPlan(0.4f, 0.4f, Estilo.Ink, false);
-                default: return new TransitionPlan(0.2f, 0.2f, Estilo.WellColor, false);
+                case TransitionKind.MenuBack: return new TransitionPlan(0.2f, 0.2f, Color.black, false);
+                case TransitionKind.Iris: return new TransitionPlan(0.35f, 0.35f, Color.black, true);
+                case TransitionKind.Respawn: return new TransitionPlan(0.25f, 0.25f, Color.black, true);
+                case TransitionKind.Cut: return new TransitionPlan(0.3f, 0.3f, Color.black, false);
+                case TransitionKind.Boss: return new TransitionPlan(0.4f, 0.4f, Color.black, false);
+                default: return new TransitionPlan(0.2f, 0.2f, Color.black, false);
             }
         }
 

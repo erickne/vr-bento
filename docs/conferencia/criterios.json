@@ -338,6 +338,41 @@
    "fotos": [],
    "observacao": "só na tela; no óculos não aparece",
    "prova": null
+  },
+  {
+   "id": "contadores-cabem",
+   "data": "2026-12-26",
+   "pedido": "No HUD o contador de porcas (1180) e o de engrenagens (100) explodem a caixa; números até 99999 precisam caber.",
+   "criterio": "Com 99999 porcas e engrenagens o número fica dentro da pílula no HUD e na lojinha, sem encostar no cartão da missão.",
+   "como": "foto",
+   "regras": [],
+   "fotos": [
+    "inicio@floresta-1",
+    "loja@-"
+   ],
+   "observacao": "HudCartaoFotoPlayTests fotografa iPad e iPhone"
+  },
+  {
+   "id": "pausa-sempre-visivel",
+   "data": "2026-12-26",
+   "pedido": "O ícone de pausa não aparece até tocar.",
+   "criterio": "Com o joystick em uso os botões de jogo somem e a pausa continua na tela.",
+   "como": "foto",
+   "regras": [],
+   "fotos": [
+    "inicio@floresta-1"
+   ],
+   "observacao": "HudCartaoFotoPlayTests fotografa iPad e iPhone"
+  },
+  {
+   "id": "fade-e-abertura-pretos",
+   "data": "2026-12-26",
+   "pedido": "A cor da transição em azul está ruim, precisa ser preto; a splash azul também pode ser preta.",
+   "criterio": "As trocas de tela e a tela de abertura do app são pretas.",
+   "como": "foto",
+   "regras": [],
+   "fotos": [],
+   "observacao": "HudCartaoFotoPlayTests fotografa iPad e iPhone"
   }
  ]
 }

@@ -96,7 +96,7 @@ namespace Bento.Core
         public bool ShowInteract
         {
             get => _interactVisible;
-            set { _interactVisible = value; if (_interact != null) _interact.Root.gameObject.SetActive(value && !_cinema); }
+            set { _interactVisible = value; ApplyVisible(); }
         }
 
         /// <summary>Cria os controles de toque num canvas próprio, filho de parent.</summary>
@@ -138,14 +138,12 @@ namespace Bento.Core
             {
                 if (_cinema == value) return;
                 _cinema = value;
-                foreach (var b in new[] { _jump, _use, _action, _run }) b.Root.gameObject.SetActive(!value);
-                if (value) _interact.Root.gameObject.SetActive(false);
-                else _interact.Root.gameObject.SetActive(_interactVisible);
+                ApplyVisible();
             }
         }
         private bool _cinema;
 
-        /// <summary>Mostra ou esconde todos os controles. Os toques continuam sendo lidos. No óculos ficam sempre escondidos.</summary>
+        /// <summary>Mostra ou esconde os controles de jogo (com joystick na mão). A pausa continua à vista; os toques continuam sendo lidos.</summary>
         public void SetVisible(bool visible)
         {
             _wantVisible = visible;
@@ -165,7 +163,7 @@ namespace Bento.Core
         /// <summary>Centro do botão de pular, em pixels da tela (útil para testes).</summary>
         public Vector2 JumpCenter { get { EnsureLayout(); return _jump.Center; } }
         /// <summary>Os botões de toque estão na tela agora.</summary>
-        public bool ControlsShown => _canvas != null && _canvas.gameObject.activeSelf;
+        public bool ControlsShown => _canvas != null && _canvas.gameObject.activeSelf && _wantVisible;
         /// <summary>Borda esquerda dos botões (o de correr é o mais à esquerda), em pixels de tela.</summary>
         /// <summary>Borda de cima (pixels de tela, y para cima) dos botões de toque da direita: a barra de ferramentas sobe acima dela se não couber ao lado.</summary>
         public float ControlsTopPx { get { EnsureLayout(); return Mathf.Max(_jump.Center.y, Mathf.Max(_use.Center.y, _run.Center.y)) + _buttonDiameter * 0.55f; } }
@@ -191,8 +189,15 @@ namespace Bento.Core
         private void ApplyVisible()
         {
             if (_canvas == null) return;
-            var show = _wantVisible && Playing && !GogglesMode;
+            var show = Playing && !GogglesMode;
             if (_canvas.gameObject.activeSelf != show) _canvas.gameObject.SetActive(show);
+            // A pausa fica sempre: com o joystick não há outro jeito de a criança ver onde ela está.
+            var controls = _wantVisible && !_cinema;
+            _jump.Root.gameObject.SetActive(controls);
+            _use.Root.gameObject.SetActive(controls);
+            _action.Root.gameObject.SetActive(controls);
+            _run.Root.gameObject.SetActive(controls);
+            _interact.Root.gameObject.SetActive(controls && _interactVisible);
         }
 
         private void OnEnable() => EnhancedTouchSupport.Enable();
@@ -500,7 +505,7 @@ namespace Bento.Core
             _rechargeRing.fillOrigin = (int)Image.Origin360.Top;
             _rechargeRing.fillClockwise = true;
             _rechargeRing.gameObject.SetActive(false);
-            _interact.Root.gameObject.SetActive(_interactVisible);
+            ApplyVisible();
             Layout();
         }
 
