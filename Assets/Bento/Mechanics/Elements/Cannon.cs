@@ -42,6 +42,10 @@ namespace Bento.Mechanics
             var mount = new GameObject("Mount").transform;
             mount.SetParent(transform, false);
             mount.localRotation = yaw;
+            // O canhão é sólido: a criança não o atravessa (a caixa cobre carreta e rodas).
+            var body = mount.gameObject.AddComponent<BoxCollider>();
+            body.center = new Vector3(0f, 0.6f, 0f);
+            body.size = new Vector3(1.6f, 1.0f, 1.6f);
             Art.Part(PrimitiveType.Cube, mount, new Vector3(0f, 0.45f, -0.2f), new Vector3(0.9f, 0.3f, 1.4f), ElementArt.Wood);
             foreach (var side in new[] { -1f, 1f })
             {

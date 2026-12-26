@@ -47,6 +47,10 @@
       "lago-3"
     ],
     "solido_sem_colisao_ok": {
+      "snowman": "vilão boneco de neve: perseguido por distância, não barra",
+      "snowball": "bola de neve do vilão: projétil, atinge por distância",
+      "bomber": "vilão bombardeiro: lógica própria por distância",
+      "thiefchase": "ladrão da perseguição: corre e é pego por distância, não pode barrar",
       "storyfilmset": "cenário do filme de história: só aparece na cena",
       "rocket": "a nave: a criança entra nela para fechar a fase",
       "scenery": "enfeites do tema (SceneryBuilder): fundo decorativo, sem colisão de propósito",

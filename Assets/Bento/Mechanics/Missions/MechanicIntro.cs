@@ -231,8 +231,11 @@ namespace Bento.Mechanics
             });
             var acts = new List<CutsceneAction>
             {
-                new CutsceneAction { at = 0.1f, act = Cutscene.ActMove, actor = "bipe", target = "prop:danger", offset = new Vector3(0.8f, 1.1f, -1.0f), seconds = 1f },
+                new CutsceneAction { at = 0.1f, act = Cutscene.ActMove, actor = "bipe", target = "prop:danger", offset = new Vector3(0.9f, 1.5f, -1.3f), seconds = 1f },
                 new CutsceneAction { at = 0.5f, act = Cutscene.ActEmote, actor = "bipe", prop = "eye", seconds = dangerS - 0.5f },
+                // O Bipe acompanha a tomada: vai ao objetivo na segunda fala e à ação na terceira, para estar sempre no quadro.
+                new CutsceneAction { at = dangerS, act = Cutscene.ActMove, actor = "bipe", target = "prop:goal", offset = new Vector3(0.9f, 1.5f, -1.3f), seconds = 0.8f },
+                new CutsceneAction { at = dangerS + goalS, act = Cutscene.ActMove, actor = "bipe", target = "prop:ghost", offset = new Vector3(0.9f, 1.8f, -1.3f), seconds = 0.8f },
                 new CutsceneAction { at = dangerS - 0.2f, act = Cutscene.ActGlow, actor = "prop:goal", seconds = goalS + 0.2f, color = "#7CFF9A" },
                 new CutsceneAction { at = dangerS + 0.2f, act = Cutscene.ActEmote, actor = "prop:goal", prop = _spec.GoalIcon, seconds = goalS },
                 new CutsceneAction { at = dangerS + goalS, act = Cutscene.ActEmote, actor = "bipe", prop = _spec.ActionIcon, seconds = heroS },

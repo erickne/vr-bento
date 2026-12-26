@@ -402,6 +402,7 @@ namespace Bento.Tests
         // Só o corpo do robô: sombra, brilho, partículas e a própria seta não contam.
         private static Renderer[] BodyRenderers(Transform body) => body.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy
             && !(r is ParticleSystemRenderer) && r.GetComponentInParent<GoalGuide>() == null
+            && r.gameObject.name != "MoveTrail"
             && !r.name.ToLower().Contains("shadow") && !r.name.ToLower().Contains("blob") && !r.name.ToLower().Contains("glow")).ToArray();
 
         private static Rect ScreenRect(Renderer[] renderers, Camera cam)
@@ -455,6 +456,7 @@ namespace Bento.Tests
         {
             var avatars = UnityEngine.Object.FindObjectsByType<PlayerAvatar>(FindObjectsSortMode.None).Where(a => a.isActiveAndEnabled && a.ShownInWorld).ToList();
             if (avatars.Count == 0) yield break;
+            yield return Frames(40);   // deixa o robô pousar no começo da fase antes de medir (pousar não é tremer)
             var low = new Dictionary<PlayerAvatar, (float min, float max)>();
             for (var f = 0; f < FeetFrames; f++)
             {
