@@ -96,7 +96,7 @@ namespace Bento.Core
                 {
                     if (old.Count < 10) return false;
                     Put(RoundMesh.SoftBox(new Vector3(0.9f, 0.5f, 0.4f), 0.05f), into, new Vector3(0f, 0.25f, 0f), M(0));
-                    foreach (var x in new[] { -0.42f, 0.42f }) Put(Post(0.03f, 1.12f), into, new Vector3(x, 0f, 0.15f), M(1));
+                    foreach (var x in new[] { -0.4f, 0.4f }) Put(Post(0.03f, 1.12f), into, new Vector3(x, 0f, 0.15f), M(1));
                     for (var i = 0; i < 3; i++) Put(Ball(), into, new Vector3(-0.25f + i * 0.25f, 0.56f, 0f), M(7 + i), null, Vector3.one * 0.15f);
                     // Varas do toldo: a de trás no alto dos paus, a da frente só um pouco mais baixa. O toldo fica quase
                     // reto, em cima da tábua que segura a criança (ScenerySolid): quem sobe nele pisa onde vê o pano.

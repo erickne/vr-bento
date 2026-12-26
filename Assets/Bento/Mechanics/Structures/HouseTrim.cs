@@ -182,8 +182,8 @@ namespace Bento.Mechanics
         {
             Box(side, new Vector3(WindowM + 0.2f, WindowM + 0.2f, wallT + 0.08f), new Vector3(0f, y, 0f), Wood);
             Box(side, new Vector3(WindowM, WindowM, wallT + 0.12f), new Vector3(0f, y, 0f), Pane, 0.02f);
-            Box(side, new Vector3(0.06f, WindowM, wallT + 0.15f), new Vector3(0f, y, 0f), Wood, 0.01f);
-            Box(side, new Vector3(WindowM, 0.06f, wallT + 0.15f), new Vector3(0f, y, 0f), Wood, 0.01f);
+            Box(side, new Vector3(0.06f, WindowM + 0.04f, wallT + 0.15f), new Vector3(0f, y, 0f), Wood, 0.01f);   // cartão 114: a cruz passa 2 cm das bordas do vidro
+            Box(side, new Vector3(WindowM + 0.04f, 0.06f, wallT + 0.15f), new Vector3(0f, y, 0f), Wood, 0.01f);
             Box(side, new Vector3(WindowM + 0.36f, 0.08f, wallT + 0.28f), new Vector3(0f, y - WindowM * 0.5f - 0.14f, 0f), Wood, 0.03f);
         }
 

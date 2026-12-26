@@ -6,6 +6,7 @@ namespace Bento.Mechanics
     /// <summary>Plataforma de pedra que treme e cai depois de pisada, e volta depois de um tempo.</summary>
     public sealed class Crumble : MechanicBehaviour
     {
+        private const float RestLiftM = 0.03f;      // m que a laje sobe sobre o chão (cartão 114)
         private const float Thickness = 0.4f;        // m, espessura do tampo
         private const float OnTopAbove = 0.35f;      // m acima do topo em que os pés ainda contam como "em cima"
         private const float OnTopBelow = 0.15f;      // m abaixo do topo em que ainda contam
@@ -57,18 +58,19 @@ namespace Bento.Mechanics
                 var block = RoundMesh.SoftBox(new Vector3(_w * 0.5f, Thickness, _d * 0.5f), ChunkBevelM, 1);   // pedra lascada: um corte só na quina, menos triângulos
                 for (var k = 0; k < 4; k++)
                 {
-                    _chunkRest[k] = new Vector3((k % 2 == 0 ? -1f : 1f) * _w * 0.25f, -Thickness * 0.5f, (k < 2 ? -1f : 1f) * _d * 0.25f);
+                    _chunkRest[k] = new Vector3((k % 2 == 0 ? -1f : 1f) * _w * 0.25f, -Thickness * 0.5f + RestLiftM, (k < 2 ? -1f : 1f) * _d * 0.25f);
                     var tone = k == 0 || k == 3 ? new Color(0.36f, 0.26f, 0.24f) : new Color(0.4f, 0.3f, 0.27f);
                     _chunks[k] = Art.Soft(block, _visual, _chunkRest[k], tone).transform;
                 }
             }
-            else Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
+            else Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, -Thickness * 0.5f + RestLiftM, 0f), new Vector3(_w, Thickness, _d), new Color(0.36f, 0.26f, 0.24f));
             // Com os blocos macios a faixa sobe meio centímetro: o topo dela não fica colado no topo dos blocos.
-            _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, _chunks != null ? -0.015f : -0.02f, 0f),
+            _strip = Art.Part(PrimitiveType.Cube, _visual, new Vector3(0f, (_chunks != null ? -0.015f : -0.02f) + RestLiftM, 0f),
                 new Vector3(Mathf.Max(0.1f, _w - 0.4f), 0.04f, Mathf.Max(0.1f, _d - 0.4f)), new Color(0.55f, 0.4f, 0.32f)).GetComponent<Renderer>();
             // Rachaduras escuras escondidas: aparecem quando treme (aviso antes de cair).
             _cracks = new GameObject("Cracks");
             _cracks.transform.SetParent(_visual, false);
+            _cracks.transform.localPosition = Vector3.up * RestLiftM;
             for (var k = 0; k < CrackCount; k++)
             {
                 var at = new Vector3((k - 1.5f) * _w * 0.18f, 0.005f, (k % 2 - 0.5f) * _d * 0.25f);
@@ -82,8 +84,9 @@ namespace Bento.Mechanics
             _cracks.SetActive(false);
             _crumbs = BiomeArt.Particles(transform, new Vector3(0f, -Thickness, 0f), Dust, 0.12f, 0.8f, 0f, new Vector3(0.4f, -0.5f, 0.4f), Mathf.Min(_w, _d) * 0.45f, 9f, 24);
             _box = gameObject.AddComponent<BoxCollider>();
-            _box.center = new Vector3(0f, -Thickness * 0.5f, 0f);
-            _box.size = new Vector3(_w, Thickness, _d);
+            // Cartão 114: a laje inteira (desenho e colisor) sobe 3 cm: parada rente ao chão, o topo brigava com o terreno.
+            _box.center = new Vector3(0f, -Thickness * 0.5f + RestLiftM * 0.5f, 0f);
+            _box.size = new Vector3(_w, Thickness + RestLiftM, _d);
         }
 
         private void Update()

@@ -69,8 +69,9 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Cube, transform, Vector3.up * VisualLiftM, inner, new Color(1f, 0.85f, 0.15f));
             }
             var box = gameObject.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, -Thickness * 0.5f, 0f);
-            box.size = new Vector3(_w, Thickness, _d);
+            // Cartão 114: o colisor sobe junto com o desenho (VisualLiftM): o pé fica em cima do tampo, não afundado nele.
+            box.center = new Vector3(0f, -Thickness * 0.5f + VisualLiftM * 0.5f, 0f);
+            box.size = new Vector3(_w, Thickness + VisualLiftM, _d);
             // Corpo cinemático: collider que se mexe precisa disso para a física não recalcular tudo.
             var body = gameObject.AddComponent<Rigidbody>();
             body.isKinematic = true;

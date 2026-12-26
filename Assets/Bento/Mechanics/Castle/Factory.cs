@@ -237,7 +237,9 @@ namespace Bento.Mechanics
                 Site.Hull(slope);   // telhado firme
                 Site.Block(new Vector3(0f, HeightM + 0.8f, z + step * 0.5f - 0.05f), new Vector3(w - 0.4f, 1.5f, 0.1f), Style.Window, 0f, g);
             }
-            Site.Block(new Vector3(0f, HeightM - 0.1f, 0f), new Vector3(w, 0.2f, d), Style.Vary(Style.Roof, 0.5f), 0f, g);
+            // Cartão 114: o desenho do teto sobe 1,5 cm e passa 2 cm de cada lado: o topo não cai no das paredes nem as pontas no plano das telhas.
+            Site.Solid(new Vector3(0f, HeightM - 0.1f, 0f), new Vector3(w, 0.2f, d));
+            Site.Cube(new Vector3(0f, HeightM - 0.085f, 0f), new Vector3(w + 0.04f, 0.2f, d + 0.04f), Style.Vary(Style.Roof, 0.5f), 0f, g);
             foreach (var x in new[] { -w * 0.3f, w * 0.15f })
             {
                 Site.Shape(PrimitiveType.Cylinder, new Vector3(x, HeightM + 2.5f, d * 0.3f), new Vector3(1.2f, 2.5f, 1.2f), new Color(0.6f, 0.35f, 0.3f), 0f, g);

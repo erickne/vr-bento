@@ -66,7 +66,7 @@ namespace Bento.Mechanics
             CastleParts.Wall(Site, tip, new Vector3(hb, 0f, bowStart), D + 1f, HullTM, hullColor, hull, true);
             foreach (var sx in new[] { -1f, 1f })
             {
-                Site.Cube(new Vector3(sx * (hb + 0.03f), D - 0.6f, (stern + bowStart) * 0.5f), new Vector3(HullTM, 0.35f, bowStart - stern), stripe, 0f, hull);
+                Site.Cube(new Vector3(sx * (hb + 0.03f), D - 0.6f, (stern + bowStart) * 0.5f), new Vector3(HullTM, 0.35f, bowStart - stern + 0.04f), stripe, 0f, hull);
                 for (var i = 0; i < 4; i++)   // vigias redondas
                 {
                     var port = Site.Shape(PrimitiveType.Cylinder, new Vector3(sx * (hb + 0.05f), 1.6f, stern + 6f + i * 3f), new Vector3(0.6f, 0.05f, 0.6f), Style.Window, 0f, hull);

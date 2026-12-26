@@ -191,13 +191,15 @@ namespace Bento.Mechanics
                 var a = deg * Mathf.Deg2Rad;
                 var at = new Vector3(Mathf.Sin(a) * _radius, 0f, Mathf.Cos(a) * _radius);
                 var shade = Color.Lerp(_wallColor, Color.white, (i % 2) * 0.12f);
+                // Cartão 114: os muros vizinhos se cruzam (1,05x) com o mesmo topo; cada um sobe 0, 1,2 ou 2,4 cm a mais.
+                var stagger = (i % 3) * 0.012f;
                 switch (style)
                 {
                     case "room":
                         // Parede lisa até o teto, com rodapé: a mesma das salas amarelas, só que em roda.
                         // Brilha um pouquinho sozinha: no escuro da luta o amarelo continua amarelo.
-                        Lit(Solid(PrimitiveType.Cube, transform, at + Vector3.up * _wallH * 0.5f,
-                            new Vector3(SegmentM * 1.05f, _wallH, WallThickM), _wallColor, deg), _wallColor);
+                        Lit(Solid(PrimitiveType.Cube, transform, at + Vector3.up * (_wallH + stagger) * 0.5f,
+                            new Vector3(SegmentM * 1.05f, _wallH + stagger, WallThickM), _wallColor, deg), _wallColor);
                         Lit(Solid(PrimitiveType.Cube, transform, at + Vector3.up * RoomSkirtM * 0.5f,
                             new Vector3(SegmentM * 1.05f, RoomSkirtM, WallThickM + RoomSkirtOutM * 2f), OcultaKit.Skirting, deg), OcultaKit.Skirting);
                         break;
@@ -211,8 +213,8 @@ namespace Bento.Mechanics
                             new Vector3(SegmentM * 1.05f, WallHeightM * (1f + (i % 3) * 0.12f), WallThickM), shade, deg);
                         break;
                     default:
-                        Solid(PrimitiveType.Cube, transform, at + Vector3.up * WallHeightM * 0.5f,
-                            new Vector3(SegmentM * 1.05f, WallHeightM, WallThickM), shade, deg);
+                        Solid(PrimitiveType.Cube, transform, at + Vector3.up * (WallHeightM + stagger) * 0.5f,
+                            new Vector3(SegmentM * 1.05f, WallHeightM + stagger, WallThickM), shade, deg);
                         if (i % 2 == 0)
                             Solid(PrimitiveType.Cube, transform, at + Vector3.up * (WallHeightM + 0.25f),
                                 new Vector3(SegmentM * 0.5f, 0.5f, WallThickM), shade, deg);

@@ -29,6 +29,8 @@ namespace Bento.Tests
         private const float MinTriM2 = 0.002f;       // triângulos menores que isso não entram
         private static readonly string[] Stories = { "nave-do-bipe", "espaco" };
 
+        private static int _dbgLeft = 12;
+
         private struct Tri
         {
             public Vector3 a, b, c, n;
@@ -118,6 +120,29 @@ namespace Bento.Tests
             foreach (var l in perLevel) sb.AppendLine(l);
             File.WriteAllText(report, sb.ToString());
             Debug.Log($"PISCA114 total={total} exato={tExato} perto={tPerto} rente={tRente} baixo={tBaixo} tipos={list.Count}");
+        }
+
+        // Enfeite sozinho (BENTO_PISCA_PROP="@stall,@hut"): varre as peças do desenho e escreve os pares em BENTO_PISCA_PROP_OUT.
+        [UnityTest]
+        public IEnumerator Pisca114_prop()
+        {
+            var names = System.Environment.GetEnvironmentVariable("BENTO_PISCA_PROP");
+            if (string.IsNullOrEmpty(names)) yield break;
+            LogAssert.ignoreFailingMessages = true;
+            var sb = new StringBuilder();
+            foreach (var name in names.Split(','))
+                foreach (var yaw in new[] { 0f, 30f })
+                {
+                    var root = new GameObject("prop");
+                    SceneryBuilder.Make(name, root.transform, Vector3.zero, 2f, yaw, 7, true);
+                    yield return null;
+                    var found = new Dictionary<string, Hit>();
+                    Scan(root, name, found);
+                    foreach (var h in found.Values) sb.AppendLine($"{name} yaw={yaw} [{h.cls}] x{h.count} {h.ex}");
+                    Object.Destroy(root);
+                    yield return null;
+                }
+            File.WriteAllText(System.Environment.GetEnvironmentVariable("BENTO_PISCA_PROP_OUT") ?? "/tmp/prop.txt", sb.ToString());
         }
 
         [UnityTest]
@@ -256,6 +281,8 @@ namespace Bento.Tests
                             var pk = (long)lo * 1000000L + hi;
                             pairArea.TryGetValue(pk, out var s);
                             pairArea[pk] = s + area;
+                            if (dist <= ExactM && _dbgLeft > 0 && !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_PISCA_STALL")) && Describe(renderers[a.owner]).Contains("stall"))
+                            { _dbgLeft--; var st = renderers[a.owner].transform; Debug.Log($"PISCA114S n={a.n} A=[{st.InverseTransformPoint(a.a)} {st.InverseTransformPoint(a.b)} {st.InverseTransformPoint(a.c)}] B=[{st.InverseTransformPoint(b.a)} {st.InverseTransformPoint(b.b)} {st.InverseTransformPoint(b.c)}] yaw={st.eulerAngles.y} scale={st.lossyScale}"); }
                             if (dist <= ExactM) { var firstEx = !pairExact.ContainsKey(pk); pairExact.TryGetValue(pk, out var s0); pairExact[pk] = s0 + area; if (firstEx) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; } }
                             if (dist <= NearM) { pairNear.TryGetValue(pk, out var s1); pairNear[pk] = s1 + area; }
                             if (!pairNormal.ContainsKey(pk)) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; }

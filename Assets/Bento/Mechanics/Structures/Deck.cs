@@ -67,8 +67,9 @@ namespace Bento.Mechanics
 
             // Topo do colisor em y = 0 da peça.
             var box = gameObject.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, -thick * 0.5f, 0f);
-            box.size = new Vector3(w, thick, d);
+            // Cartão 114: o colisor sobe junto com o desenho (VisualLiftM): o pé fica em cima da tábua, não afundado nela.
+            box.center = new Vector3(0f, -thick * 0.5f + VisualLiftM * 0.5f, 0f);
+            box.size = new Vector3(w, thick + VisualLiftM, d);
 
             if (args.GetBool("rail")) { _railW = w; _railD = d; _railColor = color; _railPending = true; }
             if (args.GetBool("posts")) BuildPosts(w, d, thick, color);

@@ -58,8 +58,8 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Cube, _deck, new Vector3(x, 0.5f, 0f), new Vector3(0.1f, 1f, _d), Style.Metal).AddComponent<BoxCollider>();   // grade lateral segura
             Art.Part(PrimitiveType.Cube, _deck, new Vector3(0f, 1f, 0f), new Vector3(_w, 0.08f, 0.08f), Style.Metal);
             var box = _deck.gameObject.AddComponent<BoxCollider>();
-            box.center = Vector3.up * (-DeckThickM * 0.5f);
-            box.size = new Vector3(_w, DeckThickM, _d);
+            box.center = Vector3.up * (-DeckThickM * 0.5f + 0.0175f);   // cartão 114: o colisor sobe com o desenho
+            box.size = new Vector3(_w, DeckThickM + 0.035f, _d);
             _deck.gameObject.AddComponent<Rigidbody>().isKinematic = true;
             Site.Colliders++;
 
