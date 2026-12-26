@@ -13,9 +13,13 @@ namespace Bento.Core
         public const string Chase = "chase";
         /// <summary>Defesa: proteger a fogueira de ondas de bichinhos.</summary>
         public const string Defend = "defend";
+        /// <summary>Alvos: estourar os balões-alvo (bolha ou encostando) antes de a barra do tempo acabar.</summary>
+        public const string Targets = "targets";
+        /// <summary>Resgate: abrir as gaiolas dos bichinhos antes de a barra do tempo acabar.</summary>
+        public const string Rescue = "rescue";
 
         /// <summary>Todos os tipos, na ordem em que aparecem nas fases.</summary>
-        public static readonly string[] All = { Race, Chase, Escape, Defend };
+        public static readonly string[] All = { Race, Chase, Escape, Defend, Targets, Rescue };
 
         /// <summary>O objetivo (ou a chave "tipo:id") é de um desafio?</summary>
         public static bool Is(string goal)

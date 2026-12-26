@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace Bento.Core
 {
-    // Desenhos dos desafios do cartão 123: corrida de argolas, fuga da pedra, perseguição do ladrão e defesa da fogueira.
+    // Desenhos dos desafios do cartão 123: corrida de argolas, fuga da pedra, perseguição do ladrão, defesa da fogueira,
+    // alvos de bolha e resgate das gaiolas.
     public static partial class Icons
     {
         // Argola amarela brilhante com riscos de velocidade saindo para a esquerda.
@@ -72,6 +73,35 @@ namespace Bento.Core
             r.SmoothPoly(new[] { new Vector2(52, 38), new Vector2(76, 38), new Vector2(64, 82) }, 3, core);
             r.SmoothPoly(new[] { new Vector2(84, 84), new Vector2(112, 84), new Vector2(112, 60), new Vector2(98, 44), new Vector2(84, 60) }, 3, shield);
             r.Capsule(new Vector2(98, 56), new Vector2(98, 76), 3f, Color.white);
+        }
+    
+        // Alvo redondo vermelho e branco com uma bolha azul chegando.
+        private static void TargetsIcon(Raster r)
+        {
+            var red = new Color(0.95f, 0.25f, 0.25f);
+            var bubble = new Color(0.55f, 0.85f, 1f);
+            r.Circle(74, 70, 38, red);
+            r.Circle(74, 70, 28, Color.white);
+            r.Circle(74, 70, 18, red);
+            r.Circle(74, 70, 8, Color.white);
+            r.Circle(30, 34, 16, bubble);
+            r.Circle(25, 40, 5, Color.white);
+        }
+
+        // Gaiola aberta (grade de pé, porta caída) com um coraçãozinho saindo.
+        private static void RescueIcon(Raster r)
+        {
+            var bars = new Color(0.55f, 0.5f, 0.6f);
+            var roof = new Color(0.75f, 0.45f, 0.25f);
+            var heart = new Color(1f, 0.35f, 0.5f);
+            r.Box(60, 22, 44, 5, 3, 0, roof);
+            r.Box(48, 94, 34, 6, 3, 0, roof);
+            foreach (var x in new[] { 24f, 40f, 56f })
+                r.Capsule(new Vector2(x, 28), new Vector2(x, 88), 3.5f, bars);
+            r.Capsule(new Vector2(72, 26), new Vector2(98, 40), 3.5f, bars);
+            r.Circle(88, 84, 9, heart);
+            r.Circle(102, 84, 9, heart);
+            r.SmoothPoly(new[] { new Vector2(80, 80), new Vector2(110, 80), new Vector2(95, 62) }, 3, heart);
         }
     }
 }

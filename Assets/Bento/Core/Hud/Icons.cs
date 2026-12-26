@@ -39,7 +39,7 @@ namespace Bento.Core
             ["icegun"] = IceGun, ["boomerang"] = Boomerang, ["paint"] = PaintBall, ["blower"] = Blower, ["saucer"] = SaucerIcon,
             ["springboots"] = SpringBootsIcon, ["umbrella"] = UmbrellaIcon, ["lantern"] = LanternIcon,
             ["shield"] = ShieldIcon, ["skate"] = SkateIcon,
-            ["race"] = RaceIcon, ["escape"] = EscapeIcon, ["chase"] = ChaseIcon, ["defend"] = DefendIcon,
+            ["race"] = RaceIcon, ["escape"] = EscapeIcon, ["chase"] = ChaseIcon, ["defend"] = DefendIcon, ["targets"] = TargetsIcon, ["rescue"] = RescueIcon,
             ["circle"] = r => r.Circle(64, 64, 56, Color.white),
             ["ring"] = r => r.Ring(64, 64, 50, 12, Color.white),
         };
