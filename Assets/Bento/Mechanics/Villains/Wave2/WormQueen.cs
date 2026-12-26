@@ -42,6 +42,9 @@ namespace Bento.Mechanics
             _clock = RestS;
         }
 
+        /// <summary>Mostra o corpo (e some o monte) ou volta a esconder: a entrada do chefão (cartão 113) mostra a minhoca inteira.</summary>
+        public void Reveal(bool on) => Hide(!on);
+
         private void Hide(bool hidden)
         {
             Model.gameObject.SetActive(!hidden);

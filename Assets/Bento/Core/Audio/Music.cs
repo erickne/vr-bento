@@ -75,6 +75,9 @@ namespace Bento.Core
         public const string Boss = "boss";
 
         // Receita de uma música: andamento, escala da melodia, baixo por compasso e jeito de tocar.
+        // Timbre da melodia: nota macia, com a oitava de baixo junto (grossa), com a quinta junto (aberta) ou sino.
+        private enum Lead { Soft, Octave, Fifth }
+
         private sealed class Tune
         {
             public int Bpm, Bars = 16, Seed;
@@ -86,6 +89,7 @@ namespace Bento.Core
             public int BassHitsPerBar;  // 1 = nota longa; 4 ou 8 = baixo marcado
             public float Drum;          // volume do tambor macio (0 = sem)
             public float Pad;           // volume do acorde longo de fundo (0 = sem)
+            public Lead Voice;          // timbre da melodia
         }
 
         private static readonly System.Collections.Generic.Dictionary<string, Tune> Tunes = new System.Collections.Generic.Dictionary<string, Tune>
@@ -105,7 +109,67 @@ namespace Bento.Core
             // Chefão: rápida, lá menor pentatônica, baixo em colcheias e tambor. Anima sem assustar (nada de dissonância).
             { Boss, new Tune { Bpm = 126, Seed = 53, RestOneIn = 7, HalfNotes = true, BassHitsPerBar = 8, Drum = 0.22f,
                 Scale = new[] { 220f, 261.63f, 293.66f, 329.63f, 392f, 440f, 523.25f, 587.33f, 659.25f },
-                Bass = new[] { 110f, 110f, 130.81f, 98f } } }
+                Bass = new[] { 110f, 110f, 130.81f, 98f } } },
+            // Sapo: pulinhos saltitantes, nota curta de sino; dó maior pentatônica
+            { "boss_frog", new Tune { Bpm = 120, Bars = 16, Seed = 101, Bells = true, BellDecayS = 0.22f, RestOneIn = 6, HalfNotes = true, BassHitsPerBar = 4, Drum = 0.12f,
+                Scale = new[] { 261.63f, 293.66f, 329.63f, 392f, 440f, 523.25f, 587.33f, 659.25f },
+                Bass = new[] { 130.81f, 98f, 110f, 98f } } },
+            // Touro: galope a 144, baixo em colcheias, melodia grossa; mi menor
+            { "boss_bull", new Tune { Bpm = 144, Bars = 22, Seed = 103, RestOneIn = 9, HalfNotes = true, BassHitsPerBar = 8, Drum = 0.28f, Voice = Lead.Octave,
+                Scale = new[] { 329.63f, 392f, 440f, 493.88f, 587.33f, 659.25f, 783.99f },
+                Bass = new[] { 82.41f, 82.41f, 98f, 73.42f } } },
+            // Flor: sinos suaves e acorde longo; fá lídio pentatônico
+            { "boss_flower", new Tune { Bpm = 96, Bars = 16, Seed = 107, Bells = true, BellDecayS = 0.3f, RestOneIn = 4, BassHitsPerBar = 2, Pad = 0.06f,
+                Scale = new[] { 349.23f, 392f, 440f, 523.25f, 587.33f, 698.46f, 783.99f },
+                Bass = new[] { 174.61f, 130.81f, 146.83f, 130.81f } } },
+            // Tatu: rola rápido, melodia aberta em quintas; ré menor
+            { "boss_armadillo", new Tune { Bpm = 132, Bars = 16, Seed = 109, RestOneIn = 7, HalfNotes = true, BassHitsPerBar = 8, Drum = 0.2f, Voice = Lead.Fifth,
+                Scale = new[] { 293.66f, 349.23f, 392f, 440f, 523.25f, 587.33f, 698.46f },
+                Bass = new[] { 146.83f, 146.83f, 174.61f, 130.81f } } },
+            // Pássaro: sinos agudos e leves voando; sol maior pentatônico
+            { "boss_bird", new Tune { Bpm = 116, Bars = 20, Seed = 113, Bells = true, BellDecayS = 0.2f, RestOneIn = 5, HalfNotes = true, BassHitsPerBar = 2, Drum = 0.1f,
+                Scale = new[] { 392f, 440f, 493.88f, 587.33f, 659.25f, 783.99f, 880f, 987.77f },
+                Bass = new[] { 98f, 73.42f, 82.41f, 73.42f } } },
+            // Águia: veloz e alta, notas macias em colcheias; lá menor
+            { "boss_eagle", new Tune { Bpm = 150, Bars = 24, Seed = 127, RestOneIn = 8, HalfNotes = true, BassHitsPerBar = 4, Drum = 0.18f,
+                Scale = new[] { 440f, 523.25f, 587.33f, 659.25f, 783.99f, 880f, 1046.5f },
+                Bass = new[] { 110f, 110f, 130.81f, 98f } } },
+            // Magma: pesada, baixo marcado e tambor forte, melodia grossa; dó menor
+            { "boss_magma", new Tune { Bpm = 108, Bars = 16, Seed = 131, RestOneIn = 5, BassHitsPerBar = 4, Drum = 0.3f, Pad = 0.06f, Voice = Lead.Octave,
+                Scale = new[] { 196f, 233.08f, 261.63f, 293.66f, 349.23f, 392f, 466.16f, 523.25f },
+                Bass = new[] { 65.41f, 65.41f, 77.78f, 58.27f } } },
+            // Yeti: lento e grande, sinos longos e acorde; ré menor
+            { "boss_yeti", new Tune { Bpm = 92, Bars = 16, Seed = 137, Bells = true, BellDecayS = 0.5f, RestOneIn = 4, BassHitsPerBar = 1, Drum = 0.22f, Pad = 0.08f,
+                Scale = new[] { 293.66f, 349.23f, 392f, 440f, 523.25f, 587.33f },
+                Bass = new[] { 73.42f, 73.42f, 87.31f, 65.41f } } },
+            // Minhocão: arrastada e sinuosa, quintas abertas; mi frígio
+            { "boss_worm", new Tune { Bpm = 84, Bars = 16, Seed = 139, RestOneIn = 4, BassHitsPerBar = 2, Drum = 0.18f, Voice = Lead.Fifth,
+                Scale = new[] { 329.63f, 349.23f, 415.3f, 493.88f, 523.25f, 659.25f },
+                Bass = new[] { 82.41f, 82.41f, 87.31f, 82.41f } } },
+            // Vagalume: sinos pingando no escuro, sem tambor; mi bemol pentatônico
+            { "boss_glow", new Tune { Bpm = 76, Bars = 16, Seed = 149, Bells = true, BellDecayS = 0.7f, RestOneIn = 3, BassHitsPerBar = 1, Pad = 0.1f,
+                Scale = new[] { 311.13f, 349.23f, 392f, 466.16f, 523.25f, 622.25f, 698.46f },
+                Bass = new[] { 77.78f, 77.78f, 87.31f, 58.27f } } },
+            // Rei Sombra: grave e lenta, tambor marcado, acorde sombrio; dó menor baixo
+            { "boss_shadow", new Tune { Bpm = 70, Bars = 16, Seed = 151, RestOneIn = 5, BassHitsPerBar = 2, Drum = 0.24f, Pad = 0.1f, Voice = Lead.Octave,
+                Scale = new[] { 130.81f, 155.56f, 174.61f, 196f, 233.08f, 261.63f, 311.13f },
+                Bass = new[] { 65.41f, 65.41f, 58.27f, 49f } } },
+            // Tempestade: trovão e correria, quintas abertas; si bemol pentatônico
+            { "boss_storm", new Tune { Bpm = 128, Bars = 20, Seed = 157, RestOneIn = 6, HalfNotes = true, BassHitsPerBar = 8, Drum = 0.22f, Pad = 0.05f, Voice = Lead.Fifth,
+                Scale = new[] { 466.16f, 523.25f, 587.33f, 698.46f, 783.99f, 932.33f },
+                Bass = new[] { 116.54f, 116.54f, 87.31f, 103.83f } } },
+            // Dupla: dois sininhos conversando; lá maior pentatônico
+            { "boss_duo", new Tune { Bpm = 112, Bars = 16, Seed = 163, Bells = true, BellDecayS = 0.22f, RestOneIn = 6, HalfNotes = true, BassHitsPerBar = 4, Drum = 0.14f,
+                Scale = new[] { 440f, 493.88f, 554.37f, 659.25f, 739.99f, 880f, 987.77f },
+                Bass = new[] { 110f, 82.41f, 92.5f, 82.41f } } },
+            // Robô: batida mecânica seca e baixo em colcheias; dó menor
+            { "boss_robot", new Tune { Bpm = 124, Bars = 16, Seed = 167, RestOneIn = 10, BassHitsPerBar = 8, Drum = 0.3f, Voice = Lead.Octave,
+                Scale = new[] { 261.63f, 311.13f, 349.23f, 392f, 466.16f, 523.25f, 622.25f },
+                Bass = new[] { 65.41f, 65.41f, 77.78f, 69.3f } } },
+            // Geleca: molenga e balançada; sol menor pentatônico
+            { "boss_slime", new Tune { Bpm = 98, Bars = 16, Seed = 173, RestOneIn = 5, BassHitsPerBar = 4, Drum = 0.12f,
+                Scale = new[] { 196f, 233.08f, 261.63f, 293.66f, 349.23f, 392f, 466.16f, 523.25f },
+                Bass = new[] { 98f, 98f, 116.54f, 87.31f } } }
         };
 
         private static readonly System.Collections.Generic.Dictionary<string, AudioClip> GeneratedClips = new System.Collections.Generic.Dictionary<string, AudioClip>();
@@ -126,6 +190,26 @@ namespace Bento.Core
             clip.SetData(data, 0);
             GeneratedClips[name] = clip;
             return clip;
+        }
+
+        /// <summary>A música de luta do chefão registrado com esse nome (cada um tem a sua); sem uma própria, a de sempre.</summary>
+        public static string BossTrack(string bossName) =>
+            !string.IsNullOrEmpty(bossName) && Tunes.ContainsKey(bossName) ? bossName : Boss;
+
+        /// <summary>
+        /// Solta da memória as músicas de luta geradas, menos a de keep (a que vai tocar). Elas nascem quando a arena começa
+        /// e ocupam alguns MB cada; a de um chefão que já saiu de cena não precisa ficar.
+        /// </summary>
+        public static void ReleaseBattleTracks(string keep)
+        {
+            var drop = new System.Collections.Generic.List<string>();
+            foreach (var pair in GeneratedClips)
+                if (pair.Key.StartsWith("boss") && pair.Key != keep) drop.Add(pair.Key);
+            foreach (var key in drop)
+            {
+                if (GeneratedClips[key] != null) Object.Destroy(GeneratedClips[key]);
+                GeneratedClips.Remove(key);
+            }
         }
 
         /// <summary>As amostras da música gerada (lógica pura, para teste). O fim emenda no começo sem estalo.</summary>
@@ -185,6 +269,8 @@ namespace Bento.Core
                     idx = n;
                     var note = t.Bells
                         ? Synth.Bell(t.Scale[n], Mathf.Max(stepS, t.BellDecayS * 3f), 0.2f, t.BellDecayS)
+                        : t.Voice == Lead.Octave ? Synth.Mix(Synth.Tone(t.Scale[n], stepS * 0.9f, 0.14f), Synth.Tone(t.Scale[n] * 0.5f, stepS * 0.9f, 0.1f))
+                        : t.Voice == Lead.Fifth ? Synth.Mix(Synth.Tone(t.Scale[n], stepS * 0.9f, 0.14f), Synth.Tone(t.Scale[n] * 1.5f, stepS * 0.9f, 0.07f))
                         : Synth.Tone(t.Scale[n], stepS * 0.9f, 0.18f);
                     WrapAdd(buf, note, barStart + st * stepSamples);
                 }

@@ -24,6 +24,8 @@ namespace Bento.Core
         public ItemBelt Items { get; }
         /// <summary>Pausa do mundo das cenas de história (sem Time.timeScale): mecânicas e projéteis param.</summary>
         public GamePause Pause { get; }
+        /// <summary>O diretor das cenas (cartão 113: a entrada dos chefões toca por ele). Null nos testes sem App.</summary>
+        public CutsceneDirector Cutscenes { get; set; }
         public IAudio Audio { get; set; } = new NullAudio();
         public IInput Input { get; set; }
         public IPlayer Player { get; set; }

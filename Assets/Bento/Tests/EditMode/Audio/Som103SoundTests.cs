@@ -80,11 +80,17 @@ namespace Bento.Tests
             Assert.Greater(SynthAudio.MinGap(Cue.CreatureFoxCall), 0f);
         }
 
+        private static readonly string[] Chefao113Bosses =
+        {
+            "boss_frog", "boss_bull", "boss_flower", "boss_armadillo", "boss_bird", "boss_eagle", "boss_magma", "boss_yeti",
+            "boss_worm", "boss_glow", "boss_shadow", "boss_storm", "boss_duo", "boss_robot", "boss_slime"
+        };
+
         [Test]
         public void MusicasGeradasEmendamETemOVolumeDasGravadas()
         {
             var names = Music.GeneratedNames.ToArray();
-            CollectionAssert.AreEquivalent(new[] { "space", "mars", "candy", Music.Boss }, names);
+            CollectionAssert.AreEquivalent(new[] { "space", "mars", "candy", Music.Boss }.Concat(Chefao113Bosses).ToArray(), names);
             float[] before = null;
             foreach (var name in names)
             {

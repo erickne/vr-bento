@@ -177,6 +177,9 @@ namespace Bento.App
             // Cenas de história (cartão 94): uma vez por perfil, e as outras falas esperam por elas.
             _cutscene = CutsceneDirector.Create(Game, transform);
             _cutscene.Volume = ParentsPanel.SavedSfx;
+            Game.Cutscenes = _cutscene;
+            // Com o menu de pausa aberto, toque e botão são do menu: a entrada do chefão não conta eles como "pronto".
+            _cutscene.HoldBlocked = () => _pause != null && _pause.IsOpen;
             _cutscene.IsSeen = id => _save != null && _save.HasSeen(id);
             _cutscene.MarkSeen = id => _save?.MarkSeen(id);
             _cutscene.VoiceBusy = () => _narration.Busy || _voice.Busy;

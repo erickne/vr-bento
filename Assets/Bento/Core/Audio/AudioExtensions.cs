@@ -18,9 +18,13 @@ namespace Bento.Core
         }
 
         /// <summary>Liga ou desliga a música de luta do chefão; ao desligar, a música do lugar volta de onde parou.</summary>
-        public static void Battle(this IAudio audio, bool on)
+        public static void Battle(this IAudio audio, bool on) => audio.Battle(on, Music.Boss);
+
+        /// <summary>Música de luta da faixa track (Music.Boss ou Music.BossTrack(nome)); nome que não existe toca a de sempre.</summary>
+        public static void Battle(this IAudio audio, bool on, string track)
         {
-            if (audio is SynthAudio synth) synth.SetBattleMusic(on ? Music.Generated(Music.Boss) : null);
+            if (!(audio is SynthAudio synth)) return;
+            synth.SetBattleMusic(on ? Music.Generated(track) ?? Music.Generated(Music.Boss) : null);
         }
     }
 }

@@ -60,6 +60,7 @@ namespace Bento.Mechanics
 
         private float _radius;
         private string _bossName;
+        private BossIntro _intro;
         private string _bossArgs;
         private string _signal;
         private Color _wallColor;
@@ -400,14 +401,31 @@ namespace Bento.Mechanics
             _boss = Place(_bossName, BossSpot(), _bossArgs, 0f);
             var max = BossHits(out var _);
             RebuildPips(Mathf.Max(1, max));
-            _bar.gameObject.SetActive(true);
             _sentLeft = -1;
-            Announce(Mathf.Max(1, max), Mathf.Max(1, max), true);
+            _director.SetDrama(this, true);
+            // Cartão 113: a entrada do chefão (cena, música no pouso, espera do aperto). Sem ela, a luta começa na hora, como antes.
+            _intro = BossIntro.Play(Game, transform, name, _boss, _bossName, transform.position, _radius, StartMusic, ShowBar);
+            if (_intro != null) return;
             Game.Audio.Play(Cue.VillainCharge, transform.position, 1f);
             Game.Audio.Play(Cue.ArenaStart, null, 0.8f);
-            Game.Audio.Battle(true);
-            _director.SetDrama(this, true);
+            StartMusic();
+            ShowBar();
+        }
+
+        // A música de luta (a família do tema) e as fogueiras: na hora da luta, ou no pouso do chefão.
+        private void StartMusic()
+        {
+            Game.Audio.Battle(true, BossIntro.TrackFor(_bossName));
             _stage.Kindle();
+        }
+
+        // A vida do chefão aparece quando a luta começa de verdade.
+        private void ShowBar()
+        {
+            var max = Mathf.Max(1, BossHits(out var _));
+            _bar.gameObject.SetActive(true);
+            _sentLeft = -1;
+            Announce(max, max, true);
         }
 
         // Onde o chefão nasce (cartão 88): no chão da própria arena, longe dos pilares. Tenta o lugar de sempre (no fundo,
@@ -503,6 +521,8 @@ namespace Bento.Mechanics
             if (State != ArenaState.Fighting) return;
             State = ArenaState.Waiting;
             _needLeave = true;
+            if (_intro != null) Destroy(_intro.gameObject);   // a entrada, se ainda estiver, acaba junto (o OnDestroy dela solta o congelamento)
+            _intro = null;
             if (_boss != null) Destroy(_boss);
             _boss = null;
             _bar.gameObject.SetActive(false);

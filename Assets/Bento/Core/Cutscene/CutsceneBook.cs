@@ -170,6 +170,8 @@ namespace Bento.Core
         public float moodEnd;
         /// <summary>Peças da fase que continuam vivas durante a pausa (ex.: "kind:hooded", cuja capa voa).</summary>
         public string[] keepAlive = Array.Empty<string>();
+        /// <summary>Cena montada no código que, ao chegar no fim, fica parada na última tomada até alguém chamar ReleaseHold (entrada de chefão).</summary>
+        public bool hold;
         /// <summary>As tomadas, em ordem.</summary>
         public CutsceneShot[] shots = Array.Empty<CutsceneShot>();
         /// <summary>As ações, por instante.</summary>

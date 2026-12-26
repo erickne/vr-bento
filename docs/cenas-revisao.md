@@ -78,3 +78,7 @@ O campo `"cam": "autor"` numa tomada (ou na cena inteira) faz a câmera daquela 
 - Primeira tomada `hero` com o Bipe falando: o balão do Bipe fica grande por causa da câmera mais perto.
 - O corpo da criança não tem esqueleto: ela só ganha balão, não gesto.
 - Som: sem arquivos novos, então os gestos reaproveitam sons de cena.
+
+## Entrada do chefão (cartão 113)
+
+Toda arena toca a mesma entrada (`BossIntro`, sem JSON): anel, chegada do chefão (drop, rise, walk ou fly, pela tabela em `BossIntro`), pouso com tremor, poeira, rugido e música de luta própria do chefão (`Music.BossTrack`), corte na criança e no Bipe e um close em que a cena fica parada (`CutsceneDef.hold`). A luta começa com qualquer botão de rosto, gatilho, tecla (espaço/enter) ou toque (depois de 0,5 s de espera; o canto da pausa e a pausa não contam). Ao perder e voltar na mesma sessão, vale a versão curta. Sem diretor ou com ele ocupado, a luta começa na hora, como antes.

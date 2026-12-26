@@ -58,6 +58,8 @@ namespace Bento.Core
         public const float ReturnSeconds = 1.2f;
         private const float FirstPersonReturnSeconds = 0.3f;
         private const float FrameInSeconds = 0.5f;        // faixas de cinema entrando e saindo
+        /// <summary>Segundos de espera parada (cena com hold) antes de um aperto poder valer: ninguém pula sem querer.</summary>
+        public const float ReadyIgnoreSeconds = 0.5f;
         // Bipe na primeira pessoa: entre a criança e o alvo, na altura dos olhos.
         private const float BipePointAheadM = 1.6f;
         private const float BipePointUpM = 1.1f;
@@ -154,6 +156,11 @@ namespace Bento.Core
         private readonly List<CutsceneEmote> _emotes = new List<CutsceneEmote>();
         private bool _moodOn;
         private float _dustAt;
+        // Cena montada no código (cartão 113, entrada do chefão): sem save, sem fala, atores dados de fora, e pode ficar parada no fim.
+        private bool _custom, _holding;
+        private float _holdT, _holdAge;
+        private readonly Dictionary<string, Transform> _extra = new Dictionary<string, Transform>();
+        private readonly HashSet<string> _bossSeen = new HashSet<string>();
 
         private struct Saved { public Vector3 Position; public Quaternion Rotation; public Vector3 Scale; public bool Active; }
 
@@ -236,6 +243,16 @@ namespace Bento.Core
         public int Fallbacks { get; private set; }
         /// <summary>Quantas cenas tocaram desde que foi criado.</summary>
         public int PlayedCount { get; private set; }
+        /// <summary>A cena de hold chegou ao fim e espera ReleaseHold.</summary>
+        public bool Holding => _holding;
+        /// <summary>Segundos de espera parada em que ninguém mexeu no menu (zera se o menu abre): o aperto só vale depois de ReadyIgnoreSeconds.</summary>
+        public float HoldSeconds => _holdT;
+        /// <summary>Passou o tempo de ignorar e o menu de pausa não está na frente: um aperto vale como "pronto".</summary>
+        public bool HoldReady => _holding && _holdT >= ReadyIgnoreSeconds;
+        /// <summary>Verdadeiro quando outra tela (o menu de pausa) está na frente: a espera não conta e o aperto é dela.</summary>
+        public Func<bool> HoldBlocked { get; set; }
+        /// <summary>A cena que toca foi montada no código (PlayCustom).</summary>
+        public bool CustomPlaying => _def != null && _custom;
 
         /// <summary>Cria o diretor sob parent.</summary>
         public static CutsceneDirector Create(GameContext game, Transform parent)
@@ -306,10 +323,44 @@ namespace Bento.Core
             return true;
         }
 
+        /// <summary>
+        /// Toca já uma cena montada no código (a entrada de um chefão): não passa pela fila, não vai para o save e não tem fala.
+        /// actors dá nomes a peças da fase (viram "prop:nome"). Devolve falso, sem mexer em nada, se outra cena toca ou espera.
+        /// </summary>
+        public bool PlayCustom(CutsceneDef def, IDictionary<string, Transform> actors)
+        {
+            if (def == null || _def != null || _queue.Count > 0 || _game?.Player?.Body == null) return false;
+            _custom = true;
+            _extra.Clear();
+            if (actors != null) foreach (var pair in actors) if (pair.Value != null) _extra[pair.Key] = pair.Value;
+            Begin(def);
+            return true;
+        }
+
+        /// <summary>Uma cena com hold que chegou ao fim acaba: bordas saem e a câmera volta para trás da criança.</summary>
+        public void ReleaseHold()
+        {
+            if (_def == null || _returning || !_def.hold) return;
+            _holding = false;
+            BeginReturn();
+        }
+
+        /// <summary>Para uma cena montada no código na hora, sem volta suave (a fase saiu do ar com ela tocando). Devolve tudo como estava.</summary>
+        public void Abort()
+        {
+            if (_def != null && _custom) Finish();
+        }
+
+        /// <summary>Esta fase e esta arena já tiveram a entrada do chefão tocada nesta sessão? (não vai para o save)</summary>
+        public bool BossIntroduced(string key) => _bossSeen.Contains(_levelId + "/" + key);
+
+        /// <summary>Marca a entrada do chefão desta arena como já tocada nesta sessão.</summary>
+        public void MarkBossIntroduced(string key) => _bossSeen.Add(_levelId + "/" + key);
+
         /// <summary>Pula a cena (só depois de SkipAfterSeconds). Devolve se pulou.</summary>
         public bool Skip()
         {
-            if (_def == null || _returning || _t < SkipAfterSeconds) return false;
+            if (_def == null || _returning || _t < SkipAfterSeconds || _def.hold) return false;
             BeginReturn();
             return true;
         }
@@ -345,11 +396,14 @@ namespace Bento.Core
                 _queue.RemoveAt(0);
                 _queueDelay.RemoveAt(0);
                 if (_game?.Player?.Body == null) return;
+                _custom = false;
                 Begin(next);
                 return;
             }
 
             var step = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
+            // O menu de pausa libera a criança ao fechar: numa cena montada ela continua parada até o fim.
+            if (_custom && _game?.Player != null) _game.Player.Frozen = true;
             if (_returning)
             {
                 _returnT += step;
@@ -361,11 +415,17 @@ namespace Bento.Core
             _t += step;
             _frame?.Show(_t / FrameInSeconds);
             if (_shakeLeft > 0f) _shakeLeft -= step;
-            if (SkipPressed() && _t >= SkipAfterSeconds) { BeginReturn(); return; }
+            if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { BeginReturn(); return; }
             RunActions();
             RunMood();
             StepEmotes(step);
-            if (_t >= _duration) BeginReturn();
+            if (_t < _duration) return;
+            if (!_def.hold) { BeginReturn(); return; }
+            // Hold: o relógio da cena para no fim (a última tomada fica como está) e a espera conta à parte.
+            _t = _duration;
+            _holding = true;
+            _holdAge += step;
+            _holdT = HoldBlocked != null && HoldBlocked() ? 0f : _holdT + step;
         }
 
         private void LateUpdate()
@@ -402,13 +462,20 @@ namespace Bento.Core
         private void Begin(CutsceneDef def)
         {
             _def = def;
-            _seenHere.Add(def.id);
-            MarkSeen?.Invoke(def.id);
+            if (!_custom)
+            {
+                _seenHere.Add(def.id);
+                MarkSeen?.Invoke(def.id);
+            }
             PlayedCount++;
             _t = 0f;
+            _holding = false;
+            _holdT = 0f;
+            _holdAge = 0f;
             _returning = false;
             _wasDown = true;   // o botão que disparou o gatilho não pula
             _named.Clear(); _scenery.Clear();
+            foreach (var pair in _extra) _named[pair.Key] = pair.Value;
             _touched.Clear();
             _shake = 0f;
             _shakeLeft = 0f;
@@ -429,7 +496,7 @@ namespace Bento.Core
             _props = new GameObject("CutsceneProps").transform;
             _props.SetParent(root, false);
 
-            var clip = ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
+            var clip = _custom ? null : ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
             _duration = Mathf.Max(def.seconds, clip != null ? clip.length + VoiceTailSeconds : 0f, SkipAfterSeconds + 0.5f);
             if (clip != null) { _source.clip = clip; _source.Play(); }
 
@@ -491,6 +558,10 @@ namespace Bento.Core
             var def = _def;
             _def = null;
             _returning = false;
+            _holding = false;
+            _holdT = 0f;
+            _custom = false;
+            _extra.Clear();
             _frame?.Destroy();
             _frame = null;
             _acts = Array.Empty<Act>();
@@ -1184,7 +1255,7 @@ namespace Bento.Core
         // Câmera "na mão": deriva devagar, nunca parada de tudo (fica por cima da pose da tomada).
         private Pose Drift(Pose pose)
         {
-            var t = _t;
+            var t = _t + _holdAge;   // esperando parado, a câmera continua respirando
             pose.position += pose.rotation * new Vector3(Mathf.Sin(t * 0.37f), Mathf.Sin(t * 0.53f + 1f), 0f) * DriftPosM;
             pose.rotation *= Quaternion.Euler(Mathf.Sin(t * 0.41f + 2f) * DriftTurnDeg, Mathf.Sin(t * 0.29f) * DriftTurnDeg, 0f);
             return pose;
