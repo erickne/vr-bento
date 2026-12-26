@@ -14,11 +14,11 @@ namespace Bento.Core
         private const float SpacingM = 9f;                // um pedestal a cada tanto, para uma foto não ver o vizinho
         private const float DistanceM = 3f;
         private const float PitchDeg = 12f;               // a câmera olha um pouco de cima: dá volume
-        private const float SpinDegPerSec = 40f;          // meia volta em 4,5 s: devagar
+        private const float SpinDegPerSec = 36f;          // uma volta em 10 s: devagar
         private const float Fill = 0.78f;                 // o item ocupa isto da altura do quadrinho (com o preço embaixo)
         private const float MinOrtho = 0.12f;
         private const float RadiusWeight = 0.7f;          // quanto da largura girando conta no enquadramento (a ponta passa rápido)
-        private const float BodyOrtho = 0.95f, BodyFocusY = 0.64f;   // o robô inteiro (o corpo dele só nasce de verdade no primeiro quadro)
+        private const float BodyOrtho = 0.4f, BodyFocusY = 0.464f;    // do peito para cima: a cor do corpo aparece grande
         private const float LiftFraction = 0.1f;          // o item sobe um tico: embaixo fica o preço
         private const int RendersPerFrame = 3;            // fotos por quadro, em rodízio: gira a ~15 quadros/s sem pesar
 

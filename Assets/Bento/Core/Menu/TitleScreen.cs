@@ -32,9 +32,9 @@ namespace Bento.Core
         private static readonly Vector2 CornerAtPx = new Vector2(-150f, 105f);
         private const float ViewGapPx = 40f;
         // Botão da lojinha: no alto, à esquerda da engrenagem (o céu ali está livre), com as porcas e as engrenagens do perfil ao lado do desenho.
-        private static readonly Vector2 ShopPx = new Vector2(330f, 150f);
+        private const float ShopOrbPx = 150f;               // mesma classe dos botões redondos do título
+        private static readonly Vector2 ShopPillPx = new Vector2(250f, 130f);
         private const float ShopGearGapPx = 50f;
-        private const float ShopIconPx = 112f;
         private const float ShopPulse = 0.035f;
         private const float ShopPulseHz = 0.8f;
         private const float GearPx = 120f;
@@ -471,27 +471,34 @@ namespace Bento.Core
         private void BuildShop()
         {
             var anchor = Vector2.one;
-            var pos = new Vector2(-MenuKit.MarginPx - GearPx - ShopGearGapPx - ShopPx.x * 0.5f, -MenuKit.MarginPx - GearPx * 0.5f);
-            _shopRing = MenuKit.Toy("ShopFocus", _safe, Yellow, anchor, Vector2.one * 0.5f, pos, ShopPx + Vector2.one * 36f);
+            var orbAt = new Vector2(-MenuKit.MarginPx - GearPx - ShopGearGapPx - ShopOrbPx * 0.5f, -MenuKit.MarginPx - GearPx * 0.5f);
+            var c = new Vector2(0.5f, 0.5f);
+            _shopRing = UiKit.Picture("ShopFocus", _safe, Estilo.SpriteDisc(Color.white), anchor, c, orbAt, Vector2.one * (ShopOrbPx + 36f));
+            _shopRing.color = Yellow;
             _shopRing.raycastTarget = false;
             _shopRing.gameObject.SetActive(false);
-            _shopBack = MenuKit.Toy("ShopButton", _safe, new Color(1f, 0.62f, 0.25f), anchor, Vector2.one * 0.5f, pos, ShopPx);
-            _shopBack.raycastTarget = true;
-            _shopBack.gameObject.AddComponent<MenuPress>();
-            var c = new Vector2(0.5f, 0.5f);
-            UiKit.Picture("Shop", _shopBack.transform, Estilo.Glyph("shop"), c, c, new Vector2(-ShopPx.x * 0.5f + ShopIconPx * 0.5f + 22f, 4f),
-                Vector2.one * ShopIconPx).raycastTarget = false;
-            var x = 30f;
-            UiKit.Picture("NutIcon", _shopBack.transform, Icons.Get("nut"), c, c, new Vector2(x - 6f, 34f), Vector2.one * 50f).raycastTarget = false;
-            _shopNuts = Estilo.Number(_shopBack.transform, "Nuts", c, new Vector2(0f, 0.5f), new Vector2(x + 26f, 34f), new Vector2(110f, 56f),
-                Estilo.NumberSmall + 6, TextAnchor.MiddleLeft);
-            UiKit.Picture("GearIcon", _shopBack.transform, Icons.Get("gear"), c, c, new Vector2(x - 6f, -34f), Vector2.one * 50f).raycastTarget = false;
-            _shopGears = Estilo.Number(_shopBack.transform, "Gears", c, new Vector2(0f, 0.5f), new Vector2(x + 26f, -34f), new Vector2(110f, 56f),
-                Estilo.NumberSmall + 6, TextAnchor.MiddleLeft);
+            _shopBack = MenuKit.Orb("ShopButton", _safe, anchor, orbAt, ShopOrbPx, new Color(1f, 0.62f, 0.25f));
+            UiKit.Picture("Shop", _shopBack.transform, Estilo.Glyph("shop"), c, c, new Vector2(0f, ShopOrbPx * 0.02f), Vector2.one * ShopOrbPx * 0.72f).raycastTarget = false;
             ShopButton = _shopBack.gameObject.AddComponent<Button>();
             ShopButton.targetGraphic = _shopBack;
             ShopButton.transition = Selectable.Transition.None;
             ShopButton.onClick.AddListener(RequestShop);
+
+            // Os dois contadores ao lado do botão, numa pílula que também abre a lojinha.
+            var pillAt = orbAt - new Vector2(ShopOrbPx * 0.5f + 14f + ShopPillPx.x * 0.5f, 0f);
+            var pill = Estilo.Pill(_safe, "ShopCounters", Estilo.Ink, anchor, c, pillAt, ShopPillPx, 0.92f);
+            pill.raycastTarget = true;
+            var pillButton = pill.gameObject.AddComponent<Button>();
+            pillButton.targetGraphic = pill;
+            pillButton.transition = Selectable.Transition.None;
+            pillButton.onClick.AddListener(RequestShop);
+            var half = ShopPillPx.x * 0.5f;
+            UiKit.Picture("NutIcon", pill.transform, Icons.Get("nut"), c, c, new Vector2(-half + 44f, 29f), Vector2.one * 52f).raycastTarget = false;
+            _shopNuts = Estilo.Number(pill.transform, "Nuts", c, new Vector2(0f, 0.5f), new Vector2(-half + 76f, 29f), new Vector2(150f, 56f),
+                Estilo.NumberSmall + 8, TextAnchor.MiddleLeft);
+            UiKit.Picture("GearIcon", pill.transform, Icons.Get("gear"), c, c, new Vector2(-half + 44f, -29f), Vector2.one * 52f).raycastTarget = false;
+            _shopGears = Estilo.Number(pill.transform, "Gears", c, new Vector2(0f, 0.5f), new Vector2(-half + 76f, -29f), new Vector2(150f, 56f),
+                Estilo.NumberSmall + 8, TextAnchor.MiddleLeft);
         }
 
         private void RequestShop()

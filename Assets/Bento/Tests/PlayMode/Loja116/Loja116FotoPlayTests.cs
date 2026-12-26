@@ -67,11 +67,15 @@ namespace Bento.Tests
                 var cam = app.Game.Camera.Camera;
                 yield return new WaitForSeconds(3.5f);
                 Shot(cam, dir, tag, "01-titulo");
+                yield return new WaitForSeconds(1.3f);
+                Shot(cam, dir, tag, "01b-titulo-balanco");
 
                 var before = Profiler.GetAllocatedMemoryForGraphicsDriver();
                 app.Title.ShopButton.onClick.Invoke();
                 yield return new WaitForSeconds(1.2f);
                 Shot(cam, dir, tag, "02-loja-dica");
+                yield return new WaitForSeconds(1.0f);
+                Shot(cam, dir, tag, "02b-loja-dica-1s-depois");
                 Debug.Log($"LOJA memoria aberta: previas={app.Shop.PreviewBytes / 1024}KB driver+={(Profiler.GetAllocatedMemoryForGraphicsDriver() - before) / 1024}KB tiles={app.Shop.TileCount}");
 
                 app.Shop.TileButton(1).onClick.Invoke();
@@ -85,17 +89,20 @@ namespace Bento.Tests
                 Shot(cam, dir, tag, "05-comprado");
 
                 // Mais duas compras na cabeça: a grade mostra comprado, vestido e o que ainda dá para comprar.
-                app.Shop.TileButton(5).onClick.Invoke();
+                app.Shop.FocusGood("loja_oculos_sol");
                 yield return new WaitForSeconds(0.8f);
                 app.Shop.BuyButton.onClick.Invoke();
                 yield return new WaitForSeconds(1.0f);
-                app.Shop.TileButton(3).onClick.Invoke();
+                app.Shop.FocusGood("loja_antena_bola");
                 yield return new WaitForSeconds(0.8f);
                 app.Shop.BuyButton.onClick.Invoke();
                 yield return new WaitForSeconds(1.0f);
-                app.Shop.TileButton(6).onClick.Invoke();
+                app.Shop.FocusGood("loja_cartola");
                 yield return new WaitForSeconds(1.0f);
                 Shot(cam, dir, tag, "06-cabeca-estados");
+                app.Shop.FocusGood("loja_mago");
+                yield return new WaitForSeconds(0.8f);
+                Shot(cam, dir, tag, "06b-pagina-do-mago");
 
                 app.Shop.TabButton(CosmeticSlot.Back).onClick.Invoke();
                 yield return new WaitForSeconds(0.2f);
@@ -126,12 +133,15 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(0.6f);
                 app.Title.ShopButton.onClick.Invoke();
                 yield return new WaitForSeconds(1.0f);
-                app.Shop.TileButton(8).onClick.Invoke();
+                app.Shop.FocusGood("loja_viseira");
                 yield return new WaitForSeconds(0.8f);
                 Shot(cam, dir, tag, "12-sem-dinheiro");
                 app.Shop.BuyButton.onClick.Invoke();
                 yield return new WaitForSeconds(0.12f);
                 Shot(cam, dir, tag, "13-sem-dinheiro-balanco");
+                app.Shop.FocusGood("loja_coroa");
+                yield return new WaitForSeconds(1.4f);
+                Shot(cam, dir, tag, "13b-sem-dinheiro-misto");
                 Debug.Log($"LOJA sem dinheiro: porcas={app.Shop.Ledger.Nuts} (esperado 140)");
                 app.Shop.Close();
                 yield return new WaitForSeconds(0.5f);
