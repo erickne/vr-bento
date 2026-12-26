@@ -86,5 +86,19 @@ namespace Bento.Core
             r.Ring(64, 64, 46, 10, red);
             r.Capsule(new Vector2(32, 32), new Vector2(96, 96), 8, red);
         }
+
+        // Sinal de menos vermelho: o quanto falta.
+        private static void Minus(Raster r) => r.Capsule(new Vector2(22, 64), new Vector2(106, 64), 14, new Color(1f, 0.35f, 0.4f));
+
+        // Brilhinho de quatro pontas: "novo".
+        private static void Sparkle(Raster r)
+        {
+            var c = new Color(1f, 0.92f, 0.35f);
+            r.Capsule(new Vector2(64, 10), new Vector2(64, 118), 9, c);
+            r.Capsule(new Vector2(10, 64), new Vector2(118, 64), 9, c);
+            r.Capsule(new Vector2(36, 36), new Vector2(92, 92), 5, c);
+            r.Capsule(new Vector2(36, 92), new Vector2(92, 36), 5, c);
+            r.Circle(64, 64, 22, c);
+        }
     }
 }

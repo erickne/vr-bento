@@ -20,13 +20,16 @@ namespace Bento.Core
         private const float BalanceWidthPx = 560f;
         private const float BalanceHeightPx = 100f;
         private const float LeftShare = 0.3f, LeftMinPx = 460f, LeftMaxPx = 620f;
-        private const float BuyHeightPx = 150f;
-        private const float EquipPx = 150f;
-        private const int GridRows = 3, GridMinCols = 4;
-        private const float TileMaxPx = 270f;
+        private const float BuyHeightPx = 170f;
+        private const float EquipPx = 170f;
+        private const float WideAspect = 1.8f;                // acima disto (celular): 5 colunas x 3 linhas; abaixo (tablet): 3 x 2 com páginas
+        private const int WideCols = 5, WideRows = 3, NarrowCols = 3, NarrowRows = 2;
+        private const float ArrowPx = 110f, ArrowSpreadPx = 170f;
+        private const float InfoHeight = 0.3f, InfoWidth = 0.9f, PriceTextFill = 0.75f;   // o preço no pé do quadrinho (frações do lado)
+        private const float NewPulseHz = 1.2f, NewPulseAmount = 0.14f;
         private const int TileMinTexels = 128, TileMaxTexels = 288;
         private const int AvatarMaxTexW = 576, AvatarMaxTexH = 704;
-        private const float AvatarOrtho = 0.85f, AvatarFocusY = 0.62f, AvatarDistanceM = 3f, AvatarY = -580f;
+        private const float AvatarOrtho = 0.78f, AvatarFocusY = 0.64f, AvatarDistanceM = 3f, AvatarY = -580f;
         private const float AutoSpinDegPerSec = 28f, DragDegPerPx = 0.45f, StickDegPerSec = 170f, SpinResumeSeconds = 1.6f;
         private const float BuyLockSeconds = 0.7f;            // depois de comprar, nada vale por um instante (toque duplo não cobra nem tira)
         private const float CountSeconds = 0.8f;              // o contador desce em tanto tempo
@@ -42,7 +45,8 @@ namespace Bento.Core
         private static readonly string[] Slots =
             { CosmeticSlot.Head, CosmeticSlot.Back, CosmeticSlot.Feet, CosmeticSlot.Body, CosmeticSlot.Trail };
         private static readonly Color Affordable = new Color(0.36f, 0.55f, 1f);
-        private static readonly Color Tight = new Color(0.52f, 0.46f, 0.74f);
+        private static readonly Color Tight = new Color(0.55f, 0.6f, 0.86f);   // sem dinheiro: ainda claro, quem avisa é o cadeado e o preço vermelho
+        private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
 
@@ -50,7 +54,7 @@ namespace Bento.Core
         {
             public ShopGood Good;
             public RectTransform Root;
-            public Image Ring, Back, Badge, BadgeGlyph, InfoBack;
+            public Image Ring, Back, Badge, BadgeGlyph, InfoBack, New;
             public RawImage Photo;
             public RectTransform Info;
             public Vector2 Home;
@@ -69,11 +73,12 @@ namespace Bento.Core
         private string _tab = CosmeticSlot.Head, _story = StoryCatalog.Default;
         private int _slot;
         private readonly List<Tile> _tiles = new List<Tile>();
-        private int _cols = GridMinCols, _focus = -1;
+        private int _cols = WideCols, _rows = WideRows, _focus = -1, _page, _pages = 1;
         private readonly Dictionary<string, Estilo.Btn> _tabs = new Dictionary<string, Estilo.Btn>();
         private Button _backButton;
         private Text _nutText, _gearText;
         private Image _nutIcon, _gearIcon, _buy;
+        private Button _prevPage, _nextPage;
         private Button _buyButton;
         private Estilo.Btn _equip;
         private RawImage _avatarRaw;
@@ -111,6 +116,10 @@ namespace Bento.Core
         public Button BackButton => _backButton;
         /// <summary>Botão de uma aba (para testes); null se o slot não existe.</summary>
         public Button TabButton(string slot) => _tabs.TryGetValue(slot, out var b) ? b.Button : null;
+        /// <summary>A página aberta da aba (0 é a primeira).</summary>
+        public int Page => _page;
+        /// <summary>Quantas páginas a aba tem.</summary>
+        public int PageCount => _pages;
         /// <summary>Botão de um quadrinho (para testes).</summary>
         public Button TileButton(int index) => _tiles[index].Back.GetComponent<Button>();
         /// <summary>Bytes aproximados de placa de vídeo dos mostruários e do robô grande (0 com a lojinha fechada).</summary>
@@ -163,6 +172,7 @@ namespace Bento.Core
         {
             if (_ledger == null || Array.IndexOf(Slots, slot) < 0) return;
             _tab = slot;
+            _page = 0;
             foreach (var pair in _tabs)
             {
                 var on = pair.Key == slot;
@@ -175,6 +185,37 @@ namespace Bento.Core
             else { RefreshActions(); RefreshAvatar(); }
         }
 
+        /// <summary>Vira a página da aba (delta de -1 ou 1); o primeiro quadrinho da nova página fica em foco.</summary>
+        public void FlipPage(int delta)
+        {
+            if (_ledger == null) return;
+            var page = Mathf.Clamp(_page + delta, 0, _pages - 1);
+            if (page == _page) return;
+            _game.Audio?.Play(Cue.UiTap);
+            ShowPage(page, delta < 0 ? int.MaxValue : 0);
+        }
+
+        /// <summary>Abre a aba e a página do item e põe o item em foco (para testes e atalhos).</summary>
+        public void FocusGood(string id)
+        {
+            var good = CosmeticCatalog.FindGood(id);
+            if (good == null || _ledger == null) return;
+            if (_tab != good.Slot) SelectTab(good.Slot);
+            var at = CosmeticCatalog.GoodsForSlot(_tab).IndexOf(good);
+            if (at < 0) return;
+            var per = _cols * _rows;
+            if (at / per != _page) ShowPage(at / per, at % per);
+            else Focus(at % per, false);
+        }
+
+        private void ShowPage(int page, int focus)
+        {
+            _page = page;
+            BuildGrid();
+            _focus = -1;
+            Focus(Mathf.Min(focus, _tiles.Count - 1), false);
+        }
+
         /// <summary>Põe o quadrinho em foco: o robô prova o item e os botões mostram o que dá para fazer.</summary>
         public void Focus(int index, bool sound = true)
         {
@@ -183,6 +224,7 @@ namespace Bento.Core
             if (_hintStage == 1) _hintStage = 2;
             if (sound) _game.Audio?.Play(Cue.UiTap);
             foreach (var t in _tiles) t.Ring.gameObject.SetActive(t == _tiles[index]);
+            if (sound && !_ledger.TipSeen(TriedKind(_tiles[index].Good))) { _ledger.MarkTip(TriedKind(_tiles[index].Good)); RefreshTile(_tiles[index]); }
             RefreshActions();
             RefreshAvatar();
         }
@@ -219,6 +261,9 @@ namespace Bento.Core
             Hide();
             Closed?.Invoke();
         }
+
+        // O brilhinho de "novo" some quando o item já foi provado (a marca fica no perfil, como a dica da lojinha).
+        private static string TriedKind(ShopGood good) => CosmeticCatalog.ShopTipKind + ":" + good.Id;
 
         // ---------- Montagem ----------
 
@@ -302,8 +347,19 @@ namespace Bento.Core
             _left.offsetMin = new Vector2(MenuKit.MarginPx, MenuKit.MarginPx);
             _left.offsetMax = new Vector2(MenuKit.MarginPx + _leftW, -TopReservePx);
 
-            var panel = MenuKit.Toy("Preview", _left, Estilo.WithAlpha(Estilo.WellColor, 0.9f), Mid, Mid, Vector2.zero, Vector2.one * 100f);
+            var panel = MenuKit.Toy("Preview", _left, Estilo.WithAlpha(Estilo.Lighter(Estilo.WellColor, 0.1f), 0.92f), Mid, Mid, Vector2.zero, Vector2.one * 100f);
             Inset(panel.rectTransform, 0f, BuyHeightPx + GapPx, 0f, 0f);
+            // Luz de palco atrás do robô e um pedestal embaixo dos pés (as frações casam com o enquadramento do robô).
+            var glow = UiKit.Picture("Spotlight", panel.transform, Estilo.SpriteDisc(Color.white), Mid, Mid, Vector2.zero, Vector2.one * 100f);
+            glow.color = new Color(1f, 1f, 1f, 0.13f);
+            glow.raycastTarget = false;
+            Inset(glow.rectTransform, 40f, 120f, 40f, 40f);
+            var stand = UiKit.Picture("Pedestal", panel.transform, Estilo.SpriteDisc(Color.white), Mid, Mid, Vector2.zero, Vector2.one * 100f);
+            stand.color = Estilo.Lighter(Estilo.Surface, 0.4f);
+            stand.raycastTarget = false;
+            stand.rectTransform.anchorMin = new Vector2(0.14f, 0.03f);
+            stand.rectTransform.anchorMax = new Vector2(0.86f, 0.15f);
+            stand.rectTransform.offsetMin = stand.rectTransform.offsetMax = Vector2.zero;
             _avatarRaw = UiKit.Anchored("Avatar", panel.transform, Mid, Mid, Vector2.zero, Vector2.one * 100f).gameObject.AddComponent<RawImage>();
             Inset(_avatarRaw.rectTransform, 10f, 10f, 10f, 10f);
             _avatarRaw.raycastTarget = true;
@@ -381,23 +437,50 @@ namespace Bento.Core
             _previews?.Clear();
             for (var i = _grid.childCount - 1; i >= 0; i--) UiKit.Kill(_grid.GetChild(i).gameObject);
             _tiles.Clear();
+            _prevPage = _nextPage = null;
             var goods = CosmeticCatalog.GoodsForSlot(_tab);
             var area = _grid.rect.size;
-            if (area.x < 100f || area.y < 100f) area = new Vector2(MenuKit.CanvasSize().x - _leftW - 3f * MenuKit.MarginPx, 800f);
-            var size = Mathf.Min(TileMaxPx, (area.y - (GridRows - 1) * GapPx) / GridRows, (area.x - (GridMinCols - 1) * GapPx) / GridMinCols);
-            _cols = Mathf.Max(GridMinCols, Mathf.FloorToInt((area.x + GapPx) / (size + GapPx)));
-            var rows = Mathf.Max(1, Mathf.CeilToInt(goods.Count / (float)_cols));
+            var canvasSize = MenuKit.CanvasSize();
+            if (area.x < 100f || area.y < 100f) area = new Vector2(canvasSize.x - _leftW - 3f * MenuKit.MarginPx, 800f);
+            var wide = canvasSize.x / canvasSize.y > WideAspect;
+            _cols = wide ? WideCols : NarrowCols;
+            _rows = wide ? WideRows : NarrowRows;
+            var per = _cols * _rows;
+            _pages = Mathf.Max(1, Mathf.CeilToInt(goods.Count / (float)per));
+            _page = Mathf.Clamp(_page, 0, _pages - 1);
+            var reserve = _pages > 1 ? ArrowPx + GapPx : 0f;      // a faixa das setas, só quando há mais de uma página
+            var size = Mathf.Min((area.x - (_cols - 1) * GapPx) / _cols, (area.y - (_rows - 1) * GapPx - reserve) / _rows);
+            var first = _page * per;
+            var count = Mathf.Min(per, goods.Count - first);
+            var rowsUsed = Mathf.Max(1, Mathf.CeilToInt(count / (float)_cols));
+            if (_pages == 1) rowsUsed = Mathf.Min(rowsUsed, _rows);
             var width = _cols * size + (_cols - 1) * GapPx;
-            var height = rows * size + (rows - 1) * GapPx;
+            var blockRows = _pages > 1 ? _rows : rowsUsed;       // com páginas, todas ocupam o mesmo espaço e as setas não pulam
             var x0 = (area.x - width) * 0.5f;
-            var y0 = -Mathf.Max(0f, (area.y - height) * 0.5f);
+            var y0 = 0f;                                          // alinhada com o topo do painel do robô; as setas descem até o pé do botão de comprar
             var texels = PreviewShot.Texels(size, MenuKit.ReferenceHeightPx, TileMinTexels, TileMaxTexels);
             if (_previews == null || _previews.Texels != texels) { _previews?.Dispose(); _previews = new ShopPreviews(texels); }
-            for (var i = 0; i < goods.Count; i++)
+            for (var i = 0; i < count; i++)
             {
                 var col = i % _cols; var row = i / _cols;
-                BuildTile(goods[i], i, new Vector2(x0 + col * (size + GapPx), y0 - row * (size + GapPx)), size);
+                BuildTile(goods[first + i], i, new Vector2(x0 + col * (size + GapPx), y0 - row * (size + GapPx)), size);
             }
+            if (_pages > 1)
+            {
+                var y = -(area.y - ArrowPx * 0.5f);
+                var mid = x0 + width * 0.5f;
+                _prevPage = PageArrow("PrevPage", -1, new Vector2(mid - ArrowSpreadPx, y));
+                _nextPage = PageArrow("NextPage", 1, new Vector2(mid + ArrowSpreadPx, y));
+            }
+        }
+
+        private Button PageArrow(string name, int delta, Vector2 at)
+        {
+            var enabled = _page + delta >= 0 && _page + delta < _pages;
+            var button = MenuKit.OrbButton(name, _grid, TopLeft, at, ArrowPx, enabled ? Gold : Estilo.Lighter(Estilo.Surface, 0.2f), "play",
+                delta < 0 ? 180f : 0f, Estilo.Ink);
+            button.onClick.AddListener(() => FlipPage(delta));
+            return button;
         }
 
         private void BuildTile(ShopGood good, int index, Vector2 home, float size)
@@ -421,10 +504,12 @@ namespace Bento.Core
             tile.Photo.raycastTarget = false;
 
             tile.InfoBack = Estilo.Pill(tile.Back.transform, "Info", Estilo.Ink, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 10f), new Vector2(size * 0.82f, size * 0.28f), 0.92f);
+                new Vector2(0f, 10f), new Vector2(size * InfoWidth, size * InfoHeight), 0.94f);
             tile.InfoBack.raycastTarget = false;
             tile.Info = tile.InfoBack.rectTransform;
 
+            tile.New = UiKit.Picture("New", tile.Back.transform, Estilo.Glyph("sparkle"), TopLeft, TopLeft, new Vector2(4f, -4f), Vector2.one * size * 0.3f);
+            tile.New.raycastTarget = false;
             tile.Badge = UiKit.Picture("Badge", tile.Back.transform, Estilo.SpriteDisc(Color.white), Vector2.one, Vector2.one,
                 new Vector2(-6f, -6f), Vector2.one * size * 0.32f);
             tile.Badge.raycastTarget = false;
@@ -440,45 +525,46 @@ namespace Bento.Core
             var worn = _ledger.IsWorn(good.Id);
             var can = _ledger.CanAfford(good);
             t.Back.color = worn ? Estilo.Accent : own ? Estilo.Lighter(Estilo.Good, 0.35f) : can ? Affordable : Tight;
-            t.Photo.color = own || can ? Color.white : new Color(0.78f, 0.76f, 0.86f);
+            t.Photo.color = Color.white;
             t.InfoBack.gameObject.SetActive(!own);
+            t.New.gameObject.SetActive(!own && !_ledger.TipSeen(TriedKind(good)));
             if (!own)
             {
-                var h = t.Info.rect.height * 0.7f;
-                var room = t.Back.rectTransform.rect.width * 0.94f;
+                var h = t.Info.rect.height * PriceTextFill;
+                var room = t.Back.rectTransform.rect.width * InfoWidth;
                 var pad = h * 0.9f;
                 var fit = Mathf.Min(1f, room / (PriceWidth(good.Nuts, good.Gears, h, !can) + pad));
                 h *= fit;
                 var w = PriceWidth(good.Nuts, good.Gears, h, !can);
                 t.Info.sizeDelta = new Vector2(Mathf.Max(w + pad * fit, h * 2f), t.Info.sizeDelta.y);
-                BuildPrice(t.Info, good.Nuts, good.Gears, h, can ? Estilo.Good : Estilo.Bad, !can);
+                BuildPrice(t.Info, good.Nuts, good.Gears, h, can ? Estilo.Good : Estilo.Bad, !can ? "lock" : null);
             }
             t.Badge.gameObject.SetActive(own);
             t.Badge.color = worn ? Estilo.Accent : Estilo.Good;
             t.BadgeGlyph.sprite = Estilo.Glyph(worn ? "star" : "check");
         }
 
-        // Largura que o preço ocupa com letras de altura h: [cadeado] [porca] 120 [engrenagem] 3.
-        private static float PriceWidth(int nuts, int gears, float h, bool locked)
+        // Largura que o preço ocupa com letras de altura h: [cadeado ou menos] [porca] 120 [engrenagem] 3.
+        private static float PriceWidth(int nuts, int gears, float h, bool lead)
         {
             var gap = h * 0.25f;
-            var total = locked ? h * 0.8f + gap : 0f;
+            var total = lead ? h * 0.8f + gap : 0f;
             if (nuts > 0) total += h + h * 0.08f + nuts.ToString().Length * h * 0.5f + gap;
             if (gears > 0) total += h + h * 0.08f + gears.ToString().Length * h * 0.5f + gap;
             return total - gap;
         }
 
-        // Desenha o preço (ícone e número, sem palavras) centrado em parent. Se não cabe em maxWidth, encolhe tudo junto.
-        private static void BuildPrice(RectTransform parent, int nuts, int gears, float h, Color numberColor, bool locked, float maxWidth = 0f)
+        // Desenha o preço (ícone e número, sem palavras) centrado em parent; lead é um desenho antes dos números (cadeado ou menos). Se não cabe em maxWidth, encolhe tudo junto.
+        private static void BuildPrice(RectTransform parent, int nuts, int gears, float h, Color numberColor, string lead, float maxWidth = 0f)
         {
             for (var i = parent.childCount - 1; i >= 0; i--) UiKit.Kill(parent.GetChild(i).gameObject);
-            var total = PriceWidth(nuts, gears, h, locked);
+            var total = PriceWidth(nuts, gears, h, lead != null);
             if (maxWidth > 0f && total > maxWidth) { h *= maxWidth / total; total = maxWidth; }
             var gap = h * 0.25f;
             var x = -total * 0.5f;
-            if (locked)
+            if (lead != null)
             {
-                UiKit.Picture("Lock", parent, Estilo.Glyph("lock"), Mid, new Vector2(0f, 0.5f), new Vector2(x, 0f), Vector2.one * h * 0.8f).raycastTarget = false;
+                UiKit.Picture("Lead", parent, Estilo.Glyph(lead), Mid, new Vector2(0f, 0.5f), new Vector2(x, 0f), Vector2.one * h * 0.8f).raycastTarget = false;
                 x += h * 0.8f + gap;
             }
             if (nuts > 0) x = PricePart(parent, "nut", nuts, x, h, numberColor);
@@ -514,7 +600,11 @@ namespace Bento.Core
             var own = _ledger.Owns(good.Id);
             var can = _ledger.CanAfford(good);
             _buyButton.interactable = !own;
-            _buy.color = own ? Estilo.Lighter(Estilo.Good, 0.2f) : can ? Estilo.Good : Estilo.Darker(Estilo.Locked, 0.35f);
+            _buy.color = own ? Estilo.Lighter(Estilo.Good, 0.2f) : can ? Estilo.Good : Estilo.Ink;
+            // Sem o botão de vestir ao lado, a pílula de comprar usa a largura toda (cabem preços com porca e engrenagem).
+            var buyWidth = own ? _leftW - EquipPx - GapPx : _leftW;
+            _buy.rectTransform.sizeDelta = new Vector2(buyWidth, BuyHeightPx);
+            _buyContent.sizeDelta = new Vector2(buyWidth, BuyHeightPx);
             for (var i = _buyContent.childCount - 1; i >= 0; i--) UiKit.Kill(_buyContent.GetChild(i).gameObject);
             _buyContent.gameObject.SetActive(true);
             if (own)
@@ -524,11 +614,11 @@ namespace Bento.Core
                 _equip.Icon.sprite = Estilo.Glyph(worn ? "star" : "hanger");
                 _equip.Back.color = worn ? Estilo.Accent : Estilo.Primary;
             }
-            else if (can) BuildPrice(_buyContent, good.Nuts, good.Gears, BuyHeightPx * 0.5f, Color.white, false, _leftW - EquipPx - GapPx - 40f);
+            else if (can) BuildPrice(_buyContent, good.Nuts, good.Gears, BuyHeightPx * 0.5f, Color.white, null, buyWidth - 50f);
             else
             {
                 _ledger.Missing(good, out var missingNuts, out var missingGears);
-                BuildPrice(_buyContent, missingNuts, missingGears, BuyHeightPx * 0.5f, Estilo.Bad, true, _leftW - EquipPx - GapPx - 40f);
+                BuildPrice(_buyContent, missingNuts, missingGears, BuyHeightPx * 0.5f, Estilo.Bad, "minus", buyWidth - 50f);
             }
         }
 
@@ -637,7 +727,12 @@ namespace Bento.Core
             if ((dx == 0 && dy == 0) || _tiles.Count == 0) return;
             if (_focus < 0) { Focus(0); return; }
             var col = Mathf.Clamp(_focus % _cols + dx, 0, _cols - 1);
-            var row = Mathf.Max(0, _focus / _cols + dy);
+            var row = _focus / _cols + dy;
+            var lastRow = (_tiles.Count - 1) / _cols;
+            // Passando da última linha (ou da primeira), a página vira.
+            if (row > lastRow && _page < _pages - 1) { FlipPage(1); return; }
+            if (row < 0 && _page > 0) { FlipPage(-1); return; }
+            row = Mathf.Clamp(row, 0, lastRow);
             Focus(Mathf.Min(row * _cols + col, _tiles.Count - 1));
         }
 
@@ -669,8 +764,14 @@ namespace Bento.Core
 
         private void UpdateTiles(float dt)
         {
+            var pulse = 1f + NewPulseAmount * Mathf.Sin(Time.unscaledTime * NewPulseHz * Mathf.PI * 2f);
             foreach (var t in _tiles)
             {
+                if (t.New != null && t.New.gameObject.activeSelf)
+                {
+                    t.New.rectTransform.localScale = Vector3.one * pulse;
+                    t.New.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 12f * Mathf.Sin(Time.unscaledTime * NewPulseHz * Mathf.PI));
+                }
                 if (t.PopClock >= PopSeconds) continue;
                 var before = t.PopClock;
                 t.PopClock += dt;
@@ -728,7 +829,9 @@ namespace Bento.Core
             _hint.gameObject.SetActive(on);
             if (!on) return;
             var target = _hintStage == 1 ? _tiles[0].Back.rectTransform : _buy.rectTransform;
-            var point = (Vector2)_fx.InverseTransformPoint(target.TransformPoint(target.rect.center));
+            // No item o dedo toca o meio; no botão ele aponta a quina de cima, longe do número.
+            var spot = _hintStage == 1 ? target.rect.center + new Vector2(0f, target.rect.height * 0.3f) : new Vector2(target.rect.xMax - target.rect.width * 0.1f, target.rect.yMax);
+            var point = (Vector2)_fx.InverseTransformPoint(target.TransformPoint(spot));
             var bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * HintBobHz * Mathf.PI)) * HintBobPx;
             _hint.rectTransform.anchoredPosition = point + new Vector2(HintPx * 0.15f, -HintPx * 0.35f - bob);
             _hint.transform.SetAsLastSibling();
