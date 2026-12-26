@@ -95,6 +95,16 @@ namespace Bento.Tests
         }
 
         [Test]
+        public void O_que_a_crianca_guardou_nao_volta_no_normal()
+        {
+            var belt = Make(BarMode.BarToggle, out var inv);
+            Assert.IsTrue(belt.StoreAway("umbrella"));
+            belt.Configure(BarMode.Bar, inv);
+            Assert.IsFalse(belt.OnBar("umbrella"));
+            Assert.AreEqual(5, belt.BarCount);
+        }
+
+        [Test]
         public void ModeOf_mapeia_os_niveis()
         {
             Assert.AreEqual(BarMode.Free, ItemBelt.ModeOf(DifficultyLevel.Easy));

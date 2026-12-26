@@ -1,3 +1,4 @@
 {
- "floresta-1/andar": "a corrida saiu da primeira fase (pedido do Erick, 26/12 19h50): o primeiro passo agora é coletar porca; o save do iPad já estava em floresta-1/andar e segue válido"
+ "floresta-1/andar": "a corrida saiu da primeira fase (pedido do Erick, 26/12 19h50): o primeiro passo agora é coletar porca; o save do iPad já estava em floresta-1/andar e segue válido",
+  "inventario/bar:": "o contador bar:<item> ganhou o valor 3 (sem lugar na barra do difícil, volta no normal); 1 e 2 de saves antigos não mudam, e versão antiga lê 3 como guardado"
 }
