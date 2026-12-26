@@ -26,6 +26,11 @@ namespace Bento.Core
         private const float AfterEndDelaySeconds = 1.2f;
         private const float AfterStartDelaySeconds = 0.3f;
         private const float WaitVoiceMaxSeconds = 8f;     // a fala que já tocava acaba; mais que isso, a cena entra
+        private const float EstablishSeconds = 2.5f;     // cena com falantes: a primeira tomada do autor abre a cena antes da primeira fala
+        private const float ClosingSeconds = 1.8f;        // e a última fecha depois da última fala
+        private const float SpeakMinM = 1.8f, SpeakMaxM = 6f, SpeakPerHeight = 2.2f;   // close de quem fala: distância pela altura dele
+        private const float SpeakYawDeg = 18f, SpeakUpM = 0.2f;                       // um pouco de lado e de cima, de frente
+        private const float LineGapSeconds = 0.6f;        // pausa entre uma fala e a próxima (fala devagar, sem atropelar)
         private const float VoiceTailSeconds = 0.8f;      // respiro depois da fala antes de acabar
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
         private const float WallMarginM = 0.4f;           // a câmera para isto antes de uma parede entre ela e o alvo
@@ -81,7 +86,6 @@ namespace Bento.Core
         // Acabamento de cinema
         private const float DriftPosM = 0.05f;            // a câmera flutua um tico, como na mão
         private const float DriftTurnDeg = 0.35f;
-        private const float CutWhooshVolume = 0.16f;      // a troca de tomada faz um sopro baixinho
         private const float LandVolume = 0.25f;
         private const float EmoteVolume = 0.35f;
         private const float DustEverySeconds = 0.22f;     // poeirinha atrás de quem anda no chão
@@ -148,7 +152,13 @@ namespace Bento.Core
         private bool _wasDown;
         // Relógio da cena (cartão 117): espera a tela, corta quadro travado; a fala espera ele começar.
         private readonly IntroClock _clock = new IntroClock();
-        private AudioClip _pendingClip;
+        private readonly List<(AudioClip clip, string who, string name)> _voice = new List<(AudioClip, string, string)>();
+        private int _voiceNext;           // a próxima fala a tocar
+        private float _voiceWait;         // espera antes dela (s de cena)
+        private string _speaker = "";     // quem fala agora
+        private CutsceneShot[] _shots = Array.Empty<CutsceneShot>();   // as tomadas desta cena: as do autor, ou com um close por falante
+        private float _voiceLeft;        // quanto falta da fala que toca (s de cena)
+        private string _speaking = "";    // o áudio que toca agora
         private bool _completed;          // acabou ou foi pulada (só então vai para o save como vista)
         private string _endWhy = "";
         private string _skipBy = "";
@@ -202,6 +212,8 @@ namespace Bento.Core
         public Action<string> MarkSeen { get; set; }
         /// <summary>Outra voz falando agora: a cena espera ela acabar (até WaitVoiceMaxSeconds).</summary>
         public Func<bool> VoiceBusy { get; set; }
+        /// <summary>Outro filme (abertura, capítulo) passando: a fila espera inteira, sem limite de tempo.</summary>
+        public Func<bool> Held { get; set; }
         /// <summary>Onde o Bipe está (alvo "bipe").</summary>
         public Func<Transform> Bipe { get; set; }
         /// <summary>Manda o Bipe para um lugar olhando para outro; (null, null) devolve ele à criança.</summary>
@@ -240,7 +252,13 @@ namespace Bento.Core
         /// <summary>Tocando ou com cena esperando a vez: as outras falas esperam.</summary>
         public bool Busy => _def != null || _queue.Count > 0 || _entering;
         /// <summary>A fala da cena está tocando (a música abaixa e o Bipe mexe a boca).</summary>
-        public bool Talking => _def != null && !_returning && _source != null && _source.isPlaying;
+        public bool Talking => _def != null && !_returning && _speaker != "";
+        /// <summary>Quem está falando agora (bipe, heroi, ...); vazio se ninguém.</summary>
+        public string Speaker => Talking ? _speaker : "";
+        /// <summary>O nome do áudio que toca agora (null se nenhum).</summary>
+        public string SpeakingClip => Talking ? _speaking : null;
+        /// <summary>É o Bipe quem fala agora (ele mexe a boca só nas falas dele).</summary>
+        public bool BipeTalking => Talking && (string.IsNullOrEmpty(_speaker) || _speaker == Narration.Bipe);
         /// <summary>Segundos de cena desde o começo (relógio da cena).</summary>
         public float Elapsed => _t;
         /// <summary>Quanto a cena dura (o maior entre seconds e a fala mais o respiro).</summary>
@@ -445,6 +463,7 @@ namespace Bento.Core
             if (_def == null)
             {
                 if (_queue.Count == 0 || _entering) return;
+                if (Held != null && Held()) return;
                 var dt = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
                 _queueDelay[0] -= dt;
                 if (_queueDelay[0] > 0f) return;
@@ -462,13 +481,7 @@ namespace Bento.Core
             }
 
             var step = _clock.Tick(Time.deltaTime, IntroClock.ScreenReady) * Mathf.Max(0f, ClockSpeed);
-            if (_clock.Started && _pendingClip != null)
-            {
-                // A fala começa no mesmo quadro que o relógio: um quadro travado não deixa a voz na frente da imagem.
-                _source.clip = _pendingClip;
-                _source.Play();
-                _pendingClip = null;
-            }
+            if (_clock.Started && !_returning && !_leaving) PlayVoice(step);
             if (DebugCapture.On && !_shotOne && _t >= 1f) { _shotOne = true; DebugCapture.SceneShot(_def.id + " +1 s"); }
             // O menu de pausa libera a criança ao fechar: numa cena montada ela continua parada até o fim.
             if (_custom && _game?.Player != null) _game.Player.Frozen = true;
@@ -569,11 +582,11 @@ namespace Bento.Core
             _props = new GameObject("CutsceneProps").transform;
             _props.SetParent(root, false);
 
-            var clip = _custom ? null : ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
-            _duration = Mathf.Max(def.seconds, clip != null ? clip.length + VoiceTailSeconds : 0f, SkipAfterSeconds + 0.5f);
-            _pendingClip = clip;
-
-            Schedule(def);
+            var voice = _custom ? 0f : LoadVoice(def);
+            var plan = voice > 0f ? PlanSpeakers(def) : null;
+            _duration = Mathf.Max(def.seconds, voice > 0f ? (plan != null ? EstablishSeconds + voice + ClosingSeconds : voice + VoiceTailSeconds) : 0f, SkipAfterSeconds + 0.5f);
+            if (plan != null) { _voiceWait = EstablishSeconds; LayoutSpeakers(def, plan); }
+            else { _shots = def.shots; Schedule(def); }
             _sceneForward = def.shots.Length > 0 && Resolve(def.shots[0].target, out var p, out _)
                 ? CutsceneCamera.SceneForward(_hero, _heroForward, p)
                 : CutsceneCamera.SceneForward(_hero, _heroForward, _hero);
@@ -598,11 +611,57 @@ namespace Bento.Core
             if (DebugCapture.On)
             {
                 DebugCapture.Scene("cena começou id=" + def.id + (_custom ? " (montada no código)" : "") + " fase=" + _levelId
-                                   + " duracao=" + _duration.ToString("0.00") + " s fala=" + (clip != null ? clip.length.ToString("0.00") + " s" : "nenhuma")
+                                   + " duracao=" + _duration.ToString("0.00") + " s fala=" + (voice > 0f ? voice.ToString("0.00") + " s em " + _voice.Count + " falas" : "nenhuma")
                                    + " hold=" + def.hold);
                 DebugCapture.SceneShot(def.id + " começo", 0.1f);
             }
             Started?.Invoke(def);
+        }
+
+        // Carrega as falas da cena (uma por personagem, ou o áudio único) e devolve o tempo que elas pedem, com as pausas.
+        // Fala sem áudio é pulada: a cena nunca fica presa esperando um arquivo que não existe.
+        private float LoadVoice(CutsceneDef def)
+        {
+            _voice.Clear();
+            _voiceNext = 0;
+            _voiceWait = 0f;
+            _speaker = "";
+            if (def.lines.Length == 0)
+            {
+                var one = ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
+                if (one != null) _voice.Add((one, Narration.Bipe, def.Clip));
+            }
+            else
+                foreach (var line in def.lines)
+                {
+                    var clip = line != null && !string.IsNullOrEmpty(line.clip) ? ClipLoader?.Invoke(Narration.ClipPath(_story, line.clip)) : null;
+                    if (clip != null) _voice.Add((clip, string.IsNullOrEmpty(line.speaker) ? Narration.Bipe : line.speaker, line.clip));
+                }
+            var total = 0f;
+            foreach (var v in _voice) total += v.clip.length;
+            return _voice.Count == 0 ? 0f : total + LineGapSeconds * (_voice.Count - 1);
+        }
+
+        // Toca as falas em fila, com uma pausa entre elas. A primeira começa no mesmo quadro que o relógio da cena:
+        // um quadro travado não deixa a voz na frente da imagem.
+        private void PlayVoice(float step)
+        {
+            // O fim da fala conta no relógio da cena (não no do áudio): a pausa e a próxima fala andam com a imagem.
+            if (_speaker != "")
+            {
+                _voiceLeft -= step;
+                if (_voiceLeft > 0f) return;
+                _speaker = ""; _speaking = ""; _voiceWait = LineGapSeconds;
+            }
+            if (_voiceNext >= _voice.Count) return;
+            _voiceWait -= step;
+            if (_voiceWait > 0f) return;
+            var next = _voice[_voiceNext++];
+            _source.clip = next.clip;
+            _speaker = next.who;
+            _speaking = next.name;
+            _voiceLeft = next.clip.length;
+            _source.Play();
         }
 
         // Som de cena: sem posição (a câmera está longe da criança) e baixo, para a narração ficar por cima.
@@ -615,6 +674,7 @@ namespace Bento.Core
             _returnT = 0f;
             _returnLength = _firstPerson ? FirstPersonReturnSeconds : ReturnSeconds;
             _source.Stop();
+            _speaker = ""; _speaking = "";
             Sfx(Cue.SceneClose, StingerVolume);
             if (_moodOn) { _moodOn = false; _game.Audio?.Battle(false); }
             ClearEmotes();
@@ -712,16 +772,16 @@ namespace Bento.Core
         // As tomadas se esticam (ou encolhem) para encher a cena inteira.
         private void Schedule(CutsceneDef def)
         {
-            var n = Mathf.Max(1, def.shots.Length);
+            var n = Mathf.Max(1, _shots.Length);
             _shotStart = new float[n];
             _shotLength = new float[n];
             var total = 0f;
-            foreach (var s in def.shots) total += Mathf.Max(0.1f, s.seconds);
-            var scale = def.shots.Length > 0 && total > 0f ? _duration / total : 1f;
+            foreach (var s in _shots) total += Mathf.Max(0.1f, s.seconds);
+            var scale = _shots.Length > 0 && total > 0f ? _duration / total : 1f;
             var at = 0f;
             for (var i = 0; i < n; i++)
             {
-                var len = def.shots.Length > 0 ? Mathf.Max(0.1f, def.shots[i].seconds) * scale : _duration;
+                var len = _shots.Length > 0 ? Mathf.Max(0.1f, _shots[i].seconds) * scale : _duration;
                 _shotStart[i] = at;
                 _shotLength[i] = len;
                 at += len;
@@ -732,7 +792,7 @@ namespace Bento.Core
         {
             _shotFrom = _pose;
             _shot++;
-            if (_shot > 0) Sfx(Cue.Whoosh, CutWhooshVolume);
+            // a troca de tomada fica muda (cartão 124): o sopro de ar que tocava aqui era o chiado da cena
             var shot = CurrentShot();
             _shotFallback = shot == null || !Resolve(shot.target, out _shotPoint, out _shotTarget);
             if (_shotFallback)
@@ -746,6 +806,8 @@ namespace Bento.Core
             _solvedOk = false;
             _solveSkip = false;
             _cutKnown = false;
+            // Entre quem fala o corte é seco (como no cinema): a câmera não atravessa a cena de um falante para o outro.
+            if (shot != null && shot.type == Cutscene.ShotSpeak) { _cutKnown = true; _cut = true; }
             _classicYaw = 0f;
             if (_firstPerson) PointAt(_shotPoint, true);
             else if (_classic) { if (!_shotFallback) _classicYaw = ClassicYaw(shot); }
@@ -1152,7 +1214,7 @@ namespace Bento.Core
             return any;
         }
 
-        private CutsceneShot CurrentShot() => _shot >= 0 && _shot < _def.shots.Length ? _def.shots[_shot] : null;
+        private CutsceneShot CurrentShot() => _shot >= 0 && _shot < _shots.Length ? _shots[_shot] : null;
 
         private void AdvanceShots()
         {
@@ -1189,7 +1251,8 @@ namespace Bento.Core
                 head = Head(box);
                 halfWidth = Mathf.Max(box.extents.x, box.extents.z);
             }
-            if (_shotFallback || shot == null || shot.type == Cutscene.ShotHero) pose = CutsceneCamera.Widen(pose, _hero, Aspect());
+            if (!_shotFallback && shot != null && shot.type == Cutscene.ShotSpeak) pose = SpeakPose(out focus, out head, out halfWidth);
+            else if (_shotFallback || shot == null || shot.type == Cutscene.ShotHero) pose = CutsceneCamera.Widen(pose, _hero, Aspect());
             // A panorâmica fica parada ao lado da criança e só gira: a parede que conta é a que está entre as duas.
             // (Do alvo, que pode estar longe e atrás de um morro, a câmera ia parar encostada no morro.)
             var pan = !_shotFallback && shot != null && shot.type == Cutscene.ShotPan;
@@ -1205,6 +1268,109 @@ namespace Bento.Core
             if (_shot > 0 && !_cutKnown) { _cutKnown = true; _cut = PathBlocked(_shotFrom.position, pose.position); }
             if (_shot > 0 && !_cut && _t - _shotStart[_shot] < blend) pose = CutsceneCamera.Blend(_shotFrom, pose, (_t - _shotStart[_shot]) / blend);
             return pose;
+        }
+
+        // ---------- câmera de quem fala ----------
+
+        // Quem fala numa cena com mais de um falante tem um close de frente: a criança e o Bipe de frente para onde eles
+        // olham; o bicho, de frente para a criança (é onde ele olha). Quem não está na cena fica de fora (a câmera do autor segue).
+        private static readonly string[] CapuzNames = { "capuz", "coelho" }, MagmaNames = { "rei", "quente" };
+
+        private static string PropOf(CutsceneDef def, string[] names)
+        {
+            foreach (var n in names)
+                foreach (var a in def.actions)
+                    if (a != null && a.act == Cutscene.ActSpawn && a.name == n) return n;
+            return null;
+        }
+
+        private static string SpeakerTarget(CutsceneDef def, CutsceneLine line)
+        {
+            if (!string.IsNullOrEmpty(line.look)) return line.look;
+            var who = string.IsNullOrEmpty(line.speaker) ? Narration.Bipe : line.speaker;
+            if (who == Narration.Bipe) return "bipe";
+            if (who == Narration.Hero) return "hero";
+            var prop = PropOf(def, who == Narration.Capuz ? CapuzNames : who == Narration.Magma ? MagmaNames : new[] { who });
+            return prop == null ? null : "prop:" + prop;
+        }
+
+        // O plano dos closes: (alvo, início, duração) por falante, sem repetir o mesmo alvo em seguida. null se ninguém além
+        // do Bipe e da criança tem rosto na cena (aí valem as tomadas do autor, que mostram o que a cena conta).
+        private List<(string target, float start, float length)> PlanSpeakers(CutsceneDef def)
+        {
+            if (def.lines.Length == 0) return null;
+            var plan = new List<(string target, float start, float length)>();
+            var at = EstablishSeconds;
+            var named = false;
+            for (var i = 0; i < _voice.Count; i++)
+            {
+                var line = i < def.lines.Length ? def.lines[i] : null;
+                var length = _voice[i].clip.length + (i + 1 < _voice.Count ? LineGapSeconds : 0f);
+                var target = line == null ? null : SpeakerTarget(def, line);
+                if (target != null && target != "bipe" && target != "hero") named = true;
+                // Sem rosto na cena (o Rei Magma é só a voz): o close anterior continua.
+                if (plan.Count > 0 && (target == null || plan[plan.Count - 1].target == target))
+                    plan[plan.Count - 1] = (plan[plan.Count - 1].target, plan[plan.Count - 1].start, plan[plan.Count - 1].length + length);
+                else plan.Add((target, at, length));
+                at += length;
+            }
+            return named ? plan : null;
+        }
+
+        // As tomadas: a primeira do autor abre, um close por falante, a última do autor fecha.
+        private void LayoutSpeakers(CutsceneDef def, List<(string target, float start, float length)> plan)
+        {
+            var shots = new List<CutsceneShot> { def.shots.Length > 0 ? def.shots[0] : new CutsceneShot() };
+            var starts = new List<float> { 0f };
+            var lengths = new List<float> { EstablishSeconds };
+            foreach (var p in plan)
+            {
+                // O alvo de um falante sem rosto (null) só chega aqui na primeira fala: fica na tomada de abertura.
+                if (p.target == null) { lengths[lengths.Count - 1] += p.length; continue; }
+                shots.Add(new CutsceneShot { type = Cutscene.ShotSpeak, target = p.target, seconds = p.length });
+                starts.Add(p.start);
+                lengths.Add(p.length);
+            }
+            var end = starts[starts.Count - 1] + lengths[lengths.Count - 1];
+            var rest = _duration - end;
+            if (def.shots.Length > 1 && rest > 0.2f)
+            {
+                shots.Add(def.shots[def.shots.Length - 1]);
+                starts.Add(end);
+                lengths.Add(rest);
+            }
+            else lengths[lengths.Count - 1] += Mathf.Max(0f, rest);
+            _shots = shots.ToArray();
+            _shotStart = starts.ToArray();
+            _shotLength = lengths.ToArray();
+        }
+
+        private Pose SpeakPose(out Vector3 focus, out Vector3 head, out float halfWidth)
+        {
+            var isHero = _shotTarget == _game?.Player?.Body;
+            Vector3 face, forward;
+            var height = 1.2f;
+            halfWidth = 0.5f;
+            if (!isHero && TargetBox(out var box))
+            {
+                face = Head(box);
+                height = box.size.y;
+                halfWidth = Mathf.Max(box.extents.x, box.extents.z);
+                var toward = _hero - box.center; toward.y = 0f;
+                forward = _shotTarget == Bipe?.Invoke() ? _heroForward : toward;
+            }
+            else
+            {
+                face = _shotPoint + Vector3.up * (isHero ? 0.5f : 0f);
+                forward = _heroForward;
+            }
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            var dist = Mathf.Clamp(height * SpeakPerHeight, SpeakMinM, SpeakMaxM);
+            var pos = face + Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward * dist + Vector3.up * SpeakUpM;
+            focus = face;
+            head = face;
+            return CutsceneCamera.Aim(pos, face);
         }
 
         // ---------- câmera "autor": exatamente como antes do cartão 108 ----------

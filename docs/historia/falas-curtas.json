@@ -1,0 +1,143 @@
+{
+ "regras": [
+  "Todas na voz do Bipe, até 6 palavras.",
+  "As de ensino tocam uma vez por perfil e têm um texto só. As de reação repetem; onde há duas variações, sortear.",
+  "Arquivo de áudio sugerido: <id>.mp3 para a primeira variação e <id>_2.mp3 para a segunda."
+ ],
+ "falas": [
+  {
+   "id": "start",
+   "tipo": "ensino",
+   "quando_toca": "Começo da fase, quando a entrada não foi narrada.",
+   "variacoes": [
+    "Vamos lá!"
+   ]
+  },
+  {
+   "id": "nuts",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de juntar porcas (collect:nut).",
+   "variacoes": [
+    "Junte as porcas que brilham!"
+   ]
+  },
+  {
+   "id": "gears",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de pegar engrenagem (collect:gear).",
+   "variacoes": [
+    "Ache a engrenagem da nave!"
+   ]
+  },
+  {
+   "id": "flags",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de chegar a uma bandeira (checkpoint:).",
+   "variacoes": [
+    "Corra até a bandeira!"
+   ]
+  },
+  {
+   "id": "animals",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de pegar ou entregar bicho (deliver: ou bubble:).",
+   "variacoes": [
+    "Leve os bichinhos pro cercadinho!"
+   ]
+  },
+  {
+   "id": "workshop",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de ganhar habilidade na oficina (ability:).",
+   "variacoes": [
+    "Vamos até a minha oficina!"
+   ]
+  },
+  {
+   "id": "ship",
+   "tipo": "ensino",
+   "quando_toca": "Começa uma etapa de ir a um lugar ou acionar algo (zone: ou signal:).",
+   "variacoes": [
+    "Agora, siga a seta!"
+   ]
+  },
+  {
+   "id": "need_nuts",
+   "tipo": "ensino",
+   "quando_toca": "A criança chega à oficina sem porcas suficientes (sinal workshop_need).",
+   "variacoes": [
+    "Faltam porcas! Junte mais."
+   ]
+  },
+  {
+   "id": "glide",
+   "tipo": "ensino",
+   "quando_toca": "A criança ganha a planada (AbilityGranted Glide).",
+   "variacoes": [
+    "Segure o pulo pra planar!"
+   ]
+  },
+  {
+   "id": "double_jump",
+   "tipo": "ensino",
+   "quando_toca": "Ganho do pulo duplo. Hoje o código não toca mais: o pulo duplo vem desde o começo.",
+   "variacoes": [
+    "Agora você pode pular duas vezes!"
+   ]
+  },
+  {
+   "id": "caught",
+   "tipo": "reação",
+   "quando_toca": "Um bicho é preso na bolha (CreatureBubbled).",
+   "variacoes": [
+    "Pegou!",
+    "Na bolha!"
+   ]
+  },
+  {
+   "id": "escaped",
+   "tipo": "reação",
+   "quando_toca": "Um bicho escapa (CreatureEscaped).",
+   "variacoes": [
+    "Ih, escapou!",
+    "Fugiu! Tenta de novo."
+   ]
+  },
+  {
+   "id": "delivered",
+   "tipo": "reação",
+   "quando_toca": "Um bicho é entregue no cercadinho (CreatureDelivered).",
+   "variacoes": [
+    "Entregue!",
+    "Mais um em casa!"
+   ]
+  },
+  {
+   "id": "again",
+   "tipo": "reação",
+   "quando_toca": "A criança volta ao ponto seguro depois de cair ou ser pega (PlayerRespawned).",
+   "variacoes": [
+    "Opa! De novo!",
+    "Não faz mal. Vamos!"
+   ]
+  },
+  {
+   "id": "done",
+   "tipo": "reação",
+   "quando_toca": "A fase termina (LevelCompleted).",
+   "variacoes": [
+    "Você conseguiu!",
+    "Fase completa! Mandou bem!"
+   ]
+  },
+  {
+   "id": "nice",
+   "tipo": "reação",
+   "quando_toca": "Elogio solto. Hoje nenhum evento do código toca esta fala.",
+   "variacoes": [
+    "Boa!",
+    "Isso aí, parceiro!"
+   ]
+  }
+ ]
+}

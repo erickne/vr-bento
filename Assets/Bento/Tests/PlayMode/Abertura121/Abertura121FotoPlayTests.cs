@@ -19,8 +19,8 @@ namespace Bento.Tests
     {
         private const string Story = "nave-do-bipe";
         private const int VideoFps = 20;                       // passo de 0,05 s: o relógio protegido da cena não perde tempo
-        private static readonly float[] IpadShots = { 0.3f, 0.8f };
-        private static readonly float[] WideShots = { 0.6f };
+        private static readonly float[] IpadShots = { 0.2f, 0.55f, 0.9f };
+        private static readonly float[] WideShots = { 0.3f, 0.8f };
 
         [UnityTest]
         [Timeout(3600000)]
@@ -46,6 +46,8 @@ namespace Bento.Tests
             Time.captureFramerate = VideoFps;
             app.Enter(LevelLoader.Levels(Story)[0]);
             var film = app.Opening;
+            // A troca de tela (corte) vem antes do filme: espera ele começar.
+            for (var i = 0; i < 120 && !film.Playing; i++) yield return null;
             var log = new StringBuilder();
             log.AppendLine($"ABERTURA121 {tag} tela={Screen.width}x{Screen.height} tocando={film.Playing} duracao={film.Duration:0.00}");
             var shotStart = new float[film.ShotCount + 1];
@@ -83,6 +85,8 @@ namespace Bento.Tests
             }
             if (!video) Shoot(app, dir, $"{tag}-jogo");
             log.AppendLine($"acabou: pulada={film.Skipped} congelado={app.Game.Player.Frozen} quadros={frame}");
+            for (var i = 0; i < 30; i++) yield return null;
+            log.AppendLine($"1,5 s depois: congelado={app.Game.Player.Frozen}");
             File.WriteAllText(Path.Combine(dir, tag + "-linha.txt"), log.ToString());
             Debug.Log(log.ToString());
             Time.captureFramerate = 0;

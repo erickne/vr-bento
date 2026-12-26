@@ -27,6 +27,10 @@ namespace Bento.Mechanics
         public string LastLine { get; private set; } = "";
         /// <summary>Quantas falas já começaram a tocar.</summary>
         public int SpokenCount { get; private set; }
+        /// <summary>A fala de ensino (chave "voice:nome") já foi ouvida neste perfil? O App liga ao save; sem isso, sempre fala.</summary>
+        public Func<string, bool> IsHeard { get; set; }
+        /// <summary>Guarda no save que a fala de ensino começou a tocar (quem sai no meio dela não a ouve de novo).</summary>
+        public Action<string> MarkHeard { get; set; }
         /// <summary>Verdadeiro quando outra voz tem a vez (a narração da história): fala importante espera, enfeite cai.</summary>
         public Func<bool> Hush { get; set; }
         private bool Hushed => Hush != null && Hush();
@@ -52,13 +56,26 @@ namespace Bento.Mechanics
             _subs.Add(e.Subscribe<CreatureEscaped>(_ => Say("escaped", false)));
             _subs.Add(e.Subscribe<CreatureDelivered>(_ => Say("delivered", false)));
             _subs.Add(e.Subscribe<Signal>(s => { if (s.Name == "workshop_need") Say("need_nuts", true); }));
-            _subs.Add(e.Subscribe<AbilityGranted>(a => Say(a.Ability == Ability.Glide ? "glide" : "double_jump", true)));
+            // O pulo duplo vem desde o começo, dado a cada carregamento: o Bipe não anuncia (só a planada, que é achada na fase).
+            _subs.Add(e.Subscribe<AbilityGranted>(a => { if (a.Ability == Ability.Glide) Say("glide", true); }));
             _subs.Add(e.Subscribe<LevelCompleted>(_ => Say("done", true)));
             _subs.Add(e.Subscribe<PlayerRespawned>(_ => Say("again", false)));
             // Cartão 123: desafio vencido ganha "muito bem"; falhou, "de novo" (falas que já existem).
             _subs.Add(e.Subscribe<ChallengeWon>(_ => Say("nice", true)));
             _subs.Add(e.Subscribe<ChallengeFailed>(_ => Say("again", false)));
         }
+
+        // Falas que ensinam ou apresentam (cartão 124): tocam uma vez por perfil, nunca de novo ao entrar, tentar outra vez
+        // ou voltar do título. As que só reagem ao que a criança fez (pegou, caiu, entregou) continuam a cada vez.
+        private static readonly HashSet<string> Teaching = new HashSet<string>
+        {
+            "start", "nuts", "gears", "flags", "animals", "workshop", "ship", "need_nuts", "glide", "double_jump",
+        };
+
+        /// <summary>A fala é de ensino, dita só uma vez por perfil?</summary>
+        public static bool IsTeaching(string line) => line != null && Teaching.Contains(line);
+
+        private bool AlreadyHeard(string line) => IsTeaching(line) && IsHeard != null && IsHeard("voice:" + line);
 
         /// <summary>A fala que explica um objetivo de missão ("" se não há).</summary>
         public static string LineFor(string goal)
@@ -77,6 +94,7 @@ namespace Bento.Mechanics
         public void Say(string line, bool important)
         {
             if (string.IsNullOrEmpty(line)) return;
+            if (AlreadyHeard(line)) return;
             if (_lastSaid.TryGetValue(line, out var when) && Time.time - when < RepeatAfterSeconds) return;
             if (Busy || Hushed) { if (important) _waiting = line; return; }
             Play(line);
@@ -88,8 +106,12 @@ namespace Bento.Mechanics
 
         private void Play(string line)
         {
-            var clip = Voice.Line(line);
+            if (AlreadyHeard(line)) return;   // chegou duas vezes na espera
+            // As falas de reação têm uma segunda gravação (<id>_2): sorteia entre as duas para não repetir sempre igual.
+            var other = IsTeaching(line) ? null : Voice.Line(line + "_2");
+            var clip = other != null && UnityEngine.Random.value < 0.5f ? other : Voice.Line(line);
             _lastSaid[line] = Time.time;
+            if (IsTeaching(line)) MarkHeard?.Invoke("voice:" + line);   // conta como ouvida ao COMEÇAR
             LastLine = line;
             SpokenCount++;
             if (clip == null) return;

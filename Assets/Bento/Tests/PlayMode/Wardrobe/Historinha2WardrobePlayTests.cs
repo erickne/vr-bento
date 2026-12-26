@@ -22,7 +22,7 @@ namespace Bento.Tests
             {
                 Assert.AreEqual(hero.Head, screen.Avatar.Head, "cabeça do herói");
                 Assert.AreEqual(hero.Main, screen.Avatar.CharacterMain, "cor do herói");
-                Assert.IsTrue(screen.Avatar.FullSuit, "macacão inteiro do herói");
+                Assert.IsFalse(screen.Avatar.FullSuit, "o herói tem o corpo do robô das fases (cartão 127)");
             }
             CollectionAssert.AreEqual(CosmeticCatalog.Worlds(story), screen.CounterWorlds.ToArray(), "contadores dos mundos");
             foreach (var slot in CosmeticSlot.All)

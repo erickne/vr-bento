@@ -23,16 +23,10 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void Som120_insetos_nao_pulsam_a_30_hz()
+        public void Som120_o_bicho_de_ruido_dos_insetos_saiu_do_ambiente()
         {
-            var d = Ambience.BuildLayer("insects");
-            // Modulação de amplitude em janelas de ~33 ms (30 Hz): o brrrr de antes oscilava forte entre janelas vizinhas.
-            var win = Synth.SampleRate / 2 / 60;
-            var env = new System.Collections.Generic.List<float>();
-            for (var i = 0; i + win <= d.Length; i += win) env.Add(Rms(d.Skip(i).Take(win).ToArray()));
-            var mean = env.Average();
-            var dev = env.Select(e => Mathf.Abs(e - mean)).Average() / mean;
-            Assert.Less(dev, 0.25f, "os insetos ainda pulsam");
+            // O zumbido de insetos virou ruído agudo no iPad (cartão 124): a camada não existe mais.
+            CollectionAssert.DoesNotContain(Ambience.LayerNames, "insects");
         }
 
         [Test]

@@ -120,7 +120,7 @@ namespace Bento.Tests
             Assert.AreEqual(1, info.Characters.Length);
             Assert.AreEqual(Color.red, info.Characters[0].Main);
             Assert.AreEqual(HeadShape.Tall, info.Characters[0].Head);
-            Assert.AreEqual(0.8f, info.Characters[0].Scale);
+            Assert.AreEqual(1f, info.Characters[0].Scale, "cartão 127: todo robô tem o tamanho do robô das fases");
             Assert.IsTrue(info.Characters[0].InGame);
         }
 

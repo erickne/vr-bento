@@ -72,7 +72,7 @@ namespace Bento.Tests
         public void CadaLugarTemSuasCamadas()
         {
             Assert.IsTrue(Ambience.LayersOf("forest").Any(l => l.Name == "birds"));
-            Assert.IsTrue(Ambience.LayersOf("mountain").Any(l => l.Name == "gust"));
+            Assert.IsTrue(Ambience.LayersOf("mountain").Any(l => l.Name == "pluck"), "montanha: só detalhes de tom, sem vento");
             Assert.IsTrue(Ambience.LayersOf("cave").Any(l => l.Name == "drips"));
             Assert.IsFalse(Ambience.LayersOf("cave").Any(l => l.Name == "birds"), "caverna sem passarinho");
             Assert.IsTrue(Ambience.LayersOf("space").Any(l => l.Name == "spacehum"));
@@ -104,7 +104,7 @@ namespace Bento.Tests
         }
 
         // camadas de fundo contínuo (as de eventos soltos, como passarinho, podem ter silêncio em qualquer ponto)
-        private static readonly string[] Continuous = { "wind", "gust", "water", "rumble", "lava", "icewind", "sand", "spacehum", "waterfall", "lavapool", "insects" };
+        private static readonly string[] Continuous = { "rumble", "lava", "spacehum", "lavapool" };
 
         private static float Rms(float[] d, int start, int count)
         {

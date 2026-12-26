@@ -9,7 +9,7 @@ namespace Bento.Core
     /// contorno escuro arredondado, um toque de luz em cima e sombra suave embaixo. O contorno é escuro de propósito:
     /// várias telas pintam o ícone com <c>Image.color</c> (a cor multiplica o desenho), e escuro vezes qualquer cor
     /// continua escuro, então o contorno sobrevive ao tingimento. "circle", "ring" e a bolha ficam de fora do estilo:
-    /// os dois primeiros são fundos/pontos brancos feitos para receber cor, e a bolha é translúcida.
+    /// os dois primeiros são fundos/pontos brancos feitos para receber cor, e a bolha é translúcida. O coração (cheio e vazio) tem desenho próprio em IconsCoracao125.cs.
     /// </summary>
     public static partial class Icons
     {
@@ -19,7 +19,8 @@ namespace Bento.Core
         private const float LightAmount = 0.4f;
         private const float ShadeAmount = 0.2f;
         private static readonly Color OutlineColor = new Color(0.16f, 0.09f, 0.24f);
-        private static readonly HashSet<string> Flat = new HashSet<string> { "circle", "ring", "bubble" };
+        // Flat = sem o Stylize (contorno e luz aproximados): ou é branco liso, ou o desenho já traz o próprio contorno.
+        private static readonly HashSet<string> Flat = new HashSet<string> { "circle", "ring", "bubble", "heart", "heart-empty" };
 
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
@@ -29,7 +30,7 @@ namespace Bento.Core
             ["flag"] = Flag, ["jump"] = Jump, ["speed"] = Speed, ["magnet"] = Magnet, ["wing"] = Wing,
             ["pause"] = Pause, ["play"] = Play, ["home"] = Home, ["check"] = Check,
             ["backpack"] = Backpack, ["hanger"] = Hanger, ["ship"] = Ship, ["clock"] = Clock,
-            ["villain"] = Villain, ["hand"] = Hand, ["heart"] = Heart,
+            ["villain"] = Villain, ["hand"] = Hand, ["heart"] = Heart, ["heart-empty"] = HeartEmpty,
             ["crystal"] = Crystal, ["firestone"] = Firestone, ["candy"] = Candy, ["jetpack"] = Jetpack,
             ["gear-mono"] = r => Mono(r, Gear), ["paw-mono"] = r => Mono(r, Paw), ["star-mono"] = r => Mono(r, StarIcon),
             ["home-mono"] = r => Mono(r, Home),
@@ -205,16 +206,6 @@ namespace Bento.Core
             r.Box(64, 44, 38, 30, 5, 0, wall);
             r.SmoothPoly(new[] { new Vector2(10, 64), new Vector2(64, 116), new Vector2(118, 64) }, 4, new Color(0.85f, 0.3f, 0.25f));
             r.Box(64, 32, 11, 20, 4, 0, default, true);
-        }
-
-        private static void Heart(Raster r)
-        {
-            // Dois gomos em cima e uma ponta embaixo (y cresce para cima na textura).
-            var red = new Color(0.95f, 0.22f, 0.32f);
-            r.Circle(41, 78, 29, red);
-            r.Circle(87, 78, 29, red);
-            r.SmoothPoly(new[] { new Vector2(14, 70), new Vector2(114, 70), new Vector2(64, 14) }, 5, red);
-            r.Capsule(new Vector2(34, 92), new Vector2(46, 100), 5, new Color(1f, 0.75f, 0.8f));
         }
 
         private static void Check(Raster r)

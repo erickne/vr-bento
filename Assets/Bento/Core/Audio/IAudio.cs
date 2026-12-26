@@ -268,6 +268,8 @@ namespace Bento.Core
         public const string CreatureEscape = "creature_escape";
         public const string UiOpen = "ui_open";
         public const string UiClose = "ui_close";
+        public const string TransitionClose = "transition_close";   // troca de tela, fechando: duas notinhas descendo (cartão 124)
+        public const string TransitionOpen = "transition_open";     // troca de tela, abrindo: duas notinhas subindo
 
         /// <summary>O som da dancinha 1 a 4.</summary>
         public static string DanceOf(int index) => index == 2 ? Dance2 : index == 3 ? Dance3 : index == 4 ? Dance4 : Dance1;

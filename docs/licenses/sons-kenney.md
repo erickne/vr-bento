@@ -12,10 +12,10 @@ fim suave e pico fixo. Nada foi misturado nem alterado além disso. O resto dos 
 | `step_wood_0..3.wav` | `Audio/footstep_wood_000..003.ogg` | Impact Sounds 1.0 | `kenney-impact-sounds-license.txt` | −9 dB |
 | `step_snow_0..3.wav` | `Audio/footstep_snow_000..003.ogg` | Impact Sounds 1.0 | `kenney-impact-sounds-license.txt` | −9 dB |
 | `ui_tap_0.wav` | `Audio/click_001.ogg` | Interface Sounds 1.0 (https://kenney.nl/assets/interface-sounds) | `kenney-interface-sounds-license.txt` | −8 dB |
-| `ui_open_0.wav` | `Audio/open_001.ogg` | Interface Sounds 1.0 | `kenney-interface-sounds-license.txt` | −12 dB |
-| `ui_close_0.wav` | `Audio/close_001.ogg` | Interface Sounds 1.0 | `kenney-interface-sounds-license.txt` | −12 dB |
 | `door_0.wav` | `Audio/doorOpen_1.ogg` | RPG Audio (https://kenney.nl/assets/rpg-audio) | `kenney-rpg-audio-license.txt` | −6 dB |
 | `creak_0.wav`, `creak_1.wav` | `Audio/creak1.ogg`, `Audio/creak2.ogg` | RPG Audio | `kenney-rpg-audio-license.txt` | −10 dB |
 
 A Kenney não tem pacote de música de fundo (só o "Music Jingles", de vinhetas curtas, que não entrou): as músicas novas deste cartão
 são geradas por código (`Music.Generated`). As músicas gravadas que já existiam continuam listadas em `Assets/Bento/Resources/Music/CREDITOS.md`.
+
+Cartão 124: `ui_open_0.wav` e `ui_close_0.wav` saíram (eram quase só agudo acima de 4 kHz, o chiado ao abrir e fechar telas); os sons de abrir e fechar agora são gerados por código.

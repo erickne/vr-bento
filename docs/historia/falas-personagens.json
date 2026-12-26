@@ -1,0 +1,894 @@
+{
+ "personagens": {
+  "bipe": {
+   "nome": "Bipe",
+   "voz": "Narrador. Voz atual do jogo: aguda, alegre, de robozinho."
+  },
+  "heroi": {
+   "nome": "Robô do jogador",
+   "voz": "Voz de criança, clara e decidida. Diferente da do Bipe: um pouco mais grave e sem efeito de robô forte. Fala pouco e curto."
+  },
+  "magma": {
+   "nome": "Rei Magma",
+   "voz": "Bem grave e lenta, com eco de caverna. Pausas entre as palavras. Nunca grita."
+  },
+  "ferrugem": {
+   "nome": "Ferrugem",
+   "voz": "Robô velho: rouca, metálica, com rangido. Gagueja quando fala com o Rei Magma."
+  },
+  "capuz": {
+   "nome": "Grão-Capuz",
+   "voz": "Fininha e rápida, de coelhinho. Antes de o disfarce cair, tenta falar grosso e não consegue."
+  },
+  "zuca": {
+   "nome": "Zuca",
+   "voz": "Animada e veloz, de moleque esportista. Chama o herói de campeão."
+  }
+ },
+ "cenas": [
+  {
+   "id": "abertura",
+   "tipo": "abertura",
+   "onde": "Abertura do jogo",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.",
+     "clip": "abertura-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Mas uma fumaça escura agarrou a minha nave!",
+     "clip": "abertura-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "A nave caiu, e as engrenagens voaram pra todo lado!",
+     "clip": "abertura-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Ai, ai, ai... que tombo!",
+     "clip": "abertura-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Ei! Você está bem?",
+     "clip": "abertura-05-heroi",
+     "tom": "chegando perto, preocupado"
+    },
+    {
+     "ordem": 6,
+     "personagem": "bipe",
+     "texto": "Oi, parceiro! Sem as engrenagens, a nave não voa.",
+     "clip": "abertura-06-bipe"
+    },
+    {
+     "ordem": 7,
+     "personagem": "bipe",
+     "texto": "Você me ajuda a achar todas?",
+     "clip": "abertura-07-bipe"
+    },
+    {
+     "ordem": 8,
+     "personagem": "heroi",
+     "texto": "Ajudo, sim! Vamos lá!",
+     "clip": "abertura-08-heroi",
+     "tom": "animado"
+    }
+   ]
+  },
+  {
+   "id": "cap2",
+   "tipo": "capitulo",
+   "onde": "Cena do capítulo 2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Tem alguém seguindo a gente. Eu vi um capuz roxo atrás daquela árvore...",
+     "clip": "cap2-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Eu fico de olho!",
+     "clip": "cap2-02-heroi"
+    }
+   ]
+  },
+  {
+   "id": "cap7",
+   "tipo": "capitulo",
+   "onde": "Cena do capítulo 7",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Ai, minha antena... Caímos longe, muito longe. Olha o tamanho dessas árvores!",
+     "clip": "cap7-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "A gente já fez isso uma vez. Faz de novo!",
+     "clip": "cap7-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Vamos, parceiro!",
+     "clip": "cap7-03-bipe"
+    }
+   ]
+  },
+  {
+   "id": "cap8",
+   "tipo": "capitulo",
+   "onde": "Cena do capítulo 8",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Faltam poucas engrenagens, e todas estão com o Rei Magma. Chegou a hora. Eu não saio do seu lado.",
+     "clip": "cap8-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Nem eu do seu!",
+     "clip": "cap8-02-heroi"
+    }
+   ]
+  },
+  {
+   "id": "cena-vale",
+   "tipo": "cutscene",
+   "onde": "Fase 1, floresta-1",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Olha lá embaixo... a minha nave, toda quebradinha. E aqueles brilhos são engrenagens!",
+     "clip": "cena-vale-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Caíram pra todo lado!",
+     "clip": "cena-vale-02-heroi"
+    }
+   ],
+   "segundos": 9
+  },
+  {
+   "id": "cena-marca-de-fogo",
+   "tipo": "cutscene",
+   "onde": "Fase 5, pantano-1",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Viu as costas do sapo de lata? Uma marca de fogo. Alguém fez ele e assinou com esse desenho.",
+     "clip": "cena-marca-de-fogo-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Vou guardar esse desenho.",
+     "clip": "cena-marca-de-fogo-02-heroi"
+    }
+   ],
+   "segundos": 10
+  },
+  {
+   "id": "cena-capuz-rouba",
+   "tipo": "cutscene",
+   "onde": "Fase 6, lago-2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Ei! Essa engrenagem é nossa!",
+     "clip": "cena-capuz-rouba-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Olha o saco dele... a marca de fogo de novo!",
+     "clip": "cena-capuz-rouba-02-bipe"
+    }
+   ],
+   "segundos": 10
+  },
+  {
+   "id": "cena-capuz-conta",
+   "tipo": "cutscene",
+   "onde": "Fase 8, pantano-2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Calma, ninguém vai te machucar.",
+     "clip": "cena-capuz-conta-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Quem mandou vocês roubarem?",
+     "clip": "cena-capuz-conta-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Uma coroa de fogo... Ele disse um nome: Rei Magma.",
+     "clip": "cena-capuz-conta-03-bipe"
+    }
+   ],
+   "segundos": 12
+  },
+  {
+   "id": "cena-sombra-grande",
+   "tipo": "cutscene",
+   "onde": "Fase 11, pantano-3",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "capuz",
+     "texto": "Mais engrenagens! Depressa!",
+     "clip": "cena-sombra-grande-01-capuz",
+     "tom": "tentando falar grosso; é só a sombra na parede"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Shhh... olha o tamanho daquela sombra! Deve ser o chefe deles, o Grão-Capuz.",
+     "clip": "cena-sombra-grande-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Ele é enorme... não é?",
+     "clip": "cena-sombra-grande-03-heroi",
+     "tom": "cochichando"
+    }
+   ],
+   "segundos": 12
+  },
+  {
+   "id": "cena-montanha-olha",
+   "tipo": "cutscene",
+   "onde": "Fase 14, deserto-2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "magma",
+     "texto": "Quem... me... acordou?",
+     "clip": "cena-montanha-olha-01-magma",
+     "tom": "de muito longe, com eco; primeira vez que se ouve a voz dele"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Você ouviu isso? A montanha... falou! Fica pertinho de mim.",
+     "clip": "cena-montanha-olha-02-bipe"
+    }
+   ],
+   "segundos": 9
+  },
+  {
+   "id": "cena-fabriquinha",
+   "tipo": "cutscene",
+   "onde": "Fase 15, vulcao-1",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Uma engrenagem entra... e um bicho de lata sai! É assim que eles nascem.",
+     "clip": "cena-fabriquinha-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "ferrugem",
+     "texto": "Mais um pronto. Próximo!",
+     "clip": "cena-fabriquinha-02-ferrugem",
+     "tom": "rangendo, sem ver o herói"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Quem é aquele robô enferrujado?",
+     "clip": "cena-fabriquinha-03-heroi",
+     "tom": "baixinho"
+    }
+   ],
+   "segundos": 15
+  },
+  {
+   "id": "cena-passarona",
+   "tipo": "cutscene",
+   "onde": "Fase 19, montanha-2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Abaixa!",
+     "clip": "cena-passarona-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "O que era aquilo?!",
+     "clip": "cena-passarona-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Uma passarona de lata, gigante. Ela levou engrenagens lá pro cume.",
+     "clip": "cena-passarona-03-bipe"
+    }
+   ],
+   "segundos": 9
+  },
+  {
+   "id": "cena-retrato",
+   "tipo": "cutscene",
+   "onde": "Fase 22, gelo-3",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Espera, não vai embora!",
+     "clip": "cena-retrato-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Você viu? Ele segurava um retrato. Três pequenininhos, iguais a ele. Acho que ele perdeu alguém.",
+     "clip": "cena-retrato-02-bipe"
+    }
+   ],
+   "segundos": 12
+  },
+  {
+   "id": "cena-fogueira",
+   "tipo": "cutscene",
+   "onde": "Fase 23, floresta-4",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Sabe, parceiro... lá no Planeta Parafuso, a minha família acende uma luz toda noite pra eu achar o caminho. Eu tenho saudade.",
+     "clip": "cena-fogueira-01-bipe",
+     "tom": "baixinho"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "A gente vai te levar pra casa, Bipe.",
+     "clip": "cena-fogueira-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Com você aqui, eu não tenho medo.",
+     "clip": "cena-fogueira-03-bipe"
+    }
+   ],
+   "segundos": 18
+  },
+  {
+   "id": "cena-desenhos",
+   "tipo": "cutscene",
+   "onde": "Fase 25, caverna-4",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "No primeiro desenho, ele dormia quentinho. No segundo... é a minha nave caindo. Fui eu que acordei ele. Sem querer.",
+     "clip": "cena-desenhos-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "E no último, ele está sozinho no escuro.",
+     "clip": "cena-desenhos-02-heroi"
+    }
+   ],
+   "segundos": 16
+  },
+  {
+   "id": "cena-mundo-do-alto",
+   "tipo": "cutscene",
+   "onde": "Fase 30, nuvens-3",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Dá pra ver tudo que a gente já andou!",
+     "clip": "cena-mundo-do-alto-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "A clareira, o deserto, a montanha... e lá no meio, o vulcão. É pra lá que a gente vai.",
+     "clip": "cena-mundo-do-alto-02-bipe"
+    }
+   ],
+   "segundos": 12
+  },
+  {
+   "id": "cena-ferrugem-range",
+   "tipo": "cutscene",
+   "onde": "Fase 34, vulcao-3",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O Ferrugem escapou!",
+     "clip": "cena-ferrugem-range-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "magma",
+     "texto": "Ferrugem... você perdeu... de novo.",
+     "clip": "cena-ferrugem-range-02-magma",
+     "tom": "vem da cratera"
+    },
+    {
+     "ordem": 3,
+     "personagem": "ferrugem",
+     "texto": "D-desculpa, meu rei...",
+     "clip": "cena-ferrugem-range-03-ferrugem",
+     "tom": "tremendo"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Ele está todo enferrujado. Por que o Rei Magma não conserta ele?",
+     "clip": "cena-ferrugem-range-04-bipe"
+    }
+   ],
+   "segundos": 12
+  },
+  {
+   "id": "cena-mao-de-fumaca",
+   "tipo": "cutscene",
+   "onde": "Fase 35, montanha-5",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Três, dois, um... decolar! Estamos voando!",
+     "clip": "cena-mao-de-fumaca-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "zuca",
+     "texto": "Boa viagem, campeão!",
+     "clip": "cena-mao-de-fumaca-02-zuca",
+     "tom": "gritando do cume"
+    },
+    {
+     "ordem": 3,
+     "personagem": "magma",
+     "texto": "Ninguém... sai... daqui.",
+     "clip": "cena-mao-de-fumaca-03-magma",
+     "tom": "o céu escurece"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Uma mão gigante de fumaça! Segura firme, parceiro!",
+     "clip": "cena-mao-de-fumaca-04-bipe"
+    }
+   ],
+   "segundos": 20
+  },
+  {
+   "id": "cena-disco-procura",
+   "tipo": "cutscene",
+   "onde": "Fase 36, floresta-6",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "É o disco dos Três-Olhos! Eles estão procurando a gente.",
+     "clip": "cena-disco-procura-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Aqui! Aqui em cima!",
+     "clip": "cena-disco-procura-02-heroi",
+     "tom": "gritando e acenando"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Não viram. Mas os amigos não desistiram, parceiro.",
+     "clip": "cena-disco-procura-03-bipe"
+    }
+   ],
+   "segundos": 10
+  },
+  {
+   "id": "cena-gota-de-oleo",
+   "tipo": "cutscene",
+   "onde": "Fase 40, montanha-6",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "É o Ferrugem! Ele travou de tanta ferrugem... Espera, eu tenho uma gotinha de óleo.",
+     "clip": "cena-gota-de-oleo-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "ferrugem",
+     "texto": "Por que... você me ajudou?",
+     "clip": "cena-gota-de-oleo-02-ferrugem",
+     "tom": "devagar, sem entender"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Ninguém merece ficar preso. Nem você.",
+     "clip": "cena-gota-de-oleo-03-heroi"
+    }
+   ],
+   "segundos": 15
+  },
+  {
+   "id": "cena-ieti-fogueira",
+   "tipo": "cutscene",
+   "onde": "Fase 41, gelo-4",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Ele não era bravo. Era frio!",
+     "clip": "cena-ieti-fogueira-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Senta aqui pertinho do fogo, grandão.",
+     "clip": "cena-ieti-fogueira-02-heroi"
+    }
+   ],
+   "segundos": 10
+  },
+  {
+   "id": "cena-coelhinho",
+   "tipo": "cutscene",
+   "onde": "Fase 45, floresta-7",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Ué... é um coelhinho?!",
+     "clip": "cena-coelhinho-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "capuz",
+     "texto": "N-não me machuca! O Rei Magma ia queimar a nossa toca!",
+     "clip": "cena-coelhinho-02-capuz",
+     "tom": "voz fininha de verdade, tremendo"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Chega de medo. Agora vocês estão com a gente.",
+     "clip": "cena-coelhinho-03-heroi"
+    }
+   ],
+   "segundos": 18
+  },
+  {
+   "id": "cena-alavanca",
+   "tipo": "cutscene",
+   "onde": "Fase 46, deserto-5",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "ferrugem",
+     "texto": "Ele joga fora os velhinhos... Eu ia ser o próximo.",
+     "clip": "cena-alavanca-01-ferrugem",
+     "tom": "olhando a esteira"
+    },
+    {
+     "ordem": 2,
+     "personagem": "ferrugem",
+     "texto": "Chega!",
+     "clip": "cena-alavanca-02-ferrugem",
+     "tom": "puxa a alavanca"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Olha! Foi ele mesmo que puxou a alavanca!",
+     "clip": "cena-alavanca-03-bipe"
+    }
+   ],
+   "segundos": 16
+  },
+  {
+   "id": "cena-turma-toda",
+   "tipo": "cutscene",
+   "onde": "Fase 47, vulcao-4 (antes da luta)",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Você ouviu? Passos...",
+     "clip": "cena-turma-toda-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "zuca",
+     "texto": "Chegamos correndo, campeão!",
+     "clip": "cena-turma-toda-02-zuca"
+    },
+    {
+     "ordem": 3,
+     "personagem": "ferrugem",
+     "texto": "Eu abro o portão.",
+     "clip": "cena-turma-toda-03-ferrugem"
+    },
+    {
+     "ordem": 4,
+     "personagem": "capuz",
+     "texto": "A Turma do Capuz também veio!",
+     "clip": "cena-turma-toda-04-capuz"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Você não está sozinho, parceiro. Nunca esteve.",
+     "clip": "cena-turma-toda-05-bipe"
+    }
+   ],
+   "segundos": 15
+  },
+  {
+   "id": "cena-magma-dorme",
+   "tipo": "cutscene",
+   "onde": "Fase 47, vulcao-4 (depois da luta)",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "magma",
+     "texto": "Estava tão escuro... e eu, sozinho...",
+     "clip": "cena-magma-dorme-01-magma",
+     "tom": "fraquinho, já esfriando"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Agora não está mais. Os bichinhos de lata ficam com você.",
+     "clip": "cena-magma-dorme-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Dorme bem, Rei Magma.",
+     "clip": "cena-magma-dorme-03-bipe"
+    }
+   ],
+   "segundos": 15
+  },
+  {
+   "id": "final",
+   "tipo": "final",
+   "onde": "Final da história",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "A nave está inteira! E todos os amigos vieram dar tchau.",
+     "clip": "final-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "zuca",
+     "texto": "Volta pra gente apostar corrida!",
+     "clip": "final-02-zuca"
+    },
+    {
+     "ordem": 3,
+     "personagem": "ferrugem",
+     "texto": "Obrigado pela gota de óleo.",
+     "clip": "final-03-ferrugem"
+    },
+    {
+     "ordem": 4,
+     "personagem": "capuz",
+     "texto": "Tchau! A gente não rouba mais!",
+     "clip": "final-04-capuz"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Três, dois, um... decolar!",
+     "clip": "final-05-bipe"
+    },
+    {
+     "ordem": 6,
+     "personagem": "heroi",
+     "texto": "Vamos pra sua casa, Bipe!",
+     "clip": "final-06-heroi"
+    }
+   ]
+  },
+  {
+   "id": "espaco-abertura",
+   "tipo": "abertura",
+   "onde": "Abertura da Historinha 2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Estamos no espaço! A minha casa é o Planeta Parafuso, bem longe daqui. A nave precisa de três coisas: cristais de luz, pedras de fogo e doces pra festa de chegada!",
+     "clip": "espaco-abertura-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Oba, festa!",
+     "clip": "espaco-abertura-02-heroi"
+    }
+   ]
+  },
+  {
+   "id": "cena-clandestino",
+   "tipo": "cutscene",
+   "onde": "Espaço, fase 5, marte-2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Esse latinha não quer brigar. Ele só queria ver as estrelas de perto.",
+     "clip": "cena-clandestino-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Pode ficar, pequeno. Tem lugar na nave.",
+     "clip": "cena-clandestino-02-heroi"
+    }
+   ],
+   "segundos": 10
+  },
+  {
+   "id": "cena-luz-de-casa",
+   "tipo": "cutscene",
+   "onde": "Espaço, fase 9, doces-3",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Parceiro... olha aquela luzinha piscando. É a luz que a minha família acende toda noite.",
+     "clip": "cena-luz-de-casa-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Eles nunca apagaram!",
+     "clip": "cena-luz-de-casa-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Estão me esperando!",
+     "clip": "cena-luz-de-casa-03-bipe"
+    }
+   ],
+   "segundos": 14
+  },
+  {
+   "id": "espaco-final",
+   "tipo": "final",
+   "onde": "Final da Historinha 2",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Chegamos! Este é o Planeta Parafuso, a minha casa! Olha quanta gente esperando! Obrigado por nunca desistir de mim.",
+     "clip": "espaco-final-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Você é o melhor amigo do universo, Bipe!",
+     "clip": "espaco-final-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Quer viver tudo de novo?",
+     "clip": "espaco-final-03-bipe"
+    }
+   ]
+  },
+  {
+   "id": "zuca-desafio",
+   "tipo": "momento",
+   "onde": "Fase 33, montanha-4, quando a corrida começa",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "zuca",
+     "texto": "Aposto que eu chego primeiro! Um, dois, três e... já!",
+     "clip": "zuca-desafio-01-zuca"
+    }
+   ]
+  },
+  {
+   "id": "zuca-ganhou",
+   "tipo": "momento",
+   "onde": "Fase 33, montanha-4, quando a criança ganha",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "zuca",
+     "texto": "Você ganhou, campeão! Agora eu sou seu amigo!",
+     "clip": "zuca-ganhou-01-zuca"
+    }
+   ]
+  },
+  {
+   "id": "zuca-perdeu",
+   "tipo": "momento",
+   "onde": "Fase 33, montanha-4, quando o Zuca ganha",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "zuca",
+     "texto": "Quase! Quer tentar de novo?",
+     "clip": "zuca-perdeu-01-zuca"
+    }
+   ]
+  },
+  {
+   "id": "ferrugem-luta",
+   "tipo": "momento",
+   "onde": "Fase 34, vulcao-3, quando o Ferrugem vê a criança",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "ferrugem",
+     "texto": "Essa engrenagem é do meu rei!",
+     "clip": "ferrugem-luta-01-ferrugem"
+    }
+   ]
+  },
+  {
+   "id": "magma-luta",
+   "tipo": "momento",
+   "onde": "Fase 47, vulcao-4, quando a luta começa",
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "magma",
+     "texto": "Devolvam... as minhas... engrenagens.",
+     "clip": "magma-luta-01-magma"
+    }
+   ]
+  }
+ ],
+ "so_bipe_sem_mudanca": [
+  "cap3",
+  "cap4",
+  "cap5",
+  "cap6",
+  "cena-cervo-olha",
+  "cena-reencontro"
+ ]
+}
