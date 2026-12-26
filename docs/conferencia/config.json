@@ -4,7 +4,8 @@
     "modelo": "haiku",
     "escalar_para": "sonnet",
     "imagem_largura": 640,
-    "max_fotos_por_chamada": 12
+    "max_fotos_por_chamada": 12,
+    "folha_largura": 1600
   },
   "app_id": "br.com.erickne.vrbento",
   "primeira_fase_sem": [
