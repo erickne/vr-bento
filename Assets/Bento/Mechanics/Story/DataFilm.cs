@@ -25,7 +25,7 @@ namespace Bento.Mechanics
         private const float HopS = 0.55f, HopM = 0.9f;
         private const int Hops = 2;
         private const float LandFromM = 16f, LandS = 2f;
-        private const float WideM = 7.5f, WideUpM = 1.8f;
+        private const float WideM = 7.5f, WideUpM = 2.8f;   // alto o bastante para não entrar no morro da fase
         private const float WalkSideMps = 0.45f;          // o bicho da cena passa andando
         private static readonly Color Smoke = new Color(0.55f, 0.55f, 0.6f);
         private static readonly Color Gold = new Color(1f, 0.8f, 0.2f);
