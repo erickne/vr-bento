@@ -439,7 +439,7 @@ namespace Bento.Tests
                 if (r.width < 8 || r.height < 8 || r.width > Screen.width * 1.5f) continue;   // fundos e telas inteiras não contam
                 var out_ = Mathf.Max(0, -r.xMin) + Mathf.Max(0, r.xMax - Screen.width) + Mathf.Max(0, -r.yMin) + Mathf.Max(0, r.yMax - Screen.height);
                 var inside = r.xMax > 0 && r.xMin < Screen.width && r.yMax > 0 && r.yMin < Screen.height;
-                if (inside && out_ > 4f && out_ < r.width + r.height) bad.Add(g.name);
+                if (inside && out_ > 4f && out_ < r.width + r.height) bad.Add(g.name + "(em " + (g.transform.parent != null ? g.transform.parent.name : "-") + " x" + r.xMin.ToString("0") + ".." + r.xMax.ToString("0") + " y" + r.yMin.ToString("0") + ".." + r.yMax.ToString("0") + ")");
             }
             Metric("cortado", level, point, bad.Count == 0, string.Join(",", bad.Distinct().Take(6)));
         }
