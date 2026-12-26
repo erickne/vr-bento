@@ -240,7 +240,11 @@ namespace Bento.Tests
             Difficulty.Save(store, 0, DifficultyLevel.Normal);
             var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
             yield return null;
-            app.Play(0, ViewMode.Screen);
+            // Uma historinha que não abre pelo mapa (ex.: playground) não pode derrubar a rodada inteira: registra e segue para a próxima fase.
+            var opened = true;
+            try { app.Play(0, ViewMode.Screen); }
+            catch (Exception e) { opened = false; _errors.Add("robô: " + spec + " não abriu pelo mapa: " + e.GetType().Name + " " + e.Message.Split('\n')[0]); }
+            if (!opened) { UnityEngine.Object.Destroy(app.gameObject); yield return null; yield break; }
             var game = app.Game;
             var inner = game.Audio;
             game.Audio = new Recorder(inner, _sounds);
