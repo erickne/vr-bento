@@ -182,6 +182,22 @@ namespace Bento.Mechanics
             return true;
         }
 
+        /// <summary>
+        /// Golpe de perigo que se desvia (serra, marreta, chão quente): tira um coração, empurra para longe de from e dá 2 s
+        /// de proteção, sem mandar a criança de volta ao ponto seguro (só quando os corações acabam o app faz isso).
+        /// Falso se ainda está na espera da peça ou se a criança está protegida.
+        /// </summary>
+        protected bool Strike(Color sparks, Vector3? from = null)
+        {
+            if (Player == null || _hurtLeft > 0f || !Damage.CanHit(Game)) return false;
+            _hurtLeft = HurtCooldown;
+            Hurts++;
+            var at = Player.Center;
+            Game.Audio.Play(Cue.Whoosh, at, 0.6f);
+            Burst.Play(transform, at, sparks, 12, 3f, 0.6f, 0.14f, 2f);
+            return Damage.Hit(Game, "perigo", from ?? transform.position);
+        }
+
         /// <summary>A criança (pés) está dentro da caixa local de centro center e tamanho size deste objeto ou de t?</summary>
         protected bool FeetInside(Transform t, Vector3 center, Vector3 size)
         {
