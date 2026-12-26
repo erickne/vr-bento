@@ -23,7 +23,8 @@ namespace Bento.Tests
     /// </summary>
     public class ConferenciaRoboPlayTests
     {
-        private const string Story = "nave-do-bipe";
+        private const string DefaultStory = "nave-do-bipe";
+        private string Story = DefaultStory;   // historinha da fase em andamento ("historia/fase" nas fases pedidas)
         private const float ArrowOverlapMax = 0.2f;      // fração da seta que pode ficar sobre o robô quando ela está atrás dele
         private const float FeetSinkMaxM = 0.06f;        // quanto a sola pode ficar abaixo do chão, m
         private const float SlowFrameS = 0.1f;           // quadro mais lento que isto conta como queda de quadros
@@ -31,6 +32,9 @@ namespace Bento.Tests
         private const float SolidReachM = 40f;         // só vale objeto a esta distância da criança
         private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private const float OpeningSampleS = 6f;       // quanto do filme de abertura o robô observa para medir os pés
+        private bool _openActors;                     // a foto com os atores da abertura já saiu
+        private const int OpeningSeekSteps = 40;       // quantos saltos o robô dá no filme procurando os atores
+        private const float OpeningSeekStepS = 1.5f;   // tamanho de cada salto, s
         private bool _openShot;                        // a foto de 3 s do filme já saiu nesta fase
         private const int FeetFrames = 90;               // quadros olhando os pés parados
         private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
@@ -135,6 +139,34 @@ namespace Bento.Tests
             }
         }
 
+        // Quem fala (o Bipe) está inteiro no quadro e sem nada sólido entre ele e a câmera.
+        private static bool SpeakerFrame(GameContext game, out string detail)
+        {
+            var cam = game.Camera?.Camera; var bipe = game.Cutscenes?.Bipe?.Invoke();
+            if (cam == null || bipe == null) { detail = "sem Bipe"; return false; }
+            var parts = BodyRenderers(bipe);
+            var rect = ScreenRect(parts, cam);
+            var inside = rect.width > 0f && rect.xMin >= 0f && rect.xMax <= cam.pixelWidth && rect.yMin >= 0f && rect.yMax <= cam.pixelHeight;
+            var center = parts.Length > 0 ? parts.Aggregate(Vector3.zero, (a, r) => a + r.bounds.center) / parts.Length : bipe.position;
+            var covered = Physics.Linecast(cam.transform.position, center, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(bipe);
+            detail = (inside ? "Bipe inteiro no quadro" : "Bipe fora do quadro") + (covered ? "; coberto por " + hit.collider.name : "; livre") + "; falante=" + game.Cutscenes.Speaker;
+            return inside && !covered;
+        }
+
+        // O robô da criança inteiro no quadro (cabeça e pés), com altura de pelo menos 15% da tela.
+        private bool ActorFrame(GameContext game, out string why)
+        {
+            why = "";
+            var avatar = game.Player?.Body != null ? game.Player.Body.GetComponentInChildren<PlayerAvatar>() : null;
+            var cam = game.Camera?.Camera;
+            if (avatar == null || cam == null || !avatar.ShownInWorld) { why = "sem robô"; return false; }
+            var rect = ScreenRect(BodyRenderers(avatar.transform), cam);
+            var inside = rect.width > 0f && rect.xMin >= 0f && rect.xMax <= cam.pixelWidth && rect.yMin >= 0f && rect.yMax <= cam.pixelHeight;
+            var big = rect.height >= cam.pixelHeight * 0.15f;
+            why = inside ? (big ? "" : "pequeno") : "fora do quadro";
+            return inside && big;
+        }
+
         private void Shot(Camera camera, string point, string level)
         {
             if (camera == null) return;
@@ -197,8 +229,11 @@ namespace Bento.Tests
             try { a(); } catch (Exception e) { _errors.Add("robô: " + e.GetType().Name + " " + e.Message.Split('\n')[0]); }
         }
 
-        private IEnumerator Level(string level)
+        private IEnumerator Level(string spec)
         {
+            var slash = spec.IndexOf('/');
+            Story = slash > 0 ? spec.Substring(0, slash) : DefaultStory;
+            var level = slash > 0 ? spec.Substring(slash + 1) : spec;
             var store = new MemorySaveStore();
             Difficulty.Save(store, 0, DifficultyLevel.Normal);
             var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
@@ -215,9 +250,17 @@ namespace Bento.Tests
             // O filme de abertura toca na primeira fase: uma foto dele (pés dos robôs, palco) e segue para o jogo.
             if (app.Opening != null && app.Opening.Playing)
             {
-                _openShot = false; var o0 = Time.time; var openFeet = new Dictionary<PlayerAvatar, FeetStat>();
+                _openShot = false; _openActors = false; var o0 = Time.time; var openFeet = new Dictionary<PlayerAvatar, FeetStat>();
                 while (app.Opening.Playing && Time.time < o0 + OpeningSampleS) { yield return null; Track(); SampleFeet(openFeet); if (Time.time > o0 + 3f && !_openShot) { _openShot = true; Shot(game.Camera.Camera, "cena-entre-fases-abertura", level); } }
                 ReportFeet(openFeet, level, "abertura");
+                // Os atores e os pés têm de aparecer em alguma foto da abertura: avança o filme aos poucos até o robô entrar inteiro no quadro.
+                for (var k = 0; k < OpeningSeekSteps && app.Opening.Playing; k++)
+                {
+                    if (ActorFrame(game, out var why)) { Shot(game.Camera.Camera, "abertura-atores", level); Warn("cena", level, "abertura-atores-no-quadro", true, "robô inteiro no quadro aos " + app.Opening.Elapsed.ToString("0.0") + " s"); _openActors = true; break; }
+                    app.Opening.Advance(OpeningSeekStepS);
+                    yield return Frames(4);
+                }
+                if (!_openActors) Warn("cena", level, "abertura-atores-no-quadro", false, "em " + (OpeningSeekSteps * OpeningSeekStepS).ToString("0") + " s de filme o robô nunca apareceu inteiro (pés visíveis) no quadro");
                 if (app.Opening.Playing) app.Opening.Stop();
                 yield return Frames(30);
             }
@@ -276,7 +319,7 @@ namespace Bento.Tests
             var intro = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault(c => c.IntroPending);
             if (intro == null) yield break;
             var kind = intro.Goal.Split(':')[0];
-            var sceneFeet = new Dictionary<PlayerAvatar, FeetStat>(); var talkShot = false;
+            var sceneFeet = new Dictionary<PlayerAvatar, FeetStat>(); var talkShot = false; var talkSince = -1f;
             var t0 = Time.time; var began = -1f; var voicesBefore = _voices.Count(v => v.StartsWith("missao-"));
             while (intro != null && intro.IntroPending && Time.time < t0 + 40f)
             {
@@ -284,7 +327,17 @@ namespace Bento.Tests
                 if (began >= 0 && Time.time > began + 2f && !_explained.Contains(level + tag)) { _explained.Add(level + tag); Shot(game.Camera.Camera, "missao-explicacao-" + kind, level); }
                 yield return null; Track();
                 if (began >= 0) SampleFeet(sceneFeet);
-                if (!talkShot && game.Cutscenes.Talking && !string.IsNullOrEmpty(game.Cutscenes.Speaker)) { talkShot = true; Shot(game.Camera.Camera, "cena-com-fala-" + kind, level); _talkers.Add(kind + ":" + game.Cutscenes.Speaker); }
+                if (!talkShot && game.Cutscenes.Talking && !string.IsNullOrEmpty(game.Cutscenes.Speaker))
+                {
+                    if (talkSince < 0f) talkSince = Time.time;
+                    // Espera a câmera chegar no falante (até 5 s) e só então fotografa: quem fala tem de estar no quadro e sem parede na frente.
+                    var onScreen = SpeakerFrame(game, out var speakerDetail);
+                    if ((onScreen && Time.time > talkSince + 1f) || Time.time > talkSince + 5f)
+                    {
+                        talkShot = true; Shot(game.Camera.Camera, "cena-com-fala-" + kind, level); _talkers.Add(kind + ":" + game.Cutscenes.Speaker);
+                        Warn("cena", level, "falante-no-quadro-" + kind, onScreen, speakerDetail);
+                    }
+                }
             }
             ReportFeet(sceneFeet, level, "cena-" + kind);
             var spoke = _voices.Count(v => v.StartsWith("missao-")) > voicesBefore || _voices.Skip(_levelVoiceMark).Any(v => v.StartsWith("missao-" + kind + "-"));
