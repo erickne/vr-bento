@@ -39,7 +39,7 @@ namespace Bento.Tests
         }
 
         private static int Level(SaveData data) =>
-            System.Array.Find(data.inventory, c => c.kind == Difficulty.SaveKind)?.total ?? -1;
+            System.Array.FindIndex(data.inventory, c => c.kind == Difficulty.SaveKind) is var at && at >= 0 ? data.inventory[at].total : -1;
 
         [Test]
         public void Historinha2DificuldadeDoPerfilNovoNaoSeApaga()
