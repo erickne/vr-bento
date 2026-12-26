@@ -56,7 +56,7 @@ namespace Bento.Tests
                 for (var i = 0; i < 40; i++) yield return null;
                 director = Object.FindFirstObjectByType<CutsceneDirector>();
                 director.Play(id);
-                playing = () => director.Busy;
+                playing = () => director.Current != null;
                 clipNow = () => director.SpeakingClip;
                 who = () => director.Speaker;
                 elapsed = () => director.Elapsed;
@@ -69,14 +69,22 @@ namespace Bento.Tests
                 who = () => app.Films.Speaker;
                 elapsed = () => app.Films.Elapsed;
             }
-            for (var i = 0; i < 160 && !playing(); i++) yield return null;
+            // Cena de fase espera a fala da fase acabar antes de começar: não grava a espera.
+            for (var i = 0; i < (scene ? 1500 : 160) && !playing(); i++) yield return null;
             log.AppendLine($"F128 {id} tocando={playing()}");
             var tag = id + "-video";
             var frame = 0;
-            string clip = null;
+            string clip = null, cena = null;
+            var returning = false;
             while (playing())
             {
                 yield return null;
+                if (director != null && (director.Current?.id != cena || director.Returning != returning))
+                {
+                    cena = director.Current?.id;
+                    returning = director.Returning;
+                    log.AppendLine($"cena {cena ?? "nenhuma"} voltando={returning} no quadro {frame} ({director.Elapsed:0.00} s)");
+                }
                 var now = clipNow();
                 if (now != clip)
                 {

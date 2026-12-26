@@ -23,7 +23,7 @@
   "films": [
     {"id": "espaco-final", "level": "", "cast": ["heroi", "bipe", "alienkid", "tinbaby", "bunny", "tinfrog"], "shots": [
       {"preset": "pouso", "camera": "aberto", "look": "nave", "seconds": 4.5},
-      {"preset": "festa", "camera": "aberto", "look": "elenco", "seconds": 5.0},
+      {"preset": "festa", "camera": "dois", "look": "elenco", "seconds": 5.0},
       {"preset": "conversa", "camera": "close", "look": "elenco", "seconds": 3.0},
       {"preset": "festa", "camera": "dois", "look": "elenco", "seconds": 3.5}
     ], "lines": [

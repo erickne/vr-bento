@@ -28,8 +28,8 @@ namespace Bento.Core
         private const float WaitVoiceMaxSeconds = 8f;     // a fala que já tocava acaba; mais que isso, a cena entra
         private const float EstablishSeconds = 2.5f;     // cena com falantes: a primeira tomada do autor abre a cena antes da primeira fala
         private const float ClosingSeconds = 1.8f;        // e a última fecha depois da última fala
-        private const float SpeakMinM = 1.8f, SpeakMaxM = 6f, SpeakPerHeight = 2.2f;   // close de quem fala: distância pela altura dele
-        private const float SpeakYawDeg = 18f, SpeakUpM = 0.2f;                       // um pouco de lado e de cima, de frente
+        private const float SpeakMinM = 2.4f, SpeakMaxM = 7f, SpeakPerHeight = 3f;   // close de quem fala: distância pela altura dele
+        private const float SpeakYawDeg = 18f, SpeakUpPerHeight = 0.55f;               // um pouco de lado e de cima, de frente: o chão aparece e o paredão sai do fundo
         private const float LineGapSeconds = 0.6f;        // pausa entre uma fala e a próxima (fala devagar, sem atropelar)
         private const float VoiceTailSeconds = 0.8f;      // respiro depois da fala antes de acabar
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
@@ -80,6 +80,7 @@ namespace Bento.Core
         private const float ShakeHz = 9f;
         private const float GlowRangeM = 5f;
         private const float GlowIntensity = 3f;
+        private const float MoveGroundUpM = 1f, MoveGroundTolM = 0.4f, MoveGroundDownM = 4f;   // move: sonda do chão (acima, tolerância no começo, abaixo)
         private const float GroundProbeUpM = 4f;
         private const float GroundProbeDownM = 12f;
         private static readonly Color GlowColor = new Color(1f, 0.85f, 0.4f);
@@ -200,6 +201,7 @@ namespace Bento.Core
             public Light Light;
             public Rig Rig;
             public bool ModeSet;
+            public bool OnGround;   // move: o ator começa no chão e continua nele (o chão sobe e desce, ele não flutua nem afunda)
         }
 
         /// <summary>Lê o texto de Resources (os testes trocam). Devolve null se não há.</summary>
@@ -1348,12 +1350,13 @@ namespace Bento.Core
         private Pose SpeakPose(out Vector3 focus, out Vector3 head, out float halfWidth)
         {
             var isHero = _shotTarget == _game?.Player?.Body;
-            Vector3 face, forward;
+            Vector3 center, forward;
             var height = 1.2f;
             halfWidth = 0.5f;
             if (!isHero && TargetBox(out var box))
             {
-                face = Head(box);
+                center = box.center;
+                head = Head(box);
                 height = box.size.y;
                 halfWidth = Mathf.Max(box.extents.x, box.extents.z);
                 var toward = _hero - box.center; toward.y = 0f;
@@ -1361,16 +1364,17 @@ namespace Bento.Core
             }
             else
             {
-                face = _shotPoint + Vector3.up * (isHero ? 0.5f : 0f);
+                center = _shotPoint + Vector3.up * (isHero ? 0.1f : 0f);
+                head = center + Vector3.up * 0.5f;
                 forward = _heroForward;
             }
             forward.y = 0f;
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
-            var dist = Mathf.Clamp(height * SpeakPerHeight, SpeakMinM, SpeakMaxM);
-            var pos = face + Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward * dist + Vector3.up * SpeakUpM;
-            focus = face;
-            head = face;
-            return CutsceneCamera.Aim(pos, face);
+            // O corpo inteiro e um pouco de chão: a câmera sobe e olha para o meio dele, de frente.
+            var dist = Mathf.Clamp(Mathf.Max(height, halfWidth * 2f) * SpeakPerHeight, SpeakMinM, SpeakMaxM);
+            var pos = center + Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward * dist + Vector3.up * (height * SpeakUpPerHeight);
+            focus = center;
+            return CutsceneCamera.Aim(pos, center - Vector3.up * (height * 0.1f));
         }
 
         // ---------- câmera "autor": exatamente como antes do cartão 108 ----------
@@ -1771,6 +1775,7 @@ namespace Bento.Core
                     Resolve(a.target, out var dest, out _);
                     s.To = dest + Offset(a.offset, _sceneForward);
                     s.Rig = t.GetComponentInChildren<Rig>();
+                    s.OnGround = Physics.Raycast(t.position + Vector3.up * MoveGroundUpM, Vector3.down, MoveGroundUpM + MoveGroundTolM, ~0, QueryTriggerInteraction.Ignore);
                     Sfx(Cue.SceneMove, ActionVolume);
                     break;
                 case Cutscene.ActRunAway:
@@ -1827,7 +1832,10 @@ namespace Bento.Core
                 case Cutscene.ActMove:
                     var way = s.To - s.From;
                     way.y = 0f;
-                    t.position = Vector3.Lerp(s.From, s.To, e) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * a.amount);
+                    var along = Vector3.Lerp(s.From, s.To, e);
+                    if (s.OnGround && Physics.Raycast(along + Vector3.up * MoveGroundUpM, Vector3.down, out var floor, MoveGroundUpM + MoveGroundDownM, ~0, QueryTriggerInteraction.Ignore))
+                        along.y = floor.point.y;
+                    t.position = along + Vector3.up * (Mathf.Sin(u * Mathf.PI) * a.amount);
                     if (a.spin != 0f) t.rotation = s.Rotation * Quaternion.Euler(0f, a.spin * (_t - a.at), 0f);
                     else if (way.sqrMagnitude > 0.01f) t.rotation = Quaternion.Slerp(s.Rotation, Quaternion.LookRotation(way), Mathf.Clamp01(u * 4f));
                     if (s.Rig != null && a.amount <= 0.01f && way.sqrMagnitude > 0.25f && u < 0.9f && _t >= _dustAt)

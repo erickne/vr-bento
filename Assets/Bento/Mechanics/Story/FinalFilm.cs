@@ -54,7 +54,7 @@ namespace Bento.Mechanics
             _deer = Friend("deer", -across * 3.6f - CamDir * 0.6f, 0.9f);
             _zuca = Friend("zuca", -across * 2.2f + CamDir * 0.9f, 1f);
             _ferrugem = Friend("ferrugem", across * 2.3f + CamDir * 0.9f, 1f);
-            _bunny = Friend("bunny", across * 1.6f + CamDir * 1.4f, 1f);
+            _bunny = Friend("bunny", -across * 0.8f + CamDir * 1.6f, 1f);   // ao lado do Ferrugem, não na frente dele (o close do Ferrugem não pode cortar o coelho)
             Friend("alien", -across * 4.4f + CamDir * 0.5f, 1f);
             _saucer = Film.Prop("saucer", Pair + across * 4.6f - CamDir * 1.2f + Vector3.up * 3.6f, 0f, 1.3f);
             Film.Cast(Narration.Zuca, _zuca, 1.5f, 0.5f);
