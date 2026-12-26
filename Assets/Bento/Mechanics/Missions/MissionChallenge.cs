@@ -202,6 +202,20 @@ namespace Bento.Mechanics
             finally { _respawning = false; }
         }
 
+        /// <summary>
+        /// Volta a criança ao ponto seguro sem recomeçar o desafio (ela não perde o que já fez): conta uma falha e
+        /// publica o aviso, mas a prova continua rodando.
+        /// </summary>
+        protected void Setback()
+        {
+            if (Phase != ChallengePhase.Running || Player == null) return;
+            Fails++;
+            Game.Events.Publish(new ChallengeFailed { Kind = Kind, Id = Id, Fails = Fails });
+            _respawning = true;
+            try { Player.Respawn(); }
+            finally { _respawning = false; }
+        }
+
         private void Hint()
         {
             var icons = HintIcons;
