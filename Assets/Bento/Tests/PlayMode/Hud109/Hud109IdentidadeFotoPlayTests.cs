@@ -69,7 +69,7 @@ namespace Bento.Tests
                 yield return null; yield return null;
                 yield return new WaitForSeconds(0.5f);
                 Shot(cam, dir, screen.Name, "guarda");
-                app.WardrobeScreen.BackButton.onClick.Invoke();
+                app.Shop.BackButton.onClick.Invoke();
                 yield return null;
                 Object.Destroy(app.gameObject);
                 yield return null; yield return null;

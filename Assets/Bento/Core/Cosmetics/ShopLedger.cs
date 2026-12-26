@@ -18,12 +18,14 @@ namespace Bento.Core
         private readonly HashSet<string> _dirty = new HashSet<string>();
         private readonly IDisposable _watch;
 
-        public ShopLedger(ISaveStore store, int slot, string story)
+        /// <summary>live é o contexto da partida em andamento (aberta pelo mapa); sem ele a conta é lida do save.</summary>
+        public ShopLedger(ISaveStore store, int slot, string story, GameContext live = null)
         {
             _store = store; _slot = slot; _story = story;
-            Game = new GameContext();
+            Game = live ?? new GameContext();
             Wardrobe = new Wardrobe(Game, string.IsNullOrEmpty(story) ? StoryCatalog.Default : story);
-            var saved = Load(store, slot, story);
+            // Na partida o inventário dela já é a verdade: nada é relido, e o que mudar aqui vai também para o save.
+            var saved = live == null ? Load(store, slot, story) : null;
             if (saved != null)
                 foreach (var c in saved.inventory ?? Array.Empty<SaveData.Counter>()) Game.Inventory.Set(c.kind, c.total);
             _watch = Game.Events.Subscribe<InventoryChanged>(e => _dirty.Add(e.Kind));
