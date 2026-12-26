@@ -69,5 +69,35 @@ namespace Bento.Tests
             Assert.AreEqual(before.respawnX, after.respawnX, 0.01f, text);
             Assert.AreEqual(1, after.levelPoints.Length, text);
         }
+
+        /// <summary>Perfil com fases concluídas (sem a marca do tutorial) entra na floresta-1 sem tutorial e sem travar.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator Perfis128_fases_concluidas_entram_na_floresta_1_sem_tutorial()
+        {
+            var file = System.Environment.GetEnvironmentVariable("BENTO_PERFIS_SAVE");
+            if (string.IsNullOrEmpty(file)) yield break;
+            LogAssert.ignoreFailingMessages = true;
+            var data = SaveData.FromJson(File.ReadAllText(file));
+            data.inventory = System.Array.FindAll(data.inventory, c => c.kind != "tutorial:done");   // pior caso: sem a marca
+            var store = new MemorySaveStore();
+            store.Save(0, data);
+            var errors = 0;
+            Application.LogCallback count = (msg, stack, type) => { if (type == LogType.Exception) errors++; };
+            Application.logMessageReceived += count;
+            var app = GameApp.Create(store, "nave-do-bipe", LevelLoader.Levels("nave-do-bipe"));
+            yield return null;
+            app.Play(0, ViewMode.Screen);
+            app.Enter("floresta-1");
+            for (var i = 0; i < 600; i++) yield return null;     // a abertura e a troca
+            if (app.Opening.Playing) app.Opening.Stop();
+            for (var i = 0; i < 300; i++) yield return null;
+            Application.logMessageReceived -= count;
+            var text = $"tutorial rodando={app.Coach.Running} concluídas={data.completedLevels.Length} filme={app.Opening.Playing} exceções={errors}";
+            var outFile = System.Environment.GetEnvironmentVariable("BENTO_PERFIS_SAIDA");
+            if (!string.IsNullOrEmpty(outFile)) File.WriteAllText(outFile + ".tutorial", text);
+            Assert.IsFalse(app.Coach.Running, text);
+            Assert.AreEqual(0, errors, text);
+        }
     }
 }

@@ -840,7 +840,7 @@ namespace Bento.App
         // Só a primeira fase ensina os controles, uma vez: quem já concluiu alguma fase (ou terminou o tutorial) já sabe.
         private bool TutorialPending(string levelId) =>
             _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && levelId == _levels[0]
-            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0);
+            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0) && _done.Count == 0;   // _done vem do save ao abrir o perfil
 
         // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
         private void StartCoach(string levelId)
