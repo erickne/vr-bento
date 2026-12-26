@@ -192,6 +192,7 @@ namespace Bento.App
             ToyBelt.Attach(Game, transform); // mochila a jato e armas de brinquedo do cinto de itens
             _bipe = Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
+            _voice.Mouth = (clip, t) => Boca.Fala(_bipe != null ? _bipe.transform : null, clip, t);
             _voice.Volume = ParentsPanel.SavedSfx;
             // As falas curtas que ensinam ("vamos lá", "pegue as nozes") também são uma vez por perfil (cartão 124).
             _voice.IsHeard = key => _save != null && _save.HasHeard(key);
@@ -434,6 +435,8 @@ namespace Bento.App
             // A música e o ambiente abaixam enquanto o Bipe fala.
             _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking || _mini != null && _mini.Talking;
             _bipe.Talking = _narration.Busy || _cutscene.BipeTalking || _opening.BipeTalking || _films.BipeTalking;
+            Boca.Fala(_bipe.transform, _narration.CurrentClip, _narration.CurrentTime);
+            if (_cutscene.BipeTalking) Boca.Fala(_bipe.transform, _cutscene.SpeakingAudio, _cutscene.SpeakingTime);
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
             {

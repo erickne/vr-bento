@@ -437,6 +437,7 @@ namespace Bento.Mechanics
             for (var s = -1; s <= 1; s += 2)
                 P(PrimitiveType.Cube, body, new Vector3(s * 0.4f, 1.25f, 0.95f), new Vector3(0.35f, 0.06f, 0.05f), new Color(0.2f, 0.2f, 0.22f));
             BaddieLook.BuildCrown(body, 2f, 0.9f);
+            Boca.Criar(body, new Vector3(0f, 0.8f, 1.0f), 0.6f, new Color(0.2f, 0.2f, 0.22f));
             Pulse(t, Lamp(t, new Vector3(0f, 1f, 1.5f), new Color(0.5f, 0.7f, 1f), 6f, 1.5f), 0.4f, 1.5f, body).GrowAmount = 0.04f;
         }
 

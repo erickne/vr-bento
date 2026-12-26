@@ -43,6 +43,8 @@ namespace Bento.Mechanics
         public Cue Current { get; private set; }
         /// <summary>Verdadeiro no passo em que uma fala nova começou.</summary>
         public bool Started { get; private set; }
+        /// <summary>Segundos desde que a fala da vez começou.</summary>
+        public float LineTime { get; private set; }
         /// <summary>Algum personagem fala agora (áudio tocando ou fala calada no tempo dela).</summary>
         public bool Talking => Current != null;
         /// <summary>O Bipe fala agora (a música abaixa e a antena dele pisca).</summary>
@@ -103,6 +105,7 @@ namespace Bento.Mechanics
             if (list != null && u >= 0f)
                 for (var i = 0; i < list.Count; i++)
                     if (u >= list[i].Start && u < list[i].End) { index = i; break; }
+            if (index >= 0) LineTime = u - list[index].Start;
             if (index == _index) return;
             _index = index;
             Current = index >= 0 ? list[index] : null;

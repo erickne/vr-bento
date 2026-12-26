@@ -55,6 +55,8 @@ namespace Bento.Mechanics
         public float HeightM { get; private set; } = 1.5f;
         /// <summary>Quantas peças visuais foram criadas.</summary>
         public int PartCount { get; private set; }
+        private readonly Dictionary<Transform, (Vector3 soma, int n, float tamanho, float min, float max)> _caras =
+            new Dictionary<Transform, (Vector3, int, float, float, float)>();
         /// <summary>O esqueleto que anima este vilão.</summary>
         public Rig Rig => _rig;
 
@@ -91,6 +93,7 @@ namespace Bento.Mechanics
             v.MakeHead();
             v._parts.Clear();
             v.Enliven();
+            v.Bocas(type == "robot" ? new Color(1f, 0.75f, 0.4f) : new Color(0.12f, 0.03f, 0.04f));
             v._rig.Layer = v.Layer;
             v._rig.Size = v.HeightM;
             v._rig.LegLength = v._leg > 0f ? v._leg : v.HeightM * LegFraction;
@@ -309,6 +312,8 @@ namespace Bento.Mechanics
                 pupil = Shapes.Ball(eye, new Vector3(-side * 0.1f, -0.05f, 0.4f), Vector3.one * 0.45f, Pupil, true).transform;
             }
             _rig.AddEye(eye, pupil);
+            if (!_caras.TryGetValue(parent, out var cara)) cara = (Vector3.zero, 0, 0f, at.x, at.x);
+            _caras[parent] = (cara.soma + at, cara.n + 1, Mathf.Max(cara.tamanho, size), Mathf.Min(cara.min, at.x), Mathf.Max(cara.max, at.x));
             Remember(eye, at, Vector3.one * (size * 0.5f), Quaternion.identity, true);
             var browAt = at + new Vector3(0f, size * 0.62f, 0.02f);
             var browSize = new Vector3(size * 1.25f, size * 0.28f, size * 0.3f);
@@ -325,6 +330,19 @@ namespace Bento.Mechanics
             if (!Vida.On) return;
             foreach (var s in new[] { -1f, 1f })
                 P(PrimitiveType.Sphere, parent, new Vector3(s * apart, y, z), new Vector3(size, size * 0.6f, size * 0.5f), Blush);
+        }
+
+        // Uma boca por cara (cada pivô com olhos), logo abaixo dos olhos.
+        private void Bocas(Color cor)
+        {
+            foreach (var cara in _caras)
+            {
+                var c = cara.Value;
+                var meio = c.soma / c.n;
+                var largura = Mathf.Max(c.tamanho * 1.3f, c.max - c.min);
+                Boca.Criar(cara.Key, new Vector3(meio.x, meio.y - c.tamanho * 1.15f, meio.z + c.tamanho * 0.25f), largura, cor);
+            }
+            _caras.Clear();
         }
 
         private void Eyes(Transform parent, float y, float z, float apart, float size, Color brow)

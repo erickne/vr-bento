@@ -233,6 +233,7 @@ namespace Bento.Mechanics
             }
             HeightM = 1.12f + 0.17f + 0.2f;
             if (Vida.On) Art.Merge(head, "zuca-face");
+            Boca.Criar(ears, new Vector3(0f, -0.118f, 0.312f), 0.13f, Dark);
         }
 
         private void BuildScarf(Transform p, Transform still)
