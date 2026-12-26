@@ -92,7 +92,14 @@ namespace Bento.Tests
                     clip = now;
                     if (clip != null) log.AppendLine($"fala {clip} em {elapsed():0.00} s ({who()})");
                 }
-                if (frame % stride == 0) Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame:0000}.ppm"));
+                if (frame % stride == 0)
+                {
+                    var cam = app.Game.Camera.Camera.transform;
+                    // Diagnóstico da câmera: onde está e o que há logo na frente da lente (parede colada).
+                    var hit = Physics.Raycast(cam.position, cam.forward, out var rh, 40f, ~0, QueryTriggerInteraction.Ignore);
+                    log.AppendLine($"cam {frame:0000} pos={cam.position:0.0} frente={(hit ? rh.collider.name + "@" + rh.distance.ToString("0.0") + " caixa=" + rh.collider.bounds.center.ToString("0.0") + rh.collider.bounds.size.ToString("0.0") + " pai=" + (rh.collider.transform.parent != null ? rh.collider.transform.parent.name : "-") : "livre")}");
+                    Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame:0000}.ppm"));
+                }
                 frame++;
             }
             for (var i = 0; i < VideoFps; i++)
