@@ -45,6 +45,8 @@ namespace Bento.App
         private static Sprite _round;
         private static Font _font;
 
+        private IInput _input;
+        private bool _padWasDown = true;
         private Canvas _canvas;
         private RectTransform _content;
         private RectTransform _safe;
@@ -71,7 +73,7 @@ namespace Bento.App
         public bool IsCaptured(string species) => species != null && _done.Contains(species);
 
         /// <summary>Cria o álbum, escondido, como filho de parent.</summary>
-        public static AlbumScreen Create(Transform parent)
+        public static AlbumScreen Create(Transform parent, IInput input = null)
         {
             var go = new GameObject("AlbumScreen", typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -85,6 +87,7 @@ namespace Bento.App
             scaler.matchWidthOrHeight = 1f;
             go.AddComponent<GraphicRaycaster>();
             var album = go.AddComponent<AlbumScreen>();
+            album._input = input;
             album.Init(canvas);
             return album;
         }
@@ -104,7 +107,19 @@ namespace Bento.App
             BuildHeader();
             var photos = Photograph(species);
             BuildGrid(species, captured, photos);
+            _padWasDown = true;   // o botão que abriu o álbum não o fecha de volta
             _canvas.gameObject.SetActive(true);
+        }
+
+        private void Update()
+        {
+            if (_input == null) return;
+            // O álbum só tem "voltar": A (confirma) e B (volta) fecham os dois. Só a descida do botão conta.
+            var f = _input.Frame;
+            var down = f.JumpPressed || f.InteractPressed;
+            var pressed = down && !_padWasDown;
+            _padWasDown = down;
+            if (pressed) BackRequested?.Invoke();
         }
 
         /// <summary>Esconde o álbum e solta os retratos.</summary>

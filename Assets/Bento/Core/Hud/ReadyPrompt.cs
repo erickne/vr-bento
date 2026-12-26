@@ -54,7 +54,7 @@ namespace Bento.Core
             _group = UiKit.Anchored("Prompt", _canvas.transform, bottom, mid, new Vector2(0f, BottomPx), new Vector2(ButtonPx, ButtonPx));
             _button = Estilo.Button(_group, "Ready", Estilo.Good, "play", mid, mid, Vector2.zero, ButtonPx, 0.55f);
             _button.SetFocus(true);   // o aro amarelo e o respiro do foco
-            _pad = UiKit.Picture("Pad", _group, Estilo.Glyph("button-n"), mid, mid, new Vector2(-SidePx, 0f), Vector2.one * PadPx).rectTransform;
+            _pad = UiKit.Picture("Pad", _group, Estilo.PadFace(PadLayouts.Current(), "A"), mid, mid, new Vector2(-SidePx, 0f), Estilo.PadBox(PadPx * 1.3f)).rectTransform;
             _finger = UiKit.Picture("Finger", _group, Estilo.Glyph("finger"), mid, mid, new Vector2(SidePx, -10f), Vector2.one * FingerPx).rectTransform;
             _go = Estilo.Button(_canvas.transform, "Go", Estilo.Good, "play", mid, mid, Vector2.zero, GoPx, 0.6f);
             _go.Button.interactable = false;
@@ -69,6 +69,8 @@ namespace Bento.Core
         {
             if (_group == null) return;
             if (on && !_group.gameObject.activeSelf) _t = 0f;
+            // A letra A acesa vale em qualquer layout: redesenha com a tabela de agora.
+            if (on) _pad.GetComponent<Image>().sprite = Estilo.PadFace(PadLayouts.Current(), "A");
             _group.gameObject.SetActive(on);
         }
 

@@ -47,9 +47,14 @@ namespace Bento.Core
                 if (look.magnitude >= DeadZone)
                     frame.Look = new Vector2(look.x * LookYawDegPerSec, look.y * LookPitchDegPerSec);
 
-                frame.JumpPressed = pad.buttonSouth.wasPressedThisFrame;
-                frame.JumpHeld = pad.buttonSouth.isPressed;
-                // Oeste (X/quadrado) é a ação; o Usar fica no gatilho direito.
+                // O jogo é definido em letras: A pula (e confirma nos menus), B interage (e volta), X age, Y troca a ferramenta.
+                // A tabela diz em que posição física cada letra está neste controle.
+                var map = PadLayouts.Current();
+                LogOnce(pad, map);
+                var a = map.Button(pad, PadLabel.A);
+                frame.JumpPressed = a.wasPressedThisFrame;
+                frame.JumpHeld = a.isPressed;
+                // X (a ação) fica numa posição só dela; o Usar fica no gatilho direito.
                 // O botão de ombro vale igual ao gatilho: em alguns controles o gatilho é duro ou não existe.
                 var shoulderUses = !ShouldersCycleItems;
                 frame.UsePressed = pad.rightTrigger.wasPressedThisFrame || (shoulderUses && pad.rightShoulder.wasPressedThisFrame);
@@ -59,10 +64,11 @@ namespace Bento.Core
                     frame.ItemPrevPressed = pad.leftShoulder.wasPressedThisFrame;
                     frame.ItemNextPressed = pad.rightShoulder.wasPressedThisFrame;
                 }
-                frame.ActionPressed = pad.buttonWest.wasPressedThisFrame;
-                frame.ActionHeld = pad.buttonWest.isPressed;
-                frame.InteractPressed = pad.buttonEast.wasPressedThisFrame;
-                frame.SwitchToolPressed = pad.buttonNorth.wasPressedThisFrame;
+                var x = map.Button(pad, PadLabel.X);
+                frame.ActionPressed = x.wasPressedThisFrame;
+                frame.ActionHeld = x.isPressed;
+                frame.InteractPressed = map.Button(pad, PadLabel.B).wasPressedThisFrame;
+                frame.SwitchToolPressed = map.Button(pad, PadLabel.Y).wasPressedThisFrame;
                 frame.PausePressed = pad.startButton.wasPressedThisFrame;
                 // Correr é interruptor: um toque no gatilho ou no ombro esquerdo, ou um clique no analógico, liga e desliga.
                 frame.Run = pad.leftTrigger.wasPressedThisFrame || (shoulderUses && pad.leftShoulder.wasPressedThisFrame) || pad.leftStickButton.wasPressedThisFrame;
@@ -78,6 +84,16 @@ namespace Bento.Core
             }
 
             return frame;
+        }
+
+        private Gamepad _logged;
+
+        // Só em build de desenvolvimento: anota uma vez por controle o nome, o tipo e a tabela escolhida.
+        private void LogOnce(Gamepad pad, PadMap map)
+        {
+            if (pad == _logged) return;
+            _logged = pad;
+            if (Debug.isDebugBuild) Debug.Log(PadLayouts.Describe(pad));
         }
 
         /// <summary>Zera dentro da zona morta e limita o tamanho a 1.</summary>

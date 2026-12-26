@@ -209,7 +209,7 @@ namespace Bento.Core
         {
             var belt = _game.Items;
             var want = belt.Mode != BarMode.Free;
-            var key = belt.Mode + "|" + string.Join(",", belt.BarItems()) + "|" + belt.Active + "|" + (_gamepad ? "p" : "t")
+            var key = belt.Mode + "|" + string.Join(",", belt.BarItems()) + "|" + belt.Active + "|" + (_gamepad ? "p" + PadLayouts.Current().Code : "t")
                       + "|" + OffList(belt) + "|" + string.Join(",", belt.Available);
             if (_lastActive != null && _lastActive != belt.Active && want) _game.Audio.Play(Cue.ItemSwitch);
             _lastActive = belt.Active;
@@ -282,7 +282,7 @@ namespace Bento.Core
                 _decor.Add(UiKit.Picture("HintL", _row, Estilo.Glyph("bumper-l"), Vector2.zero, Mid, new Vector2(-HintPx * 0.5f - 6f, hy), Vector2.one * HintPx).gameObject);
                 _decor.Add(UiKit.Picture("HintR", _row, Estilo.Glyph("bumper-r"), Vector2.zero, Mid, new Vector2(w + HintPx * 0.5f + 6f, hy), Vector2.one * HintPx).gameObject);
                 if (toggle)
-                    _decor.Add(UiKit.Picture("HintN", _row, Estilo.Glyph("button-n"), Vector2.zero, Mid, new Vector2(w + HintPx * 1.5f + 12f, hy), Vector2.one * HintPx).gameObject);
+                    _decor.Add(UiKit.Picture("HintN", _row, Estilo.PadFace(PadLayouts.Current(), "Y"), Vector2.zero, Mid, new Vector2(w + HintPx * 1.5f + 12f, hy), Estilo.PadBox(HintPx * 1.3f)).gameObject);
             }
             Layout();
         }

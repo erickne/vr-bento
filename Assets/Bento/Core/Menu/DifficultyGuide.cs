@@ -25,6 +25,7 @@ namespace Bento.Core
 
         private Canvas _canvas;
         private Estilo.Btn _ok;
+        private Image _north, _okHint;
         private readonly Image[] _rings = new Image[3];
         private readonly List<System.Action<float>> _anim = new List<System.Action<float>>();
         private float _openedAt;
@@ -50,6 +51,10 @@ namespace Bento.Core
         {
             for (var i = 0; i < 3; i++) _rings[i].enabled = i == (int)level;
             _openedAt = Time.unscaledTime;
+            // Os desenhos do controle seguem a tabela de agora (A embaixo ou à direita).
+            var map = PadLayouts.Current();
+            if (_north != null) _north.sprite = Estilo.PadFace(map, "Y");
+            if (_okHint != null) _okHint.sprite = Estilo.PadFace(map, "A");
             _canvas.gameObject.SetActive(true);
             _ok.SetFocus(true);
         }
@@ -65,7 +70,9 @@ namespace Bento.Core
             if (t < IgnoreInputS) return;
             var pad = Gamepad.current;
             var key = Keyboard.current;
-            if ((pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame))
+            var map = PadLayouts.Current();
+            // A confirma e B volta: qualquer um dos dois fecha, sejam quais forem as posições.
+            if ((pad != null && (map.Button(pad, PadLabel.A).wasPressedThisFrame || map.Button(pad, PadLabel.B).wasPressedThisFrame))
                 || (key != null && (key.enterKey.wasPressedThisFrame || key.spaceKey.wasPressedThisFrame || key.escapeKey.wasPressedThisFrame)))
                 Close();
         }
@@ -92,6 +99,8 @@ namespace Bento.Core
             }
             _ok = Estilo.Button(st, "Ok", Estilo.Good, "check", Mid, Mid, new Vector2(0f, OkY), OkPx);
             _ok.Button.onClick.AddListener(Close);
+            // A letra A acesa ao lado do ✓: é o botão que fecha.
+            _okHint = UiKit.Picture("OkHint", st, Estilo.PadFace(PadLayouts.Current(), "A"), Mid, Mid, new Vector2(OkPx + 30f, OkY), Estilo.PadBox(170f));
         }
 
         // ---- um cartão por nível ----
@@ -174,7 +183,8 @@ namespace Bento.Core
                 swGlow[i].color = new Color(1f, 1f, 1f, 0f);
                 switches[i] = UiKit.Picture("Sw" + i, card, Estilo.Glyph("switch-on"), Mid, Mid, bar[i].Pos + new Vector2(0f, -66f), new Vector2(64f, 38f));
             }
-            var n = UiKit.Picture("North", card, Estilo.Glyph("button-n"), Mid, Mid, new Vector2(0f, 120f), Vector2.one * 130f);
+            var n = UiKit.Picture("North", card, Estilo.PadFace(PadLayouts.Current(), "Y"), Mid, Mid, new Vector2(0f, 120f), Estilo.PadBox(170f));
+            _north = n;
             var l = UiKit.Picture("L1", card, Estilo.Glyph("bumper-l"), Mid, Mid, new Vector2(-190f, 120f), Vector2.one * 110f);
             var r = UiKit.Picture("R1", card, Estilo.Glyph("bumper-r"), Mid, Mid, new Vector2(190f, 120f), Vector2.one * 110f);
             UiKit.Picture("Use", card, Estilo.Glyph("trigger-r"), Mid, Mid, new Vector2(0f, -245f), Vector2.one * 110f);
