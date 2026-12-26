@@ -119,7 +119,8 @@ namespace Bento.Tests
                     yield return Walk(motor, () => p.transform.position, () => done() || p.WaitingForChild, 40f, 1f);
                     for (var tries = 0; tries < 6 && !done(); tries++)
                     {
-                        while (!done() && !p.WaitingForChild) { yield return null; }
+                        var waitEnd = Time.time + 25f;
+                        while (!done() && !p.WaitingForChild && Time.time < waitEnd) { yield return null; }
                         for (var k = 0; k < p.Length && !done() && p.WaitingForChild; k++)
                         {
                             var pad = p.PadAt(p.SeqAt(k));

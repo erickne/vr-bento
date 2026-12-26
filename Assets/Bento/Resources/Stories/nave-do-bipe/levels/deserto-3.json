@@ -425,6 +425,14 @@
    "z": -21.0,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "escort",
+   "x": -29.0,
+   "y": 0.0,
+   "z": -29.0,
+   "yaw": 0.0,
+   "args": "id=pista;species=bunny;speed=2.6;time=45;path=0,0|7,0|11,3|15,3|20,0"
   }
  ],
  "missions": [
@@ -432,9 +440,9 @@
    "id": "nozes",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 4,
-     "icon": "nut"
+     "goal": "escort:pista",
+     "count": 1,
+     "icon": "friends"
     }
    ]
   },
