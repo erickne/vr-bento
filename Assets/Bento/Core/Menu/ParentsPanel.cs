@@ -24,6 +24,9 @@ namespace Bento.Core
         private const float VisualPx = 130f;                              // botão do visual (brilho de três raios)
         private static readonly Vector2 VisualAtPx = new Vector2(455f, 200f); // à direita dos volumes
 
+        private static readonly Vector2 PadToggleAtPx = new Vector2(455f, 350f);   // acima do visual
+        private static readonly Vector2 PadCalibrateAtPx = new Vector2(455f, -95f);  // abaixo do visual, fora do controle dos sons
+
         private static readonly Color DeleteColor = MenuKit.Slate;
         private static readonly Color ConfirmColor = MenuKit.Red;
         private static readonly Color DividerColor = new Color(1f, 1f, 1f, 0.12f);
@@ -64,6 +67,12 @@ namespace Bento.Core
         public Button LimitPlusButton { get; private set; }
         /// <summary>Botão do visual: cada toque desce um nível do gráfico (para testes).</summary>
         public VisualButton Visual { get; private set; }
+        /// <summary>Botão do layout do joystick: mostra o controle com o A aceso e troca entre A embaixo e A à direita (para testes).</summary>
+        public Button PadToggle { get; private set; }
+        /// <summary>Botão que refaz a calibração do joystick (para testes).</summary>
+        public Button CalibrateButton { get; private set; }
+        /// <summary>Disparado ao tocar no botão de calibrar.</summary>
+        public event Action CalibrateRequested;
         /// <summary>Botão de fechar (para testes).</summary>
         public Button CloseButton { get; private set; }
 
@@ -96,6 +105,7 @@ namespace Bento.Core
             RefreshDeleteButtons();
             RefreshClock();
             Visual.Refresh();
+            RefreshPad();
             _panel.SetActive(true);
         }
 
@@ -143,6 +153,7 @@ namespace Bento.Core
             });
 
             Visual = VisualButton.Create(_panel.transform, VisualAtPx, VisualPx);
+            BuildPadButtons();
 
             for (var slot = 0; slot < ProfileCount; slot++)
             {
@@ -155,6 +166,30 @@ namespace Bento.Core
             CloseButton = MakeButton("CloseButton", "Fechar", -430f, MenuKit.Green, out _);
             CloseButton.onClick.AddListener(Close);
             _panel.SetActive(false);
+        }
+
+        private Image _padToggleImage;
+
+        // Joystick: o desenho do controle com a letra A acesa na posição de agora (toque troca embaixo/direita) e o botão de calibrar.
+        private void BuildPadButtons()
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            PadToggle = MenuKit.OrbButton("PadToggle", _panel.transform, center, PadToggleAtPx, VisualPx, MenuKit.PanelDark, null);
+            var picture = UiKit.Picture("Pad", PadToggle.transform, Estilo.PadFace(PadLayouts.Current(), "A"), center, center, Vector2.zero, Estilo.PadBox(VisualPx * 0.95f));
+            picture.raycastTarget = false;
+            _padToggleImage = picture;
+            PadToggle.onClick.AddListener(() => { PadLayouts.Toggle(); RefreshPad(); });
+            CalibrateButton = MenuKit.OrbButton("PadCalibrate", _panel.transform, center, PadCalibrateAtPx, VisualPx * 0.8f, MenuKit.Green, null);
+            var cal = UiKit.Picture("Pad", CalibrateButton.transform, Estilo.PadFace(PadMap.FromLayout(LabelLayout.AOnSouth), "", false), center, center, new Vector2(-6f, 4f), Estilo.PadBox(VisualPx * 0.7f));
+            cal.raycastTarget = false;
+            var letter = UiKit.Picture("A", CalibrateButton.transform, Estilo.PadLetterSprite(PadLabel.A), center, center, new Vector2(30f, -22f), Vector2.one * 52f);
+            letter.raycastTarget = false;
+            CalibrateButton.onClick.AddListener(() => { Close(); CalibrateRequested?.Invoke(); });
+        }
+
+        private void RefreshPad()
+        {
+            if (_padToggleImage != null) _padToggleImage.sprite = Estilo.PadFace(PadLayouts.Current(), "A");
         }
 
         // Linha dos pais: relógio, minutos jogados hoje e o limite com - e +. Só ícones e números.

@@ -81,6 +81,7 @@ namespace Bento.App
         private string _narrationIcon = "";
         private const float OutroSafetySeconds = 10f;   // fim da fase: espera a fala do fim, nunca mais que isto além dela
         private AlbumScreen _album;
+        private PadCalibration _padCalibration;
         private StoryCard _storyCard;
         private Wardrobe _wardrobe;
         private FxDirector _fx;
@@ -218,6 +219,9 @@ namespace Bento.App
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
             _title.Parents.Bind(_clock);
+            // Joystick: pergunta qual botão é o A na primeira vez; o painel dos pais refaz a pergunta.
+            _padCalibration = PadCalibration.Create(transform);
+            _title.Parents.CalibrateRequested += _padCalibration.Open;
             _title.Parents.MusicChanged += v => _audio.MusicVolume = v;
             _title.Parents.SfxChanged += ApplySfx;
 
@@ -225,6 +229,7 @@ namespace Bento.App
             _map.LevelChosen += Enter;
             _map.BackRequested += ShowTitle;
             _map.AlbumRequested += ShowAlbum;
+            _map.Blocked = () => _album != null && _album.Visible || _wardrobeScreen != null && _wardrobeScreen.Visible;
             _map.PageRequested += delta => ShowPage(_page + delta, null);
             // Jogar a dois: a tela abre por cima do mapa; o convidado segue a fase do anfitrião.
             _friends = FriendsScreen.Create(Game, transform, () => _story, () => _slot, () => _level?.Def.id ?? "");
@@ -232,7 +237,7 @@ namespace Bento.App
             _friends.Closed += () => ShowPage(_page, null);
             _friends.FollowLevel += FollowFriend;
 
-            _album = AlbumScreen.Create(transform);
+            _album = AlbumScreen.Create(transform, Game.Input);
             _album.BackRequested += () => { Game.Audio?.Play(Cue.UiClose); _album.Hide(); };
             _storyCard = StoryCard.Create(transform, Game.Audio);
             // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.

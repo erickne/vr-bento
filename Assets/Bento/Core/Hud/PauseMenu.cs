@@ -31,6 +31,7 @@ namespace Bento.Core
         private bool _pauseWasDown, _jumpWasDown, _interactWasDown, _stickHeld;
         private Estilo.Btn _exit, _restart, _help, _play, _sound, _music, _cancel, _confirm, _helpClose;
         private GameObject _confirmPanel, _helpPanel;
+        private RectTransform _touchHelp, _padHelp;
         private readonly List<Action<bool>> _focusables = new List<Action<bool>>();
         private readonly List<Button> _focusButtons = new List<Button>();
         private int _focus;
@@ -188,7 +189,7 @@ namespace Bento.Core
             _play.Button.onClick.AddListener(Close);
             _exit.Button.onClick.AddListener(() => { Tap(); ShowConfirm(); });
             _restart.Button.onClick.AddListener(() => { Tap(); Close(); RestartRequested?.Invoke(); });
-            _help.Button.onClick.AddListener(() => { Tap(); _helpPanel.SetActive(true); });
+            _help.Button.onClick.AddListener(() => { Tap(); ShowHelp(); });
             _sound.Button.onClick.AddListener(() => { Tap(); SoundOn = !SoundOn; Paint(_sound, SoundOn, "sound", "sound-off"); SoundToggled?.Invoke(SoundOn); });
             _music.Button.onClick.AddListener(() => { Tap(); MusicOn = !MusicOn; Paint(_music, MusicOn, "music", "music-off"); MusicToggled?.Invoke(MusicOn); });
             ViewButton.Button.onClick.AddListener(() =>
@@ -275,24 +276,79 @@ namespace Bento.Core
             rt.anchorMin = rt.anchorMax = rt.pivot = Mid;
             rt.sizeDelta = StagePx * 2f;
             _helpPanel.GetComponent<Image>().color = new Color(Estilo.Ink.r, Estilo.Ink.g, Estilo.Ink.b, 0.8f);
-            Estilo.Panel(rt, "Card", Estilo.Surface, Mid, Mid, Vector2.zero, new Vector2(1240f, 780f));
+            // Dois jogos de cartões: o do toque (abaixo) e o do joystick, refeito a cada abertura com a tabela de letras de agora.
+            _touchHelp = UiKit.Anchored("TouchCard", rt, Mid, Mid, Vector2.zero, Vector2.zero);
+            _padHelp = UiKit.Anchored("PadCard", rt, Mid, Mid, Vector2.zero, Vector2.zero);
+            var touchRoot = _touchHelp;
+            Estilo.Panel(touchRoot, "Card", Estilo.Surface, Mid, Mid, Vector2.zero, new Vector2(1240f, 780f));
             var icons = new[] { "swipe", "jump", "bolt", "hand", "speed", "backpack" };
             var colors = new[] { Estilo.WellColor, Estilo.Good, Estilo.Accent, Estilo.Primary, Estilo.Warn, Estilo.Cream };
             for (var i = 0; i < icons.Length; i++)
             {
                 var x = (i % 3 - 1) * 390f;
                 var y = i < 3 ? 195f : -45f;
-                var cell = Estilo.Well(rt, "Cell" + i, Mid, Mid, new Vector2(x, y), new Vector2(360f, 220f));
+                var cell = Estilo.Well(touchRoot, "Cell" + i, Mid, Mid, new Vector2(x, y), new Vector2(360f, 220f));
                 var disc = UiKit.Picture("Disc", cell.transform, Estilo.SpriteDisc(i == 0 ? Estilo.Locked : colors[i]), Mid, Mid, new Vector2(0f, 2f), Vector2.one * 150f);
                 var sprite = icons[i] == "bolt" ? TouchSprites.Bolt : Estilo.Glyph(icons[i]);
                 var glyph = UiKit.Picture("Glyph", disc.transform, sprite, Mid, Mid, new Vector2(0f, 4f), Vector2.one * 96f);
                 glyph.raycastTarget = false;
                 if (icons[i] == "bolt") glyph.color = Estilo.Ink;
             }
+            BuildPadHelp();
             _helpClose = Estilo.Button(rt, "CloseHelp", Estilo.Good, "check", Mid, Mid, new Vector2(0f, -280f), 120f);
             _helpClose.SetFocus(true);
             _helpClose.Button.onClick.AddListener(() => { Tap(); _helpPanel.SetActive(false); });
             _helpPanel.SetActive(false);
+        }
+
+        /// <summary>Ajuda do joystick: cada peça acesa no controle e, ao lado, o que ela faz (nove cartões, só desenhos).</summary>
+        private void BuildPadHelp()
+        {
+            foreach (Transform old in _padHelp) UiKit.Kill(old.gameObject);
+            var map = PadLayouts.Current();
+            Estilo.Panel(_padHelp, "Card", Estilo.Surface, Mid, Mid, new Vector2(0f, 60f), new Vector2(1240f, 640f));
+            // peça acesa, desenho da função, cor do disco
+            var cells = new[]
+            {
+                ("MOVE", "swipe", Estilo.Locked), ("A", "jump", Estilo.Good), ("B", "hand", Estilo.Primary),
+                ("X", "bolt", Estilo.Accent), ("Y", "backpack", Estilo.Cream), ("RT", "hand", Estilo.Primary),
+                ("LT", "speed", Estilo.Warn), ("L1", "backpack", Estilo.Cream), ("R1", "backpack", Estilo.Cream),
+            };
+            for (var i = 0; i < cells.Length; i++)
+            {
+                var x = (i % 3 - 1) * 390f;
+                var y = 260f - (i / 3) * 190f;
+                var cell = Estilo.Well(_padHelp, "PadCell" + i, Mid, Mid, new Vector2(x, y), new Vector2(360f, 170f));
+                var pic = UiKit.Picture("Pad", cell.transform, Estilo.PadFace(map, cells[i].Item1), Mid, Mid, new Vector2(-85f, 0f), Estilo.PadBox(200f));
+                pic.raycastTarget = false;
+                var disc = UiKit.Picture("Disc", cell.transform, Estilo.SpriteDisc(cells[i].Item3), Mid, Mid, new Vector2(125f, 0f), Vector2.one * 100f);
+                var sprite = cells[i].Item2 == "bolt" ? TouchSprites.Bolt : Estilo.Glyph(cells[i].Item2);
+                var glyph = UiKit.Picture("Glyph", disc.transform, sprite, Mid, Mid, new Vector2(0f, 3f), Vector2.one * 64f);
+                glyph.raycastTarget = false;
+                if (cells[i].Item2 == "bolt") glyph.color = Estilo.Ink;
+            }
+        }
+
+        // Mostra o cartão do joystick (refeito com as letras de agora) quando é o joystick que manda; senão o do toque.
+        private void ShowHelp()
+        {
+            var pad = _game.Input != null && _game.Input.Device == InputDeviceKind.Gamepad;
+            if (pad) BuildPadHelp();
+            _padHelp.gameObject.SetActive(pad);
+            _touchHelp.gameObject.SetActive(!pad);
+            _helpPanel.SetActive(true);
+        }
+
+        /// <summary>A ajuda está mostrando o cartão do joystick (para testes e fotos).</summary>
+        public bool PadHelpShown => HelpShown && _padHelp.gameObject.activeSelf;
+
+        /// <summary>Abre a ajuda dos controles; <paramref name="pad"/> escolhe o cartão do joystick ou do toque (fotos e testes).</summary>
+        public void OpenHelp(bool pad)
+        {
+            if (pad) BuildPadHelp();
+            _padHelp.gameObject.SetActive(pad);
+            _touchHelp.gameObject.SetActive(!pad);
+            _helpPanel.SetActive(true);
         }
 
         private void HideOverlays()

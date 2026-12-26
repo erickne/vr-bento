@@ -95,6 +95,8 @@ namespace Bento.Core
         /// <summary>Botão de voltar (para testes).</summary>
         public Button BackButton { get; private set; }
         /// <summary>Verdadeiro com o mapa visível.</summary>
+        /// <summary>Verdadeiro quando uma tela por cima (álbum, guarda-roupa) é quem ouve o joystick.</summary>
+        public System.Func<bool> Blocked { get; set; }
         public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
         /// <summary>Posição (na lista de níveis) do nó selecionado; -1 sem nós.</summary>
         public int Selected { get; private set; } = -1;
@@ -425,6 +427,8 @@ namespace Bento.Core
             var interact = frame.InteractPressed && !_interactWasDown;
             _jumpWasDown = frame.JumpPressed;
             _interactWasDown = frame.InteractPressed;
+            // Álbum ou guarda-roupa por cima: o botão que age lá não pode também escolher fase aqui.
+            if (Blocked != null && Blocked()) return;
 
             // Uma troca por empurrão: só rearma quando o eixo volta perto do meio.
             var x = frame.Move.x;
