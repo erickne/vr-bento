@@ -229,6 +229,8 @@ namespace Bento.App
             _title.ShowGoggles = GogglesDisplay.Supported;
             _title.PlayRequested += (slot, mode) => Cover(TransitionKind.Menu, () => Play(slot, mode));
             _title.FilmRequested += () => Cover(TransitionKind.Cut, ReplayOpening);
+            _title.FilmList = CinemaList;
+            _title.FilmChosen += id => Cover(TransitionKind.Cut, () => ReplayCinema(id));
             _title.StoryChanged += story => _title.ShowFilm = HasOpening(story);
             _title.ShowFilm = HasOpening(_storyForced ? _story : _title.Story);
             if (!_storyForced) _title.SetStories(StoryCatalog.Listed());
@@ -680,6 +682,37 @@ namespace Bento.App
             Begin(_levels[0], true, true);
         }
 
+        // Cinema do título (cartão 126): a abertura e os filmes que este perfil já viu, com o desenho da primeira fala.
+        private System.Collections.Generic.IList<System.Collections.Generic.KeyValuePair<string, string>> CinemaList(int slot, string story)
+        {
+            var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, string>>();
+            story = _storyForced ? _story : story;
+            if (!HasOpening(story)) return list;
+            list.Add(new System.Collections.Generic.KeyValuePair<string, string>(CinemaOpening, "ship"));
+            var seen = StoryProgress.ForStory(_store.Load(slot), story)?.seen;
+            if (seen == null) return list;
+            var book = NarrationBook.FromJson(_narration.TextLoader?.Invoke(Narration.Folder(story) + Narration.ManifestName));
+            foreach (var def in book.films)
+            {
+                if (def == null || System.Array.IndexOf(seen, def.id) < 0 || StoryFilms.For(def) == null) continue;
+                var icon = "star";
+                foreach (var line in def.lines) if (line?.icons != null && line.icons.Length > 0) { icon = line.icons[0]; break; }
+                list.Add(new System.Collections.Generic.KeyValuePair<string, string>(def.id, icon));
+            }
+            return list;
+        }
+
+        private const string CinemaOpening = "abertura";
+
+        // Toca um filme da fileira do cinema e volta para o título.
+        private void ReplayCinema(string id)
+        {
+            if (id == CinemaOpening) { ReplayOpening(); return; }
+            if (_films.Playing) return;
+            Play(_title.Slot, ViewMode.Screen);
+            if (!ReplayFilm(id, () => Game.TransitForce(TransitionKind.Cut, ShowTitle))) Game.TransitForce(TransitionKind.Cut, ShowTitle);
+        }
+
         // Ainda no comecinho da história: sem save, ou parado na primeira fase sem missão andada nem ponto de volta.
         private bool FreshStart(SaveData saved) =>
             saved == null || ((saved.completedLevels == null || saved.completedLevels.Length == 0)
@@ -696,25 +729,35 @@ namespace Bento.App
             Game.Player.Frozen = false;
             // A abertura passa antes de tudo; o tutorial espera ela acabar. Vista de novo pelo título, volta para o título.
             // A fala do começo da fase repetiria o filme e seguraria a criança parada logo depois dele: o filme a substitui.
-            if (film && _opening.Play(_story, _narration.Book.opening, () => { if (replay) Game.TransitForce(TransitionKind.Cut, ShowTitle); else { _narration.Silence(Narration.ClipName(levelId, Narration.Intro)); StartCoach(levelId); } })) return;
-            // Cartão 126: a primeira fase de cada capítulo abre com o filme dele, uma vez por perfil (a fala da fase vem depois).
-            if (!film && ChapterFilm(levelId)) return;
+            if (film && _opening.Play(_story, _narration.Book.opening, () => { if (replay) Game.TransitForce(TransitionKind.Cut, ShowTitle); else { _narration.Silence(Narration.ClipName(levelId, Narration.Intro)); if (!EntryFilm(levelId, () => StartCoach(levelId))) StartCoach(levelId); } })) return;
+            // Cartão 126: a primeira fase de cada capítulo abre com o filme dele, e qualquer fase com a cena
+            // transicao-<fase>-entrada, uma vez por perfil (a fala da fase vem depois).
+            if (!film && EntryFilm(levelId, () => StartCoach(levelId))) return;
             StartCoach(levelId);
         }
 
-        // O filme do capítulo que esta fase abre, se ainda não foi visto e a fase ainda não foi terminada.
-        // Visto só quando acaba ou é pulado; sem roteiro, sem nave ou com erro, a fase segue sem ele.
-        private bool ChapterFilm(string levelId)
+        // Os filmes de entrada desta fase (o do capítulo, depois a transição), um atrás do outro, só os não vistos
+        // e só enquanto a fase não foi terminada. Visto só quando acaba ou é pulado; sem roteiro ou com erro, segue.
+        private bool EntryFilm(string levelId, System.Action then)
         {
-            var def = _narration.Book.FilmAt(levelId);
-            if (def == null || _save == null || _save.HasSeen(def.id) || _done.Contains(levelId)) return false;
-            return PlayFilm(def, null);
+            if (_save == null || _done.Contains(levelId)) return false;
+            var book = _narration.Book;
+            var entry = book.Transition(levelId, false);
+            var chapter = book.FilmAt(levelId);
+            // A transição que já conta o capítulo toca no lugar do filme dele (regra do transicoes.json).
+            if (entry != null && chapter != null && entry.chapter == chapter.id) chapter = null;
+            if (chapter != null && !_save.HasSeen(chapter.id) && PlayFilm(chapter, () => { if (!EntryFilm(levelId, then)) then?.Invoke(); })) return true;
+            if (entry == null || _save.HasSeen(entry.id)) return false;
+            // Na primeira vez a transição substitui a fala de entrada da fase; ao repetir a fase, só a fala toca.
+            if (!PlayFilm(entry, then)) return false;
+            _narration.Silence(Narration.ClipName(levelId, Narration.Intro));
+            return true;
         }
 
         // Passa um filme de história; done roda depois de marcado como visto (também quando pulado).
         private bool PlayFilm(NarrationFilm def, System.Action done)
         {
-            var script = StoryFilms.Script(def.id);
+            var script = StoryFilms.For(def);
             if (script == null) return false;
             var id = def.id;
             return _films.Play(_story, def, script, () => { _save?.MarkSeen(id); done?.Invoke(); });
@@ -724,7 +767,7 @@ namespace Bento.App
         public bool ReplayFilm(string id, System.Action done)
         {
             var def = _narration.Book.Film(id);
-            if (def == null || StoryFilms.Script(id) == null) return false;
+            if (def == null || StoryFilms.For(def) == null) return false;
             var level = string.IsNullOrEmpty(def.level) ? _levels[_levels.Length - 1] : def.level;
             _map.Hide();
             _hud.SetVisible(true);
@@ -913,6 +956,14 @@ namespace Bento.App
             if (!_done.Contains(finished)) _done.Add(finished);
             // A fala do fim toca antes do mapa: espera a comemoração e a fala (pulável), nunca muito mais que ela.
             var outro = _narration.LevelFinished(finished);
+            // A cena de saída (cartão 126) substitui a fala do fim: as duas diriam a mesma coisa.
+            var exit = _narration.Book.Transition(finished, true);
+            if (exit != null && _save != null && !_save.HasSeen(exit.id) && StoryFilms.For(exit) != null)
+            {
+                _narration.Silence(Narration.ClipName(finished, Narration.Outro));
+                outro = 0f;
+            }
+            else exit = null;
             var limit = SecondsAfterLevelDone + (outro > 0f ? outro + OutroSafetySeconds : 0f);
             for (var t = 0f; t < limit; t += Time.deltaTime)
             {
@@ -920,6 +971,16 @@ namespace Bento.App
                 if (_cutscene.Busy) limit += Time.deltaTime;
                 if (t >= SecondsAfterLevelDone && !_narration.Busy && !_narration.HasQueued && !_cutscene.Busy) break;
                 yield return null;
+            }
+            // Cartão 126: a cena transicao-<fase>-saida, uma vez por perfil, ainda na fase, antes do mapa.
+            if (exit != null)
+            {
+                var over = false;
+                if (PlayFilm(exit, () => over = true))
+                {
+                    while (!over && _films.Playing) yield return null;
+                    if (!over) yield break;   // parado por fora (título): quem parou já cuida da tela
+                }
             }
             var index = System.Array.IndexOf(_levels, finished);
             if (index + 1 < _levels.Length)

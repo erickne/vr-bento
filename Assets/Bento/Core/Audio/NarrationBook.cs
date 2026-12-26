@@ -41,6 +41,13 @@ namespace Bento.Core
         /// <summary>O Zuca.</summary>
         public const string Zuca = "zuca";
 
+        /// <summary>Prefixo das cenas de transição de fase (cartão 126): transicao-&lt;fase&gt;-entrada / -saida.</summary>
+        public const string TransitionPrefix = "transicao-";
+        /// <summary>Fim do id da parte da transição que toca ao terminar a fase (a outra termina em TransitionInEnd).</summary>
+        public const string TransitionOutEnd = "-saida";
+        /// <summary>Fim do id da parte da transição que toca ao entrar na fase seguinte.</summary>
+        public const string TransitionInEnd = "-entrada";
+
         /// <summary>Quem diz a fala (vazio = o Bipe).</summary>
         public static string SpeakerOf(NarrationLine line) => line == null || string.IsNullOrEmpty(line.speaker) ? Bipe : line.speaker;
     }
@@ -96,7 +103,12 @@ namespace Bento.Core
                 book.opening ??= Array.Empty<NarrationLine>();
                 book.films ??= Array.Empty<NarrationFilm>();
                 foreach (var film in book.films)
-                    if (film != null) film.lines ??= Array.Empty<NarrationLine>();
+                    if (film != null)
+                    {
+                        film.lines ??= Array.Empty<NarrationLine>();
+                        film.cast ??= Array.Empty<string>();
+                        film.shots ??= Array.Empty<NarrationShot>();
+                    }
                 return book;
             }
             catch (ArgumentException) { return new NarrationBook(); }
@@ -122,11 +134,22 @@ namespace Bento.Core
             return null;
         }
 
-        /// <summary>O filme que abre esta fase (a primeira do capítulo), ou null.</summary>
+        /// <summary>A parte da transição de fase (cartão 126) que toca nesta fase: a do fim (exit) ou a do começo.</summary>
+        public NarrationFilm Transition(string level, bool exit)
+        {
+            var end = exit ? Narration.TransitionOutEnd : Narration.TransitionInEnd;
+            foreach (var film in films)
+                if (film?.id != null && film.level == level && film.id.StartsWith(Narration.TransitionPrefix, StringComparison.Ordinal)
+                    && film.id.EndsWith(end, StringComparison.Ordinal)) return film;
+            return null;
+        }
+
+        /// <summary>O filme que abre esta fase (a primeira do capítulo), ou null; as transições não contam.</summary>
         public NarrationFilm FilmAt(string level)
         {
             foreach (var film in films)
-                if (film != null && !string.IsNullOrEmpty(level) && film.level == level) return film;
+                if (film != null && !string.IsNullOrEmpty(level) && film.level == level
+                    && (film.id == null || !film.id.StartsWith(Narration.TransitionPrefix, StringComparison.Ordinal))) return film;
             return null;
         }
     }
@@ -141,5 +164,25 @@ namespace Bento.Core
         public string level;
         /// <summary>As falas, em ordem; shot diz a tomada de cada uma.</summary>
         public NarrationLine[] lines = Array.Empty<NarrationLine>();
+        /// <summary>Transição que já conta o filme de capítulo deste id (cap2..cap8): os dois não tocam.</summary>
+        public string chapter;
+        /// <summary>Cenas montadas só por dados: quem está na cena além do herói e do Bipe (magma, ferrugem, capuz, zuca ou um desenho de StoryProps).</summary>
+        public string[] cast = Array.Empty<string>();
+        /// <summary>Cenas montadas só por dados: uma entrada por tomada (o jeito de encenar e a câmera).</summary>
+        public NarrationShot[] shots = Array.Empty<NarrationShot>();
+    }
+
+    /// <summary>Uma tomada de cena montada por dados: preset de encenação, câmera, para onde olhar e o tempo mínimo.</summary>
+    [Serializable]
+    public sealed class NarrationShot
+    {
+        /// <summary>conversa (padrão), chegada, vilao, festa ou horizonte.</summary>
+        public string preset;
+        /// <summary>Vazio = a do preset; ou dois, close, ombro, sobe, aberto.</summary>
+        public string camera;
+        /// <summary>Para onde o par olha em horizonte/ombro: engrenagem (padrão), nave ou elenco.</summary>
+        public string look;
+        /// <summary>Tempo mínimo da tomada (s); a fala mais longa manda. 0 = 3 s.</summary>
+        public float seconds;
     }
 }

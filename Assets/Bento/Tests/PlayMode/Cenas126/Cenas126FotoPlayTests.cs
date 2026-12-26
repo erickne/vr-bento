@@ -52,6 +52,7 @@ namespace Bento.Tests
             var book = NarrationBook.FromJson(Resources.Load<TextAsset>(Narration.Folder(Story) + Narration.ManifestName)?.text);
             var def = book.Film(id);
             if (opening) app.Enter(levels[0]);
+            else if (id.StartsWith(Narration.TransitionPrefix)) app.ReplayFilm(id, null);
             else if (def != null && !string.IsNullOrEmpty(def.level)) app.Enter(def.level);
             else app.ReplayFilm(id, null);
             var tag = id + (video ? "-video" : "");

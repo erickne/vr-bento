@@ -1,3 +1,5 @@
+using Bento.Core;
+
 namespace Bento.Mechanics
 {
     /// <summary>Os roteiros dos filmes de história pelo id da cena (o mesmo do narration.json e do save).</summary>
@@ -21,6 +23,13 @@ namespace Bento.Mechanics
                 case Final: return new FinalFilm();
                 default: return null;
             }
+        }
+
+        /// <summary>O roteiro de def: o feito à mão, se houver; senão a cena montada pelos dados (tomadas e falas).</summary>
+        public static FilmScript For(NarrationFilm def)
+        {
+            if (def == null) return null;
+            return Script(def.id) ?? (DataFilm.Buildable(def) && def.id != null && def.id.StartsWith(Narration.TransitionPrefix, System.StringComparison.Ordinal) ? new DataFilm(def) : null);
         }
     }
 }
