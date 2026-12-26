@@ -27,7 +27,7 @@ for tela in ipad iphone; do
   for f in "$OUT/$tela"/*.ppm; do magick "$f" -resize "${LARG}x" "${f%.ppm}.jpg" && rm -f "$f"; done
   ls "$OUT/$tela"/*.jpg | split -l 12 - "$OUT/$tela/lote-"
   for l in "$OUT/$tela"/lote-*; do
-    magick montage -label '%t' -pointsize 14 -tile 4x -geometry +4+4 $(cat "$l") "$RES/folhas/$tela-$(basename "$l" | sed 's/lote-//').jpg"; rm -f "$l"
+    magick montage -font /System/Library/Fonts/Helvetica.ttc -label '%t' -pointsize 14 -tile 4x -geometry +4+4 $(cat "$l") "$RES/folhas/$tela-$(basename "$l" | sed 's/lote-//').jpg"; rm -f "$l"
   done
 done
 python3 - "$OUT/medidas.jsonl" <<'PY'

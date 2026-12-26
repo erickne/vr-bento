@@ -141,7 +141,17 @@ namespace Bento.Tests
             Try(() => WrapNarration(app));
             app.Enter(level);
             app.Story.Advance(999f);
-            yield return Frames(45);
+            yield return Frames(30);
+            // O filme de abertura toca na primeira fase: uma foto dele (pés dos robôs, palco) e segue para o jogo.
+            if (app.Opening != null && app.Opening.Playing)
+            {
+                var o0 = Time.time;
+                while (app.Opening.Playing && Time.time < o0 + 3f) { yield return null; Track(); }
+                if (app.Opening.Playing) { Shot(game.Camera.Camera, "cena-entre-fases-abertura", level); app.Opening.Stop(); }
+                yield return Frames(30);
+            }
+            yield return Explain(game, level, "inicio");
+            yield return Frames(15);
             var cam = game.Camera.Camera;
             Shot(cam, "inicio", level);
             CutOff("inicio", level);
@@ -172,14 +182,7 @@ namespace Bento.Tests
             {
                 runner.Restore(mission.id, 0);
                 yield return Frames(20);
-                var intro = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault(c => c.IntroPending);
-                var t0 = Time.time;
-                var shot = false;
-                while (intro != null && intro.IntroPending && Time.time < t0 + 30f)
-                {
-                    if (!shot && intro.Intro != null && intro.Intro.Began) { shot = true; Shot(game.Camera.Camera, "missao-explicacao-" + mission.id, level); }
-                    yield return null; Track();
-                }
+                yield return Explain(game, level, mission.id);
                 yield return Frames(60);
                 Shot(game.Camera.Camera, "missao-meio-" + mission.id, level);
                 CutOff("missao-meio-" + mission.id, level);
@@ -188,6 +191,25 @@ namespace Bento.Tests
                 Shot(game.Camera.Camera, "missao-vitoria-" + mission.id, level);
             }
         }
+
+        // A cena que explica o desafio: uma foto 2 s depois de começar, e espera acabar. Registra se a fala tocou antes de a criança jogar.
+        private IEnumerator Explain(GameContext game, string level, string tag)
+        {
+            var intro = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault(c => c.IntroPending);
+            if (intro == null) yield break;
+            var kind = intro.Goal.Split(':')[0];
+            var t0 = Time.time; var began = -1f; var voicesBefore = _voices.Count(v => v.StartsWith("missao-"));
+            while (intro != null && intro.IntroPending && Time.time < t0 + 40f)
+            {
+                if (began < 0 && intro.Intro != null && intro.Intro.Began) began = Time.time;
+                if (began >= 0 && Time.time > began + 2f && !_explained.Contains(level + tag)) { _explained.Add(level + tag); Shot(game.Camera.Camera, "missao-explicacao-" + kind, level); }
+                yield return null; Track();
+            }
+            var spoke = _voices.Count(v => v.StartsWith("missao-")) > voicesBefore;
+            Metric("voz", level, "voz-da-missao-" + kind, spoke, spoke ? "fala tocou antes do jogo" : "NENHUMA fala missao-* tocou durante a cena (cena " + (began >= 0 ? "durou " + (Time.time - began).ToString("0.0") + " s" : "não começou") + ")");
+        }
+
+        private readonly HashSet<string> _explained = new HashSet<string>();
 
         private static void Publish(GameContext game, string goal, int count)
         {
@@ -207,7 +229,7 @@ namespace Bento.Tests
         // Seta de direção (a "Compass" do guia): nas 8 direções em volta da câmera, a parte dela que fica atrás do robô não pode cobri-lo.
         private IEnumerator Arrows(GameApp app, GameContext game, string level)
         {
-            var guide = game.LevelRoot.GetComponentInChildren<GoalGuide>(true);
+            var guide = app.GetComponentInChildren<GoalGuide>(true);
             if (guide == null || game.Player == null) { Metric("seta", level, "guia", false, "sem GoalGuide na fase"); yield break; }
             for (var i = 0; i < 20 && guide.Target == null; i++) yield return null;
             if (guide.Target == null) { Metric("seta", level, "guia", false, "o guia não achou alvo"); yield break; }
@@ -263,9 +285,16 @@ namespace Bento.Tests
         private void Feet(GameContext game, string level)
         {
             var body = game.Player?.Body; if (body == null) return;
-            var low = body.GetComponentsInChildren<Renderer>().Where(r => r.enabled).Select(r => r.bounds.min.y).DefaultIfEmpty(0f).Min();
-            if (Physics.Raycast(body.position + Vector3.up * 1f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
-                Metric("pes", level, "robo-no-chao", low >= hit.point.y - FeetSinkMaxM, "sola=" + low.ToString("0.00") + " chão=" + hit.point.y.ToString("0.00"));
+            // Só o corpo do robô: sombra, brilho e efeitos não são a sola.
+            var parts = body.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer)
+                && !r.name.ToLower().Contains("shadow") && !r.name.ToLower().Contains("blob") && !r.name.ToLower().Contains("glow")).ToList();
+            if (parts.Count == 0) return;
+            var lowest = parts.OrderBy(r => r.bounds.min.y).First();
+            var low = lowest.bounds.min.y;
+            var ray = new Ray(body.position + Vector3.up * 1f, Vector3.down);
+            var hit = Physics.RaycastAll(ray, 4f, ~0, QueryTriggerInteraction.Ignore).Where(h => !h.transform.IsChildOf(body)).OrderBy(h => h.distance).ToArray();
+            if (hit.Length > 0)
+                Metric("pes", level, "robo-no-chao", low >= hit[0].point.y - FeetSinkMaxM, "sola=" + low.ToString("0.00") + " chão=" + hit[0].point.y.ToString("0.00") + " peça=" + lowest.name);
         }
 
         // Elementos de tela (imagem ou texto) que ficam só em parte dentro da tela.
@@ -274,7 +303,7 @@ namespace Bento.Tests
             var bad = new List<string>();
             foreach (var g in UnityEngine.Object.FindObjectsByType<Graphic>(FindObjectsSortMode.None))
             {
-                if (!g.isActiveAndEnabled || g.canvas == null || !g.canvas.isRootCanvas || g.color.a < 0.05f) continue;
+                if (!g.isActiveAndEnabled || g.canvas == null || g.color.a < 0.05f || g.GetComponentInParent<ScrollRect>() != null || g.GetComponentInParent<Mask>() != null || g.GetComponentInParent<RectMask2D>() != null) continue;
                 var corners = new Vector3[4]; g.rectTransform.GetWorldCorners(corners);
                 var r = Rect.MinMaxRect(corners.Min(c => c.x), corners.Min(c => c.y), corners.Max(c => c.x), corners.Max(c => c.y));
                 if (r.width < 8 || r.height < 8 || r.width > Screen.width * 1.5f) continue;   // fundos e telas inteiras não contam
@@ -291,7 +320,9 @@ namespace Bento.Tests
             var hud = app.GetComponentInChildren<Hud>(true);
             var canvas = hud != null ? hud.GetComponentInChildren<Canvas>(true) : null;
             if (hud == null || canvas == null) { Metric("hud", level, "hud-no-jogo", false, "HUD não encontrado"); return; }
-            Metric("hud", level, "hud-no-jogo", hud.gameObject.activeInHierarchy && canvas.enabled && !app.Game.Cutscenes.Playing, "ativo=" + hud.gameObject.activeInHierarchy);
+            var shown = hud.gameObject.activeInHierarchy && canvas.enabled && canvas.gameObject.activeInHierarchy;
+            var scene = app.Game.Cutscenes.Playing || app.Game.Pause.Active;
+            Metric("hud", level, scene ? "hud-escondido-em-cena" : "hud-visivel-no-jogo", scene ? !shown : shown, "em cena=" + scene + " hud visível=" + shown);
         }
 
         private sealed class Recorder : IAudio
