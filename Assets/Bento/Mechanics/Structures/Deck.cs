@@ -9,6 +9,7 @@ namespace Bento.Mechanics
         private const float BoardStep = 1f;          // m de cada tábua
         private const float BoardGap = 0.03f;        // m de vão entre tábuas
         private const float RailHeight = 0.5f;       // m do guarda-corpo
+        private const float VisualLiftM = 0.035f;     // m que o desenho do tampo sobe sobre o colisor (cartão 114)
         private const float RailThickness = 0.08f;   // m
         private const float PostDepth = 12f;         // m que as estacas descem
         private const float PostWidth = 0.25f;       // m
@@ -56,8 +57,11 @@ namespace Bento.Mechanics
                 var z = -d * 0.5f + boardDepth * (i + 0.5f);
                 var shade = (i % 2 == 0) ? color : Color.Lerp(color, Color.black, 0.12f);
                 var size = new Vector3(w, thick, Mathf.Max(0.05f, boardDepth - BoardGap));
-                if (soft) PecaMesh.Plank(boards, new Vector3(0f, -thick * 0.5f, z), size, shade, i);
-                else Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -thick * 0.5f, z), size, shade);
+                // Cartão 114: o desenho sobe 2 cm sobre o colisor: com o deque rente ao chão (ou ao topo de outra peça) o topo brigava com ele.
+                size.y += VisualLiftM;
+                var at = new Vector3(0f, -thick * 0.5f + VisualLiftM * 0.5f, z);
+                if (soft) PecaMesh.Plank(boards, at, size, shade, i);
+                else Art.Part(PrimitiveType.Cube, transform, at, size, shade);
             }
             if (soft) Pisada.Watch(boards, Game, Vector3.zero, new Vector2(w * 0.5f, d * 0.5f), StepDip);
 

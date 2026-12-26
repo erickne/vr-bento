@@ -102,10 +102,10 @@ namespace Bento.Tests
             }
             var list = new List<Hit>(all.Values);
             list.Sort((x, y) => y.count.CompareTo(x.count));
-            int total = 0, tExato = 0, tPerto = 0, tRente = 0, tBaixo = 0;
-            foreach (var h in list) { total += h.count; if (h.cls == "exato") tExato += h.count; else if (h.cls == "perto") tPerto += h.count; else if (h.cls == "rente") tRente += h.count; else tBaixo += h.count; }
+            int total = 0, tExato = 0, tPerto = 0, tRente = 0, tBaixo = 0, tIgual = 0, tLasca = 0, tQuase = 0;
+            foreach (var h in list) { if (h.cls != "igual") total += h.count; if (h.cls == "exato") tExato += h.count; else if (h.cls == "perto") tPerto += h.count; else if (h.cls == "rente") tRente += h.count; else if (h.cls == "igual") tIgual += h.count; else if (h.cls == "lasca") tLasca += h.count; else if (h.cls == "quase") tQuase += h.count; else tBaixo += h.count; if (h.cls != "igual") total += 0; }
             var sb = new StringBuilder();
-            sb.AppendLine($"TOTAL pares de peças com face quase coplanar sobreposta: {total}  ({list.Count} tipos)  exato(<1mm)={tExato}  perto(1mm-1cm)={tPerto}  rente(1-6cm)={tRente}  baixo(face p/ baixo)={tBaixo}");
+            sb.AppendLine($"TOTAL pares de peças com face quase coplanar sobreposta: {total}  ({list.Count} tipos)  exato(<1mm)={tExato}  perto(1mm-1cm)={tPerto}  rente(1-6cm)={tRente}  baixo(face p/ baixo)={tBaixo}  lasca(topo <2,5cm do chão)={tLasca}  quase(2,5-6cm)={tQuase}  | ignorados mesma cor={tIgual}");
             sb.AppendLine("Critério: mesma normal (~1 grau), planos a menos de 6 cm (exato: 1 mm, perto: 1 cm), sobreposição acima de 0,05 m2, peças (renderers) diferentes; só opacas.");
             sb.AppendLine("Cada nível é varrido duas vezes: parado e com a luta de chefão começada (portão fechando).");
             sb.AppendLine();
@@ -195,6 +195,16 @@ namespace Bento.Tests
             var renderers = new List<MeshRenderer>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
                 if (r.enabled && r.sharedMaterial != null && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null && r.sharedMaterial.renderQueue < 3000) renderers.Add(r);
+            Slivers(renderers, level, found);
+            var dbgY = System.Environment.GetEnvironmentVariable("BENTO_PISCA_Y");
+            if (!string.IsNullOrEmpty(dbgY))
+            {
+                var yy = float.Parse(dbgY, System.Globalization.CultureInfo.InvariantCulture);
+                var dbg = new List<Tri>();
+                foreach (var r in renderers) { if (!r.name.StartsWith("Merged")) continue; dbg.Clear(); Collect(r, 0, dbg); var n = 0; Vector3 s0 = default; var ys = new SortedSet<float>();
+                    foreach (var t in dbg) if (t.n.y > 0.9f && Mathf.Abs(t.a.y - yy) < 0.08f && Mathf.Abs(t.b.y - yy) < 0.08f && Mathf.Abs(t.c.y - yy) < 0.08f && Mathf.Abs(t.a.x + 49.9f) < 0.4f) { n++; s0 = t.a; ys.Add(Mathf.Round(t.a.y * 1000f) / 1000f); }
+                    if (n > 0) Debug.Log($"PISCA114Y {r.name} {Describe(r)} tris={n} ys={string.Join(",", ys)}"); }
+            }
             var tris = new List<Tri>(4096);
             for (var o = 0; o < renderers.Count; o++) Collect(renderers[o], o, tris);
             // bucket por normal quantizada + plano quantizado
@@ -211,6 +221,7 @@ namespace Bento.Tests
             var pairNear = new Dictionary<long, float>();
             var pairNormal = new Dictionary<long, Vector3>();
             var pairWhere = new Dictionary<long, Vector3>();
+            var pairD = new Dictionary<long, float>();
             foreach (var kv in buckets)
             {
                 // vizinhos: o mesmo balde e os de plano/normal ao lado (por simplicidade compara contra todos os vizinhos de d)
@@ -245,9 +256,9 @@ namespace Bento.Tests
                             var pk = (long)lo * 1000000L + hi;
                             pairArea.TryGetValue(pk, out var s);
                             pairArea[pk] = s + area;
-                            if (dist <= ExactM) { pairExact.TryGetValue(pk, out var s0); pairExact[pk] = s0 + area; }
+                            if (dist <= ExactM) { var firstEx = !pairExact.ContainsKey(pk); pairExact.TryGetValue(pk, out var s0); pairExact[pk] = s0 + area; if (firstEx) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; } }
                             if (dist <= NearM) { pairNear.TryGetValue(pk, out var s1); pairNear[pk] = s1 + area; }
-                            if (!pairNormal.ContainsKey(pk)) { pairNormal[pk] = a.n; pairWhere[pk] = where; }
+                            if (!pairNormal.ContainsKey(pk)) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; }
                         }
                     }
                 }
@@ -257,15 +268,57 @@ namespace Bento.Tests
                 if (kv.Value < MinAreaM2) continue;
                 pairExact.TryGetValue(kv.Key, out var exact);
                 pairNear.TryGetValue(kv.Key, out var near);
-                var cls = pairNormal[kv.Key].y < -0.7f ? "baixo" : exact >= MinAreaM2 ? "exato" : near >= MinAreaM2 ? "perto" : "rente";
+                var cls = pairNormal[kv.Key].y < -0.7f ? "baixo" : SameLook(renderers[(int)(kv.Key / 1000000L)], renderers[(int)(kv.Key % 1000000L)]) ? "igual" : exact >= MinAreaM2 ? "exato" : near >= MinAreaM2 ? "perto" : "rente";
                 var ra = renderers[(int)(kv.Key / 1000000L)]; var rb = renderers[(int)(kv.Key % 1000000L)];
                 string na = Label(ra), nb = Label(rb);
                 if (string.CompareOrdinal(na, nb) > 0) { var tmp = na; na = nb; nb = tmp; }
                 var mech = Mechanic(ra) + (Mechanic(rb) != Mechanic(ra) ? "+" + Mechanic(rb) : "");
                 var key = "[" + cls + "] " + na + " | " + nb;
-                if (!found.TryGetValue(key, out var h)) found[key] = h = new Hit { key = key, cls = cls, a = na, b = nb, mech = mech, level = level, where = pairWhere[kv.Key], normal = pairNormal[kv.Key], ex = Describe(ra) + "  <>  " + Describe(rb) };
+                if (!found.TryGetValue(key, out var h)) found[key] = h = new Hit { key = key, cls = cls, a = na, b = nb, mech = mech, level = level, where = pairWhere[kv.Key], normal = pairNormal[kv.Key], ex = $"plano d={pairD[kv.Key]:0.000} ex={Describe(ra)}  <>  {Describe(rb)}" };
                 h.count++;
                 h.area += kv.Value;
+            }
+        }
+
+        // Cor média (material x cores de vértice): faces coplanares da mesma cor e do mesmo shader não se distinguem.
+        private static Color Look(MeshRenderer r)
+        {
+            var m = r.sharedMaterial;
+            var c = m.HasProperty("_Color") ? m.color : Color.white;
+            if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null && mf.sharedMesh.isReadable)
+            {
+                var cs = mf.sharedMesh.colors;
+                if (cs.Length > 0) { Vector4 sum = Vector4.zero; foreach (var k in cs) sum += (Vector4)k; sum /= cs.Length; c *= new Color(sum.x, sum.y, sum.z, 1f); }
+            }
+            return c;
+        }
+
+        private static bool SameLook(MeshRenderer a, MeshRenderer b)
+        {
+            if (a.sharedMaterial.shader != b.sharedMaterial.shader) return false;
+            var x = Look(a); var y = Look(b);
+            return Mathf.Abs(x.r - y.r) + Mathf.Abs(x.g - y.g) + Mathf.Abs(x.b - y.b) < 0.05f;
+        }
+
+        // Lasca (como o portão): peça que só põe a ponta para fora do terreno: o topo dela fica de 2 mm a 6 cm acima do chão
+        // (raio no colisor "Tops") e o corpo desce mais de 5 cm para dentro dele. É o que o relevo corta e faz piscar.
+        private static void Slivers(List<MeshRenderer> renderers, string level, Dictionary<string, Hit> found)
+        {
+            Physics.SyncTransforms();
+            foreach (var r in renderers)
+            {
+                if (r.name == "Tops" || r.name == "Sides" || r.name == "Water" || r.name.EndsWith("Detail")) continue;
+                var b = r.bounds;
+                if (b.size.x * b.size.z < 0.05f) continue;
+                var ground = float.NaN;
+                foreach (var h in Physics.RaycastAll(new Vector3(b.center.x, b.max.y + 0.07f, b.center.z), Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore))
+                    if (h.collider.name == "Tops") { ground = h.point.y; break; }
+                if (float.IsNaN(ground)) continue;
+                var above = b.max.y - ground;
+                if (above < 0.002f || above > 0.06f || b.min.y > ground - 0.05f) continue;
+                var cl = above <= 0.025f ? "lasca" : "quase"; var na = Label(r); var key = "[" + cl + "] " + na;
+                if (!found.TryGetValue(key, out var hh)) found[key] = hh = new Hit { key = key, cls = cl, a = na, b = "-", mech = Mechanic(r), level = level, where = b.center, normal = Vector3.up, ex = Describe(r) };
+                hh.count++; hh.area += b.size.x * b.size.z;
             }
         }
 

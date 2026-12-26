@@ -9,6 +9,7 @@ namespace Bento.Mechanics
         private const float Thickness = 0.3f;        // m, espessura do tampo
         private const float CarryAbove = 0.3f;       // m acima do topo em que os pés ainda contam como "em cima"
         private const float CarryBelow = 0.1f;       // m abaixo do topo em que ainda contam
+        private const float VisualLiftM = 0.03f;    // m que o desenho do tampo sobe sobre o colisor (cartão 114)
         private const float RimWidth = 0.2f;         // m de borda laranja de cada lado
         private const float MaxLiftM = 1.2f;         // m que o trajeto pode subir para não passar por dentro do chão
         private const float SoftBevelM = 0.1f;       // m da quina redonda do tampo macio
@@ -55,16 +56,17 @@ namespace Bento.Mechanics
                 // Tampo de quinas redondas num filho só de desenho (afunda ao pisar); o miolo amarelo pulsa devagar.
                 var visual = new GameObject("Visual").transform;
                 visual.SetParent(transform, false);
-                Art.Soft(RoundMesh.SoftBox(new Vector3(_w, Thickness, _d), SoftBevelM), visual, new Vector3(0f, -Thickness * 0.5f, 0f), new Color(1f, 0.55f, 0.1f));
-                var glow = Art.Soft(RoundMesh.SoftBox(inner, -1f, 1), visual, Vector3.zero, new Color(1f, 0.85f, 0.15f));
+                // Cartão 114: o desenho sobe 3 cm sobre o colisor (parada rente ao chão, o topo brigava com o terreno).
+                Art.Soft(RoundMesh.SoftBox(new Vector3(_w, Thickness + VisualLiftM, _d), SoftBevelM), visual, new Vector3(0f, -Thickness * 0.5f + VisualLiftM * 0.5f, 0f), new Color(1f, 0.55f, 0.1f));
+                var glow = Art.Soft(RoundMesh.SoftBox(inner, -1f, 1), visual, Vector3.up * VisualLiftM, new Color(1f, 0.85f, 0.15f));
                 Vida.Mark(glow, Vida.Kind.Breathe, GlowBreathe);
                 Pisada.Watch(visual, Game, Vector3.zero, new Vector2(_w * 0.5f, _d * 0.5f));
             }
             else
             {
-                Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -Thickness * 0.5f, 0f),
-                    new Vector3(_w, Thickness, _d), new Color(1f, 0.55f, 0.1f));
-                Art.Part(PrimitiveType.Cube, transform, Vector3.zero, inner, new Color(1f, 0.85f, 0.15f));
+                Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -Thickness * 0.5f + VisualLiftM * 0.5f, 0f),
+                    new Vector3(_w, Thickness + VisualLiftM, _d), new Color(1f, 0.55f, 0.1f));
+                Art.Part(PrimitiveType.Cube, transform, Vector3.up * VisualLiftM, inner, new Color(1f, 0.85f, 0.15f));
             }
             var box = gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, -Thickness * 0.5f, 0f);

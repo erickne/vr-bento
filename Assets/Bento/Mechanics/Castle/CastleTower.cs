@@ -112,7 +112,7 @@ namespace Bento.Mechanics
         {
             var h = CastleKit.StoreyM;
             // Chão de baixo: inteiro (o poço também tem chão).
-            Site.Shape(PrimitiveType.Cylinder, Vector3.up * -0.1f, new Vector3(InnerRM * 2.1f, 0.12f, InnerRM * 2.1f), Style.Floor, 0f, Storeys[0]);
+            Site.Shape(PrimitiveType.Cylinder, Vector3.up * -0.075f, new Vector3(InnerRM * 2.1f, 0.12f, InnerRM * 2.1f), Style.Floor, 0f, Storeys[0]);   // cartão 114: 2,5 cm acima do colisor, para não brigar com o chão de fora
             Site.Solid(Vector3.up * -0.13f, new Vector3(InnerRM * 2f, 0.3f, InnerRM * 2f));
             FloorPad(Vector3.up * 0.02f, "tower0");
             // Embasamento por fora, mais largo e escuro: sólido (é um degrau de verdade) e aberto na porta do chão.
@@ -248,7 +248,12 @@ namespace Bento.Mechanics
             Site.Cube(n * face - t * 0.85f + Vector3.up * (y + 1.35f), new Vector3(0.25f, 2.7f, 0.2f), Style.Trim, yaw, g);
             Site.Cube(n * face + Vector3.up * (y + CastleKit.DoorHeightM + 0.12f), new Vector3(1.95f, 0.3f, 0.2f), Style.Trim, yaw, g);
             // Soleira atravessando a parede, para o pé não achar fresta.
-            Site.Block(n * (InnerRM + WallTM * 0.5f) + Vector3.up * (y - 0.15f + 0.02f), new Vector3(1.5f, 0.3f, WallTM + 0.3f), Style.Floor, yaw, g);
+            {
+                var at = n * (InnerRM + WallTM * 0.5f) + Vector3.up * (y - 0.15f + 0.02f);
+                var size = new Vector3(1.5f, 0.3f, WallTM + 0.3f);
+                Site.Solid(at, size, yaw);
+                Site.Cube(at + Vector3.up * 0.02f, size, Style.Floor, yaw, g);   // cartão 114: o desenho do batente sobe 2 cm sobre o colisor
+            }
             Site.Link(n * (InnerRM - 0.6f) + Vector3.up * y, n * (OuterRM + 0.6f) + Vector3.up * y, true, "door");
         }
 

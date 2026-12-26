@@ -28,7 +28,7 @@ namespace Bento.Mechanics
         private const float LedgeMargin = 0.3f;      // m a mais de cada lado da escada
         private const float LedgeMinWidth = 1.2f;    // m de largura mínima
         private const float LedgeThick = 0.15f;      // m de espessura
-        private const float LedgeLiftM = 0.015f;    // m que o desenho do patamar sobe sobre o colisor (cartão 114)
+        private const float LedgeLiftM = 0.03f;    // m que o desenho do patamar sobe sobre o colisor (cartão 114)
         private const float LedgeGap = 0.08f;        // m entre a escada e o patamar (o corpo sobe sem encostar)
         private const float FloorTolerance = 0.35f;  // m acima ou abaixo do topo que ainda conta como chão do topo
         private const float BridgeReach = 4f;        // m adiante em que um chão longe ganha uma ponte até ele

@@ -130,11 +130,18 @@ namespace Bento.Mechanics
             return end;
         }
 
+        private const float FloorLiftM = 0.015f;
+
         /// <summary>Piso retangular com o topo em top (largura w em x, fundo d em z, girado yaw). Anota o piso para o alcance.</summary>
         public static GameObject Floor(CastleBuild b, Vector3 top, float w, float d, Color color, Transform g, string name = "", float yaw = 0f, bool pad = true)
         {
             if (pad) b.Pad(top, w, d, name);
-            return b.Block(top - Vector3.up * (CastleKit.SlabM * 0.5f), new Vector3(w, CastleKit.SlabM, d), color, yaw, g);
+            // Cartão 114: o desenho do piso sobe 1,5 cm sobre o colisor: o topo das paredes e dos blocos desse andar acaba na mesma
+            // altura do piso e as duas faces brigavam.
+            var c = top - Vector3.up * (CastleKit.SlabM * 0.5f);
+            var size = new Vector3(w, CastleKit.SlabM, d);
+            b.Solid(c, size, yaw);
+            return b.Cube(c + Vector3.up * FloorLiftM, size + new Vector3(0.04f, 0f, 0.04f), color, yaw, g);   // 2 cm a mais por lado: a borda não fica no plano da face da parede
         }
 
         /// <summary>Escada de mão (a peça ladder) em at, de frente para yaw, com h metros. Anota a passagem.</summary>
@@ -164,7 +171,7 @@ namespace Bento.Mechanics
         {
             b.Shape(PrimitiveType.Cylinder, at + Vector3.up * (h * 0.5f), new Vector3(r * 2f, h * 0.5f, r * 2f), b.Style.Wall, 0f, g);
             b.Cube(at + Vector3.up * 0.15f, new Vector3(r * 2.6f, 0.3f, r * 2.6f), b.Style.Trim, 0f, g);
-            b.Cube(at + Vector3.up * (h - 0.15f), new Vector3(r * 2.6f, 0.3f, r * 2.6f), b.Style.Trim, 0f, g);
+            b.Cube(at + Vector3.up * (h - 0.14f), new Vector3(r * 2.6f, 0.3f, r * 2.6f), b.Style.Trim, 0f, g);   // cartão 114: capitel 1 cm acima do topo da coluna
             b.Solid(at + Vector3.up * (h * 0.5f), new Vector3(r * 2f, h, r * 2f));
         }
     }

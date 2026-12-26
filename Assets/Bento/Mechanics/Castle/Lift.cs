@@ -51,7 +51,8 @@ namespace Bento.Mechanics
 
             _deck = new GameObject("Deck").transform;
             _deck.SetParent(transform, false);
-            Art.Part(PrimitiveType.Cube, _deck, Vector3.up * (-DeckThickM * 0.5f), new Vector3(_w, DeckThickM, _d), Style.Wood);
+            // Cartão 114: o desenho do piso sobe 3,5 cm sobre o colisor: parado embaixo, rente ao chão, o topo brigava com o terreno.
+            Art.Part(PrimitiveType.Cube, _deck, Vector3.up * (-DeckThickM * 0.5f + 0.0175f), new Vector3(_w, DeckThickM + 0.035f, _d), Style.Wood);
             Art.Part(PrimitiveType.Cube, _deck, new Vector3(0f, 0.02f, 0f), new Vector3(_w * 0.7f, 0.04f, _d * 0.7f), Style.Trim);
             foreach (var x in new[] { -_w * 0.5f + 0.1f, _w * 0.5f - 0.1f })
                 Art.Part(PrimitiveType.Cube, _deck, new Vector3(x, 0.5f, 0f), new Vector3(0.1f, 1f, _d), Style.Metal).AddComponent<BoxCollider>();   // grade lateral segura

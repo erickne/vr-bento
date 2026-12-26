@@ -121,7 +121,7 @@ namespace Bento.Mechanics
             var side = StructureMechanics.Group(group, "Lado", center);
             side.localRotation = Quaternion.LookRotation(normal);
             var thick = wallT + 2f * ProudM;
-            Box(side, new Vector3(length, BeamM, thick), new Vector3(0f, wallHeight - BeamM * 0.5f + BeamLiftM, 0f), Wood);   // cartão 114: viga 2 cm acima do topo da parede, para não brigar com ele
+            Box(side, new Vector3(length + 0.04f, BeamM, thick), new Vector3(0f, wallHeight - BeamM * 0.5f + BeamLiftM, 0f), Wood);   // cartão 114: viga 2 cm acima do topo da parede, para não brigar com ele
             if (corners)
                 for (var s = -1; s <= 1; s += 2)
                     Art.Soft(Post(PostRadiusM, wallHeight + 0.03f), side, new Vector3(s * (length * 0.5f - wallT * 0.5f), 0f, 0f), Wood);
@@ -141,7 +141,7 @@ namespace Bento.Mechanics
             // Batentes do lado de fora do vão (a passagem continua com a largura toda) e a verga por cima.
             for (var s = -1; s <= 1; s += 2)
                 Box(side, new Vector3(JambM, doorH, thick), new Vector3(s * (doorW + JambM) * 0.5f, doorH * 0.5f, 0f), Wood);
-            Box(side, new Vector3(doorW + 2f * JambM, 0.16f, thick), new Vector3(0f, doorH + 0.08f, 0f), Wood);
+            Box(side, new Vector3(doorW + 2f * JambM, 0.2f, thick), new Vector3(0f, doorH + 0.1f, 0f), Wood);   // cartão 114: verga 4 cm mais alta: o topo dela caía na altura do topo da parede
             if (tent) return;
             // Porta de duas folhas, abertas e encostadas na parede por fora: 8 cm de desenho, nada no caminho.
             var leaf = Mathf.Min(doorW * 0.5f, (length - doorW) * 0.5f - JambM - 0.05f);

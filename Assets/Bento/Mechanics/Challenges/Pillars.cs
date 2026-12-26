@@ -37,7 +37,7 @@ namespace Bento.Mechanics
                 var top = new Vector3(0f, Heights[i], (i + 0.5f) * gap);
                 Round(AddPad(transform, top, new Vector3(TopSize, Heights[i] + 2f, TopSize), false, "Pillar" + i), TopSize * 0.575f);   // coluna redonda até a borda do topo
                 Art.Part(PrimitiveType.Cylinder, transform, new Vector3(0f, (Heights[i] - 2f) * 0.5f, top.z), new Vector3(TopSize * 1.05f, (Heights[i] + 2f) * 0.5f, TopSize * 1.05f), i % 2 == 0 ? ChallengeArt.Stone : ChallengeArt.StoneDark);
-                Art.Part(PrimitiveType.Cylinder, transform, top + Vector3.down * 0.06f, new Vector3(TopSize * 1.15f, 0.06f, TopSize * 1.15f), Tops[i % Tops.Length]);
+                Art.Part(PrimitiveType.Cylinder, transform, top + Vector3.down * 0.04f, new Vector3(TopSize * 1.15f, 0.06f, TopSize * 1.15f), Tops[i % Tops.Length]);
                 // Uma estrelinha de pedra no topo: o lugar de pisar.
                 ChallengeArt.Disc(transform, top + Vector3.up * 0.005f, 0.3f, Color.Lerp(Tops[i % Tops.Length], Color.white, 0.5f));
             }

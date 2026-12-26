@@ -33,13 +33,17 @@ namespace Bento.Mechanics
             // O teto é um grupo na altura h para encolher inteiro ao sumir.
             _ceiling = StructureMechanics.Group(transform, "Ceiling", new Vector3(0f, h, 0f));
             var slab = Art.Part(PrimitiveType.Cube, _ceiling, new Vector3(0f, CeilingThickness * 0.5f, 0f),
-                new Vector3(w + 2f * Overhang, CeilingThickness, d), stone);
+                new Vector3(w + 2f * Overhang + 0.04f, CeilingThickness, d), stone);   // cartão 114: 2 cm a mais de cada lado: a ponta do teto caía no plano da face de fora da parede
             _ceilingCollider = slab.AddComponent<BoxCollider>();
 
             // Paredes laterais firmes: nem toda fase põe parede de grade atrás delas, e parede que se vê tem que segurar.
             for (var side = -1; side <= 1; side += 2)
-                Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (w * 0.5f + WallThickness * 0.5f), (h + CeilingThickness) * 0.5f, 0f),
-                    new Vector3(WallThickness, h + CeilingThickness, d), Color.Lerp(stone, Color.black, 0.15f)).AddComponent<BoxCollider>();
+            {
+                // Cartão 114: a parede acaba 3 cm abaixo do topo do teto (que a cobre): o topo dos dois ficava na mesma altura.
+                var wallH = h + CeilingThickness - 0.03f;
+                Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (w * 0.5f + WallThickness * 0.5f), wallH * 0.5f, 0f),
+                    new Vector3(WallThickness, wallH, d), Color.Lerp(stone, Color.black, 0.15f)).AddComponent<BoxCollider>();
+            }
         }
 
         private void Update()

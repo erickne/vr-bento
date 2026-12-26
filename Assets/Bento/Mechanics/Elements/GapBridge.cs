@@ -45,8 +45,8 @@ namespace Bento.Mechanics
             var n = Mathf.Max(1, Mathf.RoundToInt(len / PlankDepth));
             var depth = len / n;
             for (var i = 0; i < n; i++)
-                Art.Part(PrimitiveType.Cube, root, new Vector3(Mathf.Sin(i * 1.7f) * 0.04f, -DeckThickness * 0.5f, z0 + depth * (i + 0.5f)),
-                    new Vector3(_width * (0.96f + 0.04f * Mathf.Sin(i * 2.3f)), DeckThickness, depth * 0.9f), i % 2 == 0 ? Plank : PlankDark);
+                Art.Part(PrimitiveType.Cube, root, new Vector3(Mathf.Sin(i * 1.7f) * 0.04f, -DeckThickness * 0.5f + 0.0175f, z0 + depth * (i + 0.5f)),   // cartão 114: tábuas 3,5 cm acima do colisor, para não brigar com o chão
+                    new Vector3(_width * (0.96f + 0.04f * Mathf.Sin(i * 2.3f)), DeckThickness + 0.035f, depth * 0.9f), i % 2 == 0 ? Plank : PlankDark);
             var box = root.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, -DeckThickness * 0.5f, z0 + len * 0.5f);
             box.size = new Vector3(_width, DeckThickness, len);
