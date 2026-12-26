@@ -231,12 +231,13 @@ namespace Bento.Tests
         {
             var guide = app.GetComponentInChildren<GoalGuide>(true);
             if (guide == null || game.Player == null) { Metric("seta", level, "guia", false, "sem GoalGuide na fase"); yield break; }
-            for (var i = 0; i < 20 && guide.Target == null; i++) yield return null;
-            if (guide.Target == null) { Metric("seta", level, "guia", false, "o guia não achou alvo"); yield break; }
-            var target = guide.Target.transform; var home = target.position;
-            // Só o alvo escolhido responde ao objetivo enquanto mede: o guia procura de novo a cada 0,4 s e voltaria para o mais perto.
-            var off = game.LevelRoot.GetComponentsInChildren<MechanicBehaviour>(false).Where(m => m != guide.Target && m.Answers(guide.ActiveGoal)).ToList();
-            foreach (var m in off) m.gameObject.SetActive(false);
+            // Um alvo de mentira que responde a qualquer objetivo, com a maior prioridade: o guia aponta para ele e mais nada.
+            var probe = new GameObject("ProbeTarget").AddComponent<ProbeTarget>();
+            probe.transform.SetParent(game.LevelRoot, false);
+            probe.transform.position = game.Player.Center + Vector3.forward * ArrowDistanceM;
+            var target = probe.transform;
+            for (var i = 0; i < 40 && guide.Target != probe; i++) yield return null;
+            if (guide.Target != probe) { Metric("seta", level, "guia", false, "o guia não apontou para o alvo de teste"); UnityEngine.Object.Destroy(probe.gameObject); yield break; }
             var cam = game.Camera.Camera;
             var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             var body = game.Player.Body;
@@ -256,8 +257,7 @@ namespace Bento.Tests
                 Metric("seta", level, "seta-" + names[k], ok, "atrás do robô=" + behind + " sobreposição=" + over.ToString("0.00"));
                 if (k == 0 || k == 4 || !ok) Shot(cam, "seta-" + names[k], level);
             }
-            target.position = home;
-            foreach (var m in off) if (m != null) m.gameObject.SetActive(true);
+            UnityEngine.Object.Destroy(probe.gameObject);
         }
 
         // Só o corpo do robô: sombra, brilho, partículas e a própria seta não contam.
@@ -338,6 +338,14 @@ namespace Bento.Tests
             var shown = hud.gameObject.activeInHierarchy && canvas.enabled && canvas.gameObject.activeInHierarchy;
             var scene = app.Game.Cutscenes.Playing || app.Game.Pause.Active;
             Metric("hud", level, scene ? "hud-escondido-em-cena" : "hud-visivel-no-jogo", scene ? !shown : shown, "em cena=" + scene + " hud visível=" + shown);
+        }
+
+        /// <summary>Alvo de mentira do guia, só para a medida da seta.</summary>
+        private sealed class ProbeTarget : MechanicBehaviour
+        {
+            protected override void OnInit(Params args) { }
+            public override bool Answers(string goal) => true;
+            public override int GoalPriority => int.MaxValue;
         }
 
         private sealed class Recorder : IAudio
