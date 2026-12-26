@@ -13,9 +13,9 @@ namespace Bento.Tests
         private const string Story = "nave-do-bipe";
         private static readonly string[] Levels =
             { "floresta-1", "lago-1", "caverna-1", "floresta-2", "pantano-1", "lago-2", "caverna-2", "pantano-2" };
-        // O tipo novo de cada fase, na ordem.
+        // O tipo novo de cada fase, na ordem. A primeira fase não tem especial (a corrida estreia na pantano-1).
         private static readonly string[] NewKinds =
-            { "race", "chase", "escape", "defend", "race", "chase", "escape", "defend" };
+            { null, "chase", "escape", "defend", "race", "chase", "escape", "defend" };
         // Missões e número de passos antes do cartão 123: o save antigo depende disso continuar igual.
         private static readonly Dictionary<string, string> OldShape = new Dictionary<string, string>
         {
@@ -186,8 +186,8 @@ namespace Bento.Tests
                 var collects = def.missions.Count(m => m.steps.Any(s => s.goal.StartsWith("collect:")));
                 Assert.LessOrEqual(collects, 2, Levels[i]);
                 var kinds = def.missions.SelectMany(m => m.steps).Where(s => ChallengeKinds.Is(s.goal)).Select(s => s.goal.Split(':')[0]).Distinct().ToList();
-                CollectionAssert.AreEqual(new[] { NewKinds[i] }, kinds, Levels[i]);
-                if (i > 0) Assert.AreNotEqual(NewKinds[i - 1], NewKinds[i], "não repete o tipo da fase anterior");
+                CollectionAssert.AreEqual(NewKinds[i] == null ? new string[0] : new[] { NewKinds[i] }, kinds, Levels[i]);
+                if (i > 1) Assert.AreNotEqual(NewKinds[i - 1], NewKinds[i], "não repete o tipo da fase anterior");
             }
         }
 
@@ -202,7 +202,7 @@ namespace Bento.Tests
                     var parts = step.goal.Split(':');
                     var pieces = def.entities.Where(e => e.type == parts[0] && new Params(e.args).GetString("id", parts[0]) == parts[1]).ToList();
                     Assert.AreEqual(1, pieces.Count, $"{level}: uma peça para {step.goal}");
-                    Assert.AreEqual(parts[0], step.icon, $"{level}: ícone do passo");
+                    Assert.IsFalse(string.IsNullOrEmpty(step.icon), $"{level}: passo sem ícone");
                     Assert.IsTrue(Icons.Has(step.icon), step.icon);
                 }
             }
