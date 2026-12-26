@@ -12,6 +12,7 @@ namespace Bento.Mechanics
         public static void Register(MechanicRegistry registry)
         {
             registry.Register(ChallengeKinds.Race, c => MechanicBehaviour.Create<RingRace>(c, "RingRace"));
+            registry.Register(ChallengeKinds.Escape, c => MechanicBehaviour.Create<BoulderEscape>(c, "BoulderEscape"));
         }
     }
 }
