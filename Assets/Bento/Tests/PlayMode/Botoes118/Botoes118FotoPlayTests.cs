@@ -36,7 +36,7 @@ namespace Bento.Tests
             yield return null;
             app.Play(0, ViewMode.Screen);
             app.Enter(Normal);
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return new WaitForSeconds(2f);
             app.Game.Player.Frozen = true;
             var pause = app.GetComponentInChildren<PauseMenu>(true);

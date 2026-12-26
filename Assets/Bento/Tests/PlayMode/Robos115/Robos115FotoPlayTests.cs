@@ -95,7 +95,7 @@ namespace Bento.Tests
                 yield return null;
                 app2.Play(0, ViewMode.Screen);
                 app2.Enter(Level);
-                app2.Story.Advance(999f);
+                app2.Story.Advance(999f); app2.Opening.Advance(999f);
                 yield return new WaitForSeconds(2f);
                 app2.Game.Player.Frozen = true;
                 yield return new WaitForSeconds(0.5f);
@@ -108,7 +108,7 @@ namespace Bento.Tests
                 yield return null;
                 app3.Play(0, ViewMode.Screen);
                 app3.Enter("lua-1");
-                app3.Story.Advance(999f);
+                app3.Story.Advance(999f); app3.Opening.Advance(999f);
                 yield return new WaitForSeconds(2f);
                 app3.Game.Player.Frozen = true;
                 yield return new WaitForSeconds(0.5f);

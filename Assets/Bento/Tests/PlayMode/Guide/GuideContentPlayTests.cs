@@ -33,7 +33,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(levelId);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(0.3f);
                 var guide = app.GetComponentInChildren<GoalGuide>();
                 Assert.IsNotNull(guide);

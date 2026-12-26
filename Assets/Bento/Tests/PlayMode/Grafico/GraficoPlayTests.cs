@@ -45,7 +45,7 @@ namespace Bento.Tests
             yield return null;
             app.Play(0, ViewMode.Screen);
             app.Enter("floresta-1");
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return null;
             yield return null;
             var game = app.Game;

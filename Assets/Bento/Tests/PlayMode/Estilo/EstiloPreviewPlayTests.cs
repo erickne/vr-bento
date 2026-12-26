@@ -44,7 +44,7 @@ namespace Bento.Tests
                 {
                     ToyLook.Off = off;
                     app.Enter(level);
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(2f);
                     var game = app.Game;
                     game.Player.Frozen = true;

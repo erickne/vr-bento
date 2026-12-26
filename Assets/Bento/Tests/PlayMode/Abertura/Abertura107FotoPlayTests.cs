@@ -89,7 +89,7 @@ namespace Bento.Tests
                 app.Story.Advance(3f);
                 yield return null; yield return null;
                 Shot(cam, dir, tag, "4-cena");
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return null;
 
                 Object.Destroy(app.gameObject);

@@ -38,7 +38,7 @@ namespace Bento.Tests
             // BENTO_LEVEL serve só para fotografar outro nível; o teste em si vale para a floresta.
             var level = System.Environment.GetEnvironmentVariable("BENTO_LEVEL") ?? "floresta-1";
             app.Enter(level);
-            app.Story.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
+            app.Story.Advance(999f); app.Opening.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
             Assert.AreEqual(level, app.CurrentLevel);
             var completed = 0;
             app.Game.Events.Subscribe<LevelCompleted>(_ => completed++);

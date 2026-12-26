@@ -65,7 +65,7 @@ namespace Bento.Tests
                     yield return null;
                     app.Play(0, ViewMode.Screen);
                     app.Enter(level);
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(1.5f);
                     var game = app.Game;
                     if (game?.LevelRoot == null) { perLevel.Add($"{story}/{level}: sem nível"); Object.Destroy(app.gameObject); yield return null; continue; }
@@ -142,7 +142,7 @@ namespace Bento.Tests
                     yield return null;
                     app.Play(0, ViewMode.Screen);
                     app.Enter(level);
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(1.5f);
                     var game = app.Game;
                     if (game?.LevelRoot != null)
@@ -245,7 +245,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(level);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(2f);
                 var game = app.Game;
                 Vector3 eye, look;

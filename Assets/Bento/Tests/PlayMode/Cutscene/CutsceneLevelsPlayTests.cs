@@ -42,7 +42,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(def.level);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 Assert.AreEqual(def.level, app.CurrentLevel, def.id);
                 var director = app.Cutscenes;
                 director.ClockSpeed = TestClock;

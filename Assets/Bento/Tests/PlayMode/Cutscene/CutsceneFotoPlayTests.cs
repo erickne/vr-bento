@@ -68,7 +68,7 @@ namespace Bento.Tests
                         yield return null;
                         app.Play(0, ViewMode.Screen);
                         app.Enter(def.level);
-                        app.Story.Advance(999f);
+                        app.Story.Advance(999f); app.Opening.Advance(999f);
                         yield return new WaitForSeconds(1.5f);
                         var director = app.Cutscenes;
                         var near = NearSpot(def);
@@ -158,7 +158,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(def.level);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(1.5f);
                 var director = app.Cutscenes;
                 // Na partida a criança está onde a missão acabou: põe ela perto da peça da cena.

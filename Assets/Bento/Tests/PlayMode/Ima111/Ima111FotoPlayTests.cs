@@ -32,7 +32,7 @@ namespace Bento.Tests
             yield return null;
             app.Play(0, ViewMode.Screen);
             app.Enter("lago-1");
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return new WaitForSeconds(2f);
             var game = app.Game;
             var input = new ScriptedInput();
@@ -123,7 +123,7 @@ namespace Bento.Tests
             yield return null;
             app.Play(0, ViewMode.Screen);
             app.Enter("lago-1");
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return new WaitForSeconds(2f);
             var game = app.Game;
             var input = new ScriptedInput();
@@ -149,7 +149,7 @@ namespace Bento.Tests
             IEnumerator Fresh(string item, System.Action<Crab> got)
             {
                 app.Enter("lago-1");
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(1.5f);
                 game.Input = input;
                 // A fase só deixa usar o ímã; a foto libera todos os itens.

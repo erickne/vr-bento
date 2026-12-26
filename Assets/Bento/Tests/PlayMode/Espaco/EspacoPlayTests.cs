@@ -45,7 +45,7 @@ namespace Bento.Tests
 
                 app.Play(0, ViewMode.Screen);
                 app.Enter(FirstLevel);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(0.5f);
                 Assert.AreEqual(FirstLevel, app.CurrentLevel);
 

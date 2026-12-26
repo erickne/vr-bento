@@ -95,5 +95,13 @@
     {"level": "deserto-5", "kind": "outro", "text": "A fábrica parou! Chega de bicho de lata. O Ferrugem viu que o Rei Magma nunca foi amigo dele... e pediu pra ajudar. Só falta um lugar. O último.", "icons": ["paw", "robot", "villain"]},
     {"level": "vulcao-4", "kind": "intro", "text": "O coração do vulcão. É aqui que mora o Rei Magma, com as últimas engrenagens. Atravesse o rio de lava, passe pela masmorra e suba quando a maré de lava descer. Na luta, espere ele esfriar e ficar cinza. Aí, pule! Eu acredito em você!", "icons": ["villain", "gear", "jump"]},
     {"level": "vulcao-4", "kind": "outro", "text": "Você conseguiu! O Rei Magma esfriou, virou uma pedra quentinha e voltou a dormir. A fumaça sumiu, e o céu ficou azul!", "icons": ["star", "villain"]}
+  ],
+  "opening": [
+    {"clip": "abertura-1", "text": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.", "icons": ["robot", "star"]},
+    {"clip": "abertura-2", "text": "Mas uma fumaça escura agarrou a minha nave!", "icons": ["villain"]},
+    {"clip": "abertura-3", "text": "A nave caiu, e as engrenagens voaram pra todo lado!", "icons": ["gear"]},
+    {"clip": "abertura-4", "text": "Ai, ai, ai... que tombo!", "icons": ["ship"]},
+    {"clip": "abertura-5", "text": "Oi, parceiro! Olha aqui: sem as engrenagens, a nave não voa.", "icons": ["gear"]},
+    {"clip": "abertura-6", "text": "Você me ajuda a achar todas? Vamos por aqui!", "icons": ["gear", "star"]}
   ]
 }
