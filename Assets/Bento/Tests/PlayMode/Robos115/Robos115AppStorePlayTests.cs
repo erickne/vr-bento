@@ -125,10 +125,10 @@ namespace Bento.Tests
             if (bipe != null) BipeHappy(bipe);
             var scam = stage.Camera;
             scam.enabled = false;
-            scam.fieldOfView = 30f;   // paisagem: o grupo grande dentro do recorte 2048x946
+            scam.fieldOfView = 24f;   // paisagem: o grupo grande dentro do recorte 2048x946
             scam.aspect = (float)SplashW / SplashH;
             scam.transform.position = camPos;
-            scam.transform.rotation = Quaternion.LookRotation(At(0.2f, 0.98f, 0f) - camPos, Vector3.up);
+            scam.transform.rotation = Quaternion.LookRotation(At(0.2f, 1.0f, 0f) - camPos, Vector3.up);
             var seen = new System.Collections.Generic.Dictionary<string, int>();   // lista do que aparece no quadro (para achar coisas soltas)
             var planes = GeometryUtility.CalculateFrustumPlanes(scam);
             foreach (var r in stage.GetComponentsInChildren<Renderer>())
