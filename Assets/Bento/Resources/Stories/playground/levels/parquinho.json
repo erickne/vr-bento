@@ -171,7 +171,7 @@
       "y": 0.0,
       "z": -7.0,
       "yaw": 0,
-      "args": "steal=nut;speed=3;camp=6,4"
+      "args": "steal=nut;speed=3.5;camp=6,4"
     },
     { "type": "swaybridge", "x": -6.2, "y": 0, "z": -3, "yaw": 90, "args": "length=4.4" },
     { "type": "ghostbridge", "x": -6.2, "y": 0, "z": 3, "yaw": 90, "args": "length=4.4;reveal=2.5" },

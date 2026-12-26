@@ -12,7 +12,7 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class Thief : MechanicBehaviour, IBubbleTarget, IToyTarget
     {
-        private const float DefaultSpeedMps = 3.5f;
+        private const float DefaultSpeedMps = 4.1f;
         private const float AlarmRadiusM = 6f;           // a criança chegou perto: foge
         private const float RunLegM = 8f;                // corre isto e para
         private const float RestS = 2f;                  // parada para a criança alcançar

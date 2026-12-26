@@ -13,7 +13,7 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class BoulderEscape : MissionChallenge
     {
-        private const float DefaultSpeedMps = 4.2f;     // entre andar (4,1) e correr (5,5)
+        private const float DefaultSpeedMps = 4.7f;     // mais que andar (4,1); no Difícil (x1,15) ainda menos que correr (5,5)
         private const float DefaultLeadS = 1.5f;
         private const float DefaultRadiusM = 1.5f;
         private const float StartRadiusM = 2.5f;        // a criança neste raio do começo: a fuga começa

@@ -13,7 +13,7 @@ namespace Bento.Mechanics
     /// </summary>
     public sealed class ThiefChase : MissionChallenge, IBubbleTarget
     {
-        private const float DefaultSpeedMps = 3.1f;     // um pouco menos que andar: cortar caminho pega
+        private const float DefaultSpeedMps = 3.6f;     // um pouco menos que andar: cortar caminho pega
         private const float DefaultTimeS = 45f;
         private const float NoticeM = 7f;               // a criança chega a isto: ele começa a fugir
         private const float CatchM = 1.1f;              // encostar

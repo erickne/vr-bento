@@ -368,7 +368,7 @@
    "y": 1.0,
    "z": 22.0,
    "yaw": 0.0,
-   "args": "id=capuz;look=hooded;speed=3.1;time=50;reward=gear;amount=3;path=-6,7|4,3|10,-3|2,-6.5|-8,-6|-9,0"
+   "args": "id=capuz;look=hooded;speed=3.6;time=50;reward=gear;amount=3;path=-6,7|4,3|10,-3|2,-6.5|-8,-6|-9,0"
   }
  ],
  "missions": [

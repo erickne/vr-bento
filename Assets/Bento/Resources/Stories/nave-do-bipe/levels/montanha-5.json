@@ -168,7 +168,7 @@
   {
    "key": "z",
    "type": "thief",
-   "args": "steal=gear;speed=3;camp=8,-4"
+   "args": "steal=gear;speed=3.5;camp=8,-4"
   },
   {
    "key": "x",
