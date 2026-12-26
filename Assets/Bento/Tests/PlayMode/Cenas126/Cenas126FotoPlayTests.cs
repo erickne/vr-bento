@@ -14,10 +14,12 @@ namespace Bento.Tests
     /// Fotos dos filmes de história (cartão 126): três por tomada no iPad (2048x1536) e, se pedido, os quadros do vídeo
     /// (1024x768, 20 por segundo) com a hora de cada fala. Só roda com BENTO_CENAS_FOTOS=pasta.
     /// BENTO_CENAS_LISTA=abertura,cap2,...,final escolhe os filmes; BENTO_CENAS_VIDEO=cap7,final escolhe os vídeos.
+    /// BENTO_CENAS_UMA=1: uma foto só, no meio de cada tomada, em 1024x768 (folha de todas as transições).
     /// </summary>
     public class Cenas126FotoPlayTests
     {
-        private const string Story = "nave-do-bipe";
+        private const string MainStory = "nave-do-bipe", SpaceStory = "espaco";
+        private static readonly float[] Middle = { 0.5f };
         private const int VideoFps = 20;
         private static readonly float[] At = { 0.15f, 0.5f, 0.85f };
 
@@ -41,7 +43,10 @@ namespace Bento.Tests
 
         private IEnumerator Run(string dir, string id, bool video)
         {
-            if (video) Hud109Tela.SetSize(1024, 768); else Hud109Tela.SetSize(2048, 1536);
+            var one = System.Environment.GetEnvironmentVariable("BENTO_CENAS_UMA") == "1";
+            var at = one ? Middle : At;
+            var Story = id.StartsWith(Narration.TransitionPrefix + SpaceStory + "-") ? SpaceStory : MainStory;
+            if (video || one) Hud109Tela.SetSize(1024, 768); else Hud109Tela.SetSize(2048, 1536);
             for (var i = 0; i < 20; i++) yield return null;
             var levels = LevelLoader.Levels(Story);
             var app = GameApp.Create(new MemorySaveStore(), Story, levels);
@@ -63,8 +68,8 @@ namespace Bento.Tests
             var frame = 0;
             string clip = null;
             float[] starts = null;
-            var taken = new bool[16, At.Length];
-            while (opening ? app.Opening.Playing : app.Films.Playing)
+            var taken = new bool[16, at.Length];
+            while (opening ? app.Opening.Playing : app.Films.Playing && !app.Films.Holding)
             {
                 yield return null;
                 var shot = opening ? app.Opening.Shot : app.Films.Shot;
@@ -92,20 +97,17 @@ namespace Bento.Tests
                 if (starts == null || shot + 1 >= starts.Length) continue;
                 var a = starts[shot];
                 var b = starts[shot + 1];
-                for (var k = 0; k < At.Length; k++)
+                for (var k = 0; k < at.Length; k++)
                 {
-                    if (taken[shot, k] || t < a + At[k] * (b - a)) continue;
+                    if (taken[shot, k] || t < a + at[k] * (b - a)) continue;
                     taken[shot, k] = true;
                     Shoot(app, dir, $"{id}-t{shot + 1}-{k + 1}");
                     log.AppendLine($"foto {id}-t{shot + 1}-{k + 1} em {t:0.00} s");
                 }
             }
-            for (var i = 0; i < (video ? VideoFps : 12); i++)
-            {
-                if (video) Shoot(app, dir, $"{tag}-{frame++:0000}");
-                yield return null;
-            }
-            if (!video) Shoot(app, dir, $"{id}-jogo");
+            // O vídeo acaba com o filme: o que vem depois é a troca de tela do jogo, não a fase de novo.
+            for (var i = 0; i < 12; i++) yield return null;
+            if (!video && !one) Shoot(app, dir, $"{id}-jogo");
             log.AppendLine($"acabou: congelado={app.Game.Player.Frozen} quadros={frame}");
             for (var i = 0; i < 30; i++) yield return null;
             log.AppendLine($"1,5 s depois: congelado={app.Game.Player.Frozen}");

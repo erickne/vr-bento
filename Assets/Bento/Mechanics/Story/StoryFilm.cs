@@ -18,6 +18,9 @@ namespace Bento.Mechanics
         public const float SkipAfterSeconds = 2f;
         private const float VoiceTailS = 0.6f;     // respiro depois da última fala antes do corte
         private const float ReturnS = 1.2f;        // mistura de volta para a câmera do jogo
+        private const float OverrunS = 5f;          // passou disto do tempo planejado: o filme se encerra sozinho
+        private const float StuckS = 15f;           // tela nunca ficou pronta: desiste depois disto além do planejado
+        private const float HoldMaxS = 3f;          // segurando o último quadro: quem pediu tem este tempo para cobrir
         private const float BarsInS = 0.5f;
         private const float FovDeg = 48f;
         private const float CamPadM = 0.5f;        // a câmera fica este tanto antes de uma parede
@@ -35,6 +38,8 @@ namespace Bento.Mechanics
         private readonly IntroClock _clock = new IntroClock();
         private FilmScript _script;
         private Action _done;
+        private bool _holdEnd, _holding;
+        private float _wall, _holdT;
         private float[] _starts = Array.Empty<float>();
         private float _duration;
         private int _shot = -1;
@@ -77,6 +82,8 @@ namespace Bento.Mechanics
         public string Id { get; private set; } = "";
         /// <summary>A câmera já está voltando para o jogo.</summary>
         public bool Returning => Playing && _returning;
+        /// <summary>Acabou e segura o último quadro, esperando a troca de tela cobrir (Play com holdEnd).</summary>
+        public bool Holding => Playing && _holding;
         /// <summary>Algum personagem fala agora: a música abaixa.</summary>
         public bool Talking => Playing && _talk != null && _talk.Talking;
         /// <summary>É o Bipe quem fala agora (a antena dele pisca).</summary>
@@ -138,7 +145,13 @@ namespace Bento.Mechanics
         }
 
         /// <summary>Começa o filme na fase já aberta; done roda quando a câmera voltou (também se for pulado).</summary>
-        public bool Play(string story, NarrationFilm film, FilmScript script, Action done)
+        public bool Play(string story, NarrationFilm film, FilmScript script, Action done) => Play(story, film, script, done, false);
+
+        /// <summary>
+        /// Como Play; com holdEnd o fim (ou o pulo) não volta para o jogo: segura o último quadro (sem HUD, criança parada)
+        /// e chama done, para quem chamou cobrir com a troca de tela e parar o filme (Stop) por baixo dela.
+        /// </summary>
+        public bool Play(string story, NarrationFilm film, FilmScript script, Action done, bool holdEnd)
         {
             if (Playing || script == null || film == null || _game?.Player?.Body == null || _game.LevelRoot == null) return false;
             _rocket = _game.LevelRoot.GetComponentInChildren<Rocket>();
@@ -147,6 +160,9 @@ namespace Bento.Mechanics
             script.Film = this;
             Id = film.id ?? "";
             _done = done;
+            _holdEnd = holdEnd;
+            _holding = false;
+            _wall = 0f;
             _talk.Load(story, film.lines, script.Shots, ClipLoader);
             _starts = new float[script.Shots + 1];
             for (var i = 0; i < script.Shots; i++)
@@ -167,7 +183,7 @@ namespace Bento.Mechanics
             catch (Exception e)
             {
                 // Roteiro quebrado não segura a criança: o filme some e a fase segue.
-                Debug.LogException(e);
+                Broke("montar", e);
                 _done = null;
                 Teardown();
                 Finish();
@@ -179,9 +195,9 @@ namespace Bento.Mechanics
         /// <summary>Pula o resto (só depois de SkipAfterSeconds); volta para o jogo.</summary>
         public void Skip()
         {
-            if (!Playing || _returning || _clock.Time < SkipAfterSeconds) return;
+            if (!Playing || _returning || _holding || _clock.Time < SkipAfterSeconds) return;
             Skipped = true;
-            BeginReturn();
+            End();
         }
 
         /// <summary>Para tudo na hora, sem chamar done (o App saiu da fase).</summary>
@@ -252,6 +268,13 @@ namespace Bento.Mechanics
         private void Update()
         {
             if (!Playing) return;
+            if (_holding)
+            {
+                // Ninguém cobriu a tempo: para sozinho (a criança nunca fica presa num quadro parado).
+                _holdT += UnityEngine.Time.unscaledDeltaTime;
+                if (_holdT >= HoldMaxS) Stop();
+                return;
+            }
             var frame = _game.Input != null ? _game.Input.Frame : default;
             var pressed = frame.JumpPressed && !_wasDown;
             _wasDown = frame.JumpPressed;
@@ -262,18 +285,26 @@ namespace Bento.Mechanics
                 if (_returnT >= ReturnS) Finish();
                 return;
             }
+            _wall += UnityEngine.Time.unscaledDeltaTime;
+            if (_wall > _duration + StuckS) { Broke("tela nunca ficou pronta", null); End(); return; }
             var step = _clock.Tick(UnityEngine.Time.deltaTime, IntroClock.ScreenReady && _game.Camera?.Camera != null && _game.Camera.Camera.isActiveAndEnabled);
-            if (!_clock.Started) return;
+            if (!_clock.Started)
+            {
+                // A primeira tomada já se arruma na cobertura da troca de tela: nenhum quadro de jogo antes do filme.
+                if (_shot < 0) { try { Cut(0); _script.Tick(0, 0f, 0f); } catch (Exception e) { Broke("primeiro quadro", e); End(); } }
+                return;
+            }
             if (pressed) Skip();
-            if (_returning) return;
+            if (_returning || _holding) return;
+            if (_clock.Time > _duration + OverrunS) { Broke("passou do tempo", null); End(); return; }
             try { Tick(step); }
-            catch (Exception e) { Debug.LogException(e); BeginReturn(); }
+            catch (Exception e) { Broke("tomada", e); End(); }
         }
 
         private void Tick(float dt)
         {
             var t = _clock.Time;
-            if (t >= _duration) { BeginReturn(); return; }
+            if (t >= _duration) { End(); return; }
             var shot = Mathf.Clamp(Array.FindLastIndex(_starts, s => s <= t), 0, _script.Shots - 1);
             if (shot != _shot) Cut(shot);
             var u = t - _starts[shot];
@@ -328,7 +359,8 @@ namespace Bento.Mechanics
                 cam.fieldOfView = Mathf.Lerp(FovDeg, _savedFov, Mathf.SmoothStep(0f, 1f, k));
                 return;
             }
-            if (!_clock.Started || _shot < 0) return;
+            if (_shot < 0) return;
+            if (_holding) { cam.fieldOfView = FovDeg; cam.transform.SetPositionAndRotation(_last.position, _last.rotation); return; }
             var shaken = CutsceneCamera.Widen(_pose, _subject, cam.aspect);
             if (_shakeLeft > 0f)
             {
@@ -340,7 +372,7 @@ namespace Bento.Mechanics
             cam.fieldOfView = FovDeg;
             cam.transform.SetPositionAndRotation(shaken.position, shaken.rotation);
             try { Act(); _script.Late(cam); }
-            catch (Exception e) { Debug.LogException(e); BeginReturn(); return; }
+            catch (Exception e) { Broke("câmera", e); End(); return; }
             Ties(cam);
         }
 
@@ -367,6 +399,32 @@ namespace Bento.Mechanics
         }
 
         // ---------- fim ----------
+
+        // O fim de sempre (acabou, pulou, quebrou, passou do tempo): segura o quadro para a troca de tela, ou volta ao jogo.
+        private void End()
+        {
+            if (_returning || _holding) return;
+            if (!_holdEnd) { BeginReturn(); return; }
+            _holding = true;
+            _holdT = 0f;
+            _talk.Stop();
+            foreach (var e in _emotes) e.Destroy();
+            _emotes.Clear();
+            _skip?.Show(false);
+            var done = _done;
+            _done = null;
+            try { done?.Invoke(); }
+            catch (Exception e) { Broke("depois do filme", e); Stop(); }
+        }
+
+        // Registra o problema (nunca relança): o filme se encerra pelo caminho do pulo.
+        private void Broke(string where, Exception e)
+        {
+            var line = $"filme {Id} quebrou ({where}): {e?.GetType().Name} {e?.Message}";
+            DebugCapture.Info(line);
+            if (e != null) Debug.LogWarning(line + "\n" + e.StackTrace);
+            else Debug.LogWarning(line);
+        }
 
         private void BeginReturn()
         {
@@ -428,6 +486,7 @@ namespace Bento.Mechanics
         {
             Playing = false;
             _returning = false;
+            _holding = false;
             _shot = -1;
             _frame?.Destroy();
             _frame = null;
@@ -629,7 +688,7 @@ namespace Bento.Mechanics
         /// assunto, o fundo mais longe (céu, árvores), não o paredão. across: eixo dos atores (olhar de lado); facing:
         /// para onde os atores olham (a câmera vê o rosto deles).
         /// </summary>
-        public Vector3 SkyDir(Vector3 center, Vector3 across, float needM, Vector3 facing = default, bool solid = false)
+        public Vector3 SkyDir(Vector3 center, Vector3 across, float needM, Vector3 facing = default, bool solid = false, float facingWeight = 80f)
         {
             const int Samples = 24;
             const float BackMaxM = 90f;
@@ -644,7 +703,7 @@ namespace Bento.Mechanics
                 var back = Reach(from, behind, BackMaxM);
                 var score = back + (room >= needM ? 60f : room * 4f);
                 if (across.sqrMagnitude > 0f) score -= Mathf.Abs(Vector3.Dot(d, across.normalized)) * 25f;
-                if (facing.sqrMagnitude > 0f) score += Mathf.Min(0.5f, Vector3.Dot(d, facing.normalized)) * 80f;
+                if (facing.sqrMagnitude > 0f) score += Mathf.Min(0.5f, Vector3.Dot(d, facing.normalized)) * facingWeight;
                 if (score > bestScore) { bestScore = score; best = d; }
             }
             return best;

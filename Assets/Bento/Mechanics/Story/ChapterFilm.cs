@@ -15,6 +15,8 @@ namespace Bento.Mechanics
         protected const float CloseHeroM = 1.75f;
         /// <summary>Do pivô do Bipe ao rosto (m).</summary>
         protected const float BipeFaceUpM = 0.3f;
+        /// <summary>Quanto a câmera dos dois prefere ficar do lado do caminho (o resto é o fundo aberto atrás deles).</summary>
+        protected const float FacingWeight = 30f;
 
         /// <summary>Onde o herói fica (no chão).</summary>
         protected Vector3 HeroAt;
@@ -52,7 +54,7 @@ namespace Bento.Mechanics
             Ahead = ahead ?? FilmKit.Flat(GearAt - HeroAt, away);
             Right = Vector3.Cross(Vector3.up, Ahead);
             BipeAt = Film.Ground(HeroAt + Right * 0.95f + Ahead * 0.25f) + Vector3.up * 0.8f;
-            CamDir = Film.SkyDir(Pair, Right, 4f, Ahead, true);
+            CamDir = Film.SkyDir(Pair, Right, 4f, Ahead, true, FacingWeight);   // pouco peso: o fundo aberto (céu) manda mais que o caminho
             PlacePair(Ahead);
         }
 

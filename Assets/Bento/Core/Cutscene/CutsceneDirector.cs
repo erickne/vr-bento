@@ -484,12 +484,19 @@ namespace Bento.Core
             }
 
             _t += step;
+            // Cartão 126: cena que trava (tela que nunca fica pronta, relógio parado) ou quebra sai pelo caminho do pulo.
+            _wallT += Time.unscaledDeltaTime;
+            if (!_def.hold && _wallT > _duration + StuckSeconds) { Broke("passou do tempo", null); End("passou do tempo"); LeaveScene(); return; }
             _frame?.Show(_t / FrameInSeconds);
             if (_shakeLeft > 0f) _shakeLeft -= step;
             if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { End("pulada pelo botão " + _skipBy); LeaveScene(); return; }
-            RunActions();
-            RunMood();
-            StepEmotes(step);
+            try
+            {
+                RunActions();
+                RunMood();
+                StepEmotes(step);
+            }
+            catch (System.Exception e) { Broke("tomada", e); End("quebrou"); LeaveScene(); return; }
             if (_t < _duration) return;
             if (!_def.hold) { End("acabou"); LeaveScene(); return; }
             // Hold: o relógio da cena para no fim (a última tomada fica como está) e a espera conta à parte.
@@ -497,6 +504,17 @@ namespace Bento.Core
             _holding = true;
             _holdAge += step;
             _holdT = HoldBlocked != null && HoldBlocked() ? 0f : _holdT + step;
+        }
+
+        private float _wallT;
+        /// <summary>Tempo além do planejado (s, relógio de verdade) em que uma cena sem hold se encerra sozinha.</summary>
+        private const float StuckSeconds = 15f;
+
+        private void Broke(string where, System.Exception e)
+        {
+            var line = $"cena {_def?.id} quebrou ({where}): {e?.GetType().Name} {e?.Message}";
+            DebugCapture.Info(line);
+            Debug.LogWarning(e != null ? line + "\n" + e.StackTrace : line);
         }
 
         private void LateUpdate()
@@ -544,6 +562,7 @@ namespace Bento.Core
             _beganFrame = Time.frameCount;
             PlayedCount++;
             _t = 0f;
+            _wallT = 0f;
             _holding = false;
             _holdT = 0f;
             _holdAge = 0f;
