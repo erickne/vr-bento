@@ -54,6 +54,9 @@ namespace Bento.Tests
             Shoot(app, dir, "hud-um-perdido");
 
             // A seta grande em cima do alvo, com o robô parado embaixo dela.
+            // Alvo que não some quando a criança chega (uma zona, como a saída): a seta fica em cima dela e do robô.
+            game.Events.Publish(new MissionStepStarted { Goal = "zone:*" });
+            yield return new WaitForSeconds(0.6f);
             var guide = app.GetComponentInChildren<GoalGuide>(true);
             for (var i = 0; i < 90 && (guide == null || guide.Target == null); i++) yield return null;
             if (guide == null || guide.Target == null) { log.AppendLine("sem alvo para a seta"); File.WriteAllText(Path.Combine(dir, "seta.txt"), log.ToString()); yield break; }
