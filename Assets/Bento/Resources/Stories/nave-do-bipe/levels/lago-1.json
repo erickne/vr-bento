@@ -387,6 +387,14 @@
    "z": -4.0,
    "yaw": 0,
    "args": "w=8;d=2.4;look=wood;rail=true;posts=true"
+  },
+  {
+   "type": "chase",
+   "x": -34.0,
+   "y": 1.0,
+   "z": -28.0,
+   "yaw": 0.0,
+   "args": "id=caranguejo;look=crab;speed=3.1;time=45;reward=nut;amount=5;path=8,1|14,-1|8,-3.5|-2,-3|-10,-2|-8,2|0,4"
   }
  ],
  "missions": [
@@ -394,9 +402,9 @@
    "id": "andar",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 4,
-     "icon": "nut"
+     "goal": "chase:caranguejo",
+     "count": 1,
+     "icon": "chase"
     }
    ]
   },

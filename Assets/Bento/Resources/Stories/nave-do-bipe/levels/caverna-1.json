@@ -496,6 +496,14 @@
    "z": -19.0,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "escape",
+   "x": -39.0,
+   "y": 8.0,
+   "z": 14.0,
+   "yaw": 0.0,
+   "args": "id=pedra;speed=4.6;lead=1.5;r=1.5;path=0,0,6|0,0,0|0,-1,-5|0,-5,-19|-1,-8,-30|-3,-8,-36"
   }
  ],
  "missions": [
@@ -553,9 +561,9 @@
    "id": "nave",
    "steps": [
     {
-     "goal": "collect:gear",
-     "count": 2,
-     "icon": "gear"
+     "goal": "escape:pedra",
+     "count": 1,
+     "icon": "escape"
     },
     {
      "goal": "zone:nave",

@@ -141,13 +141,13 @@ namespace Bento.Tests
             ViewMode? asked = null;
             screen.PlayRequested += (_, m) => asked = m;
             yield return null;
-            Assert.IsTrue(screen.ViewButton.Button.gameObject.activeInHierarchy, "o botão de vista aparece sempre");
+            // Cartão 127: a vista se troca na área dos pais (botões de câmera do perfil), não mais no título.
             Assert.AreEqual(ViewMode.Screen, screen.View);
-            Assert.AreEqual("robot-back", screen.ViewButton.IconName);
-
-            screen.ViewButton.Button.onClick.Invoke();
+            screen.Parents.Open();
+            Assert.IsTrue(screen.Parents.ViewButtons[0].gameObject.activeInHierarchy, "as opções de câmera aparecem sempre");
+            screen.Parents.ViewButtons[1].onClick.Invoke();
             Assert.AreEqual(ViewMode.FirstPerson, screen.View);
-            Assert.AreEqual("eye", screen.ViewButton.IconName);
+            screen.Parents.Close();
             screen.PlayButton.onClick.Invoke();
             Assert.AreEqual(ViewMode.FirstPerson, asked);
 
@@ -163,9 +163,12 @@ namespace Bento.Tests
             screen.Select(0);
             Assert.AreEqual(ViewMode.FirstPerson, screen.View);
 
-            // Sem óculos (iPad) o botão de vista continua lá.
+            // Sem óculos (iPad) as opções de câmera continuam lá, sem a do óculos.
             screen.ShowGoggles = false;
-            Assert.IsTrue(screen.ViewButton.Button.gameObject.activeInHierarchy);
+            screen.Parents.Open();
+            Assert.IsTrue(screen.Parents.ViewButtons[1].gameObject.activeInHierarchy);
+            Assert.IsFalse(screen.Parents.ViewButtons[2].gameObject.activeInHierarchy);
+            screen.Parents.Close();
 
             // Reabrir a abertura com o mesmo save traz a escolha de volta.
             Object.Destroy(screen.gameObject);
@@ -174,7 +177,7 @@ namespace Bento.Tests
             yield return null;
             Assert.AreEqual(0, again.Slot);
             Assert.AreEqual(ViewMode.FirstPerson, again.View);
-            Assert.AreEqual("eye", again.ViewButton.IconName);
+            Assert.AreEqual(ViewMode.FirstPerson, again.View);
         }
 
         [UnityTest]
@@ -243,7 +246,7 @@ namespace Bento.Tests
             try
             {
                 yield return null;
-                app.Title.ShowGoggles = false; // como no iPad: o botão de vista fica no canto, onde mora o pulo
+                app.Title.ShowGoggles = false; // como no iPad
                 var plays = 0;
                 app.Title.PlayRequested += (_, __) => plays++;
                 var touch = app.GetComponentInChildren<TouchInput>(true);
@@ -258,15 +261,10 @@ namespace Bento.Tests
                 Assert.AreEqual(0, plays, "não pode começar a jogar");
                 Assert.IsTrue(app.Title.Visible);
 
-                // Toque no botão de vista, que fica na mesma região: troca a vista e só isso.
-                var before = app.Title.View;
-                var rect = app.Title.ViewButton.Rect;
-                var at = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
-                yield return Tap(screen, 2, at, () => { if (app.Game.Input.Frame.JumpPressed) jumps++; });
+                // Cartão 127: o título não tem mais botão de vista no canto; o toque ali não faz nada.
                 Assert.AreEqual(0, jumps);
                 Assert.AreEqual(0, plays);
                 Assert.IsTrue(app.Title.Visible);
-                Assert.AreNotEqual(before, app.Title.View, "o toque no botão de vista troca a vista");
             }
             finally
             {

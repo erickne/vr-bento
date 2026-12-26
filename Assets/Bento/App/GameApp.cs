@@ -17,7 +17,6 @@ namespace Bento.App
         private const string AlbumPrefix = "album:";
         /// <summary>A nave pousada: base calma, fora da lista de fases.</summary>
         public const string HubLevel = "nave";
-        private const float DifficultyScale = 0.55f;     // 3 botões de 300 px num espaço de 600x180
         private const float SecondsBeforeRetry = 1.2f;   // pausa entre perder o último coração e recomeçar a fase
         private const float SavedGroundProbeM = 30f;     // quanto abaixo do ponto de volta salvo ainda conta como chão
         private const float SavedGroundLiftM = 1f;       // o raio parte um pouco acima do ponto (pés no chão)
@@ -50,7 +49,11 @@ namespace Bento.App
         private LevelBrief _brief;
         private TitleScreen _title;
         private Lives _lives;
-        private DifficultyPicker _difficulty;
+        // Cartão 127: depois do perfil vêm a dificuldade (só na primeira vez) e a historinha (só com duas ou mais).
+        private DifficultyScreen _difficultyScreen;
+        private StoryScreen _storyScreen;
+        private int _pendingSlot;
+        private ViewMode _pendingMode;
         private System.IDisposable _outOfLives;
         private string _levelId;
         // Última fase da historinha em que a criança esteve: é para ela que o mapa volta (a nave não conta).
@@ -102,6 +105,10 @@ namespace Bento.App
 
         public GameContext Game { get; private set; }
         public TitleScreen Title => _title;
+        /// <summary>Escolha da dificuldade depois do perfil (cartão 127).</summary>
+        public DifficultyScreen DifficultyScreen => _difficultyScreen;
+        /// <summary>Escolha da historinha depois do perfil (cartão 127).</summary>
+        public StoryScreen StoryScreen => _storyScreen;
         public WorldMap Map => _map;
         public AlbumScreen Album => _album;
         public StoryCard Story => _storyCard;
@@ -227,16 +234,14 @@ namespace Bento.App
 
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
-            _title.PlayRequested += (slot, mode) => Cover(TransitionKind.Menu, () => Play(slot, mode));
+            _title.PlayRequested += AskBeforePlay;
             _title.FilmRequested += () => Cover(TransitionKind.Cut, ReplayOpening);
             _title.FilmList = CinemaList;
             _title.FilmChosen += id => Cover(TransitionKind.Cut, () => ReplayCinema(id));
             _title.StoryChanged += story => _title.ShowFilm = HasOpening(story);
             _title.ShowFilm = HasOpening(_storyForced ? _story : _title.Story);
             if (!_storyForced) _title.SetStories(StoryCatalog.Listed());
-            _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
-            // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
-            _difficulty.transform.localScale = Vector3.one * DifficultyScale;
+            BuildChoices();
             // A lojinha abre por cima do título (cartão 116): ele para de ouvir o joystick e de desenhar o palco.
             _shop = ShopScreen.Create(Game, _store, transform);
             _title.ShopRequested += () => Cover(TransitionKind.Menu, () =>
@@ -245,7 +250,7 @@ namespace Bento.App
                 _shop.Show(_title.Slot, _storyForced ? _story : _title.Story);
             });
             _shop.Closed += () => { _title.SetCovered(false); _title.Refresh(); };
-            _title.Blocked = () => _difficulty.GuideOpen || _shop.Visible;
+            _title.Blocked = () => _difficultyScreen.Visible || _storyScreen.Visible || _shop.Visible;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
@@ -418,9 +423,8 @@ namespace Bento.App
                 // A passagem é do jogo, não do toque: se outra troca anda, ela acaba na hora e esta começa.
                 Game.TransitForce(TransitionKind.Iris, move == 1 ? (System.Action)EnterSecret : LeaveSecret, PlayerFocus(), PlayerFocus);
             }
-            if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             // Entrada de chefão: some o HUD e os botões do toque (fica só a pausa e o convite); volta no "vai" e se a cena abortar.
-            var cinema = _cutscene.CustomPlaying && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
+            var cinema = _cutscene.Playing && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
             if (_hud != null) _hud.Cinema = cinema;
             if (_touch != null) _touch.Cinema = cinema;
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
@@ -428,7 +432,7 @@ namespace Bento.App
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
             _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking;
-            _bipe.Talking = _narration.Busy || _cutscene.Talking || _opening.BipeTalking || _films.BipeTalking;
+            _bipe.Talking = _narration.Busy || _cutscene.BipeTalking || _opening.BipeTalking || _films.BipeTalking;
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
             {
@@ -442,6 +446,53 @@ namespace Bento.App
 
         private void OnApplicationPause(bool paused) { if (paused) _clock?.Flush(); }
         private void OnApplicationQuit() => _clock?.Flush();
+
+        // As duas telas de escolha entre o perfil e o mapa. Voltar de qualquer uma leva ao título.
+        private void BuildChoices()
+        {
+            _difficultyScreen = DifficultyScreen.Create(Game, _store, transform);
+            _storyScreen = StoryScreen.Create(Game, transform);
+            // Cada cartão pede a fala dele (o nome); sem a gravação, nada toca (Voice.Line devolve null).
+            _difficultyScreen.CardTapped += level =>
+            {
+                var line = DifficultyScreen.VoiceLine(level);
+                if (Voice.Line(line) != null) _voice.Say(line, false);
+            };
+            _storyScreen.CardTapped += id =>
+            {
+                var line = StoryScreen.VoiceLine(id);
+                if (Voice.Line(line) != null) _voice.Say(line, false);
+            };
+            _difficultyScreen.Confirmed += _ => AfterDifficulty();
+            _difficultyScreen.Cancelled += () => Cover(TransitionKind.MenuBack, _difficultyScreen.Hide);
+            _storyScreen.Chosen += id => Cover(TransitionKind.Menu, () =>
+            {
+                _title.SelectStory(id);
+                Play(_pendingSlot, _pendingMode);
+            });
+            _storyScreen.Cancelled += () => Cover(TransitionKind.MenuBack, _storyScreen.Hide);
+        }
+
+        // Jogar no título: perfil que nunca escolheu a dificuldade escolhe agora; depois, a historinha.
+        private void AskBeforePlay(int slot, ViewMode mode)
+        {
+            _pendingSlot = slot;
+            _pendingMode = mode;
+            if (!Difficulty.Chosen(_store, slot)) { Cover(TransitionKind.Menu, () => _difficultyScreen.Show(slot)); return; }
+            if (AsksStory) { Cover(TransitionKind.Menu, ShowStories); return; }
+            Cover(TransitionKind.Menu, () => Play(slot, mode));
+        }
+
+        private void AfterDifficulty() => Cover(TransitionKind.Menu, () =>
+        {
+            _difficultyScreen.Hide();
+            if (AsksStory) ShowStories();
+            else Play(_pendingSlot, _pendingMode);
+        });
+
+        private bool AsksStory => !_storyForced && _title.Stories.Length >= 2;
+
+        private void ShowStories() => _storyScreen.Show(_title.Stories, _title.Story);
 
         private void ShowTitle()
         {
@@ -480,7 +531,8 @@ namespace Bento.App
         public void Play(int slot, ViewMode mode)
         {
             _slot = slot;
-            _difficulty.SetSlot(slot);
+            _difficultyScreen.Hide();
+            _storyScreen.Hide();
             SetLevelLights(true);
             _title.Hide();
             _cameras.Switch(mode);
@@ -818,7 +870,7 @@ namespace Bento.App
             _cutscene.UseLevel(def.id == HubLevel ? "" : def.id, _level);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
-            if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
+            if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.RestoreSaved(saved.mission, saved.step);
             _brief?.Dispose();
             _brief = new LevelBrief(Game, _level, _missions, Difficulty.Load(_store, _slot));
             _brief.SetHearts(_lives.Left, _lives.Max);
@@ -998,7 +1050,7 @@ namespace Bento.App
                 Game.Player.Frozen = true;
                 _hud.SetVisible(false);
                 // Cartão 126: o final em 3D na própria fase (a nave consertada, os amigos, a decolagem); sem ele, o cartão desenhado.
-                var final = _narration.Book.Film(StoryFilms.Final);
+                var final = _narration.Book.Film(StoryFilms.FinalOf(_story));
                 if (final != null && PlayFilm(final, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)))) return;
                 _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)));
             });

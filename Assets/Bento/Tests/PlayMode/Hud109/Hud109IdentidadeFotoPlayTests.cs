@@ -50,7 +50,7 @@ namespace Bento.Tests
                 app.Title.Parents.Close();
                 yield return null;
 
-                app.Title.PlayButton.onClick.Invoke();
+                app.Play(app.Title.Slot, ViewMode.Screen); // cartão 127: o jogar do título agora pergunta dificuldade e historinha antes
                 yield return new WaitForSeconds(1.2f);
                 Shot(cam, dir, screen.Name, "mapa");
 

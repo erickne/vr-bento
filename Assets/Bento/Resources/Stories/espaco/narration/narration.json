@@ -21,15 +21,25 @@
     {"level": "doces-3", "kind": "outro", "text": "Pegamos tudo! Aperte o cinto: próxima parada, a minha casa!", "icons": ["home"]}
   ],
   "films": [
+    {"id": "espaco-final", "level": "", "cast": ["heroi", "bipe", "alienkid", "tinbaby", "bunny", "tinfrog"], "shots": [
+      {"preset": "pouso", "camera": "aberto", "look": "nave", "seconds": 4.5},
+      {"preset": "festa", "camera": "aberto", "look": "elenco", "seconds": 5.0},
+      {"preset": "conversa", "camera": "close", "look": "elenco", "seconds": 3.0},
+      {"preset": "festa", "camera": "dois", "look": "elenco", "seconds": 3.5}
+    ], "lines": [
+      {"clip": "espaco-final-01-bipe", "speaker": "bipe", "shot": 2, "text": "Chegamos! Este é o Planeta Parafuso, a minha casa! Olha quanta gente esperando! Obrigado por nunca desistir de mim.", "icons": ["home", "friends", "heart"]},
+      {"clip": "espaco-final-02-heroi", "speaker": "heroi", "shot": 3, "text": "Você é o melhor amigo do universo, Bipe!", "icons": ["heart", "star"]},
+      {"clip": "espaco-final-03-bipe", "speaker": "bipe", "shot": 4, "text": "Quer viver tudo de novo?", "icons": ["star"]}
+    ]},
     {"id": "transicao-espaco-01-02-saida", "level": "lua-1", "cast": ["heroi", "bipe"], "shots": [
       {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 4.5}
     ], "lines": [
-      {"clip": "transicao-espaco-01-02-01-bipe", "speaker": "bipe", "shot": 1, "text": "O farol da nave acendeu! Agora, combustível.", "icons": []}
+      {"clip": "transicao-espaco-01-02-01-bipe", "speaker": "bipe", "shot": 1, "text": "O farol da nave acendeu! Agora, combustível.", "icons": ["ship"]}
     ]},
     {"id": "transicao-espaco-01-02-entrada", "level": "marte-1", "cast": ["heroi", "bipe", "tinbaby"], "shots": [
       {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 4.5}
     ], "lines": [
-      {"clip": "transicao-espaco-01-02-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ei! Alguma coisa pulou da nave!", "icons": []},
+      {"clip": "transicao-espaco-01-02-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ei! Alguma coisa pulou da nave!", "icons": ["ship"]},
       {"clip": "transicao-espaco-01-02-03-bipe", "speaker": "bipe", "shot": 1, "text": "Um latinha escondido! Ele veio junto!", "icons": []}
     ]},
     {"id": "transicao-espaco-02-03-saida", "level": "marte-1", "cast": ["heroi", "bipe"], "shots": [

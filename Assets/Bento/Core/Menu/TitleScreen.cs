@@ -6,7 +6,11 @@ using UnityEngine.UI;
 
 namespace Bento.Core
 {
-    /// <summary>Primeira tela, sem texto: jogar, três perfis, botão de vista, botão do óculos e a engrenagem dos pais.</summary>
+    /// <summary>
+    /// Primeira tela, sem texto (cartão 127: só o essencial): três perfis, jogar, filme, lojinha e a engrenagem dos pais.
+    /// Vista, óculos e dificuldade moraram aqui; agora a vista e o óculos ficam na área dos pais, a dificuldade e a
+    /// historinha são perguntadas depois do perfil (DifficultyScreen, StoryScreen).
+    /// </summary>
     public sealed class TitleScreen : MonoBehaviour
     {
         private const int ProfileCount = ParentsPanel.ProfileCount;
@@ -23,15 +27,9 @@ namespace Bento.Core
         /// <summary>O botão de jogar chega quicando depois do palco.</summary>
         private const float PlayPopDelay = 1.1f;
         private const float PlayPopSeconds = 0.5f;
-        /// <summary>Lugar livre embaixo dos pedestais (o seletor de dificuldade de outro cartão).</summary>
+        /// <summary>Lugar livre embaixo dos pedestais (já foi da dificuldade; fica livre para outro controle).</summary>
         private static readonly Vector2 ExtraSlotPx = new Vector2(600f, 180f);
         private const float ExtraSlotUpPx = 102f;
-        private const float GogglesWidthPx = 210f;
-        private const float GogglesHeightPx = 130f;
-        // Botão de vista: no canto de baixo à direita; com o óculos visível, fica à esquerda dele.
-        private static readonly Vector2 ViewPx = new Vector2(170f, 130f);
-        private static readonly Vector2 CornerAtPx = new Vector2(-150f, 105f);
-        private const float ViewGapPx = 40f;
         // Botão da lojinha: no alto, à esquerda da engrenagem (o céu ali está livre), com as porcas e as engrenagens do perfil ao lado do desenho.
         private const float ShopOrbPx = 150f;               // mesma classe dos botões redondos do título
         private static readonly Vector2 ShopPillPx = new Vector2(250f, 130f);
@@ -50,12 +48,6 @@ namespace Bento.Core
         /// <summary>O eixo precisa passar daqui para trocar de perfil e voltar abaixo de AxisRelease para trocar de novo.</summary>
         private const float AxisPush = 0.5f;
         private const float AxisRelease = 0.3f;
-        /// <summary>Seletor de historinhas (só com duas ou mais): botões redondos no alto, no meio.</summary>
-        private const float StoryPx = 130f;
-        private const float StoryGapPx = 40f;
-        private const float StoryDownPx = 110f;
-        private const float StoryRingPx = 28f;
-
         /// <summary>Quanto dura o clarear da tela na entrada (s), depois que o primeiro quadro já apareceu parado.</summary>
         private const float FadeInSeconds = 0.35f;
         /// <summary>A cor do fundo do logo do Unity: a tela sai dele sem piscar.</summary>
@@ -84,9 +76,6 @@ namespace Bento.Core
         // Relógio da entrada (botão de jogar e clarear): só anda quando a tela aparece de verdade.
         private readonly IntroClock _playClock = new IntroClock();
         private Image _fade;
-        private Image _gogglesBack;
-        private Image _gogglesRing;
-        private ViewButton _view;
         private Image _gearFill;
         private Image _shopBack, _shopRing;
         private Text _shopNuts, _shopGears;
@@ -95,15 +84,13 @@ namespace Bento.Core
         private bool _gearHeld;
         private float _gearTime;
         private bool _axisArmed = true, _yArmed = true;
-        private bool _jumpWasDown, _toolWasDown;
+        private bool _jumpWasDown;
         private StoryInfo[] _stories = Array.Empty<StoryInfo>();
-        private RectTransform _storyRow;
-        private Image[] _storyRing = Array.Empty<Image>();
 
         /// <summary>Historinha escolhida (id do story.json).</summary>
         public string Story { get; private set; } = StoryCatalog.Default;
-        /// <summary>Botão de cada historinha, na ordem de SetStories; vazio com uma historinha só.</summary>
-        public Button[] StoryButtons { get; private set; } = Array.Empty<Button>();
+        /// <summary>As historinhas que a criança pode escolher (a escolha é feita na StoryScreen, depois do perfil).</summary>
+        public StoryInfo[] Stories => _stories;
         /// <summary>A criança trocou de historinha (id novo).</summary>
         public event Action<string> StoryChanged;
         /// <summary>Perfil escolhido (0 a 2).</summary>
@@ -112,8 +99,6 @@ namespace Bento.Core
         public bool Goggles { get; private set; }
         /// <summary>Vista de tela escolhida pelo perfil (Screen ou FirstPerson); o óculos ligado vale no lugar dela.</summary>
         public ViewMode View { get; private set; } = ViewMode.Screen;
-        /// <summary>Botão de vista (para testes).</summary>
-        public ViewButton ViewButton => _view;
         /// <summary>Verdadeiro com a tela visível.</summary>
         public bool Visible => _canvas != null && _canvas.gameObject.activeSelf;
         /// <summary>Slot e modo de visão escolhidos quando a criança aperta jogar.</summary>
@@ -142,31 +127,27 @@ namespace Bento.Core
         public Button ShopButton { get; private set; }
         /// <summary>Botão de jogar (para testes).</summary>
         public Button PlayButton { get; private set; }
-        /// <summary>Botão do óculos (para testes).</summary>
-        public Button GogglesButton { get; private set; }
         /// <summary>Botão de cada perfil (para testes).</summary>
         public Button[] ProfileButtons { get; } = new Button[ProfileCount];
         /// <summary>Área dos pais (para testes).</summary>
         public ParentsPanel Parents => _parents;
         /// <summary>Quando devolve verdadeiro, o joystick não mexe na tela (há uma explicação na frente).</summary>
         public System.Func<bool> Blocked { get; set; }
-        /// <summary>Lugar livre de 420x110 px embaixo dos pedestais, para outro controle (dificuldade).</summary>
+        /// <summary>Lugar livre de 600x180 px embaixo dos pedestais, para outro controle (hoje vazio).</summary>
         public RectTransform ExtraSlot { get; private set; }
         /// <summary>O palco 3D de fundo (para testes).</summary>
         public TitleStage Stage => _stage;
         /// <summary>Quanto da engrenagem já encheu, de 0 a 1 (para testes).</summary>
         public float GearProgress => Mathf.Clamp01(_gearTime / GearHoldSeconds);
 
-        /// <summary>Mostra o botão do óculos. Desligar também desliga o óculos.</summary>
+        /// <summary>O aparelho tem óculos (a opção aparece na área dos pais). Desligar também desliga o óculos.</summary>
         public bool ShowGoggles
         {
             get => _showGoggles;
             set
             {
                 _showGoggles = value;
-                GogglesButton.gameObject.SetActive(value);
                 if (!value) SetGoggles(false);
-                PlaceView();
             }
         }
 
@@ -185,7 +166,6 @@ namespace Bento.Core
             RefreshStars();
             // A vista pode ter mudado na pausa: volta a mostrar a guardada no perfil.
             View = ViewChoice.Load(_store, Slot);
-            _view.Show(View);
             _canvas.gameObject.SetActive(true);
             _stage.gameObject.SetActive(true);
             _stage.PlayIntro();
@@ -202,7 +182,6 @@ namespace Bento.Core
             // Um botão que já estava apertado antes de abrir não vale como toque novo.
             var frame = ReadFrame();
             _jumpWasDown = frame.JumpPressed;
-            _toolWasDown = frame.SwitchToolPressed;
             _nextWasDown = frame.ItemNextPressed;
             _axisArmed = false;
             _yArmed = false;
@@ -231,18 +210,13 @@ namespace Bento.Core
         }
 
         /// <summary>
-        /// As historinhas que a criança pode escolher. Com uma só nada muda na tela; com duas ou mais aparece
-        /// uma fileira de botões (ícone e cor, sem texto) e a escolha fica no perfil.
+        /// As historinhas que a criança pode escolher. A tela não mostra botões delas (cartão 127): com duas ou
+        /// mais, a escolha vem depois do perfil, na StoryScreen, e fica no perfil.
         /// </summary>
         public void SetStories(StoryInfo[] stories)
         {
             _stories = stories ?? Array.Empty<StoryInfo>();
-            if (_storyRow != null) Destroy(_storyRow.gameObject);
-            _storyRow = null;
-            StoryButtons = Array.Empty<Button>();
-            _storyRing = Array.Empty<Image>();
             if (_stories.Length == 1) Story = _stories[0].Id;
-            if (_stories.Length >= 2) BuildStories();
             FollowProfileStory();
             RefreshStars();
         }
@@ -253,7 +227,6 @@ namespace Bento.Core
             if (Array.FindIndex(_stories, s => s.Id == id) < 0 || id == Story) return;
             Story = id;
             StoryProgress.Switch(_store, Slot, id);
-            HighlightStory();
             RefreshStars();
             StoryChanged?.Invoke(id);
         }
@@ -264,54 +237,10 @@ namespace Bento.Core
             if (_stories.Length < 2) return;
             var saved = _store != null && _store.Exists(Slot) ? _store.Load(Slot) : null;
             var id = saved != null && Array.FindIndex(_stories, s => s.Id == saved.story) >= 0 ? saved.story : _stories[0].Id;
-            HighlightStory();
             if (id == Story) return;
             Story = id;
-            HighlightStory();
             RefreshStars();
             StoryChanged?.Invoke(id);
-        }
-
-        private void BuildStories()
-        {
-            var width = _stories.Length * StoryPx + (_stories.Length - 1) * StoryGapPx;
-            // No canto de cima à esquerda da área segura, longe do robô grande e dos botões do canto direito.
-            _storyRow = UiKit.Anchored("Stories", _safe, new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(MenuKit.MarginPx + StoryRingPx * 0.5f, -MenuKit.MarginPx - (StoryPx + StoryRingPx) * 0.5f),
-                new Vector2(width, StoryPx));
-            var c = new Vector2(0.5f, 0.5f);
-            StoryButtons = new Button[_stories.Length];
-            _storyRing = new Image[_stories.Length];
-            for (var i = 0; i < _stories.Length; i++)
-            {
-                var info = _stories[i];
-                var x = -width * 0.5f + StoryPx * 0.5f + i * (StoryPx + StoryGapPx);
-                var ring = UiKit.Picture("Story" + i, _storyRow, Icons.Get("circle"), c, c, new Vector2(x, 0f),
-                    new Vector2(StoryPx + StoryRingPx, StoryPx + StoryRingPx));
-                ring.color = Yellow;
-                _storyRing[i] = ring;
-                var back = MenuKit.Orb("Button", ring.transform, c, Vector2.zero, StoryPx, info.Color, info.Icon);
-                var button = back.gameObject.AddComponent<Button>();
-                button.targetGraphic = back;
-                var id = info.Id;
-                button.onClick.AddListener(() =>
-                {
-                    _game.Audio?.Play(Cue.UiTap);
-                    SelectStory(id);
-                });
-                StoryButtons[i] = button;
-            }
-            HighlightStory();
-        }
-
-        private void HighlightStory()
-        {
-            for (var i = 0; i < _storyRing.Length; i++)
-            {
-                var on = _stories[i].Id == Story;
-                _storyRing[i].color = on ? Yellow : new Color(1f, 1f, 1f, 0f);
-                _storyRing[i].transform.localScale = Vector3.one * (on ? 1.1f : 0.9f);
-            }
         }
 
         /// <summary>Escolhe o perfil (0 a 2); valor fora disso é ignorado.</summary>
@@ -324,7 +253,6 @@ namespace Bento.Core
             Slot = slot;
             _stage.Select(slot, animate);
             View = ViewChoice.Load(_store, slot);
-            _view.Show(View);
             FollowProfileStory();
             RefreshShopCounters();
             for (var i = 0; i < ProfileCount; i++)
@@ -340,15 +268,10 @@ namespace Bento.Core
         {
             View = ViewChoice.Clean(mode);
             ViewChoice.Save(_store, Slot, View);
-            _view.Show(View);
         }
 
-        /// <summary>Liga ou desliga o óculos (só vale se o botão está visível).</summary>
-        public void SetGoggles(bool on)
-        {
-            Goggles = on && _showGoggles;
-            _gogglesRing.enabled = Goggles;
-        }
+        /// <summary>Liga ou desliga o óculos (só vale se o aparelho tem óculos).</summary>
+        public void SetGoggles(bool on) => Goggles = on && _showGoggles;
 
         private void Init(GameContext game, ISaveStore store, Canvas canvas)
         {
@@ -368,8 +291,6 @@ namespace Bento.Core
             BuildProfiles();
             BuildExtraSlot();
             BuildPlay();
-            BuildGoggles();
-            BuildView();
             BuildShop();
             BuildFilm();
             BuildGear();
@@ -379,6 +300,16 @@ namespace Bento.Core
             _parents = ParentsPanel.Create(store, transform.parent);
             _parents.ProfileDeleted += _ => RefreshStars();
             _parents.CoverClose = close => _game.Transit(TransitionKind.MenuBack, close);
+            // Vista e óculos do perfil escolhido aqui se trocam na área dos pais.
+            _parents.ProfileSlot = () => Slot;
+            _parents.CurrentView = () => Goggles ? ViewMode.Goggles : View;
+            _parents.GogglesSupported = () => _showGoggles;
+            _parents.ViewPicked += mode =>
+            {
+                if (mode == ViewMode.Goggles) { SetGoggles(true); return; }
+                SetGoggles(false);
+                SetView(mode);
+            };
 
             RefreshStars();
             Select(FirstSavedSlot(), false);
@@ -458,51 +389,6 @@ namespace Bento.Core
                 });
                 ProfileButtons[i] = button;
             }
-        }
-
-        private void BuildGoggles()
-        {
-            var anchor = new Vector2(1f, 0f);
-            var pivot = new Vector2(0.5f, 0.5f);
-            var pos = CornerAtPx;
-            _gogglesRing = MenuKit.Toy("GogglesOn", _safe, Yellow, anchor, pivot, pos,
-                new Vector2(GogglesWidthPx + 36f, GogglesHeightPx + 36f));
-            _gogglesRing.enabled = false;
-            _gogglesBack = MenuKit.Toy("GogglesButton", _safe, new Color(0.36f, 0.3f, 0.62f), anchor, pivot, pos,
-                new Vector2(GogglesWidthPx, GogglesHeightPx));
-            _gogglesBack.raycastTarget = true;
-            _gogglesBack.gameObject.AddComponent<MenuPress>();
-            var c = new Vector2(0.5f, 0.5f);
-            var lens = GogglesHeightPx * 0.78f;
-            UiKit.Picture("LensL", _gogglesBack.transform, Icons.Get("ring"), c, c, new Vector2(-GogglesWidthPx * 0.23f, 0f),
-                new Vector2(lens, lens));
-            UiKit.Picture("LensR", _gogglesBack.transform, Icons.Get("ring"), c, c, new Vector2(GogglesWidthPx * 0.23f, 0f),
-                new Vector2(lens, lens));
-            GogglesButton = _gogglesBack.gameObject.AddComponent<Button>();
-            GogglesButton.targetGraphic = _gogglesBack;
-            GogglesButton.onClick.AddListener(() =>
-            {
-                _game.Audio?.Play(Cue.UiTap);
-                SetGoggles(!Goggles);
-            });
-        }
-
-        private void BuildView()
-        {
-            _view = ViewButton.Create("ViewButton", _safe, new Vector2(1f, 0f), CornerAtPx, ViewPx);
-            _view.Button.onClick.AddListener(() =>
-            {
-                _game.Audio?.Play(Cue.UiTap);
-                SetView(ViewChoice.Other(View));
-            });
-            PlaceView();
-        }
-
-        private void PlaceView()
-        {
-            if (_view == null) return;
-            var left = _showGoggles ? GogglesWidthPx * 0.5f + ViewGapPx + ViewPx.x * 0.5f : 0f;
-            _view.Rect.anchoredPosition = CornerAtPx - new Vector2(left, 0f);
         }
 
         private void BuildShop()
@@ -702,10 +588,8 @@ namespace Bento.Core
 
             var frame = ReadFrame();
             var jump = frame.JumpPressed && !_jumpWasDown;
-            var tool = frame.SwitchToolPressed && !_toolWasDown;
             _jumpWasDown = frame.JumpPressed;
-            _toolWasDown = frame.SwitchToolPressed;
-            // A explicação da dificuldade fica na frente: o botão que a fecha não pode também começar o jogo.
+            // Uma tela de escolha (dificuldade, historinha) ou a lojinha fica na frente: o botão dela não pode também começar o jogo.
             if (Blocked != null && Blocked()) return;
 
             // Uma troca por empurrão: só rearma quando o eixo volta perto do meio.
@@ -729,7 +613,6 @@ namespace Bento.Core
             _nextWasDown = frame.ItemNextPressed;
             if (next) { ShopButton.onClick.Invoke(); return; }
 
-            if (tool && _showGoggles) SetGoggles(!Goggles);
             if (jump) (_shopFocus ? ShopButton : PlayButton).onClick.Invoke();
         }
 

@@ -112,9 +112,11 @@ namespace Bento.Core
             foreach (var c in raw.characters ?? Array.Empty<CharacterJson>())
             {
                 if (string.IsNullOrEmpty(c.id)) continue;
+                // Cartão 127: o mesmo boneco das fases, nas mesmas proporções (o macacão inteiro e o tamanho maior
+                // deixavam os robôs do modo estrela "gordos"). Do personagem ficam só as cores, o visor e a cabeça.
                 var def = new CharacterDef
                 {
-                    Id = c.id, Main = CharacterRoster.ClassicMain, Accent = CharacterRoster.ClassicAccent, FullSuit = true,
+                    Id = c.id, Main = CharacterRoster.ClassicMain, Accent = CharacterRoster.ClassicAccent, FullSuit = false,
                 };
                 if (TryColor(c.body, out var body)) def.Main = body;
                 if (TryColor(c.accent, out var accent)) def.Accent = accent;
@@ -124,7 +126,7 @@ namespace Bento.Core
                     if (HeadShape.Exists(c.head)) def.Head = c.head;
                     else Debug.LogWarning($"Bento: personagem '{c.id}' pede a cabeça '{c.head}', que não existe.");
                 }
-                if (c.scale > 0f) def.Scale = c.scale;
+                // "scale" do story.json fica ignorado pelo mesmo motivo: todo robô tem o tamanho do robô das fases.
                 characters.Add(def);
             }
             info.Characters = characters.ToArray();

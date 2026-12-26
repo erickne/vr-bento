@@ -122,6 +122,16 @@
      "prop": "star",
      "seconds": 2
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-vale-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-vale-02-heroi",
+     "speaker": "heroi"
+    }
    ]
   },
   {
@@ -333,6 +343,16 @@
      "prop": "star",
      "seconds": 2
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-marca-de-fogo-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-marca-de-fogo-02-heroi",
+     "speaker": "heroi"
+    }
    ]
   },
   {
@@ -478,7 +498,17 @@
    ],
    "mood": "tense",
    "moodAt": 0,
-   "moodEnd": 6.3
+   "moodEnd": 6.3,
+   "lines": [
+    {
+     "clip": "cena-capuz-rouba-01-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-capuz-rouba-02-bipe",
+     "speaker": "bipe"
+    }
+   ]
   },
   {
    "id": "cena-capuz-conta",
@@ -595,6 +625,20 @@
      "prop": "point",
      "seconds": 2,
      "target": "prop:capuz"
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-capuz-conta-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-capuz-conta-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-capuz-conta-03-bipe",
+     "speaker": "bipe"
     }
    ]
   },
@@ -782,7 +826,21 @@
    ],
    "mood": "tense",
    "moodAt": 0,
-   "moodEnd": 7
+   "moodEnd": 7,
+   "lines": [
+    {
+     "clip": "cena-sombra-grande-01-capuz",
+     "speaker": "capuz"
+    },
+    {
+     "clip": "cena-sombra-grande-02-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-sombra-grande-03-heroi",
+     "speaker": "heroi"
+    }
+   ]
   },
   {
    "id": "cena-montanha-olha",
@@ -879,7 +937,17 @@
    ],
    "mood": "tense",
    "moodAt": 3,
-   "moodEnd": 6.8
+   "moodEnd": 6.8,
+   "lines": [
+    {
+     "clip": "cena-montanha-olha-01-magma",
+     "speaker": "magma"
+    },
+    {
+     "clip": "cena-montanha-olha-02-bipe",
+     "speaker": "bipe"
+    }
+   ]
   },
   {
    "id": "cena-fabriquinha",
@@ -1045,7 +1113,21 @@
      "target": "hero"
     }
    ],
-   "cam": "autor"
+   "cam": "autor",
+   "lines": [
+    {
+     "clip": "cena-fabriquinha-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-fabriquinha-02-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-fabriquinha-03-heroi",
+     "speaker": "heroi"
+    }
+   ]
   },
   {
    "id": "cena-passarona",
@@ -1146,7 +1228,21 @@
    ],
    "mood": "tense",
    "moodAt": 0,
-   "moodEnd": 6
+   "moodEnd": 6,
+   "lines": [
+    {
+     "clip": "cena-passarona-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-passarona-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-passarona-03-bipe",
+     "speaker": "bipe"
+    }
+   ]
   },
   {
    "id": "cena-retrato",
@@ -1318,6 +1414,16 @@
      "prop": "star",
      "seconds": 2
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-retrato-01-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-retrato-02-bipe",
+     "speaker": "bipe"
+    }
    ]
   },
   {
@@ -1432,6 +1538,20 @@
      "actor": "bipe",
      "prop": "heart",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-fogueira-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-fogueira-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-fogueira-03-bipe",
+     "speaker": "bipe"
     }
    ]
   },
@@ -1604,6 +1724,16 @@
      "actor": "bipe",
      "prop": "eye",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-desenhos-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-desenhos-02-heroi",
+     "speaker": "heroi"
     }
    ]
   },
@@ -1921,6 +2051,16 @@
      "seconds": 1.6,
      "target": "hero"
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-mundo-do-alto-01-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-mundo-do-alto-02-bipe",
+     "speaker": "bipe"
+    }
    ]
   },
   {
@@ -2055,6 +2195,24 @@
      "actor": "prop:ferrugem",
      "prop": "gear",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-ferrugem-range-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-ferrugem-range-02-magma",
+     "speaker": "magma"
+    },
+    {
+     "clip": "cena-ferrugem-range-03-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-ferrugem-range-04-bipe",
+     "speaker": "bipe"
     }
    ]
   },
@@ -2347,7 +2505,25 @@
    ],
    "mood": "tense",
    "moodAt": 7,
-   "moodEnd": 14
+   "moodEnd": 14,
+   "lines": [
+    {
+     "clip": "cena-mao-de-fumaca-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-mao-de-fumaca-02-zuca",
+     "speaker": "zuca"
+    },
+    {
+     "clip": "cena-mao-de-fumaca-03-magma",
+     "speaker": "magma"
+    },
+    {
+     "clip": "cena-mao-de-fumaca-04-bipe",
+     "speaker": "bipe"
+    }
+   ]
   },
   {
    "id": "cena-disco-procura",
@@ -2412,6 +2588,20 @@
      "prop": "point",
      "seconds": 2,
      "target": "prop:disco"
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-disco-procura-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-disco-procura-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-disco-procura-03-bipe",
+     "speaker": "bipe"
     }
    ]
   },
@@ -2580,6 +2770,20 @@
      "seconds": 1.6,
      "target": "hero"
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-gota-de-oleo-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-gota-de-oleo-02-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-gota-de-oleo-03-heroi",
+     "speaker": "heroi"
+    }
    ]
   },
   {
@@ -2704,6 +2908,16 @@
      "actor": "prop:ieti",
      "prop": "heart",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-ieti-fogueira-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-ieti-fogueira-02-heroi",
+     "speaker": "heroi"
     }
    ]
   },
@@ -2983,7 +3197,21 @@
    "mood": "tense",
    "moodAt": 0,
    "moodEnd": 5.2,
-   "cam": "autor"
+   "cam": "autor",
+   "lines": [
+    {
+     "clip": "cena-coelhinho-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-coelhinho-02-capuz",
+     "speaker": "capuz"
+    },
+    {
+     "clip": "cena-coelhinho-03-heroi",
+     "speaker": "heroi"
+    }
+   ]
   },
   {
    "id": "cena-alavanca",
@@ -3178,6 +3406,20 @@
      "seconds": 1.6,
      "target": "hero"
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-alavanca-01-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-alavanca-02-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-alavanca-03-bipe",
+     "speaker": "bipe"
+    }
    ]
   },
   {
@@ -3361,6 +3603,28 @@
      "actor": "prop:disco",
      "prop": "eye",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-turma-toda-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-turma-toda-02-zuca",
+     "speaker": "zuca"
+    },
+    {
+     "clip": "cena-turma-toda-03-ferrugem",
+     "speaker": "ferrugem"
+    },
+    {
+     "clip": "cena-turma-toda-04-capuz",
+     "speaker": "capuz"
+    },
+    {
+     "clip": "cena-turma-toda-05-bipe",
+     "speaker": "bipe"
     }
    ]
   },
@@ -3581,7 +3845,21 @@
    ],
    "mood": "tense",
    "moodAt": 0,
-   "moodEnd": 2.4
+   "moodEnd": 2.4,
+   "lines": [
+    {
+     "clip": "cena-magma-dorme-01-magma",
+     "speaker": "magma"
+    },
+    {
+     "clip": "cena-magma-dorme-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-magma-dorme-03-bipe",
+     "speaker": "bipe"
+    }
+   ]
   }
  ]
 }

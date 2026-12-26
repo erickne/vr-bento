@@ -67,7 +67,7 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(0.5f);
 
                 if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_ROBOS_SO_TITULO"))) { Object.Destroy(app.gameObject); yield return null; continue; }
-                app.Title.PlayButton.onClick.Invoke();
+                app.Play(app.Title.Slot, ViewMode.Screen); // cartão 127: o jogar do título agora pergunta dificuldade e historinha antes
                 yield return new WaitForSeconds(1.2f);
                 Shot(cam, dir, tag, "3-mapa");
 
@@ -126,7 +126,7 @@ namespace Bento.Tests
                 yield return new WaitForSeconds(0.6f);
                 app4.Title.SelectStory("espaco");
                 yield return new WaitForSeconds(0.6f);
-                app4.Title.PlayButton.onClick.Invoke();
+                app4.Play(app4.Title.Slot, ViewMode.Screen); // cartão 127: o jogar do título agora pergunta dificuldade e historinha antes
                 yield return new WaitForSeconds(1.2f);
                 foreach (var id in new[] { "caverna_cristais", "marte_ferrugem" }) { app4.Wardrobe.Unlock(id); app4.Wardrobe.Wear(id); }
                 app4.Map.WardrobeButton.onClick.Invoke();

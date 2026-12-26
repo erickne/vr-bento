@@ -42,9 +42,10 @@ namespace Bento.Tests
             "pickpocket",
             // Itens do cartão 62.
             "itempickup", "ridesaucer"
-        }.Concat(Bento.Mechanics.ChallengeMechanics.Names).ToArray(); // desafios do cartão 67: a lista mora no pacote
+        }.Concat(Bento.Mechanics.ChallengeMechanics.Names).Concat(ChallengeKinds.All).ToArray(); // desafios dos cartões 67 e 123
 
-        private static readonly string[] GoalWords = { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" };
+        private static readonly string[] GoalWords =
+            new[] { "collect", "deliver", "bubble", "zone", "signal", "ability", "checkpoint" }.Concat(ChallengeKinds.All).ToArray();
 
         // Alcance da mola, em células: ela precisa estar perto da borda que sobe demais.
         private const int SpringReachCells = 2;

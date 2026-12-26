@@ -99,6 +99,16 @@
      "prop": "heart",
      "seconds": 2
     }
+   ],
+   "lines": [
+    {
+     "clip": "cena-clandestino-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-clandestino-02-heroi",
+     "speaker": "heroi"
+    }
    ]
   },
   {
@@ -196,6 +206,20 @@
      "actor": "bipe",
      "prop": "heart",
      "seconds": 2
+    }
+   ],
+   "lines": [
+    {
+     "clip": "cena-luz-de-casa-01-bipe",
+     "speaker": "bipe"
+    },
+    {
+     "clip": "cena-luz-de-casa-02-heroi",
+     "speaker": "heroi"
+    },
+    {
+     "clip": "cena-luz-de-casa-03-bipe",
+     "speaker": "bipe"
     }
    ]
   }

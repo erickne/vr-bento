@@ -38,6 +38,15 @@ namespace Bento.Core
             return DifficultyLevel.Easy;
         }
 
+        /// <summary>Verdadeiro se o perfil já escolheu a dificuldade alguma vez (tem o contador no save). Cartão 127: só quem nunca escolheu é perguntado.</summary>
+        public static bool Chosen(ISaveStore store, int slot)
+        {
+            var data = store?.Load(slot);
+            if (data?.inventory == null) return false;
+            foreach (var counter in data.inventory) if (counter.kind == SaveKind) return true;
+            return false;
+        }
+
         /// <summary>Nome do contador "a explicação da dificuldade já foi mostrada" (como as dicas tip:).</summary>
         public const string GuideKind = "tip:difficulty";
 
