@@ -19,5 +19,105 @@
     {"level": "marte-3", "kind": "outro", "text": "Tanque cheinho até a tampa! Só falta o bolo da festa.", "icons": ["candy"]},
     {"level": "doces-3", "kind": "intro", "text": "A Torre de Bolo! Suba pelos andares de caramelo, pegue os últimos doces e desça com cuidado. É a última fase da viagem. Capricha, parceiro!", "icons": ["candy"]},
     {"level": "doces-3", "kind": "outro", "text": "Pegamos tudo! Aperte o cinto: próxima parada, a minha casa!", "icons": ["home"]}
+  ],
+  "films": [
+    {"id": "transicao-espaco-01-02-saida", "level": "lua-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 4.5}
+    ], "lines": [
+      {"clip": "transicao-espaco-01-02-01-bipe", "speaker": "bipe", "shot": 1, "text": "O farol da nave acendeu! Agora, combustível.", "icons": []}
+    ]},
+    {"id": "transicao-espaco-01-02-entrada", "level": "marte-1", "cast": ["heroi", "bipe", "tinbaby"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 4.5}
+    ], "lines": [
+      {"clip": "transicao-espaco-01-02-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ei! Alguma coisa pulou da nave!", "icons": []},
+      {"clip": "transicao-espaco-01-02-03-bipe", "speaker": "bipe", "shot": 1, "text": "Um latinha escondido! Ele veio junto!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-02-03-saida", "level": "marte-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-02-03-01-bipe", "speaker": "bipe", "shot": 1, "text": "Tanque cheio!", "icons": []},
+      {"clip": "transicao-espaco-02-03-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ei... que cheiro bom é esse?", "icons": []}
+    ]},
+    {"id": "transicao-espaco-02-03-entrada", "level": "doces-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-02-03-03-heroi", "speaker": "heroi", "shot": 1, "text": "O chão é de gelatina?!", "icons": []},
+      {"clip": "transicao-espaco-02-03-04-bipe", "speaker": "bipe", "shot": 1, "text": "É! Mas não vale comer tudo: os doces são pra festa.", "icons": []}
+    ]},
+    {"id": "transicao-espaco-03-04-saida", "level": "doces-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-espaco-03-04-01-bipe", "speaker": "bipe", "shot": 1, "text": "Primeira volta completa!", "icons": []},
+      {"clip": "transicao-espaco-03-04-02-heroi", "speaker": "heroi", "shot": 1, "text": "A gente já chegou?", "icons": []},
+      {"clip": "transicao-espaco-03-04-03-bipe", "speaker": "bipe", "shot": 1, "text": "Ainda não. O farol está piscando fraquinho.", "icons": []}
+    ]},
+    {"id": "transicao-espaco-03-04-entrada", "level": "lua-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-espaco-03-04-04-heroi", "speaker": "heroi", "shot": 1, "text": "Que cratera enorme!", "icons": []},
+      {"clip": "transicao-espaco-03-04-05-bipe", "speaker": "bipe", "shot": 1, "text": "Os Três-Olhos mandaram recado: esperam a gente lá na frente!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-04-05-saida", "level": "lua-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 4.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-04-05-01-bipe", "speaker": "bipe", "shot": 1, "text": "Farol forte de novo!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-04-05-entrada", "level": "marte-2", "cast": ["heroi", "bipe", "mole"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 4.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-04-05-02-heroi", "speaker": "heroi", "shot": 1, "text": "Que cânion fundo!", "icons": []},
+      {"clip": "transicao-espaco-04-05-03-bipe", "speaker": "bipe", "shot": 1, "text": "Voe com a mochila a jato. E ajude as toupeiras!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-05-06-saida", "level": "marte-2", "cast": ["heroi", "bipe", "tinbaby"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-05-06-01-heroi", "speaker": "heroi", "shot": 1, "text": "O latinha vem com a gente?", "icons": []},
+      {"clip": "transicao-espaco-05-06-02-bipe", "speaker": "bipe", "shot": 1, "text": "Vem! Tem lugar pra todo mundo.", "icons": []}
+    ]},
+    {"id": "transicao-espaco-05-06-entrada", "level": "doces-2", "cast": ["heroi", "bipe", "tinbaby"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-05-06-03-heroi", "speaker": "heroi", "shot": 1, "text": "Mais doces pra festa!", "icons": []},
+      {"clip": "transicao-espaco-05-06-04-bipe", "speaker": "bipe", "shot": 1, "text": "Mas aquele ali quer tudo só pra ele. Guloso!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-06-07-saida", "level": "doces-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-espaco-06-07-01-bipe", "speaker": "bipe", "shot": 1, "text": "Segunda volta completa!", "icons": []},
+      {"clip": "transicao-espaco-06-07-02-heroi", "speaker": "heroi", "shot": 1, "text": "Olha aquela bolinha lá longe!", "icons": []},
+      {"clip": "transicao-espaco-06-07-03-bipe", "speaker": "bipe", "shot": 1, "text": "É o Planeta Parafuso! Falta só uma volta.", "icons": []}
+    ]},
+    {"id": "transicao-espaco-06-07-entrada", "level": "lua-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-espaco-06-07-04-heroi", "speaker": "heroi", "shot": 1, "text": "Uma escada de meteoros!", "icons": []},
+      {"clip": "transicao-espaco-06-07-05-bipe", "speaker": "bipe", "shot": 1, "text": "Pule de pedra em pedra!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-07-08-saida", "level": "lua-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-07-08-01-bipe", "speaker": "bipe", "shot": 1, "text": "Farol no máximo!", "icons": []},
+      {"clip": "transicao-espaco-07-08-02-heroi", "speaker": "heroi", "shot": 1, "text": "Dá pra ver de longe?", "icons": []},
+      {"clip": "transicao-espaco-07-08-03-bipe", "speaker": "bipe", "shot": 1, "text": "Dá pra ver lá de casa!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-07-08-entrada", "level": "marte-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-espaco-07-08-04-bipe", "speaker": "bipe", "shot": 1, "text": "A Serra Vermelha. O último combustível.", "icons": []},
+      {"clip": "transicao-espaco-07-08-05-heroi", "speaker": "heroi", "shot": 1, "text": "Estamos quase lá, Bipe!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-08-09-saida", "level": "marte-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-espaco-08-09-01-bipe", "speaker": "bipe", "shot": 1, "text": "Tanque cheinho até a tampa!", "icons": []},
+      {"clip": "transicao-espaco-08-09-02-heroi", "speaker": "heroi", "shot": 1, "text": "O que falta?", "icons": []},
+      {"clip": "transicao-espaco-08-09-03-bipe", "speaker": "bipe", "shot": 1, "text": "O mais importante: o bolo da festa!", "icons": []}
+    ]},
+    {"id": "transicao-espaco-08-09-entrada", "level": "doces-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-espaco-08-09-04-heroi", "speaker": "heroi", "shot": 1, "text": "Uma torre... de bolo?!", "icons": []},
+      {"clip": "transicao-espaco-08-09-05-bipe", "speaker": "bipe", "shot": 1, "text": "É a última parada. Capricha, parceiro!", "icons": []}
+    ]}
   ]
 }

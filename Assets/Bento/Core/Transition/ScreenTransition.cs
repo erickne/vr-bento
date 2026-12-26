@@ -102,7 +102,7 @@ namespace Bento.Core
             Phase = PhaseKind.Closing;
             _phaseTime = 0f; Progress = 0f; Cover = 0f;
             _coveredFrames = 0; _coveredTime = 0f;
-            _game?.Audio?.Play(Cue.TransitionClose, null, ChimeVolume);
+            // Troca de tela é muda (pedido do dono): nenhum som ao fechar nem ao abrir.
             Redraw();
             return true;
         }
@@ -203,7 +203,6 @@ namespace Bento.Core
             }
             Phase = PhaseKind.Opening;
             _phaseTime = 0f; Progress = 0f; Cover = 1f;
-            if (Enabled) _game?.Audio?.Play(Cue.TransitionOpen, null, ChimeVolume);
         }
 
         private void Finish()

@@ -18,7 +18,8 @@ namespace Bento.Mechanics
         /// <summary>Segundos antes de poder pular.</summary>
         public const float SkipAfterSeconds = 2f;
         // A fala entra este tanto depois do corte (na queda, só quando o Bipe já saiu tonto da nave).
-        private static readonly float[] VoiceLeadS = { 0.35f, 0.35f, 0.35f, 2.4f, 0.35f, 0.35f };
+        // Na tomada 5 o herói fala quando chega (fim da caminhada).
+        private static readonly float[] VoiceLeadS = { 0.35f, 0.35f, 0.35f, 2.4f, 2.2f, 0.35f };
         private const float VoiceTailS = 0.6f;             // respiro depois da fala antes do próximo corte
         private static readonly float[] MinShotS = { 5.6f, 5.6f, 5.6f, 6.0f, 6.6f, 6.0f };
         private const float ReturnS = 1.2f;                // mistura de volta para a câmera do jogo
@@ -60,7 +61,8 @@ namespace Bento.Mechanics
         private const float CrashSpinTurns = 2f;           // voltas dela ao cair
         private const float WalkS = 2.2f;                  // tomada 5: o herói chega
         private const float HeroCloseEndS = 3.7f;          // tomada 5: close do herói até aqui, depois o Bipe pede ajuda
-        private const float FrontEndS = 2.6f;              // tomada 6: os dois de frente, depois a câmera sobe
+        private const float FrontEndS = 2.6f;              // tomada 6: os dois de frente (no mínimo; o diálogo estica), depois a câmera sobe
+        private const float PathRiseS = 2.6f;              // tomada 6: a câmera sobe depois do diálogo
         private const float GlintEveryS = 0.55f;
         private const float TwinkleHz = 1.3f;
 
@@ -90,11 +92,10 @@ namespace Bento.Mechanics
         private readonly IntroClock _clock = new IntroClock();
         private Action _done;
         private NarrationLine[] _lines = Array.Empty<NarrationLine>();
-        private AudioClip[] _clips = Array.Empty<AudioClip>();
+        private FilmVoice _talk;
         private float[] _starts = Array.Empty<float>();
         private float _duration;
         private int _shot = -1;
-        private bool _voiced;
         private bool _returning;
         private float _returnT;
         private bool _wasDown;
@@ -156,8 +157,14 @@ namespace Bento.Mechanics
 
         /// <summary>A abertura está passando (inclui a volta para a câmera do jogo).</summary>
         public bool Playing { get; private set; }
-        /// <summary>O Bipe está falando agora: a música abaixa.</summary>
-        public bool Talking => Playing && _voice != null && _voice.isPlaying;
+        /// <summary>Algum personagem está falando agora: a música abaixa.</summary>
+        public bool Talking => Playing && _talk != null && _talk.Talking;
+        /// <summary>É o Bipe quem fala agora (a antena dele pisca).</summary>
+        public bool BipeTalking => Playing && _talk != null && _talk.BipeTalking;
+        /// <summary>Quem fala agora (Narration.Bipe, Narration.Hero...), ou null.</summary>
+        public string Speaker => Playing ? _talk?.Speaker : null;
+        /// <summary>O áudio da fala de agora (nome do clip), ou null (para quem monta o vídeo do filme).</summary>
+        public string SpeakingClip => Playing ? _talk?.Current?.Line?.clip : null;
         /// <summary>Segundos de filme já vistos.</summary>
         public float Elapsed => _clock.Time;
         /// <summary>Tamanho do filme em segundos (sem a volta).</summary>
@@ -166,6 +173,8 @@ namespace Bento.Mechanics
         public int Shot => _shot;
         /// <summary>Quantas tomadas o filme tem.</summary>
         public int ShotCount => MinShotS.Length;
+        /// <summary>Começo de cada tomada (s); o último é o fim.</summary>
+        public IReadOnlyList<float> Starts => _starts;
         /// <summary>O filme foi pulado.</summary>
         public bool Skipped { get; private set; }
         /// <summary>O botão de pular está na tela.</summary>
@@ -186,6 +195,7 @@ namespace Bento.Mechanics
             film._voice = go.AddComponent<AudioSource>();
             film._voice.playOnAwake = false;
             film._voice.spatialBlend = 0f;
+            film._talk = new FilmVoice(film._voice);
             return film;
         }
 
@@ -207,14 +217,11 @@ namespace Bento.Mechanics
             if (_rocket == null || _rocket.Ship == null) return false;
             _done = done;
             _lines = lines ?? Array.Empty<NarrationLine>();
-            _clips = new AudioClip[MinShotS.Length];
+            // Cada fala diz a tomada dela (shot); várias na mesma tomada viram um diálogo, cada uma pelo tamanho do áudio.
+            _talk.Load(story, _lines, MinShotS.Length, ClipLoader);
             _starts = new float[MinShotS.Length + 1];
             for (var i = 0; i < MinShotS.Length; i++)
-            {
-                var line = i < _lines.Length ? _lines[i] : null;
-                _clips[i] = line != null && !string.IsNullOrEmpty(line.clip) ? ClipLoader?.Invoke(Narration.ClipPath(story, line.clip)) : null;
-                _starts[i + 1] = _starts[i] + ShotSeconds(i, _clips[i] != null ? _clips[i].length : 0f);
-            }
+                _starts[i + 1] = _starts[i] + ShotSeconds(i, _talk.ShotSeconds(i) + (i == 5 ? PathRiseS : 0f));
             _duration = _starts[MinShotS.Length];
             Playing = true;
             Skipped = false;
@@ -527,12 +534,7 @@ namespace Bento.Mechanics
             shot = Mathf.Clamp(shot, 0, MinShotS.Length - 1);
             if (shot != _shot) Cut(shot);
             var u = t - _starts[shot];
-            if (!_voiced && u >= VoiceLeadS[shot] && _clips[shot] != null)
-            {
-                _voiced = true;
-                _voice.clip = _clips[shot];
-                _voice.Play();
-            }
+            _talk.Step(shot, u - VoiceLeadS[shot]);
             _frame?.Show(Mathf.Clamp01(t / BarsInS));
             if (t >= SkipAfterSeconds) _skip?.Show(true);
             _shakeLeft = Mathf.Max(0f, _shakeLeft - dt);
@@ -589,6 +591,7 @@ namespace Bento.Mechanics
             cam.fieldOfView = FovDeg;
             cam.transform.SetPositionAndRotation(shaken.position, shaken.rotation);
             if (_starRoot != null) _starRoot.position = shaken.position;
+            if (_talk.Speaker == Narration.Hero) FilmKit.Nod(Avatar(), _clock.Time);
             Ties(cam);
         }
 
@@ -597,9 +600,7 @@ namespace Bento.Mechanics
         private void Cut(int shot)
         {
             _shot = shot;
-            _voiced = false;
-            if (_voice.isPlaying) _voice.Stop();
-            if (shot > 0) Sfx(Cue.Whoosh, 0.35f);
+            _talk.Stop();
             var space = shot <= 2;
             SpaceSky(space);
             if (_levelDome != null) _levelDome.gameObject.SetActive(!space);
@@ -1006,8 +1007,16 @@ namespace Bento.Mechanics
             }
         }
 
+        // O close do herói dura a fala dele ("Ei! Você está bem?"); depois corta para o Bipe, que responde.
+        private float HeroCloseEnd()
+        {
+            var hero = _talk.First(4, Narration.Hero);
+            return hero != null ? Mathf.Max(WalkS + 0.8f, VoiceLeadS[4] + hero.End + 0.1f) : HeroCloseEndS;
+        }
+
         private void Meet(float u, float dt)
         {
+            var closeEnd = HeroCloseEnd();
             var k = Mathf.Clamp01(u / WalkS);
             var at = Ground(Vector3.Lerp(_walkFrom, _meet, Mathf.SmoothStep(0f, 1f, k)));
             var toBipe = Flat(_bipeSpot - _meet, -_toSpawn);
@@ -1018,10 +1027,10 @@ namespace Bento.Mechanics
             if (u >= WalkS && Once("arrive"))
             {
                 Sfx(Cue.BipeHappy, 0.5f);
-                var e = CutsceneEmote.Create(_root, TieTo(_game.Player.Body, 1.15f, 0.45f), "heart", HeroCloseEndS - WalkS + 0.4f);
+                var e = CutsceneEmote.Create(_root, TieTo(_game.Player.Body, 1.15f, 0.45f), "heart", closeEnd - WalkS + 0.4f);
                 if (e != null) _emotes.Add(e);
             }
-            if (u >= HeroCloseEndS && Once("ask") && _bipe != null)
+            if (u >= closeEnd && Once("ask") && _bipe != null)
             {
                 var e = CutsceneEmote.Create(_root, TieTo(_bipe.transform, 0.55f, 0.55f), "gear", ShotLength(4) - u + 6f);
                 if (e != null) _emotes.Add(e);
@@ -1041,10 +1050,10 @@ namespace Bento.Mechanics
                 _subject = mid;
                 _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid);
             }
-            else if (u < HeroCloseEndS)
+            else if (u < closeEnd)
             {
                 // Close do herói, olhando para o Bipe (a câmera fica do lado do Bipe).
-                var c = Ease((u - WalkS) / (HeroCloseEndS - WalkS));
+                var c = Ease((u - WalkS) / (closeEnd - WalkS));
                 var want = head + toBipe * CloseHeroM + side * Mathf.Lerp(0.75f, 0.6f, c) + Vector3.up * 0.05f;
                 _subject = head;
                 _pose = CutsceneCamera.Aim(Clear(head, want, true), head - Vector3.up * 0.12f);
@@ -1052,7 +1061,7 @@ namespace Bento.Mechanics
             else
             {
                 // Por cima do ombro do herói: o Bipe grande, na frente da nave, com o balão ao lado.
-                var c = Ease((u - HeroCloseEndS) / (ShotLength(4) - HeroCloseEndS));
+                var c = Ease((u - closeEnd) / (ShotLength(4) - closeEnd));
                 var want = head - toBipe * 1.1f + side * 0.75f + Vector3.up * 0.25f;
                 var look = Vector3.Lerp(bipeFace, head, 0.25f) + Vector3.up * 0.1f;
                 _subject = bipeFace;
@@ -1097,22 +1106,32 @@ namespace Bento.Mechanics
             if (avatar != null) avatar.Glance(_gear, 1f);
             var side = Vector3.Cross(Vector3.up, _toGear);
             var mid = _meet + side * 0.45f + Vector3.up * 0.7f;
-            if (u < FrontEndS)
+            // De frente enquanto os dois conversam (o Bipe pede, o herói responde "Ajudo, sim!"); depois a câmera sobe.
+            var frontEnd = Mathf.Max(FrontEndS, VoiceLeadS[5] + _talk.ShotSeconds(5) + 0.3f);
+            if (u < frontEnd)
             {
                 // De frente: os dois grandes, olhando para o caminho (para além da câmera).
+                var bipeLine = _talk.First(5, Narration.Bipe);
                 if (Once("pathbubble") && _bipe != null)
                 {
-                    var e = CutsceneEmote.Create(_root, TieTo(_bipe.transform, 0.55f, -0.55f), "star", FrontEndS - u);
+                    var until = bipeLine != null ? VoiceLeadS[5] + bipeLine.End + 0.2f : frontEnd;
+                    var e = CutsceneEmote.Create(_root, TieTo(_bipe.transform, 0.55f, -0.55f), "star", until - u);
                     if (e != null) _emotes.Add(e);
                 }
-                var c = Ease(u / FrontEndS);
+                if (_talk.Started && _talk.Speaker == Narration.Hero && Once("pathhero"))
+                {
+                    var e = CutsceneEmote.Create(_root, TieTo(_game.Player.Body, 1.15f, 0.5f), "check", frontEnd - u + 0.3f);
+                    if (e != null) _emotes.Add(e);
+                    Sfx(Cue.Bloop, 0.4f);
+                }
+                var c = Ease(u / frontEnd);
                 var want = mid + _toGear * Mathf.Lerp(3.3f, 2.9f, c) - side * 0.6f + Vector3.up * 0.35f;
                 _subject = mid;
                 _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid + Vector3.up * 0.05f);
                 return;
             }
             // Por trás e de cima: a câmera sobe e mostra o caminho até a engrenagem com o farol.
-            var k = Ease((u - FrontEndS) / (ShotLength(5) - FrontEndS));
+            var k = Ease((u - frontEnd) / (ShotLength(5) - frontEnd));
             var awaySide = Vector3.Dot(side, _restCenter - _meet) > 0f ? -side : side;   // a câmera fica do lado sem a nave
             var from = _meet - _toGear * 2.6f + awaySide * 1.2f + Vector3.up * 1.5f;
             var to = _meet - _toGear * 5.5f + awaySide * 2.2f + Vector3.up * 3.8f;
@@ -1129,7 +1148,7 @@ namespace Bento.Mechanics
             if (_returning) return;
             _returning = true;
             _returnT = 0f;
-            _voice.Stop();
+            _talk.Stop();
             Sfx(Cue.SceneClose, 0.35f);
             Teardown();
             _game.Camera?.Follow(_game.Player);

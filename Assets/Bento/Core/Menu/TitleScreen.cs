@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -38,6 +39,8 @@ namespace Bento.Core
         private const float GearPx = 120f;
         /// <summary>Botão do filme da abertura (cartão 121): no canto de baixo à esquerda, para os pais mostrarem de novo.</summary>
         private const float FilmPx = 130f;
+        private const float FilmStripPx = 110f;             // as bolinhas da fileira do cinema
+        private const float FilmStripGapPx = 24f;
         private static readonly Color FilmFace = new Color(0.36f, 0.3f, 0.62f);
         private const float GearRingPx = 160f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
@@ -106,6 +109,14 @@ namespace Bento.Core
         public event Action FilmRequested;
         /// <summary>Botão do filme da abertura.</summary>
         public Button FilmButton { get; private set; }
+        /// <summary>Cinema (cartão 126): os filmes que o perfil já viu, como (id, ícone); com mais de um, o botão abre a fileira.</summary>
+        public Func<int, string, IList<KeyValuePair<string, string>>> FilmList { get; set; }
+        /// <summary>Um filme da fileira do cinema foi tocado (id do filme).</summary>
+        public event Action<string> FilmChosen;
+        /// <summary>A fileira do cinema está aberta.</summary>
+        public bool FilmStripOpen => _filmStrip != null;
+        /// <summary>Os botões da fileira do cinema (para testes), na ordem.</summary>
+        public IReadOnlyList<Button> FilmStripButtons => _filmStripButtons;
         /// <summary>Mostra o botão do filme (só historinha com abertura).</summary>
         public bool ShowFilm
         {
@@ -181,6 +192,7 @@ namespace Bento.Core
         /// <summary>Esconde a tela e desliga o palco (a câmera dele para de desenhar).</summary>
         public void Hide()
         {
+            CloseFilmStrip();
             _parents.Close();
             ResetGear();
             _canvas.gameObject.SetActive(false);
@@ -428,9 +440,47 @@ namespace Bento.Core
             {
                 if (Blocked != null && Blocked()) return;
                 _game.Audio?.Play(Cue.UiTap);
-                FilmRequested?.Invoke();
+                var list = FilmList?.Invoke(Slot, Story);
+                if (list == null || list.Count <= 1) { FilmRequested?.Invoke(); return; }
+                if (_filmStrip != null) CloseFilmStrip(); else OpenFilmStrip(list);
             });
             FilmButton.gameObject.SetActive(false);
+        }
+
+        private RectTransform _filmStrip;
+        private readonly List<Button> _filmStripButtons = new List<Button>();
+
+        // Fileira do cinema: uma bolinha por filme visto, com o desenho dele, ao lado do botão do filme (em duas linhas se precisar).
+        private void OpenFilmStrip(IList<KeyValuePair<string, string>> list)
+        {
+            CloseFilmStrip();
+            _filmStrip = MenuKit.Stretch("FilmStrip", _safe);
+            var perRow = Mathf.Max(1, Mathf.FloorToInt((MenuKit.CanvasSize().x * 0.62f) / (FilmStripPx + FilmStripGapPx * 0.5f)));
+            for (var i = 0; i < list.Count; i++)
+            {
+                var id = list[i].Key;
+                var col = i % perRow;
+                var row = i / perRow;
+                var x = MenuKit.MarginPx + FilmPx + FilmStripGapPx + FilmStripPx * 0.5f + col * (FilmStripPx + FilmStripGapPx * 0.5f);
+                var y = MenuKit.MarginPx + FilmPx * 0.5f + row * (FilmStripPx + FilmStripGapPx * 0.5f);
+                var b = MenuKit.OrbButton("Film-" + id, _filmStrip, Vector2.zero, new Vector2(x, y), FilmStripPx, FilmFace, list[i].Value);
+                b.onClick.AddListener(() =>
+                {
+                    if (Blocked != null && Blocked()) return;
+                    _game.Audio?.Play(Cue.UiTap);
+                    CloseFilmStrip();
+                    FilmChosen?.Invoke(id);
+                });
+                MenuKit.Pop(b.gameObject, i * 0.05f);
+                _filmStripButtons.Add(b);
+            }
+        }
+
+        private void CloseFilmStrip()
+        {
+            _filmStripButtons.Clear();
+            if (_filmStrip != null) Destroy(_filmStrip.gameObject);
+            _filmStrip = null;
         }
 
         private void RequestShop()
