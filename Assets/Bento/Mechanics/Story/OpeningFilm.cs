@@ -599,7 +599,6 @@ namespace Bento.Mechanics
             _shot = shot;
             _voiced = false;
             if (_voice.isPlaying) _voice.Stop();
-            if (shot > 0) Sfx(Cue.Whoosh, 0.35f);
             var space = shot <= 2;
             SpaceSky(space);
             if (_levelDome != null) _levelDome.gameObject.SetActive(!space);

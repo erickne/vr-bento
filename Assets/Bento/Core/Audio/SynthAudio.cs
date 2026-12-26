@@ -247,8 +247,11 @@ namespace Bento.Core
         /// <summary>Toca um som; com posição ele sai daquele ponto do mundo.</summary>
         public void Play(string cue, Vector3? at = null, float volume = 1f)
         {
+            // Abrir e fechar tela não faz som (pedido do dono): os sons de troca de tela ficam mudos aqui, num lugar só.
+            if (cue == Cue.UiOpen || cue == Cue.UiClose || cue == Cue.TransitionOpen || cue == Cue.TransitionClose) return;
             PlayedCount++;
             LastCue = cue;
+            if (DebugCapture.On) DebugCapture.Raw("sons.txt", DebugCapture.Stamp + " " + cue + " v=" + volume.ToString("0.00") + "\n");
             if (_sfx == null) return;
             var resolved = Resolve(cue, at);
             float dist = 0f;
