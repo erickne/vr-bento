@@ -193,7 +193,7 @@ namespace Bento.Core
         }
 
         /// <summary>Fácil: carinha tranquila, olhos fechados sorrindo e bochechas rosadas.</summary>
-        private static Sprite Calm() => Cached("calm", r =>
+        internal static Sprite Calm() => Cached("calm", r =>
         {
             r.Circle(64, 64, 56, new Color(1f, 0.92f, 0.5f));
             Stroke(r, 4.5f, Ink, new Vector2(30, 72), new Vector2(40, 80), new Vector2(50, 72));
@@ -204,7 +204,7 @@ namespace Bento.Core
         });
 
         /// <summary>Normal: carinha animada, olhos abertos e sorriso largo de boca aberta.</summary>
-        private static Sprite Eager() => Cached("eager", r =>
+        internal static Sprite Eager() => Cached("eager", r =>
         {
             r.Circle(64, 64, 56, new Color(1f, 0.85f, 0.3f));
             Eye(r, 42, 78);
@@ -215,7 +215,7 @@ namespace Bento.Core
         });
 
         /// <summary>Difícil: carinha brava, sobrancelhas inclinadas e dentes cerrados.</summary>
-        private static Sprite Fierce() => Cached("fierce", r =>
+        internal static Sprite Fierce() => Cached("fierce", r =>
         {
             r.Circle(64, 64, 56, new Color(1f, 0.6f, 0.3f));
             Stroke(r, 6f, Ink, new Vector2(24, 98), new Vector2(54, 84));

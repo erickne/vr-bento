@@ -45,6 +45,10 @@ namespace Bento.Core
         private void Build()
         {
             _canvas = UiKit.OverlayCanvas("Canvas", transform, CanvasOrder, true);
+            // Cartão 127: o mesmo véu da pausa e da área dos pais, para a pergunta ficar sozinha na tela.
+            var scrim = MenuKit.Stretch("Scrim", _canvas.transform).gameObject.AddComponent<Image>();
+            scrim.color = Estilo.Scrim;
+            scrim.raycastTarget = true;
             _card = UiKit.Anchored("Card", _canvas.transform, Mid, Mid, Vector2.zero, new Vector2(1000f, 560f));
             Estilo.Panel(_card, "Back", Estilo.Surface, Mid, Mid, Vector2.zero, new Vector2(1000f, 560f));
             _pad = UiKit.Picture("Pad", _card, Estilo.PadFace(PadMap.FromLayout(LabelLayout.AOnSouth), "", false), Mid, Mid, new Vector2(-260f, 0f), Estilo.PadBox(470f));
@@ -54,7 +58,7 @@ namespace Bento.Core
             _letter = disc.rectTransform;
             var a = UiKit.Picture("A", disc.transform, Estilo.PadLetterSprite(PadLabel.A), Mid, Mid, Vector2.zero, Vector2.one * 230f);
             a.raycastTarget = false;
-            var skip = Estilo.Button(_card, "Skip", Estilo.Locked, "play", Mid, Mid, new Vector2(400f, -215f), 110f);
+            var skip = Estilo.Button(_card, "Skip", Estilo.Locked, "play", Mid, Mid, new Vector2(400f, -200f), 130f);
             SkipButton = skip.Button;
             SkipButton.onClick.AddListener(Skip);
             var ok = Estilo.Button(_card, "Done", Estilo.Good, "check", Mid, Mid, new Vector2(0f, 0f), 260f);
