@@ -89,6 +89,7 @@ namespace Bento.App
         public TutorialCoach Coach => _coach;
         private SessionClock _clock;
         private WardrobeScreen _wardrobeScreen;
+        private ShopScreen _shop;
         private PlayerMotor _motor;
         private FriendsScreen _friends;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
@@ -100,6 +101,8 @@ namespace Bento.App
         public StoryCard Story => _storyCard;
         public Wardrobe Wardrobe => _wardrobe;
         public WardrobeScreen WardrobeScreen => _wardrobeScreen;
+        /// <summary>A lojinha da tela inicial.</summary>
+        public ShopScreen Shop => _shop;
         /// <summary>Tela de jogar a dois (e a sessão aberta, se houver).</summary>
         public FriendsScreen Friends => _friends;
         public string CurrentLevel => _level?.Def.id;
@@ -202,7 +205,15 @@ namespace Bento.App
             _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
             // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
             _difficulty.transform.localScale = Vector3.one * DifficultyScale;
-            _title.Blocked = () => _difficulty.GuideOpen;
+            // A lojinha abre por cima do título (cartão 116): ele para de ouvir o joystick e de desenhar o palco.
+            _shop = ShopScreen.Create(Game, _store, transform);
+            _title.ShopRequested += () =>
+            {
+                _title.SetCovered(true);
+                _shop.Show(_title.Slot, _storyForced ? _story : _title.Story);
+            };
+            _shop.Closed += () => { _title.SetCovered(false); _title.Refresh(); };
+            _title.Blocked = () => _difficulty.GuideOpen || _shop.Visible;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
