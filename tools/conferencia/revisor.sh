@@ -18,8 +18,10 @@ if os.path.exists(f"{res}/robo/medidas.jsonl"):  # resumo das medidas do robô p
     resumo = {}
     for l in open(f"{res}/robo/medidas.jsonl"):
         if l.strip():
-            m = json.loads(l); k = resumo.setdefault(m["tipo"], [0, 0, set()]); k[0] += 1; k[1] += 0 if m["ok"] else 1; k[2].add(m["fase"])
-    medidas = "\n".join(f"medida {t}: {n} medidas, {f} falhas, fases {sorted(fs)}" for t, (n, f, fs) in resumo.items())
+            m = json.loads(l); k = resumo.setdefault(m["tipo"], [0, 0, 0, set()]); k[0] += 1
+            if not m["ok"]: k[2 if m.get("aviso") else 1] += 1   # aviso = medida ainda sem calibrar: não reprova, o revisor não conta como falha
+            k[3].add(m["fase"])
+    medidas = "\n".join(f"medida {t}: {n} medidas, {f} falhas, {av} avisos (não reprovam), fases {sorted(fs)}" for t, (n, f, av, fs) in resumo.items())
 roteiro = open(f"{root}/docs/conferencia/revisor.md").read()
 chamadas = {"n": 0, "modelos": {}}
 

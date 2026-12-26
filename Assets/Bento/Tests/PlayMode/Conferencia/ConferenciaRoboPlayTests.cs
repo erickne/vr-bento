@@ -38,7 +38,7 @@ namespace Bento.Tests
         private const float OpeningSeekStepS = 1.5f;   // tamanho de cada salto, s
         private bool _openShot;                        // a foto de 3 s do filme já saiu nesta fase
         private const int FeetFrames = 90;               // quadros olhando os pés parados
-        private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
+        private const float FeetShakeMaxM = 0.03f;       // quanto a sola pode oscilar parada, m (a respiração do robô parado chega a 0,024 no lago-2; tremido de verdade passa de 0,5)
         private const float SolidMinHeightM = 0.8f, SolidMaxHeightM = 30f, SolidMinWidthM = 0.6f;   // o que parece sólido
         // Coisas que não são sólidas de propósito: céu, nuvem, brilho, água, fumaça, sinais de jogo.
         private static readonly string[] SoftWords = { "sky", "cloud", "glow", "water", "shadow", "blob", "beam", "mist", "fog", "smoke", "ray", "halo", "aura", "arrow", "beacon", "compass", "ring", "balloon", "mark", "hint", "grass", "flower", "leaf", "firefl", "light", "star", "bubble", "spark", "ghost", "intro", "probe", "nebula", "moon", "sun" };
@@ -258,7 +258,14 @@ namespace Bento.Tests
                 // Os atores e os pés têm de aparecer em alguma foto da abertura: avança o filme aos poucos até o robô entrar inteiro no quadro.
                 for (var k = 0; k < OpeningSeekSteps && app.Opening.Playing; k++)
                 {
-                    if (ActorFrame(game, out var why)) { Shot(game.Camera.Camera, "abertura-atores", level); Warn("cena", level, "abertura-atores-no-quadro", true, "robô inteiro no quadro aos " + app.Opening.Elapsed.ToString("0.0") + " s"); _openActors = true; break; }
+                    if (ActorFrame(game, out var why))
+                    {
+                        // Duas fotos, com 4 s de filme entre elas: a nave em primeiro plano pode tapar o robô numa delas.
+                        Shot(game.Camera.Camera, _openActors ? "abertura-atores-2" : "abertura-atores", level);
+                        Warn("cena", level, "abertura-atores-no-quadro", true, "robô inteiro no quadro aos " + app.Opening.Elapsed.ToString("0.0") + " s");
+                        if (_openActors) break;
+                        _openActors = true; app.Opening.Advance(4f); yield return Frames(4); continue;
+                    }
                     app.Opening.Advance(OpeningSeekStepS);
                     yield return Frames(4);
                 }
