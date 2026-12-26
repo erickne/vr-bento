@@ -29,12 +29,16 @@ namespace Bento.Core
             var kept = new List<SaveData.StorySlot>();
             foreach (var slot in saved?.stories ?? Array.Empty<SaveData.StorySlot>())
                 if (slot.story != current.story) kept.Add(slot);
-            if (saved != null && !string.IsNullOrEmpty(saved.story) && saved.story != current.story)
+            if (saved != null && saved.story != current.story)
             {
-                kept.RemoveAll(s => s.story == saved.story);
-                var stash = SaveData.FromJson(saved.ToJson());
-                stash.stories = Array.Empty<SaveData.StorySlot>();
-                kept.Add(new SaveData.StorySlot { story = saved.story, data = stash.ToJson() });
+                // Perfil recém-criado ainda não tem historinha: não há o que guardar na lista.
+                if (!string.IsNullOrEmpty(saved.story))
+                {
+                    kept.RemoveAll(s => s.story == saved.story);
+                    var stash = SaveData.FromJson(saved.ToJson());
+                    stash.stories = Array.Empty<SaveData.StorySlot>();
+                    kept.Add(new SaveData.StorySlot { story = saved.story, data = stash.ToJson() });
+                }
                 // A dificuldade e a vista são do perfil, não da historinha: vêm junto na troca.
                 Carry(saved, current, Difficulty.SaveKind);
                 Carry(saved, current, ViewChoice.SaveKind);
@@ -54,7 +58,17 @@ namespace Bento.Core
             if (saved == null || saved.story == story) return;
             var top = ForStory(saved, story) ?? new SaveData { story = story };
             top.story = story;
+            // A escolha de agora vale: a dificuldade guardada com a outra historinha é antiga.
+            Forget(top, Difficulty.SaveKind, saved);
+            Forget(top, ViewChoice.SaveKind, saved);
             store.Save(slot, Merge(saved, top));
+        }
+
+        // Tira de "to" o contador que "current" também tem, para o Carry trazer o atual.
+        private static void Forget(SaveData to, string kind, SaveData current)
+        {
+            if (!Array.Exists(current.inventory ?? Array.Empty<SaveData.Counter>(), c => c.kind == kind)) return;
+            to.inventory = Array.FindAll(to.inventory ?? Array.Empty<SaveData.Counter>(), c => c.kind != kind);
         }
 
         private static void Carry(SaveData from, SaveData to, string kind)

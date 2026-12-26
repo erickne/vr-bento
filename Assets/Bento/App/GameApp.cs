@@ -563,6 +563,8 @@ namespace Bento.App
             Game.Player.Abilities.Grant(Ability.DoubleJump);
             // A vista também mora no inventário (como a dificuldade): o próximo save não a apaga.
             Game.Inventory.Set(ViewChoice.SaveKind, (int)ViewChoice.Load(_store, _slot));
+            // Idem a dificuldade: perfil novo ainda não tem a historinha gravada, e sem isto o primeiro save a apagava.
+            if (Difficulty.Chosen(_store, _slot)) Game.Inventory.Set(Difficulty.SaveKind, (int)Difficulty.Load(_store, _slot));
             _motor.Avatar?.SetCharacter(CharacterRoster.InGame(_story, _slot));
             // Cada historinha veste os itens dela (a Viagem ao espaço tem os seus); o save é o mesmo inventário.
             _wardrobe.Story = _story;
@@ -778,7 +780,7 @@ namespace Bento.App
         {
             _hud.SetVisible(true);
             _wardrobe.Apply(_motor.Avatar);
-            Open(levelId, _saved);
+            Open(levelId, PointFor(levelId) ?? _saved);
             // A visita à nave (ou à fase escondida) não gasta o save da fase: ao voltar, a fase continua de onde parou.
             if (levelId != HubLevel && levelId != SecretLevel) { _saved = null; _lastLevel = levelId; }
             Game.Player.Frozen = false;
@@ -789,6 +791,20 @@ namespace Bento.App
             // transicao-<fase>-entrada, uma vez por perfil (a fala da fase vem depois).
             if (!film && EntryFilm(levelId, () => StartCoach(levelId))) return;
             StartCoach(levelId);
+        }
+
+        // Fase que não é a do save mas ficou pela metade: volta ao ponto guardado dela. null = vale o _saved.
+        private SaveData PointFor(string levelId)
+        {
+            if (levelId == HubLevel || levelId == SecretLevel || _done.Contains(levelId) || _saved?.level == levelId) return null;
+            var profile = StoryProgress.ForStory(_store.Load(_slot), _story);
+            var point = System.Array.Find(profile?.levelPoints ?? System.Array.Empty<LevelPoint>(), p => p.level == levelId);
+            if (point == null || string.IsNullOrEmpty(point.mission)) return null;
+            return new SaveData
+            {
+                story = _story, level = levelId, mission = point.mission, step = point.step,
+                respawnX = point.x, respawnY = point.y, respawnZ = point.z, hasRespawn = true,
+            };
         }
 
         // Os filmes de entrada desta fase (o do capítulo, depois a transição), um atrás do outro, só os não vistos

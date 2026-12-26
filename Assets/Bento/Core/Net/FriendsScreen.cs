@@ -38,6 +38,9 @@ namespace Bento.Core
         private Image _check;
         private HostFinder _finder;
         private NetRole _role;
+        private const float AxisPush = 0.5f, AxisRelease = 0.3f, FocusScale = 1.15f;
+        private int _focus;
+        private bool _armed, _jumpWas, _interactWas;
 
         /// <summary>Porta do jogo (os testes trocam).</summary>
         public int Port = NetSession.DefaultPort;
@@ -113,6 +116,38 @@ namespace Bento.Core
         {
             _canvas.gameObject.SetActive(true);
             Refresh();
+            // O botão que abriu a tela ainda está apertado: não vale como toque novo.
+            var f = _game?.Input != null ? _game.Input.Frame : default;
+            _jumpWas = f.JumpPressed;
+            _interactWas = f.InteractPressed;
+            _armed = false;
+            _focus = 0;
+        }
+
+        // Joystick: esquerda e direita trocam de botão, A aperta, B volta.
+        private void UpdatePad()
+        {
+            if (!Visible) return;
+            var f = _game?.Input != null ? _game.Input.Frame : default;
+            var jump = f.JumpPressed && !_jumpWas;
+            var back = f.InteractPressed && !_interactWas;
+            _jumpWas = f.JumpPressed;
+            _interactWas = f.InteractPressed;
+            if (back) { Hide(); return; }
+
+            var buttons = new List<Button>();
+            foreach (var b in new[] { CallButton, JoinButton, PlayButton, EndButton })
+            {
+                b.transform.localScale = Vector3.one;
+                if (b.gameObject.activeInHierarchy) buttons.Add(b);
+            }
+            if (buttons.Count == 0) return;
+            var x = f.Move.x;
+            if (Mathf.Abs(x) < AxisRelease) _armed = true;
+            else if (_armed && Mathf.Abs(x) >= AxisPush) { _armed = false; _focus += x > 0f ? 1 : -1; }
+            _focus = Mathf.Clamp(_focus, 0, buttons.Count - 1);
+            buttons[_focus].transform.localScale = Vector3.one * FocusScale;
+            if (jump) buttons[_focus].onClick.Invoke();
         }
 
         /// <summary>Fecha a tela. Uma procura sem resultado para; uma sessão aberta continua.</summary>
@@ -214,6 +249,7 @@ namespace Bento.Core
                 OpenBridge(NetSession.Join(found, MyHello()));
             }
             Refresh();
+            UpdatePad();
             // O que espera pulsa devagar.
             var s = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * PulseHz * Mathf.PI * 2f);
             _hint.rectTransform.localScale = new Vector3(s, s, 1f);

@@ -508,6 +508,8 @@ namespace Bento.Core
             MissionDots = e.Count > 1 ? e.Count : 0;
             MissionDotsDone = 0;
             RefreshDots(e.Count);
+            // Passo novo começa do zero: a barra cheia do passo anterior não pode ficar.
+            if (ChecklistFraction > 0f) { ChecklistFraction = 0f; DrawChecklist(); }
         }
 
         private void OnProgressed(MissionProgressed e)

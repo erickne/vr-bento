@@ -60,6 +60,9 @@ namespace Bento.Core
         private const float ArrowPx = 140f;
         private bool _axisArmed = true;
         private bool _jumpWasDown, _interactWasDown;
+        private bool _axisArmedY = true;
+        /// <summary>Botão fora da trilha (os de cima ou a porta) escolhido no joystick; null = uma fase.</summary>
+        private Button _extra;
 
         /// <summary>Evento com o id do nível tocado ou escolhido (só níveis abertos).</summary>
         public event Action<string> LevelChosen;
@@ -144,6 +147,8 @@ namespace Bento.Core
             _jumpWasDown = frame.JumpPressed;
             _interactWasDown = frame.InteractPressed;
             _axisArmed = Mathf.Abs(frame.Move.x) < AxisRelease;
+            _axisArmedY = Mathf.Abs(frame.Move.y) < AxisRelease;
+            FocusExtra(null);
         }
 
         /// <summary>
@@ -400,7 +405,38 @@ namespace Bento.Core
 
         private void RefreshRings()
         {
-            for (var i = 0; i < _rings.Length; i++) _rings[i].enabled = i == Selected;
+            for (var i = 0; i < _rings.Length; i++) _rings[i].enabled = _extra == null && i == Selected;
+        }
+
+        // Os botões de cima, da esquerda para a direita.
+        private Button[] TopRow() => new[] { FriendsButton, HubButton, WardrobeButton, AlbumButton };
+
+        private void FocusExtra(Button button)
+        {
+            if (_extra != null) _extra.transform.localScale = Vector3.one;
+            _extra = button;
+            RefreshRings();
+        }
+
+        // Cima: botões do alto. Baixo: a porta escondida (se achada). O sentido contrário volta para as fases.
+        private void MoveVertical(bool up)
+        {
+            var onDoor = _extra != null && _extra == SecretButton;
+            var onTop = _extra != null && !onDoor;
+            if (up ? onDoor : onTop) FocusExtra(null);
+            else if (up && _extra == null) FocusExtra(AlbumButton);
+            else if (!up && _extra == null && SecretButton.gameObject.activeSelf) FocusExtra(SecretButton);
+            else return;
+            Sfx(Cue.UiTap);
+        }
+
+        private void MoveExtra(int step)
+        {
+            var row = TopRow();
+            var next = Array.IndexOf(row, _extra) + step;
+            if (_extra == SecretButton || next < 0 || next >= row.Length) return;
+            FocusExtra(row[next]);
+            Sfx(Cue.UiTap);
         }
 
         private void MoveSelection(int step)
@@ -443,10 +479,24 @@ namespace Bento.Core
             else if (_axisArmed && Mathf.Abs(x) >= AxisPush)
             {
                 _axisArmed = false;
-                MoveSelection(x > 0f ? 1 : -1);
+                if (_extra != null) MoveExtra(x > 0f ? 1 : -1);
+                else MoveSelection(x > 0f ? 1 : -1);
             }
 
-            if (interact) BackRequested?.Invoke();
+            var y = frame.Move.y;
+            if (Mathf.Abs(y) < AxisRelease) _axisArmedY = true;
+            else if (_axisArmedY && Mathf.Abs(y) >= AxisPush && Mathf.Abs(y) > Mathf.Abs(x))
+            {
+                _axisArmedY = false;
+                MoveVertical(y > 0f);
+            }
+
+            if (_extra != null)
+            {
+                if (interact) FocusExtra(null);
+                else if (jump) _extra.onClick.Invoke();
+            }
+            else if (interact) BackRequested?.Invoke();
             else if (jump && Selected >= 0) Choose(Selected);
         }
 
@@ -466,6 +516,8 @@ namespace Bento.Core
                 }
                 _rects[i].anchoredPosition = _basePos[i] + new Vector2(dx, 0f);
             }
+            if (_extra != null)
+                _extra.transform.localScale = Vector3.one * (1f + PulseAmount * (1f + Mathf.Sin(2f * Mathf.PI * PulseHz * Time.unscaledTime)));
         }
 
         private void OnDestroy()
