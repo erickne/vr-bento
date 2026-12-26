@@ -30,7 +30,8 @@
   },
   "robo": {
     "ignorar_cortado_prefixos": [
-      "Nebula"
+      "Nebula",
+      "Planet"
     ],
     "fases_padrao": [
       "floresta-1",

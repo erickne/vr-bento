@@ -432,7 +432,7 @@ namespace Bento.Tests
             var bad = new List<string>();
             foreach (var g in UnityEngine.Object.FindObjectsByType<Graphic>(FindObjectsSortMode.None))
             {
-                if (Ignored(g.name)) continue;
+                if (Ignored(g.name) || (g.transform.parent != null && Ignored(g.transform.parent.name))) continue;   // enfeite de cenário (anel do planeta) sai de propósito do quadro
                 if (!g.isActiveAndEnabled || g.canvas == null || g.color.a < 0.05f || g.GetComponentInParent<ScrollRect>() != null || g.GetComponentInParent<Mask>() != null || g.GetComponentInParent<RectMask2D>() != null) continue;
                 var corners = new Vector3[4]; g.rectTransform.GetWorldCorners(corners);
                 var r = Rect.MinMaxRect(corners.Min(c => c.x), corners.Min(c => c.y), corners.Max(c => c.x), corners.Max(c => c.y));
