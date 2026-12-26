@@ -65,6 +65,31 @@ namespace Bento.Tests
                     yield return null;
                 }
 
+                // Chefão: a barra de vida do chefe (Estilo.ProgressBar grande) com o HUD do normal.
+                {
+                    var store = new MemorySaveStore();
+                    Difficulty.Save(store, 0, DifficultyLevel.Normal);
+                    var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
+                    yield return null;
+                    app.Play(0, ViewMode.Screen);
+                    app.Enter("pantano-1");
+                    app.Story.Advance(999f);
+                    yield return new WaitForSeconds(2f);
+                    var game = app.Game;
+                    var arena = game.LevelRoot.GetComponentInChildren<Bento.Mechanics.Arena>();
+                    if (arena != null)
+                    {
+                        var t = arena.transform;
+                        game.Player.Teleport(t.position + t.forward * (arena.Radius - 3f), Quaternion.LookRotation(-t.forward).eulerAngles.y);
+                        yield return new WaitForSeconds(2.5f);
+                        game.Player.Frozen = true;
+                        yield return new WaitForSeconds(0.2f);
+                        Shoot(app, dir, screen.Name, "chefe");
+                    }
+                    Object.Destroy(app.gameObject);
+                    yield return null;
+                }
+
                 // Explicação: um cartão destacado por nível (a animação está em instantes diferentes em cada foto).
                 {
                     var app = GameApp.Create(new MemorySaveStore(), Story, LevelLoader.Levels(Story));

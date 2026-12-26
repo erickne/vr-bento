@@ -46,7 +46,7 @@ namespace Bento.Core
         {
             public string Stat;
             public GameObject Root;
-            public RectTransform Fill;
+            public Estilo.Bar Bar;
             public float Total;
             public float Elapsed;
         }
@@ -557,19 +557,12 @@ namespace Bento.Core
             var top = new Vector2(0.5f, 1f);
             UiKit.Picture("Icon", root, Icons.Get(stat), top, top, new Vector2(0f, -14f), new Vector2(72f, 72f));
             var bottom = new Vector2(0.5f, 0f);
-            var back = Estilo.Well(root, "BarBack", bottom, bottom, new Vector2(0f, 18f), new Vector2(EffectWidthPx - 28f, 22f));
-            var fill = Estilo.Pill(back.transform, "BarFill", Estilo.Good, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(100f, 18f));
-            var fillRect = fill.rectTransform;
-            fillRect.anchorMin = new Vector2(0f, 0f);
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.offsetMin = new Vector2(3f, 3f);
-            fillRect.offsetMax = new Vector2(-3f, -3f);
-            return new Effect { Stat = stat, Root = root.gameObject, Fill = fillRect, Total = 1f };
+            var bar = Estilo.ProgressBar(root, "BarBack", Estilo.Good, bottom, bottom, new Vector2(0f, 18f), new Vector2(EffectWidthPx - 28f, Estilo.BarMedium));
+            return new Effect { Stat = stat, Root = root.gameObject, Bar = bar, Total = 1f };
         }
 
         private static void SetFill(Effect effect, float fraction) =>
-            effect.Fill.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
+            effect.Bar.Set(fraction, true);
 
         private void AddAbilityIcon(string ability)
         {
@@ -672,7 +665,7 @@ namespace Bento.Core
             if (ShownExhausted != _staminaWasTired || _staminaBar.Fill.sprite == null)
             {
                 _staminaWasTired = ShownExhausted;
-                _staminaBar.Fill.sprite = Estilo.SpritePill(ShownExhausted ? Estilo.Bad : Estilo.Good);
+                _staminaBar.SetColor(ShownExhausted ? Estilo.Bad : Estilo.Good);
             }
             _staminaBar.Set(ShownStamina, true);
         }

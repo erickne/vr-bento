@@ -35,12 +35,14 @@ namespace Bento.Core
         {
             if (!HasGlyph(name)) return Icons.Get(name);
             if (GlyphCache.TryGetValue(name, out var cached) && cached != null) return cached;
-            var r = new Raster(GlyphSize);
+            // A mão do toque é desenhada em 256 (nítida em qualquer tamanho); o contorno cresce junto.
+            var size = name == "finger" ? 256 : GlyphSize;
+            var r = new Raster(size);
             GlyphPainters[name](r);
-            r.Stylize(new Color(0.16f, 0.09f, 0.24f), 4.5f, 0.4f, 0.2f);
+            r.Stylize(new Color(0.16f, 0.09f, 0.24f), 4.5f * size / GlyphSize, 0.4f, 0.2f);
             var tex = r.ToTexture();
             tex.name = "Glyph_" + name;
-            var sprite = Sprite.Create(tex, new Rect(0, 0, GlyphSize, GlyphSize), new Vector2(0.5f, 0.5f), 100f);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f * size / GlyphSize);
             sprite.name = tex.name;
             GlyphCache[name] = sprite;
             return sprite;

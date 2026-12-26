@@ -183,7 +183,7 @@ namespace Bento.Core
             if (_source.ShownExhausted != _staminaWasTired || _staminaBar.Fill.sprite == null)
             {
                 _staminaWasTired = _source.ShownExhausted;
-                _staminaBar.Fill.sprite = Estilo.SpritePill(_staminaWasTired ? Estilo.Bad : Estilo.Good);
+                _staminaBar.SetColor(_staminaWasTired ? Estilo.Bad : Estilo.Good);
             }
             _staminaBar.Set(_source.ShownStamina, true);
 

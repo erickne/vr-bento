@@ -17,6 +17,7 @@ namespace Bento.Core
         private const float CardW = 560f, CardH = 620f, CardGap = 40f, CardY = 50f;
         private const float OkPx = 130f, OkY = -350f;
         private const float SlotPx = 76f, SlotGap = 8f;
+        private const float FingerPx = 170f;          // mão do toque (a ponta do dedo fica no alto à esquerda do desenho)
         private const float CycleS = 0.9f;                 // tempo em cada ferramenta da barra de exemplo
         private const float IgnoreInputS = 0.35f;          // o botão que abriu a tela não a fecha de volta
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
@@ -140,7 +141,7 @@ namespace Bento.Core
             var bar = BarMock(card, new Vector2(0f, -30f), 5, Tools);
             var l = UiKit.Picture("L1", card, Estilo.Glyph("bumper-l"), Mid, Mid, new Vector2(-165f, 105f), Vector2.one * 130f);
             var r = UiKit.Picture("R1", card, Estilo.Glyph("bumper-r"), Mid, Mid, new Vector2(165f, 105f), Vector2.one * 130f);
-            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * 96f);
+            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * FingerPx);
             UiKit.Picture("Use", card, Estilo.Glyph("trigger-r"), Mid, Mid, new Vector2(0f, -215f), Vector2.one * 140f);
             _anim.Add(t =>
             {
@@ -155,7 +156,7 @@ namespace Bento.Core
                 var tapping = step % 2 == 1;
                 finger.enabled = tapping;
                 var tap = Mathf.Sin(Mathf.Clamp01(phase / 0.5f) * Mathf.PI);
-                finger.rectTransform.anchoredPosition = bar[sel].Pos + new Vector2(22f, -40f - 16f + tap * 18f);
+                PlaceFinger(finger, bar[sel].Pos, tap);
                 r.color = tapping ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
             });
         }
@@ -171,7 +172,7 @@ namespace Bento.Core
             var l = UiKit.Picture("L1", card, Estilo.Glyph("bumper-l"), Mid, Mid, new Vector2(-190f, 120f), Vector2.one * 110f);
             var r = UiKit.Picture("R1", card, Estilo.Glyph("bumper-r"), Mid, Mid, new Vector2(190f, 120f), Vector2.one * 110f);
             UiKit.Picture("Use", card, Estilo.Glyph("trigger-r"), Mid, Mid, new Vector2(0f, -245f), Vector2.one * 110f);
-            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * 80f);
+            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * FingerPx);
             _anim.Add(t =>
             {
                 var step = Mathf.FloorToInt(t / CycleS);
@@ -192,7 +193,7 @@ namespace Bento.Core
                 n.rectTransform.localScale = Vector3.one * (step % 2 == 0 && phase < 0.35f ? 1.18f : 1f);
                 var tap = Mathf.Sin(Mathf.Clamp01(phase / 0.5f) * Mathf.PI);
                 finger.enabled = step % 2 == 1;
-                finger.rectTransform.anchoredPosition = switches[sel].rectTransform.anchoredPosition + new Vector2(18f, -30f + tap * 14f);
+                PlaceFinger(finger, switches[sel].rectTransform.anchoredPosition, tap);
                 l.rectTransform.localScale = r.rectTransform.localScale = Vector3.one * (phase < 0.3f ? 1.1f : 1f);
             });
         }
@@ -214,6 +215,16 @@ namespace Bento.Core
                 list.Add(new MockSlot { Disc = disc, Icon = icon, Pos = pos });
             }
             return list;
+        }
+
+        // A ponta do dedo (70,188 de 256) vai ao alvo; o toque é a mão chegando de baixo à direita e apertando (tap 0..1).
+        private static void PlaceFinger(Image finger, Vector2 target, float tap)
+        {
+            var k = FingerPx / 256f;
+            var tipFromCenter = new Vector2(70f - 128f, 188f - 128f) * k;
+            var away = new Vector2(1f, -1f) * (14f * (1f - tap));
+            finger.rectTransform.anchoredPosition = target - tipFromCenter + away;
+            finger.rectTransform.localScale = Vector3.one * (1f - 0.06f * tap);
         }
 
         private static void Paint(Image disc, Color c) { disc.sprite = Estilo.SpriteDisc(c); }

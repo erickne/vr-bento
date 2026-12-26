@@ -54,6 +54,9 @@ namespace Bento.Core
 
             internal void Init(float width, float height) { _width = width; _height = height; }
 
+            /// <summary>Troca a cor do enchimento (o desenho tem a altura exata da barra, então não estica).</summary>
+            public void SetColor(Color c) => Fill.sprite = SpriteBarFill(c, _height - BarInset * 2f);
+
             /// <summary>Pede um valor; <paramref name="instant"/> pula a animação.</summary>
             public void Set(float value, bool instant = false)
             {
@@ -75,8 +78,8 @@ namespace Bento.Core
                 if (Fill.gameObject.activeSelf != show) Fill.gameObject.SetActive(show);
                 if (!show) return;
                 // Nunca mais estreito que a altura: a pílula continua redonda.
-                var inner = _height - 6f;
-                Fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(inner, (_width - 6f) * Shown), inner);
+                var inner = _height - BarInset * 2f;
+                Fill.rectTransform.sizeDelta = new Vector2(Mathf.Max(inner, (_width - BarInset * 2f) * Shown), inner);
             }
         }
 
@@ -166,9 +169,17 @@ namespace Bento.Core
         /// <summary>Barra de progresso: trilho fundo e enchimento brilhante da cor dada.</summary>
         public static Bar ProgressBar(Transform parent, string name, Color fill, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
         {
-            var track = Well(parent, name, anchor, pivot, position, size);
-            var inner = size.y - 6f;
-            var fillImage = Pill(track.transform, "Fill", fill, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(inner, inner));
+            // Só três alturas (pequena, média, grande): a mais perto da pedida. O desenho tem a altura exata, então nada estica.
+            var h = Mathf.Abs(size.y - BarSmall) <= Mathf.Abs(size.y - BarMedium) && Mathf.Abs(size.y - BarSmall) <= Mathf.Abs(size.y - BarLarge) ? BarSmall
+                : Mathf.Abs(size.y - BarMedium) <= Mathf.Abs(size.y - BarLarge) ? BarMedium : BarLarge;
+            size = new Vector2(Mathf.Max(size.x, h * 2f), h);
+            var track = UiKit.Picture(name, parent, SpriteBarTrack(h), anchor, pivot, position, size);
+            track.type = Image.Type.Sliced;
+            track.raycastTarget = false;
+            var inner = h - BarInset * 2f;
+            var fillImage = UiKit.Picture("Fill", track.transform, SpriteBarFill(fill, inner), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(BarInset, 0f), new Vector2(inner, inner));
+            fillImage.type = Image.Type.Sliced;
+            fillImage.raycastTarget = false;
             var bar = new Bar { Root = track.rectTransform, Track = track, Fill = fillImage };
             bar.Init(size.x, size.y);
             bar.Set(0f, true);

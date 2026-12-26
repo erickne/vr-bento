@@ -27,14 +27,26 @@ namespace Bento.Core
             if (lit == 3) r.Ring(92, 64, 12, 3, Color.white);
         }
 
-        // Dedo apontando para baixo com ondinhas de toque: "toque aqui".
+        // Mãozinha de toque (desenhada em 256): o indicador aponta para cima e para a esquerda, os outros dedos ficam dobrados,
+        // e duas ondinhas no ponto de toque. A ponta do dedo fica em (70, 188) para quem posiciona o desenho.
         private static void Finger(Raster r)
         {
-            var skin = new Color(0.99f, 0.8f, 0.65f);
-            r.Box(64, 38, 28, 24, 12, 0, skin);
-            r.Capsule(new Vector2(64, 110), new Vector2(64, 58), 11, skin);
-            r.Ring(64, 24, 22, 4, new Color(1f, 1f, 1f, 0.9f));
-            r.Ring(64, 24, 34, 3, new Color(1f, 1f, 1f, 0.55f));
+            var skin = new Color(1f, 0.95f, 0.9f);
+            var tip = new Vector2(70f, 188f);
+            // Ondas de toque (arcos só do lado de fora da mão).
+            r.Ring(tip.x, tip.y, 34f, 12f, new Color(1f, 1f, 1f, 0.95f));
+            r.Ring(tip.x, tip.y, 62f, 11f, new Color(1f, 1f, 1f, 0.85f));
+            r.Box(tip.x + 40f, tip.y - 40f, 90f, 90f, 0f, 45f, Color.white, true);
+            // Palma, polegar e dedos dobrados.
+            r.Box(150f, 80f, 56f, 48f, 26f, 0f, skin);
+            r.Capsule(new Vector2(108f, 96f), new Vector2(86f, 76f), 17f, skin);
+            r.Circle(122f, 138f, 22f, skin);
+            r.Circle(152f, 142f, 22f, skin);
+            r.Circle(182f, 134f, 20f, skin);
+            // Indicador esticado.
+            r.Capsule(new Vector2(112f, 118f), new Vector2(tip.x + 4f, tip.y - 6f), 19f, skin);
+            // Lado da sombra e punho.
+            r.Box(176f, 52f, 34f, 24f, 14f, 0f, new Color(0.9f, 0.8f, 0.78f));
         }
 
         // Interruptor de brinquedo: verde com a bolinha à direita, ou cinza com a bolinha à esquerda.

@@ -145,7 +145,7 @@ namespace Bento.Core
                     chip.color = dim ? new Color(1f, 1f, 1f, 0.55f) : Color.white;
                     icon.color = dim ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
                     bar.Fill.color = Color.white;
-                    bar.Fill.sprite = Estilo.SpritePill(t.Done ? Estilo.Good : t.Current ? Estilo.Accent : Estilo.Primary);
+                    bar.SetColor(t.Done ? Estilo.Good : t.Current ? Estilo.Accent : Estilo.Primary);
                     bar.Set(t.Fraction, instant);
                     tick.gameObject.SetActive(t.Done);
                     count.gameObject.SetActive(t.Current && t.Count > 1);

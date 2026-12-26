@@ -9,7 +9,7 @@ namespace Bento.Core
         private const float TexPerRef = 2f;                 // pixels de textura por pixel de referência
         private const float SpritePpu = 100f * TexPerRef;   // com a escala do canvas, 1 px de textura = 0,5 px de referência
 
-        private enum Kind { Panel, Pill, Disc, Well, Ring }
+        private enum Kind { Panel, Pill, Disc, Well, Ring, BarTrack, BarFill }
 
         private static readonly Dictionary<long, Sprite> Cache = new Dictionary<long, Sprite>();
 
@@ -23,6 +23,11 @@ namespace Bento.Core
         public static Sprite SpriteWell(Color c) => Get(Kind.Well, c, 0f);
         /// <summary>Aro branco de espessura px de referência, para anéis que enchem (Image.Filled, radial). Tinge com Image.color.</summary>
         public static Sprite SpriteRing(float thicknessPx) => Get(Kind.Ring, Color.white, thicknessPx);
+
+        /// <summary>Trilho de barra de altura exata <paramref name="heightPx"/> (px de referência): cápsula escura com contorno fino. Fatiado só na horizontal.</summary>
+        public static Sprite SpriteBarTrack(float heightPx) => Get(Kind.BarTrack, WellColor, heightPx);
+        /// <summary>Enchimento de barra de altura exata <paramref name="heightPx"/>: cápsula da cor dada com fio de brilho. Fatiado só na horizontal.</summary>
+        public static Sprite SpriteBarFill(Color c, float heightPx) => Get(Kind.BarFill, c, heightPx);
 
         private static Sprite Get(Kind kind, Color c, float arg)
         {
@@ -52,8 +57,61 @@ namespace Bento.Core
             return new Color((src.r * sa + dst.r * k) / oa, (src.g * sa + dst.g * k) / oa, (src.b * sa + dst.b * k) / oa, oa);
         }
 
+        // Barra: a textura tem a altura exata da barra (2 px de textura por px de referência) e as pontas são meios círculos
+        // de raio = metade da altura, que o 9-fatias nunca estica (só o miolo cresce, na horizontal).
+        private static Sprite MakeBar(bool track, Color c, float heightPx)
+        {
+            var th = Mathf.RoundToInt(heightPx * TexPerRef);
+            var tw = th * 2 + 8;
+            var px = new Color[tw * th];
+            var r = th * 0.5f;
+            var ink = Ink;
+            var rim = track ? Color.Lerp(ink, new Color(0.55f, 0.45f, 0.8f), 0.35f) : Color.Lerp(ink, c, 0.25f);
+            var stroke = track ? 2.5f : 2f;
+            for (var y = 0; y < th; y++)
+            for (var x = 0; x < tw; x++)
+            {
+                float fx = x + 0.5f, fy = y + 0.5f;
+                var d = RoundBox(fx, fy, tw * 0.5f, th * 0.5f, tw * 0.5f, th * 0.5f, r);
+                var cover = Mathf.Clamp01(0.5f - d);
+                if (cover <= 0f) continue;
+                var t = -d;
+                var v = fy / th;                                   // 0 embaixo, 1 em cima
+                Color body;
+                if (track)
+                {
+                    body = Color.Lerp(Lighter(c, 0.1f), Lighter(c, 0.32f), Mathf.SmoothStep(0f, 1f, 1f - v));
+                    body = Color.Lerp(body, Color.black, 0.22f * Mathf.SmoothStep(0.7f, 1f, v));   // sombra interna no alto
+                    body = Color.Lerp(body, Color.white, 0.10f * Mathf.Clamp01(1f - (fy - 1f) / 3f));   // fio claro embaixo
+                }
+                else
+                {
+                    body = Color.Lerp(Darker(c, 0.22f), Lighter(c, 0.12f), Mathf.SmoothStep(0.1f, 0.95f, v));
+                    // Fio de brilho fino no alto, só no miolo reto (nas pontas ele sumiria torto).
+                    var straight = Mathf.SmoothStep(r * 0.5f, r * 1.1f, Mathf.Min(fx, tw - fx));
+                    var line = Mathf.Clamp01(1f - Mathf.Abs(fy - (th - stroke - r * 0.36f)) / (th * 0.07f + 0.8f));
+                    body = Color.Lerp(body, Color.white, 0.38f * line * straight);
+                }
+                body = Color.Lerp(body, rim, Mathf.Clamp01(stroke - t + 0.5f));
+                body.a = cover;
+                px[y * tw + x] = body;
+            }
+            var tex = new Texture2D(tw, th, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = (track ? "Estilo_BarTrack" : "Estilo_BarFill") + heightPx,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tw, th), new Vector2(0.5f, 0.5f), SpritePpu, 0, SpriteMeshType.FullRect, new Vector4(r, 0f, r, 0f));
+            sprite.name = tex.name;
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
+        }
+
         private static Sprite Make(Kind kind, Color baseColor, float arg)
         {
+            if (kind == Kind.BarTrack || kind == Kind.BarFill) return MakeBar(kind == Kind.BarTrack, baseColor, arg);
             // Tamanho da textura, margens (sombra) e raio, tudo em pixels de textura.
             int size; float left, right, top, bottom, radius, stroke, border; bool gloss, shadow;
             switch (kind)

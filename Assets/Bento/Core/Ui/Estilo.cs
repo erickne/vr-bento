@@ -75,6 +75,10 @@ namespace Bento.Core
         public const float PillHeight = 84f;
         /// <summary>Altura das barras de progresso.</summary>
         public const float BarHeight = 18f;
+        /// <summary>Alturas das barras de progresso (as únicas três): pequena (tarefa), média (cartões) e grande (chefão).</summary>
+        public const float BarSmall = 18f, BarMedium = 24f, BarLarge = 30f;
+        /// <summary>Folga entre o trilho e o enchimento (px de referência).</summary>
+        public const float BarInset = 3f;
 
         // ---- animação (segundos) ----
         /// <summary>Tempo do salto de um número que mudou.</summary>
