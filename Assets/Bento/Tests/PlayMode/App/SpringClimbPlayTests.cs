@@ -43,7 +43,7 @@ namespace Bento.Tests
             yield return null;
             app.Play(0, ViewMode.Screen);
             app.Enter(levelId);
-            app.Story.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
+            app.Story.Advance(999f); app.Opening.Advance(999f); // a abertura só passa na primeira vez; aqui não interessa
             yield return new WaitForSeconds(0.5f);
             var game = app.Game;
             var def = LevelLoader.Load(Story, levelId);

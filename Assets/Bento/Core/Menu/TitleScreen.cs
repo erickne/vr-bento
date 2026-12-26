@@ -38,6 +38,9 @@ namespace Bento.Core
         private const float ShopPulse = 0.035f;
         private const float ShopPulseHz = 0.8f;
         private const float GearPx = 120f;
+        /// <summary>Botão do filme da abertura (cartão 121): no canto de baixo à esquerda, para os pais mostrarem de novo.</summary>
+        private const float FilmPx = 130f;
+        private static readonly Color FilmFace = new Color(0.36f, 0.3f, 0.62f);
         private const float GearRingPx = 160f;
         /// <summary>Quanto tempo a engrenagem precisa ficar apertada para abrir a área dos pais.</summary>
         private const float GearHoldSeconds = 2f;
@@ -114,6 +117,16 @@ namespace Bento.Core
         public event Action<int, ViewMode> PlayRequested;
         /// <summary>A criança tocou na lojinha (o perfil e a historinha escolhidos estão em Slot e Story).</summary>
         public event Action ShopRequested;
+        /// <summary>O botão do filme foi tocado: passar a abertura da historinha de novo.</summary>
+        public event Action FilmRequested;
+        /// <summary>Botão do filme da abertura.</summary>
+        public Button FilmButton { get; private set; }
+        /// <summary>Mostra o botão do filme (só historinha com abertura).</summary>
+        public bool ShowFilm
+        {
+            get => FilmButton != null && FilmButton.gameObject.activeSelf;
+            set { if (FilmButton != null) FilmButton.gameObject.SetActive(value); }
+        }
         /// <summary>Botão da lojinha (para testes).</summary>
         public Button ShopButton { get; private set; }
         /// <summary>Botão de jogar (para testes).</summary>
@@ -346,6 +359,7 @@ namespace Bento.Core
             BuildGoggles();
             BuildView();
             BuildShop();
+            BuildFilm();
             BuildGear();
             BuildFade();
 
@@ -509,6 +523,27 @@ namespace Bento.Core
             UiKit.Picture("GearIcon", pill.transform, Icons.Get("gear"), c, c, new Vector2(-half + 44f, -29f), Vector2.one * 52f).raycastTarget = false;
             _shopGears = Estilo.Number(pill.transform, "Gears", c, new Vector2(0f, 0.5f), new Vector2(-half + 76f, -29f), new Vector2(150f, 56f),
                 Estilo.NumberSmall + 8, TextAnchor.MiddleLeft);
+        }
+
+        // Bolinha roxa com a nave e uma setinha de "passar": aperta e a abertura passa de novo.
+        private void BuildFilm()
+        {
+            var anchor = Vector2.zero;
+            var at = new Vector2(MenuKit.MarginPx + FilmPx * 0.5f, MenuKit.MarginPx + FilmPx * 0.5f);
+            var c = new Vector2(0.5f, 0.5f);
+            var orb = MenuKit.Orb("FilmButton", _safe, anchor, at, FilmPx, FilmFace, "ship");
+            var badge = MenuKit.Orb("Play", orb.transform, c, new Vector2(FilmPx * 0.34f, -FilmPx * 0.34f), FilmPx * 0.42f, Yellow, "play", 0f, new Color(0.55f, 0.3f, 0.05f));
+            badge.raycastTarget = false;
+            FilmButton = orb.gameObject.AddComponent<Button>();
+            FilmButton.targetGraphic = orb;
+            FilmButton.transition = Selectable.Transition.None;
+            FilmButton.onClick.AddListener(() =>
+            {
+                if (Blocked != null && Blocked()) return;
+                _game.Audio?.Play(Cue.UiTap);
+                FilmRequested?.Invoke();
+            });
+            FilmButton.gameObject.SetActive(false);
         }
 
         private void RequestShop()

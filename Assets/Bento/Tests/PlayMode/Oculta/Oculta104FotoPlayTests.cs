@@ -124,7 +124,7 @@ namespace Bento.Tests
 
         private static IEnumerator Ready(GameApp app)
         {
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return new WaitForSeconds(2f);
             var fx = app.Game.LevelRoot.GetComponent<GraficoLevel>();
             for (var t = 0f; fx != null && !fx.Baked && t < 20f; t += Time.deltaTime) yield return null;

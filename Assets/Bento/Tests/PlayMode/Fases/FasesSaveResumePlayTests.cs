@@ -39,7 +39,7 @@ namespace Bento.Tests
             app.Game.Events.Subscribe<MissionStepStarted>(e => { result.Mission = e.Mission; result.Step = e.Step; });
             app.Play(0, ViewMode.Screen);
             app.Enter(Level);
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             yield return new WaitForSeconds(SettleS);
         }
 

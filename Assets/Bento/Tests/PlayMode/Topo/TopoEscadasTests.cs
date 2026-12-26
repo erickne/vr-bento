@@ -84,7 +84,7 @@ namespace Bento.Tests
             yield return null;
             _app.Play(0, ViewMode.Screen);
             _app.Enter(level);
-            _app.Story.Advance(999f);
+            _app.Story.Advance(999f); _app.Opening.Advance(999f);
             yield return new WaitForSeconds(LoadS);
             _pad = new Pad();
             _app.Game.Input = _pad;

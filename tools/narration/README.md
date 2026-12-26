@@ -37,6 +37,10 @@ Fala sem arquivo é silêncio, sem espera nenhuma. Os ids de fase e missão são
 - `cutscene` (opcional): id de uma cena de `docs/historia/cutscenes.json` que já diz esta fala. A narração não a toca
   (a saída de `montanha-5` é a fala da `cena-mao-de-fumaca`) e ela não precisa de áudio próprio.
 
+A lista `opening` (opcional) tem as falas da abertura em 3D da jornada (`OpeningFilm`, cartão 121): uma por tomada,
+na ordem, com `clip`, `text` e `icons`. Sem ela a historinha abre com o cartão desenhado (`StoryCard`). O `gerar.py` gera
+esses áudios junto com os outros.
+
 As cenas (`docs/historia/cutscenes.json`) têm a fala do Bipe na mesma pasta: `<id da cena>.mp3`, por exemplo
 `Stories/nave-do-bipe/narration/cena-vale.mp3`. O `narracao.py` confere esses áudios também.
 

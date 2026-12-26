@@ -60,6 +60,8 @@ namespace Bento.Core
         public string story;
         /// <summary>As falas.</summary>
         public NarrationLine[] lines = Array.Empty<NarrationLine>();
+        /// <summary>Falas da abertura em 3D (uma por tomada, só clip, texto e ícones); vazio = a historinha não tem abertura.</summary>
+        public NarrationLine[] opening = Array.Empty<NarrationLine>();
 
         /// <summary>Lê o JSON; vazio ou inválido devolve um manifesto vazio.</summary>
         public static NarrationBook FromJson(string json)
@@ -69,6 +71,7 @@ namespace Bento.Core
             {
                 var book = JsonUtility.FromJson<NarrationBook>(json) ?? new NarrationBook();
                 book.lines ??= Array.Empty<NarrationLine>();
+                book.opening ??= Array.Empty<NarrationLine>();
                 return book;
             }
             catch (ArgumentException) { return new NarrationBook(); }

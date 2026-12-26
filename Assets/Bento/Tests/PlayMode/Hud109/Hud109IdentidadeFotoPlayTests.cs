@@ -81,7 +81,7 @@ namespace Bento.Tests
                 yield return null;
                 game.Play(0, ViewMode.Screen);
                 game.Enter("floresta-1");
-                game.Story.Advance(999f);
+                game.Story.Advance(999f); game.Opening.Advance(999f);
                 yield return new WaitForSeconds(2f);
                 game.Game.Events.Publish(new Collected { Kind = "nut", Amount = 3, Position = Vector3.zero });
                 game.Game.Player.Frozen = true;

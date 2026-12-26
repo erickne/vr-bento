@@ -50,7 +50,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(level);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(1f);
                 var game = app.Game;
                 var cam = game.Camera.Camera;

@@ -223,7 +223,7 @@ namespace Bento.Tests
 
         private static IEnumerator Settle(GameApp app)
         {
-            app.Story.Advance(999f);
+            app.Story.Advance(999f); app.Opening.Advance(999f);
             for (var i = 0; i < 5; i++) yield return null;
         }
 
@@ -346,7 +346,7 @@ namespace Bento.Tests
                 yield return null;
                 app.Play(0, ViewMode.Screen);
                 app.Enter(level);
-                app.Story.Advance(999f);
+                app.Story.Advance(999f); app.Opening.Advance(999f);
                 yield return new WaitForSeconds(1f);
                 var fx = app.Game.LevelRoot.GetComponent<GraficoLevel>();
                 for (var t = 0f; fx != null && !fx.Baked && t < 8f; t += Time.deltaTime) yield return null;

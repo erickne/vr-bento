@@ -36,6 +36,8 @@ namespace Bento.Mechanics
 
         /// <summary>Verdadeiro depois que a decolagem começou.</summary>
         public bool Launched => _launchTime >= 0f;
+        /// <summary>O desenho da nave (filho que tomba e decola); a abertura o move e devolve no lugar.</summary>
+        public Transform Ship => _ship;
         /// <summary>Quanto a nave já subiu, em metros.</summary>
         public float Climbed => _ship != null ? _ship.localPosition.y - _rest.y : 0f;
 

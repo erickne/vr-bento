@@ -41,7 +41,7 @@ namespace Bento.Tests
                     yield return null;
                     app.Play(0, ViewMode.Screen);
                     app.Enter(Level);
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(2f);
                     var game = app.Game;
                     game.Player.Frozen = true;
@@ -73,7 +73,7 @@ namespace Bento.Tests
                     yield return null;
                     app.Play(0, ViewMode.Screen);
                     app.Enter(Level);
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(2f);
                     var game = app.Game;
                     game.Player.Frozen = true;
@@ -95,7 +95,7 @@ namespace Bento.Tests
                     yield return null;
                     app.Play(0, ViewMode.Screen);
                     app.Enter("pantano-1");
-                    app.Story.Advance(999f);
+                    app.Story.Advance(999f); app.Opening.Advance(999f);
                     yield return new WaitForSeconds(2f);
                     var game = app.Game;
                     var arena = game.LevelRoot.GetComponentInChildren<Bento.Mechanics.Arena>();

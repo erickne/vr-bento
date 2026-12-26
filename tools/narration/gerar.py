@@ -81,7 +81,9 @@ def jobs():
         manifest = os.path.join(STORIES, story, "narration", "narration.json")
         if not os.path.exists(manifest):
             continue
-        for line in load(manifest).get("lines", []):
+        book = load(manifest)
+        # A abertura (cena de começo da jornada) tem as falas em "opening", uma por tomada.
+        for line in book.get("lines", []) + book.get("opening", []):
             if line.get("cutscene"):   # a cena diz esta fala; o áudio é o da cena
                 continue
             if (line.get("text") or "").strip():
