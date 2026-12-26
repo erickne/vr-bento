@@ -14,6 +14,7 @@ namespace Bento.Mechanics
             registry.Register(ChallengeKinds.Race, c => MechanicBehaviour.Create<RingRace>(c, "RingRace"));
             registry.Register(ChallengeKinds.Escape, c => MechanicBehaviour.Create<BoulderEscape>(c, "BoulderEscape"));
             registry.Register(ChallengeKinds.Chase, c => MechanicBehaviour.Create<ThiefChase>(c, "ThiefChase"));
+            registry.Register(ChallengeKinds.Defend, c => MechanicBehaviour.Create<CampDefense>(c, "CampDefense"));
         }
     }
 }
