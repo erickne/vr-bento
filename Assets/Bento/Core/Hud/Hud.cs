@@ -172,6 +172,10 @@ namespace Bento.Core
             SyncGoggles();
         }
 
+        /// <summary>Cena de entrada de chefão tocando (cartão 113): o HUD de tela some inteiro (só o convite e a pausa ficam).</summary>
+        public bool Cinema { get => _cinema; set { if (_cinema == value) return; _cinema = value; SyncGoggles(); } }
+        private bool _cinema;
+
         /// <summary>O que o jogo pediu (SetVisible), valha para a tela ou para o óculos.</summary>
         public bool Shown { get; private set; } = true;
         /// <summary>Verdadeiro enquanto o HUD de tela (overlay) aparece. No óculos fica sempre escondido.</summary>
@@ -196,7 +200,7 @@ namespace Bento.Core
                 _goggles = pivot != null ? GogglesHud.Create(this, pivot) : null;
                 _gogglesPivot = pivot;
             }
-            if (_canvas != null) _canvas.enabled = Shown && pivot == null;
+            if (_canvas != null) _canvas.enabled = Shown && !_cinema && pivot == null;
         }
 
         private void Init(GameContext game, Canvas canvas)

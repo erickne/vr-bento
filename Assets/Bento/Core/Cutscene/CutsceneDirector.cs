@@ -1096,6 +1096,11 @@ namespace Bento.Core
             var pan = !_shotFallback && shot != null && shot.type == Cutscene.ShotPan;
             pose = Unblock(pose, pan ? _hero + Vector3.up * PanAnchorUpM : focus);
             Reveal(focus, pose.position, head, halfWidth);
+            if (shot != null && shot.lower > 0f)
+            {
+                var vfov = _game.Camera?.Camera != null ? _game.Camera.Camera.fieldOfView : DefaultFovDeg;
+                pose.rotation = pose.rotation * Quaternion.Euler(shot.lower * vfov, 0f, 0f);
+            }
             var blend = Mathf.Min(ShotBlendSeconds, _shotLength[_shot] * 0.4f);
             // A passagem de uma tomada para a outra atravessaria alguém ou uma parede: corta seco (como no cinema).
             if (_shot > 0 && !_cutKnown) { _cutKnown = true; _cut = PathBlocked(_shotFrom.position, pose.position); }

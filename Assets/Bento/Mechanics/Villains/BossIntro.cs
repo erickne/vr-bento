@@ -33,7 +33,8 @@ namespace Bento.Mechanics
         private const float ReactionS = 1.2f;          // corte rápido na criança e no Bipe
         private const float HeroShotS = 3.0f;          // o close final (a cena fica parada nele)
         private const float ShortShotS = 2.0f;         // versão curta: só o close
-        private const float HeroFill = 0.42f;           // fração da tela que o chefão ocupa no close
+        private const float HeroFill = 0.45f;           // fração da tela que o chefão ocupa no close
+        private const float HeroLower = 0.17f;        // o chefão sobe na tela: o rodapé é do convite
         private const float OrbitDistM = 7f;
         private const float OrbitHeightM = 3.2f;
         private const float ShakeM = 0.3f;
@@ -58,6 +59,13 @@ namespace Bento.Mechanics
             { Arrival.Drop, 0.9f }, { Arrival.Rise, 1.8f }, { Arrival.Walk, 2.2f }, { Arrival.Fly, 1.9f }
         };
 
+        // Ajuste do close por chefão: fração da tela (fill) e altura da câmera (lift, m; 0 = a do tipo). Fino ou largo pede mais; atrás de pilar pede subir.
+        private static readonly Dictionary<string, (float Fill, float Lift)> HeroTweaks = new Dictionary<string, (float, float)>
+        {
+            { "boss_bird", (0.8f, 0f) }, { "boss_eagle", (0.6f, 0f) }, { "boss_glow", (0.65f, 0f) }, { "boss_storm", (0.55f, 0f) },
+            { "boss_magma", (0.6f, 0f) }, { "boss_worm", (0.45f, 4.5f) }, { "boss_yeti", (0.5f, 0f) }
+        };
+
         private enum Phase { Scene, Waiting, Returning, Over }
 
         private GameContext _game;
@@ -69,7 +77,7 @@ namespace Bento.Mechanics
         private ReadyPrompt _prompt;
         private Vector3 _spot, _center, _outward, _lateral;
         private Arrival _arrival;
-        private string _key, _track;
+        private string _key, _track, _bossName;
         private Action _onLanded, _onDone;
         private bool _short, _landed, _started;
         private float _arriveAt, _arriveS, _radius;
@@ -116,6 +124,7 @@ namespace Bento.Mechanics
             Vector3 center, float radius, Action onLanded, Action onDone)
         {
             _radius = Mathf.Max(4f, radius);
+            _bossName = bossName;
             _game = game; _dir = dir; _key = key; _boss = boss; _track = track; _center = center;
             _onLanded = onLanded; _onDone = onDone;
             _rig = boss.GetComponentInChildren<Rig>();
@@ -190,8 +199,11 @@ namespace Bento.Mechanics
             };
         }
 
-        private static CutsceneShot Closeup(float seconds) =>
-            new CutsceneShot { type = Cutscene.ShotCloseup, target = "prop:boss", seconds = seconds, fill = HeroFill };
+        private CutsceneShot Closeup(float seconds)
+        {
+            var t = HeroTweaks.TryGetValue(_bossName ?? "", out var v) ? v : (HeroFill, 0f);
+            return new CutsceneShot { type = Cutscene.ShotCloseup, target = "prop:boss", seconds = seconds, fill = t.Item1, lift = t.Item2, lower = HeroLower };
+        }
 
         // ---------- Quadro a quadro ----------
 

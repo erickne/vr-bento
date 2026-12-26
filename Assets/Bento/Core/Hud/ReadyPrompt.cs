@@ -11,15 +11,15 @@ namespace Bento.Core
     public sealed class ReadyPrompt : MonoBehaviour
     {
         // Medidas em pixels da tela de referência 1920x1080.
-        private const float ButtonPx = 200f;
-        private const float PadPx = 130f;
-        private const float FingerPx = 165f;
-        private const float BottomPx = 175f;           // do chão da tela ao meio do botão
-        private const float SidePx = 200f;             // do meio do botão ao meio de cada desenho do lado
+        private const float ButtonPx = 280f;
+        private const float PadPx = 180f;
+        private const float FingerPx = 230f;
+        private const float BottomPx = 200f;           // do chão da tela ao meio do botão
+        private const float SidePx = 280f;             // do meio do botão ao meio de cada desenho do lado
         private const float PulseHz = 1.6f;
         private const float PulseAmount = 0.07f;
         private const float TapHz = 0.9f;
-        private const float FingerTravelPx = 38f;
+        private const float FingerTravelPx = 50f;
         private const float GoPx = 400f;
         private const float GoSeconds = 0.8f;
         private const int CanvasOrder = 260;

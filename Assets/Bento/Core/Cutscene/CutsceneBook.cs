@@ -102,6 +102,8 @@ namespace Bento.Core
         public float fill;
         /// <summary>Outros alvos que entram no quadro junto com target (um grupo: os três coelhinhos). Quem ainda não apareceu fica de fora.</summary>
         public string[] also = System.Array.Empty<string>();
+        /// <summary>Quanto o assunto sobe na tela, em fração da altura (0 = no meio): a câmera inclina para baixo e deixa o rodapé livre (convite do chefão).</summary>
+        public float lower;
         /// <summary>"autor": a câmera desta tomada fica exatamente como era antes do cartão 108 (sem solver, sem recuo de formato).</summary>
         public string cam;
     }

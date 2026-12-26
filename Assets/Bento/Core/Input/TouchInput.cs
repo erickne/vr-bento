@@ -96,7 +96,7 @@ namespace Bento.Core
         public bool ShowInteract
         {
             get => _interactVisible;
-            set { _interactVisible = value; if (_interact != null) _interact.Root.gameObject.SetActive(value); }
+            set { _interactVisible = value; if (_interact != null) _interact.Root.gameObject.SetActive(value && !_cinema); }
         }
 
         /// <summary>Cria os controles de toque num canvas próprio, filho de parent.</summary>
@@ -129,6 +129,21 @@ namespace Bento.Core
             touch._hintSub = game.Events.Subscribe<ActionMove>(e => { if (e.Kind == "dive") touch._hintLeft = 0f; });
             return touch;
         }
+
+        /// <summary>Cena de entrada de chefão (cartão 113): somem todos os botões e o direcional, menos a pausa.</summary>
+        public bool Cinema
+        {
+            get => _cinema;
+            set
+            {
+                if (_cinema == value) return;
+                _cinema = value;
+                foreach (var b in new[] { _jump, _use, _action, _run }) b.Root.gameObject.SetActive(!value);
+                if (value) _interact.Root.gameObject.SetActive(false);
+                else _interact.Root.gameObject.SetActive(_interactVisible);
+            }
+        }
+        private bool _cinema;
 
         /// <summary>Mostra ou esconde todos os controles. Os toques continuam sendo lidos. No óculos ficam sempre escondidos.</summary>
         public void SetVisible(bool visible)
@@ -333,7 +348,7 @@ namespace Bento.Core
         {
             Finger stick = null;
             foreach (var f in _fingers.Values) if (f.Role == Role.Stick) { stick = f; break; }
-            bool show = stick != null;
+            bool show = stick != null && !_cinema;
             if (_stickBase.gameObject.activeSelf != show)
             {
                 _stickBase.gameObject.SetActive(show);

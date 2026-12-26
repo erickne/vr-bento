@@ -370,6 +370,10 @@ namespace Bento.App
                 if (move == 1) EnterSecret(); else LeaveSecret();
             }
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
+            // Entrada de chefão: some o HUD e os botões do toque (fica só a pausa e o convite); volta no "vai" e se a cena abortar.
+            var cinema = _cutscene.CustomPlaying && !_cutscene.Returning;
+            if (_hud != null) _hud.Cinema = cinema;
+            if (_touch != null) _touch.Cinema = cinema;
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
