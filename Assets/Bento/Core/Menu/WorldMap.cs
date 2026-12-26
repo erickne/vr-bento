@@ -101,6 +101,13 @@ namespace Bento.Core
         /// <summary>Posição (na lista de níveis) do nó selecionado; -1 sem nós.</summary>
         public int Selected { get; private set; } = -1;
 
+        /// <summary>Onde na tela (0..1) está a bolinha da fase, para o círculo da troca fechar nela. Meio da tela se não achar.</summary>
+        public Vector2 NodeViewport(string levelId)
+        {
+            var i = System.Array.IndexOf(_levels, levelId);
+            return i >= 0 && i < _rects.Length ? TransitionFocus.OfRect(_rects[i]) : TransitionFocus.Center;
+        }
+
         /// <summary>Ids dos níveis abertos, na ordem da lista.</summary>
         public string[] Open
         {

@@ -146,9 +146,18 @@ namespace Bento.Mechanics
             var actors = new Dictionary<string, Transform> { { "boss", boss }, { "mark", _mark } };
             _prompt = ReadyPrompt.Create(transform);
 
-            if (!dir.PlayCustom(Build(), actors)) return false;
+            // O diretor entra na cena dentro de um recorte torto (cartão 122): o que mexe no chefão e na música só roda
+            // quando a tela está coberta (BeginScene), senão ele sumia do chão antes de a tela fechar.
             _started = true;
             _phase = Phase.Scene;
+            if (dir.PlayCustom(Build(), actors, BeginScene)) return true;
+            _started = false;
+            return false;
+        }
+
+        // Começa de verdade: roda quando a cena abre, com a tela coberta.
+        private void BeginScene()
+        {
             _worm?.Reveal(true);
             _game.Audio.Play(Cue.BossSting, null, 1f);
             Music.ReleaseBattleTracks(_track);
@@ -162,7 +171,6 @@ namespace Bento.Mechanics
                 _onLanded?.Invoke();
             }
             else Place(_spot + Vector3.down * HiddenDepthM);
-            return true;
         }
 
         // A cena: anel, chegada, pouso, corte na criança e no Bipe, close (e fica nele). Ou, na volta, só o close.
@@ -233,6 +241,7 @@ namespace Bento.Mechanics
         // Quem mexe no chefão durante a cena sou eu (a pausa do mundo o deixou parado): chegada, pouso e respiro de ameaça.
         private void Drive()
         {
+            if (!_dir.Playing) return;   // a troca de tela ainda fecha: o chefão fica como estava
             if (_short || _landed)
             {
                 Menace();

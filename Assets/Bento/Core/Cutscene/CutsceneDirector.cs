@@ -170,6 +170,10 @@ namespace Bento.Core
         private float _dustAt;
         // Cena montada no código (cartão 113, entrada do chefão): sem save, sem fala, atores dados de fora, e pode ficar parada no fim.
         private bool _custom, _holding;
+        // Cartão 122: a cena entra e sai por uma troca de tela. _token invalida a troca que ficou para trás (Clear, Abort).
+        private bool _entering, _leaving;
+        private CutsceneDef _enteringDef;
+        private int _token;
         private float _holdT, _holdAge;
         private readonly Dictionary<string, Transform> _extra = new Dictionary<string, Transform>();
         private readonly HashSet<string> _bossSeen = new HashSet<string>();
@@ -234,7 +238,7 @@ namespace Bento.Core
         /// <summary>Uma cena toca (inclui a volta da câmera).</summary>
         public bool Playing => _def != null;
         /// <summary>Tocando ou com cena esperando a vez: as outras falas esperam.</summary>
-        public bool Busy => _def != null || _queue.Count > 0;
+        public bool Busy => _def != null || _queue.Count > 0 || _entering;
         /// <summary>A fala da cena está tocando (a música abaixa e o Bipe mexe a boca).</summary>
         public bool Talking => _def != null && !_returning && _source != null && _source.isPlaying;
         /// <summary>Segundos de cena desde o começo (relógio da cena).</summary>
@@ -264,7 +268,7 @@ namespace Bento.Core
         /// <summary>Verdadeiro quando outra tela (o menu de pausa) está na frente: a espera não conta e o aperto é dela.</summary>
         public Func<bool> HoldBlocked { get; set; }
         /// <summary>A cena que toca foi montada no código (PlayCustom).</summary>
-        public bool CustomPlaying => _def != null && _custom;
+        public bool CustomPlaying => (_def != null || _entering) && _custom;
 
         /// <summary>Cria o diretor sob parent.</summary>
         public static CutsceneDirector Create(GameContext game, Transform parent)
@@ -321,6 +325,7 @@ namespace Bento.Core
             _subs.Clear();
             _queue.Clear();
             _queueDelay.Clear();
+            _token++; _entering = false; _enteringDef = null; _leaving = false;   // a troca que esperava não roda mais
             if (_def != null) { if (!_completed) _endWhy = "a fase saiu (Clear)"; Finish(); }
             _level = null;
         }
@@ -329,7 +334,7 @@ namespace Bento.Core
         public bool Play(string id)
         {
             var def = _book.Find(id);
-            if (def == null || Seen(def.id) || _queue.Contains(def) || _def == def) return false;
+            if (def == null || Seen(def.id) || _queue.Contains(def) || _def == def || _enteringDef == def) return false;
             _queue.Add(def);
             _queueDelay.Add(0f);
             return true;
@@ -339,14 +344,53 @@ namespace Bento.Core
         /// Toca já uma cena montada no código (a entrada de um chefão): não passa pela fila, não vai para o save e não tem fala.
         /// actors dá nomes a peças da fase (viram "prop:nome"). Devolve falso, sem mexer em nada, se outra cena toca ou espera.
         /// </summary>
-        public bool PlayCustom(CutsceneDef def, IDictionary<string, Transform> actors)
+        public bool PlayCustom(CutsceneDef def, IDictionary<string, Transform> actors, Action whenBegun = null)
         {
-            if (def == null || _def != null || _queue.Count > 0 || _game?.Player?.Body == null) return false;
+            if (def == null || _def != null || _entering || _queue.Count > 0 || _game?.Player?.Body == null) return false;
             _custom = true;
             _extra.Clear();
             if (actors != null) foreach (var pair in actors) if (pair.Value != null) _extra[pair.Key] = pair.Value;
-            Begin(def);
-            return true;
+            // O chefão chega por um recorte torto (cartão 122); whenBegun roda quando a cena de fato começa, com a tela coberta.
+            if (EnterScene(def, TransitionKind.Boss, whenBegun)) return true;
+            _custom = false;
+            _extra.Clear();
+            return false;
+        }
+
+        // Começa a cena dentro de uma troca de tela. Devolve falso (nada mudou) se outra troca está andando.
+        private bool EnterScene(CutsceneDef def, TransitionKind kind, Action whenBegun = null)
+        {
+            var token = ++_token;
+            _entering = true;
+            _enteringDef = def;
+            var accepted = _game.Transit(kind, () =>
+            {
+                if (token != _token) return;
+                _entering = false;
+                _enteringDef = null;
+                Begin(def);
+                whenBegun?.Invoke();
+            });
+            if (!accepted) { _entering = false; _enteringDef = null; }
+            return accepted;
+        }
+
+        // A cena sai por um fade: com a tela coberta a câmera já volta ao jogo (sem a volta suave). A cena do chefão mantém a dela.
+        private void LeaveScene()
+        {
+            var t = _game?.Transition;
+            if (_custom || _leaving || t == null || !t.Enabled) { BeginReturn(); return; }
+            var token = _token;
+            _leaving = true;
+            if (t.Run(TransitionKind.Cut, () =>
+                {
+                    if (token != _token) return;
+                    _leaving = false;
+                    BeginReturn();
+                    Finish();
+                })) return;
+            _leaving = false;
+            BeginReturn();
         }
 
         /// <summary>Uma cena com hold que chegou ao fim acaba: bordas saem e a câmera volta para trás da criança.</summary>
@@ -361,6 +405,7 @@ namespace Bento.Core
         /// <summary>Para uma cena montada no código na hora, sem volta suave (a fase saiu do ar com ela tocando). Devolve tudo como estava.</summary>
         public void Abort()
         {
+            _token++; _entering = false; _enteringDef = null; _leaving = false;
             if (_def != null && _custom) { _endWhy = "Abort"; Finish(); }
         }
 
@@ -375,7 +420,7 @@ namespace Bento.Core
         {
             if (_def == null || _returning || _t < SkipAfterSeconds || _def.hold) return false;
             End("pulada (Skip)");
-            BeginReturn();
+            LeaveScene();
             return true;
         }
 
@@ -399,7 +444,7 @@ namespace Bento.Core
         {
             if (_def == null)
             {
-                if (_queue.Count == 0) return;
+                if (_queue.Count == 0 || _entering) return;
                 var dt = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
                 _queueDelay[0] -= dt;
                 if (_queueDelay[0] > 0f) return;
@@ -411,7 +456,8 @@ namespace Bento.Core
                 _queueDelay.RemoveAt(0);
                 if (_game?.Player?.Body == null) return;
                 _custom = false;
-                Begin(next);
+                // Troca de tela andando (entrada de fase): a cena espera na fila a vez dela.
+                if (!EnterScene(next, TransitionKind.Cut)) { _queue.Insert(0, next); _queueDelay.Insert(0, 0f); }
                 return;
             }
 
@@ -426,6 +472,7 @@ namespace Bento.Core
             if (DebugCapture.On && !_shotOne && _t >= 1f) { _shotOne = true; DebugCapture.SceneShot(_def.id + " +1 s"); }
             // O menu de pausa libera a criança ao fechar: numa cena montada ela continua parada até o fim.
             if (_custom && _game?.Player != null) _game.Player.Frozen = true;
+            if (_leaving) return;
             if (_returning)
             {
                 _returnT += step;
@@ -437,12 +484,12 @@ namespace Bento.Core
             _t += step;
             _frame?.Show(_t / FrameInSeconds);
             if (_shakeLeft > 0f) _shakeLeft -= step;
-            if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { End("pulada pelo botão " + _skipBy); BeginReturn(); return; }
+            if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { End("pulada pelo botão " + _skipBy); LeaveScene(); return; }
             RunActions();
             RunMood();
             StepEmotes(step);
             if (_t < _duration) return;
-            if (!_def.hold) { End("acabou"); BeginReturn(); return; }
+            if (!_def.hold) { End("acabou"); LeaveScene(); return; }
             // Hold: o relógio da cena para no fim (a última tomada fica como está) e a espera conta à parte.
             _t = _duration;
             _holding = true;

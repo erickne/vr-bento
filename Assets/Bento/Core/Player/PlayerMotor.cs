@@ -171,8 +171,27 @@ namespace Bento.Core
         /// <summary>Desliga a corrida e enche o fôlego (fotos e testes que encadeiam movimentos).</summary>
         public void ResetRun() => _model.ResetRun();
 
+        // Cartão 122: a volta ao ponto de salvar fecha e abre um círculo na criança; a segunda queda enquanto fecha não conta.
+        private bool _respawnClosing;
+
         public void Respawn()
         {
+            var transition = _game.Transition;
+            if (transition != null && transition.Enabled)
+            {
+                if (_respawnClosing) return;
+                if (transition.Run(TransitionKind.Respawn, RespawnNow, null, TransitionFocus.OfPlayer(_game), () => TransitionFocus.OfPlayer(_game)))
+                {
+                    _respawnClosing = true;
+                    return;
+                }
+            }
+            RespawnNow();
+        }
+
+        private void RespawnNow()
+        {
+            _respawnClosing = false;
             Teleport(RespawnPoint, transform.eulerAngles.y);
             _game.Camera?.Snap();
             _game.Events.Publish(new PlayerRespawned { Position = RespawnPoint });
@@ -199,7 +218,7 @@ namespace Bento.Core
             var forward = camera != null ? camera.PlanarForward : Vector3.forward;
             var right = Vector3.Cross(Vector3.up, forward);
             var command = new MotorCommand();
-            if (!Frozen && _game.Input != null)
+            if (!Frozen && _game.Input != null && !(_game.Transition != null && _game.Transition.Blocking))
             {
                 var frame = _game.Input.Frame;
                 // Direcional de joystick com analógico não anda: ele dança (frame.Dance).

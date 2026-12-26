@@ -260,7 +260,13 @@ namespace Bento.Core
         public void Close()
         {
             if (!Visible) return;
-            _game.Audio?.Play(Cue.UiClose);
+            // Cartão 122: a cortina cobre a troca; toque durante outra troca não fecha duas vezes.
+            if (_game.Transit(TransitionKind.MenuBack, CloseNow)) _game.Audio?.Play(Cue.UiClose);
+        }
+
+        private void CloseNow()
+        {
+            if (!Visible) return;
             Hide();
             Closed?.Invoke();
         }

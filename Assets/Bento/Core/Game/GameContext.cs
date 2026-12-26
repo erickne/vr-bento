@@ -28,6 +28,8 @@ namespace Bento.Core
         public CutsceneDirector Cutscenes { get; set; }
         /// <summary>Os corações da fase (cartão 119). Null nos testes sem App: aí um golpe volta ao ponto seguro, como antes.</summary>
         public Lives Lives { get; set; }
+        /// <summary>O dono das trocas de tela (cartão 122). Null (ou desligado) nos testes sem App: o trabalho roda na hora.</summary>
+        public ScreenTransition Transition { get; set; }
         public IAudio Audio { get; set; } = new NullAudio();
         public IInput Input { get; set; }
         public IPlayer Player { get; set; }

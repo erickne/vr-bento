@@ -22,8 +22,20 @@ namespace Bento.Core
         /// <summary>Verdadeiro depois que o relógio passou a contar.</summary>
         public bool Started => _warm >= WarmupFrames;
 
-        /// <summary>A tela já aparece? No aparelho, falso enquanto o logo do Unity ainda está na frente.</summary>
-        public static bool ScreenReady => Application.isEditor || SplashScreen.isFinished;
+        // Quantas trocas de tela (ScreenTransition) seguram os relógios: a tela nova só anda depois de abrir (cartão 122).
+        private static int _holds;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetHolds() => _holds = 0;
+
+        /// <summary>A tela já aparece? No aparelho, falso enquanto o logo do Unity ainda está na frente; falso também durante uma troca de tela.</summary>
+        public static bool ScreenReady => (Application.isEditor || SplashScreen.isFinished) && _holds == 0;
+
+        /// <summary>Uma troca de tela segura (true) ou solta (false) todos os relógios; quem segura solta a mesma vez.</summary>
+        public static void Hold(bool on) => _holds = Mathf.Max(0, _holds + (on ? 1 : -1));
+
+        /// <summary>Quantas trocas seguram os relógios agora (para testes).</summary>
+        public static int Holds => _holds;
 
         /// <summary>Volta ao zero e espera de novo os quadros de aquecimento.</summary>
         public void Restart()
