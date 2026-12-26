@@ -87,4 +87,14 @@ namespace Bento.Core
 
     /// <summary>Um vilão começou o aviso de um ataque (Move: hop, superjump, sprint, shoot, pop...). Publica: vilões do cartão 61.</summary>
     public struct VillainWarned { public string Look; public string Move; public Vector3 Position; }
+
+    /// <summary>Desafio de missão vencido (Kind: race, escape, chase, defend). Publica: a peça do desafio. Escuta: MissionRunner ("kind:id").</summary>
+    public struct ChallengeWon { public string Kind; public string Id; }
+    /// <summary>Desafio falhou e vai recomeçar do começo dele; Fails conta as falhas desta fase. Nada do que a criança juntou se perde.</summary>
+    public struct ChallengeFailed { public string Kind; public string Id; public int Fails; }
+    /// <summary>
+    /// Barra do desafio no HUD (cartão 123): Fill de 0 a 1 (tempo, vida da fogueira, caminho), PipsDone de Pips (argolas, ondas).
+    /// Low = acabando (barra vermelha). Visible falso esconde. Publica: a peça do desafio. Escuta: Hud.
+    /// </summary>
+    public struct ChallengeMeter { public string Kind; public string Icon; public float Fill; public int Pips; public int PipsDone; public bool Low; public bool Visible; }
 }

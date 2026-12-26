@@ -29,6 +29,9 @@ namespace Bento.Core
         private const float RechargePx = 76f;          // bolha com anel de recarga, canto de baixo à direita
         private const float StaminaWidthPx = 300f;     // barra de fôlego, no meio à direita
         private const float StaminaHeightPx = 20f;
+        private const float ChallengeIconPx = 60f;     // desafio da missão (cartão 123): ícone e barra acima do fôlego
+        private const float ChallengeBarPx = 230f;
+        private const float ChallengeAbovePx = 58f;
         // Cores do Estilo. No óculos tudo é grande, de contorno escuro e alto contraste: cada olho vê uma imagem pequena.
         private static readonly Color EmptyHeart = new Color(0.3f, 0.24f, 0.4f, 0.9f);
         // Desenha por cima da seta dos pés do guia (fila 4000, sem profundidade) e de parede perto; a vinheta vem depois.
@@ -48,6 +51,10 @@ namespace Bento.Core
         private Estilo.Bar _staminaBar;
         private bool _staminaWasTired;
         private GameObject _staminaRoot;
+        private GameObject _challengeRoot;
+        private Image _challengeIcon;
+        private Estilo.Bar _challengeBar;
+        private string _challengeKey;
 
         /// <summary>Porcas mostradas.</summary>
         public int ShownNuts { get; private set; }
@@ -65,6 +72,10 @@ namespace Bento.Core
         public string ShownItemIcon { get; private set; } = "bubble";
         /// <summary>A barra de fôlego aparece.</summary>
         public bool StaminaShown => _staminaRoot != null && _staminaRoot.activeSelf;
+        /// <summary>A barra do desafio aparece.</summary>
+        public bool ChallengeShown => _challengeRoot != null && _challengeRoot.activeSelf;
+        /// <summary>Quanto a barra do desafio está cheia, 0 a 1.</summary>
+        public float ChallengeFill { get; private set; }
         /// <summary>Verdadeiro enquanto o painel aparece.</summary>
         public bool Visible => _canvas != null && _canvas.enabled;
 
@@ -113,6 +124,13 @@ namespace Bento.Core
             var right = new Vector2(1f, 0.5f);
             _staminaBar = Estilo.ProgressBar(back.transform, "Stamina", Estilo.Good, right, right, new Vector2(-PadPx, 0f), new Vector2(StaminaWidthPx, StaminaHeightPx + 8f));
             _staminaRoot = _staminaBar.Root.gameObject;
+
+            _challengeRoot = UiKit.Anchored("Challenge", back.transform, right, right, new Vector2(-PadPx, ChallengeAbovePx),
+                new Vector2(ChallengeBarPx + ChallengeIconPx + 10f, ChallengeIconPx)).gameObject;
+            var chChip = UiKit.Picture("Chip", _challengeRoot.transform, Estilo.SpriteDisc(Estilo.Cream), midLeft, midLeft, Vector2.zero, Vector2.one * ChallengeIconPx);
+            _challengeIcon = UiKit.Picture("Icon", chChip.transform, Icons.Get("race"), center, center, Vector2.zero, Vector2.one * ChallengeIconPx * 0.72f);
+            _challengeBar = Estilo.ProgressBar(_challengeRoot.transform, "Bar", Estilo.Accent, right, right, Vector2.zero, new Vector2(ChallengeBarPx, StaminaHeightPx + 10f));
+            _challengeRoot.SetActive(false);
         }
 
         private void LateUpdate() => Refresh();
@@ -186,6 +204,23 @@ namespace Bento.Core
                 _staminaBar.SetColor(_staminaWasTired ? Estilo.Bad : Estilo.Good);
             }
             _staminaBar.Set(_source.ShownStamina, true);
+
+            // Desafio: o mesmo da barra de tela (ícone, cor de "acabando" e quanto falta).
+            var challenge = _source.Challenge;
+            var showChallenge = challenge != null && challenge.Shown;
+            if (_challengeRoot.activeSelf != showChallenge) _challengeRoot.SetActive(showChallenge);
+            if (showChallenge)
+            {
+                var key = challenge.Icon + (challenge.Low ? "!" : "");
+                if (key != _challengeKey)
+                {
+                    _challengeKey = key;
+                    _challengeIcon.sprite = Icons.Get(challenge.Icon);
+                    _challengeBar.SetColor(challenge.Low ? Estilo.Bad : Estilo.Accent);
+                }
+                ChallengeFill = challenge.Fill;
+                _challengeBar.Set(ChallengeFill, true);
+            }
 
             var chips = _source.ToolBar != null ? _source.ToolBar.Chips() : null;
             var toolsKey = chips == null ? "" : string.Join(";", chips.ConvertAll(c => c.Icon + (c.Selected ? "*" : "") + (c.Off ? "x" : "") + (c.Useful ? "!" : "")));

@@ -55,6 +55,9 @@ namespace Bento.Mechanics
             _subs.Add(e.Subscribe<AbilityGranted>(a => Say(a.Ability == Ability.Glide ? "glide" : "double_jump", true)));
             _subs.Add(e.Subscribe<LevelCompleted>(_ => Say("done", true)));
             _subs.Add(e.Subscribe<PlayerRespawned>(_ => Say("again", false)));
+            // Cartão 123: desafio vencido ganha "muito bem"; falhou, "de novo" (falas que já existem).
+            _subs.Add(e.Subscribe<ChallengeWon>(_ => Say("nice", true)));
+            _subs.Add(e.Subscribe<ChallengeFailed>(_ => Say("again", false)));
         }
 
         /// <summary>A fala que explica um objetivo de missão ("" se não há).</summary>

@@ -141,6 +141,9 @@ namespace Bento.Core
         /// <summary>Quanto da vida do chefão resta, 0 a 1 (alvo da barra).</summary>
         public float BossFraction => _bossBar != null ? _bossBar.Target : 0f;
 
+        /// <summary>A barra do desafio da missão (corrida, fuga, perseguição, defesa), no lugar da barra do chefão.</summary>
+        public ChallengeCard Challenge { get; private set; }
+
         /// <summary>A fileira de ícones do cinto de itens.</summary>
         public ItemBar ItemBar { get; private set; }
         /// <summary>A barra de ferramentas do normal e do difícil (embaixo no meio).</summary>
@@ -219,6 +222,10 @@ namespace Bento.Core
             BuildBossBar();
             BuildStatus();
             ItemBar = ItemBar.Create(game, _safe);
+            // Mesmo lugar da barra do chefão: chefão e desafio nunca aparecem juntos (são passos diferentes).
+            Challenge = new ChallengeCard(game, _safe, MissionCardHeightPx + Estilo.Space3,
+                (show, height) => ItemBar?.Lower(show ? height + Estilo.Space3 : 0f));
+            _subs.Add(Challenge);
             ToolBar = ToolBar.Create(game, _safe);
             _subs.Add(game.Events.Subscribe<BeltChanged>(e => ShowActiveItem(e.Active)));
             _subs.Add(game.Events.Subscribe<BossHealthChanged>(OnBoss));
@@ -593,6 +600,7 @@ namespace Bento.Core
             UpdateStatus();
             _cardBar.Tick(dt);
             _bossBar.Tick(dt);
+            Challenge?.Tick(dt);
 
             if (_cardTimer > 0f)
             {

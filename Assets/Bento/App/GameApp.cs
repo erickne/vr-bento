@@ -724,7 +724,7 @@ namespace Bento.App
             _cutscene.UseLevel(def.id == HubLevel ? "" : def.id, _level);
             _missions = new MissionRunner(Game, def.id, def.missions);
             var resuming = saved != null && saved.level == def.id;
-            if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.Restore(saved.mission, saved.step);
+            if (resuming && !string.IsNullOrEmpty(saved.mission)) _missions.RestoreSaved(saved.mission, saved.step);
             _brief?.Dispose();
             _brief = new LevelBrief(Game, _level, _missions, Difficulty.Load(_store, _slot));
             _brief.SetHearts(_lives.Left, _lives.Max);

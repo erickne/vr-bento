@@ -96,6 +96,10 @@ namespace Bento.Tests
                     case "zone":
                         if (!near.Any(p => p.Type == "zone" && p.Args.GetString("id") == what)) problem = "a zona está fora de alcance";
                         break;
+                    case "race": case "escape": case "chase": case "defend":
+                        // Desafio do cartão 123: a peça dele (onde a criança começa) precisa estar ao alcance.
+                        if (!near.Any(p => p.Type == kind && p.Args.GetString("id", kind) == what)) problem = "o desafio está fora de alcance";
+                        break;
                     case "ability":
                         var shop = near.FirstOrDefault(p => p.Type == "workshop" && p.Args.GetString("ability") == what);
                         var pickup = near.Any(p => p.Type == "ability" && p.Args.GetString("id") == what);
