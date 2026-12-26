@@ -340,13 +340,15 @@ namespace Bento.Mechanics
             ledge.transform.SetParent(transform, false);
             ledge.transform.localPosition = new Vector3(0f, _height - LedgeThick * 0.5f, LedgeGap + depth * 0.5f);
             var box = ledge.AddComponent<BoxCollider>();
-            box.size = new Vector3(half * 2f, LedgeThick, depth);
+            // Cartão 114: o colisor sobe junto com o desenho (LedgeLiftM): o pé fica em cima da tábua, não afundado nela.
+            box.center = new Vector3(0f, LedgeLiftM * 0.5f, 0f);
+            box.size = new Vector3(half * 2f, LedgeThick + LedgeLiftM, depth);
             // Tábuas atravessadas, uma a cada 0,3 m, como o deque.
             var count = Mathf.Max(1, Mathf.RoundToInt(depth / 0.3f));
             for (var i = 0; i < count; i++)
             {
                 var shade = i % 2 == 0 ? wood : Color.Lerp(wood, Color.black, 0.12f);
-                var at = new Vector3(0f, LedgeLiftM, -depth * 0.5f + depth * (i + 0.5f) / count);   // cartão 114: tábuas 1,5 cm acima do colisor, para não brigar com o chão do topo
+                var at = new Vector3(0f, LedgeLiftM, -depth * 0.5f + depth * (i + 0.5f) / count);   // cartão 114: tábuas 3 cm acima do chão do topo, para não brigar com o chão do topo
                 var size = new Vector3(half * 2f, LedgeThick, depth / count - 0.02f);
                 if (Vida.On) PecaMesh.Plank(ledge.transform, at, size, shade, i, 1);
                 else Art.Part(PrimitiveType.Cube, ledge.transform, at, size, shade);

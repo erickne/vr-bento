@@ -46,7 +46,7 @@ namespace Bento.Mechanics
             for (var s = -1; s <= 1; s += 2)
             {
                 Art.Part(PrimitiveType.Cube, transform, new Vector3(s * (_width * 0.5f + 0.2f), -0.4f, _length * 0.5f), new Vector3(0.4f, 1.6f, _length), ChallengeArt.LavaCrust);
-                BiomeArt.Glowing(Art.Part(PrimitiveType.Cube, transform, new Vector3(s * (_width * 0.5f + 0.01f), HighLevel, _length * 0.5f), new Vector3(0.02f, 0.08f, _length), ChallengeArt.LavaBright));
+                BiomeArt.Glowing(Art.Part(PrimitiveType.Cube, transform, new Vector3(s * (_width * 0.5f - 0.005f), HighLevel, _length * 0.5f), new Vector3(0.03f, 0.08f, _length), ChallengeArt.LavaBright));
             }
             var lows = new System.Collections.Generic.List<Renderer[]>();
             for (var i = 0; i < n; i++)

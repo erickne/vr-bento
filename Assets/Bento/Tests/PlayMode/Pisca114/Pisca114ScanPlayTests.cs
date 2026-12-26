@@ -29,8 +29,6 @@ namespace Bento.Tests
         private const float MinTriM2 = 0.002f;       // triângulos menores que isso não entram
         private static readonly string[] Stories = { "nave-do-bipe", "espaco" };
 
-        private static int _dbgLeft = 12;
-
         private struct Tri
         {
             public Vector3 a, b, c, n;
@@ -221,15 +219,6 @@ namespace Bento.Tests
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
                 if (r.enabled && r.sharedMaterial != null && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null && r.sharedMaterial.renderQueue < 3000) renderers.Add(r);
             Slivers(renderers, level, found);
-            var dbgY = System.Environment.GetEnvironmentVariable("BENTO_PISCA_Y");
-            if (!string.IsNullOrEmpty(dbgY))
-            {
-                var yy = float.Parse(dbgY, System.Globalization.CultureInfo.InvariantCulture);
-                var dbg = new List<Tri>();
-                foreach (var r in renderers) { if (!r.name.StartsWith("Merged")) continue; dbg.Clear(); Collect(r, 0, dbg); var n = 0; Vector3 s0 = default; var ys = new SortedSet<float>();
-                    foreach (var t in dbg) if (t.n.y > 0.9f && Mathf.Abs(t.a.y - yy) < 0.08f && Mathf.Abs(t.b.y - yy) < 0.08f && Mathf.Abs(t.c.y - yy) < 0.08f && Mathf.Abs(t.a.x + 49.9f) < 0.4f) { n++; s0 = t.a; ys.Add(Mathf.Round(t.a.y * 1000f) / 1000f); }
-                    if (n > 0) Debug.Log($"PISCA114Y {r.name} {Describe(r)} tris={n} ys={string.Join(",", ys)}"); }
-            }
             var tris = new List<Tri>(4096);
             for (var o = 0; o < renderers.Count; o++) Collect(renderers[o], o, tris);
             // bucket por normal quantizada + plano quantizado
@@ -281,8 +270,6 @@ namespace Bento.Tests
                             var pk = (long)lo * 1000000L + hi;
                             pairArea.TryGetValue(pk, out var s);
                             pairArea[pk] = s + area;
-                            if (dist <= ExactM && _dbgLeft > 0 && !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_PISCA_STALL")) && Describe(renderers[a.owner]).Contains("stall"))
-                            { _dbgLeft--; var st = renderers[a.owner].transform; Debug.Log($"PISCA114S n={a.n} A=[{st.InverseTransformPoint(a.a)} {st.InverseTransformPoint(a.b)} {st.InverseTransformPoint(a.c)}] B=[{st.InverseTransformPoint(b.a)} {st.InverseTransformPoint(b.b)} {st.InverseTransformPoint(b.c)}] yaw={st.eulerAngles.y} scale={st.lossyScale}"); }
                             if (dist <= ExactM) { var firstEx = !pairExact.ContainsKey(pk); pairExact.TryGetValue(pk, out var s0); pairExact[pk] = s0 + area; if (firstEx) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; } }
                             if (dist <= NearM) { pairNear.TryGetValue(pk, out var s1); pairNear[pk] = s1 + area; }
                             if (!pairNormal.ContainsKey(pk)) { pairNormal[pk] = a.n; pairWhere[pk] = where; pairD[pk] = a.d; }

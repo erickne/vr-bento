@@ -130,7 +130,7 @@ namespace Bento.Mechanics
             return end;
         }
 
-        private const float FloorLiftM = 0.015f;
+        private const float FloorLiftM = 0.03f;
 
         /// <summary>Piso retangular com o topo em top (largura w em x, fundo d em z, girado yaw). Anota o piso para o alcance.</summary>
         public static GameObject Floor(CastleBuild b, Vector3 top, float w, float d, Color color, Transform g, string name = "", float yaw = 0f, bool pad = true)
@@ -140,7 +140,8 @@ namespace Bento.Mechanics
             // altura do piso e as duas faces brigavam.
             var c = top - Vector3.up * (CastleKit.SlabM * 0.5f);
             var size = new Vector3(w, CastleKit.SlabM, d);
-            b.Solid(c, size, yaw);
+            // O colisor sobe junto com o desenho: o pé fica em cima do piso, não afundado 3 cm.
+            b.Solid(c + Vector3.up * (FloorLiftM * 0.5f), size + new Vector3(0f, FloorLiftM, 0f), yaw);
             return b.Cube(c + Vector3.up * FloorLiftM, size + new Vector3(0.04f, 0f, 0.04f), color, yaw, g);   // 2 cm a mais por lado: a borda não fica no plano da face da parede
         }
 

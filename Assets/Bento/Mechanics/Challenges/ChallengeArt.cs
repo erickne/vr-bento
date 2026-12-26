@@ -149,12 +149,12 @@ namespace Bento.Mechanics
             var bands = new[] { StoneDark, Color.Lerp(StoneDark, Deep, 0.5f), Deep };
             for (var b = 0; b < bands.Length; b++)
             {
-                var y = at.y - (b + 0.5f) * depth / bands.Length;
+                var y = at.y - 0.05f - (b + 0.5f) * depth / bands.Length;   // cartão 114: o topo desce 5 cm, não fica rente ao chão
                 var h = depth / bands.Length;
                 for (var s = -1; s <= 1; s += 2)
                 {
-                    Art.Part(PrimitiveType.Cube, parent, new Vector3(at.x + s * (size.x * 0.5f + 0.15f), y, at.z), new Vector3(0.3f, h, size.y + 0.6f), bands[b]);
-                    Art.Part(PrimitiveType.Cube, parent, new Vector3(at.x, y, at.z + s * (size.y * 0.5f + 0.15f)), new Vector3(size.x + 0.6f, h, 0.3f), bands[b]);
+                    Art.Part(PrimitiveType.Cube, parent, new Vector3(at.x + s * (size.x * 0.5f + 0.15f), y, at.z), new Vector3(0.36f, h, size.y + 0.6f), bands[b]);   // 3 cm a mais por lado: a face de dentro não cai no plano do barranco
+                    Art.Part(PrimitiveType.Cube, parent, new Vector3(at.x, y, at.z + s * (size.y * 0.5f + 0.15f)), new Vector3(size.x + 0.6f, h, 0.36f), bands[b]);
                 }
             }
             BiomeArt.NoShadow(Art.Part(PrimitiveType.Cube, parent, at + Vector3.down * depth, new Vector3(size.x, 0.1f, size.y), Deep));

@@ -127,7 +127,7 @@ namespace Bento.Mechanics
             {
                 var box = new GameObject("Box").transform;
                 box.SetParent(Site.Live, false);
-                Art.Part(PrimitiveType.Cube, box, Vector3.up * 0.25f, Vector3.one * 0.5f, tones[i]);
+                Art.Part(PrimitiveType.Cube, box, Vector3.up * 0.27f, Vector3.one * 0.5f, tones[i]);
                 box.localRotation = Quaternion.Euler(0f, yaw, 0f);
                 boxes.Add(box);
             }

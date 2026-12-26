@@ -39,8 +39,8 @@ namespace Bento.Mechanics
             for (var e = 0; e < 2; e++)
             {
                 var at = (e == 0 ? a : b) + new Vector3(0f, 0f, e == 0 ? -(CabinDepth + StationSize) * 0.5f : (CabinDepth + StationSize) * 0.5f);
-                AddPad(transform, at, new Vector3(StationSize + 0.6f, 1f, StationSize), false, "Station" + e);
-                Art.Part(PrimitiveType.Cube, transform, at + Vector3.down * 0.5f, new Vector3(StationSize + 0.6f, 1f, StationSize), ChallengeArt.Stone);
+                AddPad(transform, at, new Vector3(StationSize + 0.6f, 1f, StationSize), false, "Station" + e);   // o piso já sobe 3 cm sozinho
+                Art.Part(PrimitiveType.Cube, transform, at + Vector3.down * 0.47f, new Vector3(StationSize + 0.6f, 1f, StationSize), ChallengeArt.Stone);
                 for (var s = -1; s <= 1; s += 2)
                     Art.Part(PrimitiveType.Cube, transform, at + new Vector3(s * (StationSize * 0.5f + 0.1f), HangMeters * 0.5f + 0.4f, 0f), new Vector3(0.25f, HangMeters + 0.8f, 0.25f), ChallengeArt.WoodDark);
                 Art.Part(PrimitiveType.Cube, transform, at + Vector3.up * (HangMeters + 0.9f), new Vector3(StationSize + 1f, 0.2f, StationSize + 0.4f), Roof);

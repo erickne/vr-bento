@@ -48,7 +48,7 @@ namespace Bento.Mechanics
             _rollers = new Transform[2];
             for (var e = 0; e < 2; e++)
             {
-                var roller = Art.Part(PrimitiveType.Cylinder, _pad.T, new Vector3(0f, -RollerRadius, (e - 0.5f) * (_length - RollerRadius * 2f)), new Vector3(RollerRadius * 2f, width * 0.5f, RollerRadius * 2f), ChallengeArt.Iron);
+                var roller = Art.Part(PrimitiveType.Cylinder, _pad.T, new Vector3(0f, -RollerRadius + 0.02f, (e - 0.5f) * (_length - RollerRadius * 2f)), new Vector3(RollerRadius * 2f, width * 0.5f + 0.02f, RollerRadius * 2f), ChallengeArt.Iron);
                 // Rolo firme: ele sai da ponta da esteira e o pé afundava nele.
                 var grip = roller.AddComponent<MeshCollider>();
                 grip.sharedMesh = roller.GetComponent<MeshFilter>().sharedMesh;

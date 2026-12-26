@@ -51,7 +51,7 @@ namespace Bento.Mechanics
             else CastleParts.Floor(Site, Vector3.zero, _w - 0.2f, _d - 0.2f, Style.Floor, g0, "", 0f, false);
             Site.Pad(Vector3.zero, iw * 2f, id * 2f, "hall");
             // Tapete vermelho da porta até a escada.
-            Site.Cube(new Vector3(0f, 0.015f, -hd * 0.45f), new Vector3(2.2f, 0.02f, hd * 0.9f), Style.Flag, 0f, g0);
+            Site.Cube(new Vector3(0f, 0.045f, -hd * 0.45f), new Vector3(2.2f, 0.02f, hd * 0.9f), Style.Flag, 0f, g0);
 
             // Paredes: porta grande ao sul; sacada a leste em cima; estante a oeste embaixo.
             var balcony = args.GetBool("balcony", false);
@@ -241,10 +241,10 @@ namespace Bento.Mechanics
             CastleParts.Wall(Site, new Vector3(x0, 0f, z - 2f), new Vector3(-hw, 0f, z - 2f), 3.2f, 0.4f, Style.Wall, g, true);
             CastleParts.Wall(Site, new Vector3(-hw, 0f, z + 2f), new Vector3(x0, 0f, z + 2f), 3.2f, 0.4f, Style.Wall, g, true);
             CastleParts.Wall(Site, new Vector3(x0 + 0.2f, 0f, z + 2f), new Vector3(x0 + 0.2f, 0f, z - 2f), 3.2f, 0.4f, Style.Wall, g, true);
-            Site.Cube(new Vector3(-hw - 2f, 3.35f, z), new Vector3(4.4f, 0.3f, 4.4f), Style.Roof, 0f, g);
+            Site.Cube(new Vector3(-hw - 2f, 3.37f, z), new Vector3(4.4f, 0.3f, 4.4f), Style.Roof, 0f, g);
             // Em cima de outra peça (masmorra), a sala ganha um pilar maciço até o chão.
             if (baseDrop > 0f) Site.Block(new Vector3(-hw - 2f, -baseDrop * 0.5f - 0.15f, z), new Vector3(4f, baseDrop - 0.3f, 4f), Style.Trim, 0f, g);
-            Site.Solid(new Vector3(-hw - 2f, 3.35f, z), new Vector3(4.4f, 0.3f, 4.4f));
+            Site.Solid(new Vector3(-hw - 2f, 3.37f, z), new Vector3(4.4f, 0.3f, 4.4f));
             var gem = new GameObject("Gem").transform;
             gem.SetParent(Site.Live, false);
             gem.localPosition = new Vector3(-hw - 2.5f, 1f, z);

@@ -117,11 +117,14 @@ namespace Bento.Mechanics
         /// Cria um piso de tamanho size (largura x, altura y, comprimento z) com o topo em localTop.
         /// moving = vai se mexer (ganha corpo cinemático, para a física não recalcular tudo a cada quadro).
         /// </summary>
+        private const float PadLiftM = 0.03f;
+
         protected Pad AddPad(Transform parent, Vector3 localTop, Vector3 size, bool moving = true, string name = "Pad")
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent != null ? parent : transform, false);
-            t.localPosition = localTop;
+            // Cartão 114: piso que fica parado sobe 3 cm (desenho e colisor juntos): o topo rente ao chão brigava com o terreno.
+            t.localPosition = moving ? localTop : localTop + Vector3.up * PadLiftM;
             var box = t.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, -size.y * 0.5f, 0f);
             box.size = size;
