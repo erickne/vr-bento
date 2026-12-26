@@ -231,7 +231,7 @@ namespace Bento.Mechanics
             });
             var acts = new List<CutsceneAction>
             {
-                new CutsceneAction { at = 0.1f, act = Cutscene.ActMove, actor = "bipe", target = "prop:danger", offset = new Vector3(1.6f, 1.8f, -1.2f), seconds = 1f },
+                new CutsceneAction { at = 0.1f, act = Cutscene.ActMove, actor = "bipe", target = "prop:danger", offset = new Vector3(0.8f, 1.1f, -1.0f), seconds = 1f },
                 new CutsceneAction { at = 0.5f, act = Cutscene.ActEmote, actor = "bipe", prop = "eye", seconds = dangerS - 0.5f },
                 new CutsceneAction { at = dangerS - 0.2f, act = Cutscene.ActGlow, actor = "prop:goal", seconds = goalS + 0.2f, color = "#7CFF9A" },
                 new CutsceneAction { at = dangerS + 0.2f, act = Cutscene.ActEmote, actor = "prop:goal", prop = _spec.GoalIcon, seconds = goalS },
