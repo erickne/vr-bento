@@ -28,6 +28,7 @@ namespace Bento.Mechanics
         private const float LedgeMargin = 0.3f;      // m a mais de cada lado da escada
         private const float LedgeMinWidth = 1.2f;    // m de largura mínima
         private const float LedgeThick = 0.15f;      // m de espessura
+        private const float LedgeLiftM = 0.015f;    // m que o desenho do patamar sobe sobre o colisor (cartão 114)
         private const float LedgeGap = 0.08f;        // m entre a escada e o patamar (o corpo sobe sem encostar)
         private const float FloorTolerance = 0.35f;  // m acima ou abaixo do topo que ainda conta como chão do topo
         private const float BridgeReach = 4f;        // m adiante em que um chão longe ganha uma ponte até ele
@@ -345,7 +346,7 @@ namespace Bento.Mechanics
             for (var i = 0; i < count; i++)
             {
                 var shade = i % 2 == 0 ? wood : Color.Lerp(wood, Color.black, 0.12f);
-                var at = new Vector3(0f, 0f, -depth * 0.5f + depth * (i + 0.5f) / count);
+                var at = new Vector3(0f, LedgeLiftM, -depth * 0.5f + depth * (i + 0.5f) / count);   // cartão 114: tábuas 1,5 cm acima do colisor, para não brigar com o chão do topo
                 var size = new Vector3(half * 2f, LedgeThick, depth / count - 0.02f);
                 if (Vida.On) PecaMesh.Plank(ledge.transform, at, size, shade, i, 1);
                 else Art.Part(PrimitiveType.Cube, ledge.transform, at, size, shade);

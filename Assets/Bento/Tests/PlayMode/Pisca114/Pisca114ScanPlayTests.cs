@@ -39,7 +39,7 @@ namespace Bento.Tests
 
         private class Hit
         {
-            public string key, cls, level, a, b, mech;
+            public string key, cls, level, a, b, mech, ex;
             public float area;
             public int count;
             public Vector3 where, normal;
@@ -75,7 +75,7 @@ namespace Bento.Tests
                     foreach (var kv in found)
                     {
                         n += kv.Value.count;
-                        if (!all.TryGetValue(kv.Key, out var g)) { g = new Hit { key = kv.Key, cls = kv.Value.cls, a = kv.Value.a, b = kv.Value.b, mech = kv.Value.mech, level = kv.Value.level, where = kv.Value.where, normal = kv.Value.normal }; all[kv.Key] = g; }
+                        if (!all.TryGetValue(kv.Key, out var g)) { g = new Hit { key = kv.Key, cls = kv.Value.cls, ex = kv.Value.ex, a = kv.Value.a, b = kv.Value.b, mech = kv.Value.mech, level = kv.Value.level, where = kv.Value.where, normal = kv.Value.normal }; all[kv.Key] = g; }
                         g.count += kv.Value.count;
                         g.area += kv.Value.area;
                         if (kv.Value.area > 0f && !g.level.Contains(level) && g.level.Split(',').Length < 6) g.level += "," + level;
@@ -112,6 +112,7 @@ namespace Bento.Tests
             sb.AppendLine("== POR TIPO (peça A | peça B | mecânica) ==");
             foreach (var h in list)
                 sb.AppendLine($"{h.count,5} pares  {h.area,8:0.00} m2  [{h.cls}] {h.a} | {h.b}  [{h.mech}]  ex.: {h.level}  em ({h.where.x:0.0},{h.where.y:0.00},{h.where.z:0.0}) n=({h.normal.x:0.0},{h.normal.y:0.0},{h.normal.z:0.0})");
+            if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BENTO_PISCA_DETALHE"))) foreach (var h in list) if (h.cls == "exato") sb.AppendLine("      " + h.key + " :: " + h.ex);
             sb.AppendLine();
             sb.AppendLine("== POR NÍVEL ==");
             foreach (var l in perLevel) sb.AppendLine(l);
@@ -262,7 +263,7 @@ namespace Bento.Tests
                 if (string.CompareOrdinal(na, nb) > 0) { var tmp = na; na = nb; nb = tmp; }
                 var mech = Mechanic(ra) + (Mechanic(rb) != Mechanic(ra) ? "+" + Mechanic(rb) : "");
                 var key = "[" + cls + "] " + na + " | " + nb;
-                if (!found.TryGetValue(key, out var h)) found[key] = h = new Hit { key = key, cls = cls, a = na, b = nb, mech = mech, level = level, where = pairWhere[kv.Key], normal = pairNormal[kv.Key] };
+                if (!found.TryGetValue(key, out var h)) found[key] = h = new Hit { key = key, cls = cls, a = na, b = nb, mech = mech, level = level, where = pairWhere[kv.Key], normal = pairNormal[kv.Key], ex = Describe(ra) + "  <>  " + Describe(rb) };
                 h.count++;
                 h.area += kv.Value;
             }
@@ -343,6 +344,15 @@ namespace Bento.Tests
             if (Mathf.Abs(den) < 1e-9f) return p1;
             var t = ((e0.x - p1.x) * d2.y - (e0.y - p1.y) * d2.x) / den;
             return p1 + d1 * t;
+        }
+
+        private static string Describe(Renderer r)
+        {
+            var b = r.bounds;
+            var path = r.name;
+            var t = r.transform.parent;
+            for (var i = 0; i < 3 && t != null; i++, t = t.parent) path = t.name + "/" + path;
+            return $"{path} c=({b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00}) s=({b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00})";
         }
 
         private static string Label(Renderer r)
