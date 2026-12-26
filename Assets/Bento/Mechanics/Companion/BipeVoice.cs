@@ -104,7 +104,9 @@ namespace Bento.Mechanics
         private void Play(string line)
         {
             if (AlreadyHeard(line)) return;   // chegou duas vezes na espera
-            var clip = Voice.Line(line);
+            // As falas de reação têm uma segunda gravação (<id>_2): sorteia entre as duas para não repetir sempre igual.
+            var other = IsTeaching(line) ? null : Voice.Line(line + "_2");
+            var clip = other != null && UnityEngine.Random.value < 0.5f ? other : Voice.Line(line);
             _lastSaid[line] = Time.time;
             if (IsTeaching(line)) MarkHeard?.Invoke("voice:" + line);   // conta como ouvida ao COMEÇAR
             LastLine = line;
