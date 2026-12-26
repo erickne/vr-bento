@@ -19,9 +19,32 @@ namespace VrBento.EditorTools
         public const string ScenePath = "Assets/Scenes/Main.unity";
         /// <summary>Ícone do app (1024, sem alfa): vira o ícone padrão; o Unity reduz para todos os tamanhos do iOS e do Android.</summary>
         public const string IconPath = "Assets/Bento/Branding/icon-1024.png";
+        /// <summary>Tela de abertura do iOS: iPad (4:3) e iPhone em paisagem (recorte largo da mesma cena).</summary>
+        public const string SplashIpadPath = "Assets/Bento/Branding/splash-2732x2048.png";
+        public const string SplashPhonePath = "Assets/Bento/Branding/splash-iphone-2048x946.png";
+        private static readonly Color SplashBackground = new Color(0.55f, 0.78f, 0.88f, 1f);   // céu da cena, para as bordas não destoarem
         private const string BundleId = "br.com.erickne.vrbento";
         private const string XrSettingsPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
         private const string CardboardLoader = "Google.XR.Cardboard.XRLoader";
+
+        // Launch screen do iOS (a do Unity, com imagem e cor de fundo); a logo do Unity continua como está.
+        private static void ConfigureLaunchScreen()
+        {
+            var pad = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashIpadPath);
+            var phone = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashPhonePath);
+            if (pad == null || phone == null) return;
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetLaunchScreenImage(phone, iOSLaunchScreenImageType.iPhoneLandscapeImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(pad, iOSLaunchScreenImageType.iPadImage);
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            foreach (var key in new[] { "iOSLaunchScreenBackgroundColor", "iOSLaunchScreeniPadBackgroundColor" })
+            {
+                var property = settings.FindProperty(key);
+                if (property != null) property.colorValue = SplashBackground;
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         [MenuItem("VrBento/Configurar projeto")]
         public static void Configure()
@@ -32,6 +55,7 @@ namespace VrBento.EditorTools
 
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            ConfigureLaunchScreen();
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
