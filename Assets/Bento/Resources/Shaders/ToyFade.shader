@@ -79,6 +79,7 @@ Shader "Bento/ToyFade"
             #pragma multi_compile_instancing
             #pragma multi_compile __ BENTO_FX
             float _Outline, _OutlineWidth;
+            float _VrOutlinePx;   // global: contorno fixo em pixels (fotos de robô e item); 0 = pela altura da tela
             static const float ThinFrom = 12.0;   // m: daqui o contorno afina (igual ao Toy)
             static const float ThinTo = 40.0;
             static const float ThinWidth = 0.5;
@@ -93,7 +94,7 @@ Shader "Bento/ToyFade"
                 float2 halfScreen = _ScreenParams.xy * 0.5;
                 float2 nrm = mul((float3x3)UNITY_MATRIX_VP, UnityObjectToWorldNormal(v.normal)).xy;
                 nrm *= rsqrt(max(dot(nrm, nrm), 1e-8));
-                float px = _OutlineWidth * _ScreenParams.y / 1000.0 * lerp(1.0, ThinWidth, saturate((clip.w - ThinFrom) / (ThinTo - ThinFrom)));
+                float px = (_VrOutlinePx > 0.0 ? _VrOutlinePx : _OutlineWidth * _ScreenParams.y / 1000.0) * lerp(1.0, ThinWidth, saturate((clip.w - ThinFrom) / (ThinTo - ThinFrom)));
                 clip.xy += nrm / halfScreen * px * clip.w;
                 o.pos = _Outline > 0.5 ? clip : float4(2, 2, 2, 1);
                 o.color = BentoOutlineColor(v.color.rgb * _Color.rgb) * 0.75 * lerp(float3(1, 1, 1), BentoNight, _VrDark);

@@ -18,12 +18,14 @@ namespace Bento.Core
         private static readonly Vector3 CameraAt = new Vector3(0f, 2.2f, -9f);
         private static readonly Vector3 LookAt = new Vector3(0f, 2.3f, 0f);
         private const float FieldOfView = 40f;           // graus, vertical
+        private const float NearClip = 0.8f;              // m: o palco fica a 9 m da câmera; plano perto demais (era 0,3) gasta a precisão da profundidade
         private const float FarClip = 130f;              // m: o domo do céu tem 100 m
         private const float SwayM = 0.45f;               // vai e vem para os lados
         private const float SwayLiftM = 0.12f;
         private const float SwaySeconds = 9f;            // um vai e volta
         /// <summary>Largura máxima da textura, em pixels (o iPad não precisa de mais para o fundo).</summary>
-        private const int MaxTextureWidth = 1280;
+        private const int MaxTextureWidthOff = 1280;    // px: o nível Off fica barato, mas sem escada
+        private const int MaxTextureWidth = 1920;        // px: a tela do iPad passa disso; 4x de serrilhado a mais custaria 100 MB+
 
         // --- pedestais ---
         private const float PedestalGapM = 2.5f;
@@ -433,7 +435,7 @@ namespace Bento.Core
             go.transform.SetParent(transform, false);
             _camera = go.AddComponent<Camera>();
             _camera.fieldOfView = FieldOfView;
-            _camera.nearClipPlane = 0.3f;
+            _camera.nearClipPlane = NearClip;
             _camera.farClipPlane = FarClip;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = theme.Fog;
@@ -693,22 +695,26 @@ namespace Bento.Core
         private void AddPop(Transform t, float delay) =>
             _pops.Add(new Pop { T = t, Scale = t.localScale, Delay = delay });
 
+        // A foto do palco tem o tamanho da tela (nunca maior: seria memória à toa), com serrilhado 4x e 24 bits de profundidade.
+        // Antes: no máximo 1280 de largura, esticada na tela, só 2x de serrilhado.
         private void EnsureTexture()
         {
             int sw = Mathf.Max(Screen.width, 16), sh = Mathf.Max(Screen.height, 16);
-            var w = Mathf.Min(sw, MaxTextureWidth);
+            var w = Mathf.Min(sw, Grafico.Tier == Grafico.Level.Off ? MaxTextureWidthOff : MaxTextureWidth);
             var h = Mathf.Max(1, Mathf.RoundToInt(w * (float)sh / sw));
             if (_texture != null && _texture.width == w && _texture.height == h) return;
-            if (_texture != null)
-            {
-                _camera.targetTexture = null;
-                _texture.Release();
-                Destroy(_texture);
-            }
-            _texture = new RenderTexture(w, h, 24) { name = "TitleStage", antiAliasing = 2 };
-            _texture.Create();
+            ReleaseTexture();
+            _texture = PreviewShot.Create("TitleStage", w, h);
             _camera.targetTexture = _texture;
             _camera.aspect = (float)w / h;
+        }
+
+        // Sai do palco, solta a foto (uns 100 MB num iPad): só vive com o título na tela.
+        private void ReleaseTexture()
+        {
+            if (_camera != null) _camera.targetTexture = null;
+            PreviewShot.Release(_texture);
+            _texture = null;
         }
 
         private void PlaceCamera()
@@ -720,8 +726,11 @@ namespace Bento.Core
             _camera.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(LookAt) - eye);
         }
 
+        private void OnDisable() => ReleaseTexture();
+
         private void OnEnable()
         {
+            if (_camera != null) EnsureTexture();
             if (_flora != null) Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
         }
 
@@ -828,12 +837,7 @@ namespace Bento.Core
         {
             Camera.onPreCull -= BeforeRender;
             Camera.onPostRender -= AfterRender;
-            if (_camera != null) _camera.targetTexture = null;
-            if (_texture != null)
-            {
-                _texture.Release();
-                Destroy(_texture);
-            }
+            ReleaseTexture();
         }
     }
 }

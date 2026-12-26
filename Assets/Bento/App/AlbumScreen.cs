@@ -25,7 +25,8 @@ namespace Bento.App
         private const float BottomMarginPx = 56f;
         private const float ReferenceHeightPx = 1080f;
         // Retrato
-        private const int PortraitTexels = 256;
+        private const int PortraitMinTexels = 160;      // texels: o tamanho certo é o do quadro na tela, entre estes dois
+        private const int PortraitMaxTexels = 384;
         private const float PhotoY = -500f;              // longe do nível
         private const float PhotoSpacingM = 4f;          // afastamento entre bichos na linha de fotos
         private const float PhotoOrthoSize = 0.5f;       // meia-altura vista pela câmera, em metros
@@ -230,12 +231,8 @@ namespace Bento.App
             var camGo = new GameObject("AlbumPhotoCamera");
             var cam = camGo.AddComponent<Camera>();
             cam.enabled = false;                          // só Render(), nunca desenha sozinha
-            cam.orthographic = true;
-            cam.orthographicSize = PhotoOrthoSize;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = PhotoDistanceM + 2f;
+            PreviewShot.Setup(cam, PhotoOrthoSize, 0.1f, PhotoDistanceM + 2f);
+            var texels = PreviewShot.Texels(PortraitPx, ReferenceHeightPx, PortraitMinTexels, PortraitMaxTexels);
 
             for (var i = 0; i < species.Length; i++)
             {
@@ -253,11 +250,8 @@ namespace Bento.App
                 camGo.transform.position = focus + Quaternion.Euler(0f, 25f, 0f) * new Vector3(0f, 0f, PhotoDistanceM);
                 camGo.transform.rotation = Quaternion.LookRotation(focus - camGo.transform.position, Vector3.up);
 
-                var rt = new RenderTexture(PortraitTexels, PortraitTexels, 16, RenderTextureFormat.ARGB32) { name = "AlbumPortrait_" + species[i] };
-                rt.Create();
-                cam.targetTexture = rt;
-                cam.Render();
-                cam.targetTexture = null;
+                var rt = PreviewShot.Create("AlbumPortrait_" + species[i], texels, texels);
+                PreviewShot.Render(cam, rt, PreviewShot.OutlinePx(texels));
                 photos[i] = rt;
                 _textures.Add(rt);
 

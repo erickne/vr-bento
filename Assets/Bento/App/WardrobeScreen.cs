@@ -45,8 +45,8 @@ namespace Bento.App
         private const int ShelfPerRow = 6;
         private const float ShelfTopY = -396f;
         // Retrato do boneco
-        private const int AvatarTexW = 512;
-        private const int AvatarTexH = 768;
+        private const int AvatarMaxTexW = 768;           // texels: teto do retrato grande (o tamanho certo vem da tela)
+        private const int AvatarMaxTexH = 1152;
         private const float AvatarPanelW = 467f;         // 2:3, como a textura
         private const float AvatarPanelH = 700f;
         private const float AvatarCenterY = -25f;
@@ -54,7 +54,8 @@ namespace Bento.App
         private const float AvatarFocusY = 0.62f;
         private const float AvatarSpinDegPerSec = 25f;
         // Retratos dos itens
-        private const int ItemTexels = 160;
+        private const int ItemMinTexels = 128;          // texels: o tamanho certo é o do quadro na tela, entre estes dois
+        private const int ItemMaxTexels = 320;
         private const float PhotoY = -500f;              // longe do nível
         private const float PhotoOrthoSize = 0.55f;
         private const float PhotoDistanceM = 3f;
@@ -547,8 +548,10 @@ namespace Bento.App
         private void BuildAvatar()
         {
             var c = new Vector2(0.5f, 0.5f);
-            _avatarTexture = new RenderTexture(AvatarTexW, AvatarTexH, 16, RenderTextureFormat.ARGB32) { name = "WardrobeAvatar" };
-            _avatarTexture.Create();
+            // O retrato tem os pixels que aparecem na tela (antes: 512x768 esticados, sem serrilhado e com 16 bits de profundidade).
+            var texW = PreviewShot.Texels(AvatarPanelW, ReferenceHeightPx, 256, AvatarMaxTexW);
+            var texH = PreviewShot.Texels(AvatarPanelH, ReferenceHeightPx, 384, AvatarMaxTexH);
+            _avatarTexture = PreviewShot.Create("WardrobeAvatar", texW, texH);
             var panel = Panel("AvatarPanel", _content, new Color(1f, 1f, 1f, 0.08f), c, c, new Vector2(_avatarX, AvatarCenterY), new Vector2(AvatarPanelW, AvatarPanelH));
             var raw = Anchored("Avatar", panel.transform, c, c, Vector2.zero, new Vector2(AvatarPanelW, AvatarPanelH)).gameObject.AddComponent<RawImage>();
             raw.texture = _avatarTexture;
@@ -565,12 +568,7 @@ namespace Bento.App
             var camGo = new GameObject("WardrobeAvatarCamera");
             camGo.transform.SetParent(_avatarRoot.parent, false);
             _avatarCamera = camGo.AddComponent<Camera>();
-            _avatarCamera.orthographic = true;
-            _avatarCamera.orthographicSize = AvatarOrthoSize;
-            _avatarCamera.clearFlags = CameraClearFlags.SolidColor;
-            _avatarCamera.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            _avatarCamera.nearClipPlane = 0.1f;
-            _avatarCamera.farClipPlane = PhotoDistanceM + 2f;
+            PreviewShot.Setup(_avatarCamera, AvatarOrthoSize, 0.1f, PhotoDistanceM + 2f);
             _avatarCamera.targetTexture = _avatarTexture;
             var focus = root.transform.position + new Vector3(0f, AvatarFocusY, 0f);
             camGo.transform.position = focus + new Vector3(0f, 0f, PhotoDistanceM);
@@ -582,12 +580,7 @@ namespace Bento.App
             var camGo = new GameObject("WardrobePhotoCamera");
             var cam = camGo.AddComponent<Camera>();
             cam.enabled = false;                          // só Render()
-            cam.orthographic = true;
-            cam.orthographicSize = PhotoOrthoSize;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = PhotoDistanceM + 2f;
+            PreviewShot.Setup(cam, PhotoOrthoSize, 0.1f, PhotoDistanceM + 2f);
             return cam;
         }
 
@@ -599,11 +592,9 @@ namespace Bento.App
             var focus = root.transform.position + new Vector3(0f, 0.1f, -0.1f);
             cam.transform.position = focus + Quaternion.Euler(0f, PhotoYawDegrees, 0f) * new Vector3(0f, 0f, PhotoDistanceM);
             cam.transform.rotation = Quaternion.LookRotation(focus - cam.transform.position, Vector3.up);
-            var rt = new RenderTexture(ItemTexels, ItemTexels, 16, RenderTextureFormat.ARGB32) { name = "WardrobeItem_" + item.Id };
-            rt.Create();
-            cam.targetTexture = rt;
-            cam.Render();
-            cam.targetTexture = null;
+            var texels = PreviewShot.Texels(TilePx * 0.82f, ReferenceHeightPx, ItemMinTexels, ItemMaxTexels);
+            var rt = PreviewShot.Create("WardrobeItem_" + item.Id, texels, texels);
+            PreviewShot.Render(cam, rt, PreviewShot.OutlinePx(texels));
             _textures.Add(rt);
             root.SetActive(false);
             Destroy(root);
@@ -616,12 +607,7 @@ namespace Bento.App
             if (_content != null)
                 foreach (var raw in _content.GetComponentsInChildren<RawImage>(true))
                     if (raw.texture != _avatarTexture) raw.texture = null;
-            foreach (var rt in _textures)
-            {
-                if (rt == null) continue;
-                rt.Release();
-                Destroy(rt);
-            }
+            foreach (var rt in _textures) PreviewShot.Release(rt);
             _textures.Clear();
         }
 
@@ -642,12 +628,8 @@ namespace Bento.App
                 _avatarRoot = null;
                 _avatar = null;
             }
-            if (_avatarTexture != null)
-            {
-                _avatarTexture.Release();
-                Destroy(_avatarTexture);
-                _avatarTexture = null;
-            }
+            PreviewShot.Release(_avatarTexture);
+            _avatarTexture = null;
             _tiles.Clear();
             _tileIds.Clear();
             _borders.Clear();
