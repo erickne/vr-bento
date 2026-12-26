@@ -106,5 +106,31 @@ namespace Bento.Tests
             }
             File.WriteAllText(Path.Combine(dir, "resultado.txt"), log.ToString());
         }
+
+        /// <summary>O começo da primeira fase com perfil novo: uma foto a cada 2 s de jogo, para ver que não há corrida nem relógio.</summary>
+        [UnityTest]
+        [Timeout(1800000)]
+        public IEnumerator Seta128_inicio_da_primeira_fase()
+        {
+            var dir = System.Environment.GetEnvironmentVariable("BENTO_SETA_DIR");
+            if (string.IsNullOrEmpty(dir)) yield break;
+            dir = Path.Combine(dir, "floresta-1");
+            Directory.CreateDirectory(dir);
+            LogAssert.ignoreFailingMessages = true;
+            Hud109Tela.SetSize(1024, 768);
+            for (var i = 0; i < 20; i++) yield return null;
+            var app = GameApp.Create(new MemorySaveStore(), "nave-do-bipe", LevelLoader.Levels("nave-do-bipe"));
+            yield return null;
+            app.Play(0, ViewMode.Screen);
+            app.Enter("floresta-1");
+            var log = new StringBuilder();
+            for (var k = 0; k < 16; k++)
+            {
+                yield return new WaitForSeconds(2f);
+                log.AppendLine("t=" + (k * 2 + 2) + " s filme=" + app.Opening.Playing + " pausa=" + app.Game.Pause.Active + " desafios=" + app.Game.LevelRoot.GetComponentsInChildren<Bento.Core.MechanicBehaviour>(true).Length);
+                Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, "floresta1-" + (k + 1).ToString("00") + ".ppm"));
+            }
+            File.WriteAllText(Path.Combine(dir, "resultado.txt"), log.ToString());
+        }
     }
 }
