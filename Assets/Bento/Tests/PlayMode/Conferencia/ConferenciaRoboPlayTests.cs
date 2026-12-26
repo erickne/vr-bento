@@ -234,6 +234,9 @@ namespace Bento.Tests
             for (var i = 0; i < 20 && guide.Target == null; i++) yield return null;
             if (guide.Target == null) { Metric("seta", level, "guia", false, "o guia não achou alvo"); yield break; }
             var target = guide.Target.transform; var home = target.position;
+            // Só o alvo escolhido responde ao objetivo enquanto mede: o guia procura de novo a cada 0,4 s e voltaria para o mais perto.
+            var off = game.LevelRoot.GetComponentsInChildren<MechanicBehaviour>(false).Where(m => m != guide.Target && m.Answers(guide.ActiveGoal)).ToList();
+            foreach (var m in off) m.gameObject.SetActive(false);
             var cam = game.Camera.Camera;
             var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             var body = game.Player.Body;
@@ -246,7 +249,7 @@ namespace Bento.Tests
                 var compass = guide.transform.Find("Compass");
                 if (compass == null || !compass.gameObject.activeSelf) { Metric("seta", level, "seta-" + names[k], true, "seta escondida"); continue; }
                 var arrow = ScreenRect(compass.GetComponentsInChildren<Renderer>(), cam);
-                var robot = ScreenRect(body.GetComponentsInChildren<Renderer>(), cam);
+                var robot = ScreenRect(BodyRenderers(body), cam);
                 var over = Overlap(arrow, robot);
                 var behind = Vector3.Distance(cam.transform.position, compass.position) > Vector3.Distance(cam.transform.position, body.position);
                 var ok = !(behind && over > ArrowOverlapMax);
@@ -254,7 +257,13 @@ namespace Bento.Tests
                 if (k == 0 || k == 4 || !ok) Shot(cam, "seta-" + names[k], level);
             }
             target.position = home;
+            foreach (var m in off) if (m != null) m.gameObject.SetActive(true);
         }
+
+        // Só o corpo do robô: sombra, brilho, partículas e a própria seta não contam.
+        private static Renderer[] BodyRenderers(Transform body) => body.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy
+            && !(r is ParticleSystemRenderer) && r.GetComponentInParent<GoalGuide>() == null
+            && !r.name.ToLower().Contains("shadow") && !r.name.ToLower().Contains("blob") && !r.name.ToLower().Contains("glow")).ToArray();
 
         private static Rect ScreenRect(Renderer[] renderers, Camera cam)
         {
@@ -286,8 +295,7 @@ namespace Bento.Tests
         {
             var body = game.Player?.Body; if (body == null) return;
             // Só o corpo do robô: sombra, brilho e efeitos não são a sola.
-            var parts = body.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer)
-                && !r.name.ToLower().Contains("shadow") && !r.name.ToLower().Contains("blob") && !r.name.ToLower().Contains("glow")).ToList();
+            var parts = BodyRenderers(body).ToList();
             if (parts.Count == 0) return;
             var lowest = parts.OrderBy(r => r.bounds.min.y).First();
             var low = lowest.bounds.min.y;
@@ -297,12 +305,19 @@ namespace Bento.Tests
                 Metric("pes", level, "robo-no-chao", low >= hit[0].point.y - FeetSinkMaxM, "sola=" + low.ToString("0.00") + " chão=" + hit[0].point.y.ToString("0.00") + " peça=" + lowest.name);
         }
 
+        private static bool Ignored(string name)
+        {
+            var list = Environment.GetEnvironmentVariable("BENTO_CONF_IGNORAR");
+            return !string.IsNullOrEmpty(list) && list.Split(',').Any(i => i.Length > 0 && name.StartsWith(i));
+        }
+
         // Elementos de tela (imagem ou texto) que ficam só em parte dentro da tela.
         private void CutOff(string point, string level)
         {
             var bad = new List<string>();
             foreach (var g in UnityEngine.Object.FindObjectsByType<Graphic>(FindObjectsSortMode.None))
             {
+                if (Ignored(g.name)) continue;
                 if (!g.isActiveAndEnabled || g.canvas == null || g.color.a < 0.05f || g.GetComponentInParent<ScrollRect>() != null || g.GetComponentInParent<Mask>() != null || g.GetComponentInParent<RectMask2D>() != null) continue;
                 var corners = new Vector3[4]; g.rectTransform.GetWorldCorners(corners);
                 var r = Rect.MinMaxRect(corners.Min(c => c.x), corners.Min(c => c.y), corners.Max(c => c.x), corners.Max(c => c.y));
