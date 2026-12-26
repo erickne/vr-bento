@@ -72,6 +72,9 @@ namespace Bento.Tests
             app.Title.Parents.Open();
             yield return new WaitForSeconds(0.8f);
             Shoot(app, dir, "configuracoes");
+            // Rola até o fim (perfis): o apagar fica lá embaixo.
+            app.Title.Parents.Scroll.verticalNormalizedPosition = 0f;
+            yield return new WaitForSeconds(0.3f);
             app.Title.Parents.DeleteButton(0).onClick.Invoke();
             yield return new WaitForSeconds(0.4f);
             Shoot(app, dir, "configuracoes-apagar");

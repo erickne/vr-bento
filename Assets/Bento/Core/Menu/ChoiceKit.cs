@@ -61,6 +61,36 @@ namespace Bento.Core
             card.color = chosen ? Color.white : new Color(DimTint, DimTint, DimTint, 1f);
         }
 
+        /// <summary>
+        /// Faixa escura com o nome (e, se houver, uma linha menor embaixo) dentro de um cartão, para o adulto ler.
+        /// </summary>
+        public static Image Caption(Transform parent, string name, string title, Vector2 at, Vector2 size, int titleSize, string line, int lineSize)
+        {
+            var strip = Estilo.Panel(parent, name, Estilo.WellColor, Mid, Mid, at, size, 0.92f);
+            strip.raycastTarget = false;
+            var hasLine = !string.IsNullOrEmpty(line);
+            var t = UiKit.Label("Title", strip.transform, Mid, Mid, new Vector2(0f, hasLine ? size.y * 0.22f : 0f),
+                new Vector2(size.x - 24f, titleSize * 1.3f), TextAnchor.MiddleCenter, titleSize);
+            t.text = title;
+            t.color = Estilo.Cream;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = Mathf.Min(30, titleSize);
+            t.resizeTextMaxSize = titleSize;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (hasLine)
+            {
+                var l = UiKit.Label("Line", strip.transform, Mid, Mid, new Vector2(0f, -size.y * 0.24f),
+                    new Vector2(size.x - 24f, lineSize * 1.3f), TextAnchor.MiddleCenter, lineSize);
+                l.text = line;
+                l.color = Estilo.Accent;
+                l.resizeTextForBestFit = true;
+                l.resizeTextMinSize = Mathf.Min(24, lineSize);
+                l.resizeTextMaxSize = lineSize;
+                l.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+            return strip;
+        }
+
         /// <summary>Imagem sem toque (desenho dentro de um cartão).</summary>
         public static Image Art(Transform parent, string name, Sprite sprite, Vector2 at, float size)
         {

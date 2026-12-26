@@ -6,19 +6,23 @@ namespace Bento.Core
 {
     /// <summary>
     /// Escolha da dificuldade depois do perfil (cartão 127), só para o perfil que nunca escolheu: três cartões grandes
-    /// (verde, amarelo, vermelho) com o vilão cada vez mais bravo e os corações da fase (5, 4, 3), e o ✓ grande.
-    /// Tocar um cartão escolhe (e pede a fala dele); o ✓ guarda no perfil. A seta de voltar leva ao título.
+    /// (verde, amarelo, vermelho) com o vilão cada vez mais bravo, os corações da fase (5, 4, 3) e, para o adulto, o nome
+    /// e a diferença numa faixa escura. Tocar um cartão marca e diz o nome (fala gravada); o ✓ guarda no perfil.
+    /// A seta de voltar leva ao título.
     /// </summary>
     public sealed class DifficultyScreen : MonoBehaviour
     {
         private static readonly Vector2 CardPx = new Vector2(520f, 620f);
         private const float CardGapPx = 50f;
         private const float CardY = 70f;
-        private const float FacePx = 250f;
-        private const float FaceY = 140f;
-        private const float HeartPx = 84f;
+        private const float FacePx = 230f;
+        private const float FaceY = 170f;
+        private const float HeartPx = 76f;
         private const float HeartGapPx = 6f;
-        private const float HeartY = -120f;
+        private const float HeartY = 5f;
+        private static readonly Vector2 CaptionPx = new Vector2(480f, 190f);
+        private const float CaptionY = -195f;
+        private const int NameSize = 52, LineSize = 32;
         private const float OkPx = 190f;
         private const float OkY = -365f;
         private static readonly Color[] Backs = { Estilo.Good, Estilo.Accent, Estilo.Bad };
@@ -51,10 +55,22 @@ namespace Bento.Core
         public event Action Cancelled;
 
         /// <summary>
-        /// Nome da fala gravada de cada cartão em Resources/Voice (gancho: os arquivos ainda não existem; sem eles nada toca).
+        /// Nome da fala gravada de cada cartão em Resources/Voice (sem o arquivo, nada toca).
         /// </summary>
         public static string VoiceLine(DifficultyLevel level) =>
             level == DifficultyLevel.Hard ? "difficulty_hard" : level == DifficultyLevel.Normal ? "difficulty_normal" : "difficulty_easy";
+
+        /// <summary>Nome da dificuldade, para o adulto.</summary>
+        public static string Name(DifficultyLevel level) =>
+            level == DifficultyLevel.Hard ? "Difícil" : level == DifficultyLevel.Normal ? "Normal" : "Fácil";
+
+        /// <summary>
+        /// A diferença em uma linha, como o jogo está ajustado (Difficulty e Pace): corações por fase e o ritmo dos vilões.
+        /// </summary>
+        public static string Summary(DifficultyLevel level) =>
+            level == DifficultyLevel.Hard ? "3 corações, vilões mais rápidos"
+            : level == DifficultyLevel.Normal ? "4 corações, vilões no ritmo normal"
+            : "5 corações, vilões mais lentos";
 
         /// <summary>Cria a tela, fechada, como filha de parent.</summary>
         public static DifficultyScreen Create(GameContext game, ISaveStore store, Transform parent)
@@ -144,9 +160,8 @@ namespace Bento.Core
             strip.raycastTarget = false;
             for (var h = 0; h < hearts; h++)
                 ChoiceKit.Art(strip.transform, "Heart" + h, Icons.Get("heart"), new Vector2((h - (hearts - 1) * 0.5f) * (HeartPx + HeartGapPx), 0f), HeartPx);
-            // O número grande embaixo repete a conta, para quem já conhece os números.
-            var n = Estilo.Number(card, "Count", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, HeartY - 120f), new Vector2(200f, 90f), Estilo.NumberBig);
-            n.text = hearts.ToString();
+            // Embaixo, o nome e a diferença para o adulto ler (a criança ouve a fala ao tocar).
+            ChoiceKit.Caption(card, "Caption", Name(level), new Vector2(0f, CaptionY), CaptionPx, NameSize, Summary(level), LineSize);
         }
 
         private InputFrame Frame() => _game?.Input != null ? _game.Input.Frame : default;

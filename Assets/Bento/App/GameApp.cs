@@ -442,10 +442,15 @@ namespace Bento.App
         {
             _difficultyScreen = DifficultyScreen.Create(Game, _store, transform);
             _storyScreen = StoryScreen.Create(Game, transform);
-            // Cada cartão pede a fala dele; enquanto as gravações não existem, nada toca (Voice.Line devolve null).
+            // Cada cartão pede a fala dele (o nome); sem a gravação, nada toca (Voice.Line devolve null).
             _difficultyScreen.CardTapped += level =>
             {
                 var line = DifficultyScreen.VoiceLine(level);
+                if (Voice.Line(line) != null) _voice.Say(line, false);
+            };
+            _storyScreen.CardTapped += id =>
+            {
+                var line = StoryScreen.VoiceLine(id);
                 if (Voice.Line(line) != null) _voice.Say(line, false);
             };
             _difficultyScreen.Confirmed += _ => AfterDifficulty();

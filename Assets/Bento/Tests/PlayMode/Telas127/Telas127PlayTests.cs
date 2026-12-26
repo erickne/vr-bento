@@ -36,10 +36,19 @@ namespace Bento.Tests
                 Assert.AreEqual(DifficultyLevel.Hard, Difficulty.Load(store, 1));
                 Assert.IsFalse(app.DifficultyScreen.Visible);
 
-                // Duas historinhas listadas: vem a escolha, com a nave marcada; tocar no espaço já começa.
+                // Duas historinhas listadas: vem a escolha, com a nave marcada. O primeiro toque no espaço só marca
+                // (e diz o nome); o segundo começa.
                 Assert.IsTrue(app.StoryScreen.Visible);
                 Assert.AreEqual(StoryCatalog.Listed().Length, app.StoryScreen.Buttons.Length);
                 var espaco = System.Array.FindIndex(StoryCatalog.Listed(), s => s.Id == "espaco");
+                string heard = null;
+                app.StoryScreen.CardTapped += id => heard = id;
+                app.StoryScreen.Buttons[espaco].onClick.Invoke();
+                yield return null;
+                Assert.IsTrue(app.StoryScreen.Visible, "primeiro toque só marca");
+                Assert.AreEqual("espaco", app.StoryScreen.Marked);
+                Assert.AreEqual("espaco", heard);
+                Assert.AreEqual("story_espaco", StoryScreen.VoiceLine("espaco"));
                 app.StoryScreen.Buttons[espaco].onClick.Invoke();
                 yield return new WaitForSeconds(CoverS);
                 Assert.IsFalse(app.StoryScreen.Visible);
