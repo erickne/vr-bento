@@ -102,6 +102,19 @@ namespace Bento.Tests
                 Shot(app2.Game.Camera.Camera, dir, tag, "6-jogo");
                 Object.Destroy(app2.gameObject);
                 yield return null; yield return null;
+
+                // Personagem de macacão inteiro (rosa do espaço) jogando: confere o contorno único do macacão.
+                var app3 = GameApp.Create(new MemorySaveStore(), "espaco", LevelLoader.Levels("espaco"));
+                yield return null;
+                app3.Play(0, ViewMode.Screen);
+                app3.Enter("lua-1");
+                app3.Story.Advance(999f);
+                yield return new WaitForSeconds(2f);
+                app3.Game.Player.Frozen = true;
+                yield return new WaitForSeconds(0.5f);
+                Shot(app3.Game.Camera.Camera, dir, tag, "7-jogo-espaco");
+                Object.Destroy(app3.gameObject);
+                yield return null; yield return null;
             }
             Grafico.Tier = keepTier; Grafico.Locked = keepLock;
         }

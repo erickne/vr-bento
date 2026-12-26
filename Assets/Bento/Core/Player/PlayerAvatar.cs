@@ -99,6 +99,24 @@ namespace Bento.Core
             Paint(_accentParts, accent);
         }
 
+        /// <summary>
+        /// Pose de retrato (imagem da loja): sorriso curvo e olhos felizes em arco no lugar do rosto de sempre, e para de animar.
+        /// </summary>
+        public void Portrait()
+        {
+            enabled = false;
+            _smile.SetActive(false); _grin.SetActive(false); _mouthO.SetActive(false);
+            foreach (var e in _eyes) e.gameObject.SetActive(false);
+            const int dots = 31;
+            for (var i = 0; i < dots; i++)
+            {
+                var t = i / (dots - 1f) * 2f - 1f;
+                Shapes.Ball(_headPivot, new Vector3(t * 0.07f, 0.852f + 0.034f * t * t, 0.232f) - NeckAt, new Vector3(0.026f, 0.026f, 0.012f), FaceGlow);
+                for (var s = -1; s <= 1; s += 2)
+                    Shapes.Ball(_headPivot, new Vector3(s * 0.075f + t * 0.048f, 0.935f + 0.038f * (1f - t * t), 0.232f) - NeckAt, new Vector3(0.028f, 0.028f, 0.012f), FaceGlow);
+            }
+        }
+
         /// <summary>Volta às cores do personagem (o macacão azul e laranja, se nenhum foi pedido).</summary>
         public void ResetBodyColors() => SetBodyColors(_main, _accent);
 
@@ -199,14 +217,49 @@ namespace Bento.Core
         {
             part.name = "Overall";
             var r = part.GetComponent<Renderer>();
-            r.sharedMaterial = Art.Paint(_main);   // cor exata, como as outras peças do macacão
+            SuitPaint(r, _main);   // cor exata, como as outras peças do macacão
             _overalls.Add(r);
             _suitParts.Add(r);
         }
 
         private static void Paint(List<Renderer> parts, Color color)
         {
-            foreach (var r in parts) if (r != null) r.sharedMaterial = Art.Paint(color);
+            foreach (var r in parts)
+            {
+                if (r == null) continue;
+                if (r.name == "Overall") SuitPaint(r, color);
+                else r.sharedMaterial = Art.Paint(color);
+            }
+        }
+
+        // Macacão inteiro: as peças se sobrepõem e cada uma desenhava o seu contorno por cima da vizinha (faixas escuras na barriga).
+        // Aqui a cor escreve o estêncil 1 e o contorno, numa segunda passada (fila depois de tudo), só entra fora do macacão:
+        // sobra o contorno da silhueta e as peças leem como uma só. Os outros personagens não passam por aqui.
+        private static readonly Dictionary<Color, Material[]> SuitMaterials = new Dictionary<Color, Material[]>();
+        private const int SuitLineQueue = 2002;
+
+        private static void SuitPaint(Renderer r, Color color)
+        {
+            if (ToyLook.Off) { r.sharedMaterial = Art.Paint(color); return; }
+            if (!SuitMaterials.TryGetValue(color, out var pair) || pair[0] == null || pair[1] == null)
+            {
+                var source = Art.Paint(color);
+                var body = new Material(source) { name = "ToyTraje" };
+                body.SetFloat("_SRef", 1f);
+                body.SetFloat("_SPass", 2f);                 // Replace
+                body.SetShaderPassEnabled("Always", false);  // sem contorno na passada de cor
+                var line = new Material(source) { name = "ToyTrajeContorno" };
+                line.SetFloat("_SRef", 1f);
+                line.SetFloat("_SComp", 6f);                 // NotEqual: só fora do macacão
+                line.SetShaderPassEnabled("Always", true);
+                line.SetShaderPassEnabled("ForwardBase", false);
+                line.SetShaderPassEnabled("ForwardAdd", false);
+                line.SetShaderPassEnabled("ShadowCaster", false);
+                line.renderQueue = SuitLineQueue;
+                pair = new[] { body, line };
+                SuitMaterials[color] = pair;
+            }
+            r.sharedMaterials = pair;
         }
 
         /// <summary>Cria o boneco como filho de body: 1,2 m de altura, pés em y = 0, olhando para +Z.</summary>
