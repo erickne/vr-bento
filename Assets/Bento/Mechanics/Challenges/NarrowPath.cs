@@ -35,7 +35,7 @@ namespace Bento.Mechanics
                 var mid = (a + b) * 0.5f;
                 var run = (b - a).magnitude + _width; // sobrepõe nas curvas, sem frestas
                 var yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
-                var pad = AddPad(transform, mid, new Vector3(_width, Thick, run), false, "Beam" + i);
+                var pad = AddPad(transform, mid + Vector3.up * ((i % 2) * 0.02f), new Vector3(_width, Thick, run), false, "Beam" + i);   // cartão 114: vigas vizinhas se cruzam, uma sobe 2 cm
                 pad.T.localRotation = Quaternion.Euler(0f, yaw, 0f);
                 Art.Part(PrimitiveType.Cube, pad.T, new Vector3(0f, -Thick * 0.5f, 0f), new Vector3(_width, Thick, run), i % 2 == 0 ? ChallengeArt.Wood : ChallengeArt.WoodLight);
                 for (var d = GuideEvery * 0.5f; d < run - 0.1f; d += GuideEvery)

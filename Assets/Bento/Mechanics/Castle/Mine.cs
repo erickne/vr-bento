@@ -106,7 +106,7 @@ namespace Bento.Mechanics
             var lamp = new GameObject("Lantern").transform;
             lamp.SetParent(Site.Live, false);
             lamp.localPosition = at;
-            Art.Part(PrimitiveType.Cube, lamp, Vector3.zero, new Vector3(0.3f, 0.4f, 0.3f), new Color(1f, 0.85f, 0.4f));
+            Art.Part(PrimitiveType.Cube, lamp, Vector3.zero, new Vector3(0.26f, 0.4f, 0.26f), new Color(1f, 0.85f, 0.4f));
             Art.Part(PrimitiveType.Cube, lamp, new Vector3(0.2f, 0.25f, 0f), new Vector3(0.4f, 0.05f, 0.05f), Style.Metal);
             lamp.gameObject.AddComponent<GlowSource>().As(GlowSource.LampTint, 0.6f).Radius = 5.5f;
             var fire = new GameObject("Flame").transform;

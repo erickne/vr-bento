@@ -31,7 +31,7 @@ namespace Bento.Mechanics
             _hold = args.GetBool("hold", false);
             foreach (var side in new[] { -1f, 1f })
             {
-                var post = Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), (Height + 0.4f) * 0.5f, 0f), new Vector3(0.5f, Height + 0.4f, 0.5f), ElementArt.Stone);
+                var post = Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), (Height + 0.4f) * 0.5f, 0f), new Vector3(0.54f, Height + 0.4f, 0.54f), ElementArt.Stone);   // cartão 114: 2 cm a mais por lado, fora do plano do barranco
                 post.AddComponent<BoxCollider>();
                 Art.Part(PrimitiveType.Cube, transform, new Vector3(side * (_width * 0.5f + 0.25f), Height + 0.45f, 0f), new Vector3(0.65f, 0.15f, 0.65f), ElementArt.StoneDark).AddComponent<BoxCollider>();
             }

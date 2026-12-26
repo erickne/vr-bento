@@ -59,6 +59,7 @@ namespace Bento.Mechanics
                 var size = new Vector3(w, thick, Mathf.Max(0.05f, boardDepth - BoardGap));
                 // Cartão 114: o desenho sobe 2 cm sobre o colisor: com o deque rente ao chão (ou ao topo de outra peça) o topo brigava com ele.
                 size.y += VisualLiftM;
+                size.x += 0.04f;   // cartão 114: a borda do tampo passa 2 cm do plano do barranco
                 var at = new Vector3(0f, -thick * 0.5f + VisualLiftM * 0.5f, z);
                 if (soft) PecaMesh.Plank(boards, at, size, shade, i);
                 else Art.Part(PrimitiveType.Cube, transform, at, size, shade);

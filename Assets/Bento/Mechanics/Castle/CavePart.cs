@@ -62,8 +62,8 @@ namespace Bento.Mechanics
 
             var g = Site.Group("Walls", Vector3.zero);
             Site.See().Add(g, false);
-            Site.Cube(new Vector3(0f, 0.01f, 0f), new Vector3(_w, 0.03f, _d), Style.Floor, 0f, Site.Art);
-            Site.Solid(new Vector3(0f, -0.13f, 0f), new Vector3(_w, 0.3f, _d));
+            Site.Cube(new Vector3(0f, 0.035f, 0f), new Vector3(_w, 0.03f, _d), Style.Floor, 0f, Site.Art);   // cartão 114: topo a 5 cm do chão (o elevador da mina para a 3,5 cm)
+            Site.Solid(new Vector3(0f, -0.1f, 0f), new Vector3(_w, 0.3f, _d));
             var wallH = _kind == "chimney" ? ChimneyM : _h;
             Side("s", new Vector3(-_w * 0.5f, 0f, -_d * 0.5f), new Vector3(_w * 0.5f, 0f, -_d * 0.5f), wallH, g);
             Side("e", new Vector3(_w * 0.5f, 0f, -_d * 0.5f), new Vector3(_w * 0.5f, 0f, _d * 0.5f), wallH, g);
@@ -357,7 +357,7 @@ namespace Bento.Mechanics
                 for (var k = 0; k < 3; k++)
                 {
                     var h = 1.2f + Rnd(410 + i * 3 + k) * 1.6f;
-                    var part = Art.Part(PrimitiveType.Cube, cluster, new Vector3((k - 1) * 0.35f, h * 0.45f, 0f), new Vector3(0.35f, h, 0.35f), tone);
+                    var part = Art.Part(PrimitiveType.Cube, cluster, new Vector3((k - 1) * 0.35f, h * 0.45f, 0f), new Vector3(0.35f + k * 0.03f, h, 0.35f + k * 0.03f), tone);   // cartão 114: larguras diferentes, as faces dos três não coincidem
                     part.transform.localRotation = Quaternion.Euler((k - 1) * 18f, 45f, (k - 1) * -12f);
                 }
                 cluster.gameObject.AddComponent<GlowSource>().As(GlowSource.CrystalTint, 0f).Radius = 4.5f;

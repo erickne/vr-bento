@@ -44,7 +44,7 @@ namespace Bento.Mechanics
             // Engrenagem no meio, que gira junto: mostra que a ponte roda.
             _gear = Art.Part(PrimitiveType.Cylinder, _beam.T, new Vector3(0f, 0.02f, 0f), new Vector3(1f, 0.03f, 1f), ChallengeArt.Warn).transform;
             for (var k = 0; k < 4; k++)
-                Art.Part(PrimitiveType.Cube, _beam.T, new Vector3(0f, 0.035f, 0f), new Vector3(0.14f, 0.03f, 1.25f), ChallengeArt.Iron).transform.localRotation = Quaternion.Euler(0f, k * 45f, 0f);
+                Art.Part(PrimitiveType.Cube, _beam.T, new Vector3(0f, 0.045f, 0f), new Vector3(0.14f, 0.03f, 1.25f), ChallengeArt.Iron).transform.localRotation = Quaternion.Euler(0f, k * 45f, 0f);
             // Lâmpadas nas pontas: verdes quando dá para passar, piscam amarelo antes de girar.
             _lamps = new Renderer[2];
             for (var e = 0; e < 2; e++)

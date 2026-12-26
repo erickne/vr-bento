@@ -339,8 +339,8 @@ namespace Bento.Mechanics
             box.size = new Vector3(hi - lo, FloorThickness, _d);
             _upperFloor = box;
 
-            _floorVisual = StructureMechanics.Group(transform, "UpperFloorVisual", new Vector3((lo + hi) * 0.5f, _h - FloorThickness * 0.5f, 0f));
-            Art.Part(PrimitiveType.Cube, _floorVisual, Vector3.zero, new Vector3(hi - lo, FloorThickness, _d), new Color(0.7f, 0.5f, 0.3f));
+            _floorVisual = StructureMechanics.Group(transform, "UpperFloorVisual", new Vector3((lo + hi) * 0.5f, _h - FloorThickness * 0.5f + 0.02f, 0f));   // sobe 2 cm: o topo não cai no das paredes de baixo
+            Art.Part(PrimitiveType.Cube, _floorVisual, Vector3.zero, new Vector3(hi - lo + 0.04f, FloorThickness, _d + 0.04f), new Color(0.7f, 0.5f, 0.3f));   // cartão 114: 2 cm a mais por lado, dentro da parede
 
             var footX = side * (_w * 0.5f - LadderFoot);
             var context = new SpawnContext

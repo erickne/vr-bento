@@ -91,7 +91,7 @@ namespace Bento.Tests
             Assert.AreEqual(4, colliders.Length);
             var first = colliders[0].bounds.max.y;
             var last = colliders[3].bounds.max.y;
-            Assert.AreEqual(10f, first, 0.05f);
+            Assert.AreEqual(10f + 0.03f, first, 0.05f);   // cartão 114: o toco sobe 3 cm
             Assert.AreEqual(1.5f, last - first, 0.05f);
         }
 

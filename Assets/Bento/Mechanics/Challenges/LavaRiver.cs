@@ -41,7 +41,7 @@ namespace Bento.Mechanics
             _bed = AddPad(transform, center + Vector3.down * 0.3f, new Vector3(_span, 1f, _width), false, "Bed");
             // Barrancos de pedra escura nas duas margens, para o rio ter borda.
             for (var e = 0; e < 2; e++)
-                Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -0.3f, e * _width + (e == 0 ? -0.15f : 0.15f)), new Vector3(_span, 0.6f, 0.3f), ChallengeArt.LavaCrust);
+                Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, -0.27f, e * _width + (e == 0 ? -0.15f : 0.15f)), new Vector3(_span, 0.6f, 0.36f), ChallengeArt.LavaCrust);
             _rafts = new Pad[_lanes][];
             _dir = new float[_lanes];
             for (var i = 0; i < _lanes; i++)

@@ -42,7 +42,7 @@ namespace Bento.Mechanics
             Site.Block(new Vector3(-half + side * 0.5f, h * 0.5f, 0f), new Vector3(side, h, t), Style.Wall, 0f, g);
             Site.Block(new Vector3(half - side * 0.5f, h * 0.5f, 0f), new Vector3(side, h, t), Style.Wall, 0f, g);
             Site.Block(new Vector3(0f, (h + PassageHeightM) * 0.5f, 0f), new Vector3(PassageM, h - PassageHeightM, t), Style.Wall, 0f, g);
-            Site.Cube(new Vector3(0f, h - 0.25f, 0f), new Vector3(length, 0.5f, t + 0.3f), Style.Trim, 0f, g);
+            Site.Cube(new Vector3(0f, h - 0.23f, 0f), new Vector3(length + 0.04f, 0.5f, t + 0.3f), Style.Trim, 0f, g);   // cartão 114: sobe 2 cm, o topo não cai no do bloco
             Site.Cube(new Vector3(0f, h + 0.01f, 0f), new Vector3(length, 0.04f, t - 0.8f), Style.Floor, 0f, g);
             // Arco: moldura em volta da passagem, nas duas faces.
             foreach (var z in new[] { -t * 0.5f - 0.08f, t * 0.5f + 0.08f })

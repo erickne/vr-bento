@@ -50,7 +50,7 @@ namespace Bento.Mechanics
                 var at = new Vector3(0f, 0f, i * spacing);
                 Art.Part(PrimitiveType.Cylinder, transform, at + new Vector3(0f, 0.08f, 0f), new Vector3(0.7f, 0.08f, 0.7f), Metal);
                 Art.Part(PrimitiveType.Cylinder, transform, at + new Vector3(0f, 0.17f, 0f), new Vector3(0.4f, 0.02f, 0.4f), new Color(0.12f, 0.1f, 0.1f));
-                var glow = BiomeArt.Glowing(Art.Part(PrimitiveType.Cylinder, transform, at + new Vector3(0f, 0.18f, 0f), new Vector3(0.34f, 0.01f, 0.34f), Hot));
+                var glow = BiomeArt.Glowing(Art.Part(PrimitiveType.Cylinder, transform, at + new Vector3(0f, 0.19f, 0f), new Vector3(0.34f, 0.01f, 0.34f), Hot));
                 glow.SetActive(false);
                 var flame = FlameDance.Create(transform, at + new Vector3(0f, 0.16f, 0f), FlameHeight, 3);
                 flame.Target = 0f;

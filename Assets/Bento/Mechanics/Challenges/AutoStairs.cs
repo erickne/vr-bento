@@ -57,7 +57,7 @@ namespace Bento.Mechanics
                 Art.Part(PrimitiveType.Cube, _ramp.T, new Vector3(s * (width * 0.5f + 0.08f), 0.4f, 0f), new Vector3(0.12f, 0.8f, run), new Color(0.18f, 0.18f, 0.22f))
                     .AddComponent<BoxCollider>();
             AddPad(transform, new Vector3(0f, _height, _length + Landing * 0.5f), new Vector3(width, _height + 1f, Landing), false, "Landing");
-            Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, (_height - 1f) * 0.5f, _length + Landing * 0.5f), new Vector3(width, _height + 1f, Landing), ChallengeArt.Stone);
+            Art.Part(PrimitiveType.Cube, transform, new Vector3(0f, (_height - 1f) * 0.5f + 0.03f, _length + Landing * 0.5f), new Vector3(width, _height + 1f, Landing), ChallengeArt.Stone);
             Place(run);
         }
 

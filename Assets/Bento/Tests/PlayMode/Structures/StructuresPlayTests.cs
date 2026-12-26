@@ -39,7 +39,7 @@ namespace Bento.Tests
             Spawn("deck", new Vector3(0f, 2f, 0f), "w=4;d=4");
             yield return null;
             Assert.IsTrue(Down(new Vector3(0f, 10f, 0f), out var hit));
-            Assert.AreEqual(2f, hit.point.y, 0.01f);
+            Assert.AreEqual(2f + 0.035f, hit.point.y, 0.01f);   // cartão 114: o tampo sobe 3,5 cm (desenho e colisor)
             Assert.IsFalse(Down(new Vector3(3f, 10f, 0f), out _));
             Assert.IsFalse(Down(new Vector3(0f, 10f, 3f), out _));
         }
