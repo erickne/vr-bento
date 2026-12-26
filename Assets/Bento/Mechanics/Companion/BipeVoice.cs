@@ -34,6 +34,9 @@ namespace Bento.Mechanics
         /// <summary>Verdadeiro quando outra voz tem a vez (a narração da história): fala importante espera, enfeite cai.</summary>
         public Func<bool> Hush { get; set; }
         private bool Hushed => Hush != null && Hush();
+        /// <summary>Verdadeiro enquanto o tutorial dos controles roda: a dica da missão espera ele acabar.</summary>
+        public Func<bool> HoldGuidance { get; set; }
+        private string _heldGuide;
 
         public static BipeVoice Attach(GameContext game, Transform parent)
         {
@@ -51,7 +54,17 @@ namespace Bento.Mechanics
         private void Listen(GameContext game)
         {
             var e = game.Events;
-            _subs.Add(e.Subscribe<MissionStepStarted>(s => Say(LineFor(s.Goal), true)));
+            // Enquanto o tutorial dos controles roda, a dica da missão espera: primeiro os controles, depois a coleta.
+            _subs.Add(e.Subscribe<MissionStepStarted>(s =>
+            {
+                var line = LineFor(s.Goal);
+                if (HoldGuidance != null && HoldGuidance()) _heldGuide = line; else Say(line, true);
+            }));
+            // Cada passo do tutorial é uma fala do Bipe (tut_walk, tut_jump, tut_look, tut_run, tut_bubble), uma por vez.
+            _subs.Add(e.Subscribe<Signal>(s =>
+            {
+                if (s.Name != null && s.Name.StartsWith(TutorialCoach.SignalPrefix)) Say("tut_" + s.Name.Substring(TutorialCoach.SignalPrefix.Length), true);
+            }));
             _subs.Add(e.Subscribe<CreatureBubbled>(_ => Say("caught", false)));
             _subs.Add(e.Subscribe<CreatureEscaped>(_ => Say("escaped", false)));
             _subs.Add(e.Subscribe<CreatureDelivered>(_ => Say("delivered", false)));
@@ -70,6 +83,7 @@ namespace Bento.Mechanics
         private static readonly HashSet<string> Teaching = new HashSet<string>
         {
             "start", "nuts", "gears", "flags", "animals", "workshop", "ship", "need_nuts", "glide", "double_jump",
+            "tut_walk", "tut_jump", "tut_look", "tut_run", "tut_bubble",
         };
 
         /// <summary>A fala é de ensino, dita só uma vez por perfil?</summary>
@@ -122,6 +136,13 @@ namespace Bento.Mechanics
 
         private void Update()
         {
+            // O tutorial acabou: a dica da missão que ficou esperando é dita agora.
+            if (_heldGuide != null && (HoldGuidance == null || !HoldGuidance()))
+            {
+                var held = _heldGuide;
+                _heldGuide = null;
+                Say(held, true);
+            }
             if (_waiting == null || Busy || Hushed) return;
             var line = _waiting;
             _waiting = null;

@@ -35,6 +35,10 @@ namespace Bento.Core
         private static readonly Color Gold = new Color(1f, 0.85f, 0.2f, 1f);
         private static readonly Color Glass = new Color(0.06f, 0.05f, 0.12f, 0.62f);
 
+        /// <summary>Começo do nome do sinal publicado a cada passo ("tutorial_walk", "tutorial_jump"...).</summary>
+        public const string SignalPrefix = "tutorial_";
+        private static readonly string[] StepSignals = { "walk", "jump", "look", "run", "bubble" };
+
         /// <summary>Segundos sem a criança acertar até a dica sumir.</summary>
         public float HideAfterSeconds { get; set; } = 12f;
         /// <summary>Segundos com a dica escondida até ela voltar.</summary>
@@ -182,6 +186,8 @@ namespace Bento.Core
             _hasPos = _hasYaw = false;
             _hintClock = 0f;
             HintVisible = true;
+            // O Bipe diz o controle do passo por voz (quem ouve é a voz dele, no App): um sinal por passo, na ordem.
+            _game.Events?.Publish(new Signal { Name = SignalPrefix + StepSignals[Mathf.Clamp(StepIndex, 0, StepSignals.Length - 1)] });
         }
 
         private void Finish()

@@ -196,6 +196,8 @@ namespace Bento.App
             // As falas curtas que ensinam ("vamos lá", "pegue as nozes") também são uma vez por perfil (cartão 124).
             _voice.IsHeard = key => _save != null && _save.HasHeard(key);
             _voice.MarkHeard = key => _save?.MarkHeard(key);
+            // Na primeira fase a dica da coleta espera o tutorial dos controles acabar (ele ainda nem começou ao abrir a fase).
+            _voice.HoldGuidance = () => _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && _levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0;
             _narration = NarrationPlayer.Create(Game, transform);
             _narration.Volume = ParentsPanel.SavedSfx;
             // "Já ouvida" mora no save do perfil: jogar a fase de novo não repete a fala.
