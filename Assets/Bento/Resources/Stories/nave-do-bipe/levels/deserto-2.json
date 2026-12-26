@@ -311,6 +311,14 @@
    "z": -6.200000000000003,
    "yaw": 0,
    "args": ""
+  },
+  {
+   "type": "puzzle",
+   "x": -35.0,
+   "y": 0.0,
+   "z": 17.0,
+   "yaw": 0.0,
+   "args": "id=luzes;n=4;r=3.4"
   }
  ],
  "missions": [
@@ -318,9 +326,9 @@
    "id": "nozes",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 4,
-     "icon": "nut"
+     "goal": "puzzle:luzes",
+     "count": 1,
+     "icon": "star"
     }
    ]
   },

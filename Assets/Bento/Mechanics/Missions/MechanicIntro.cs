@@ -46,7 +46,7 @@ namespace Bento.Mechanics
         private const float MinSeconds = 5f;
         private const float MaxSeconds = 16f;
         private const float LineGapS = 0.6f;            // pausa entre falas (a mesma do diretor)
-        private const float VoiceTailS = 0.8f;          // respiro depois da última fala
+        private const float VoiceTailS = 0.3f;          // respiro depois da última fala
         private const float CloseFill = 0.55f;          // quanto da altura da tela o perigo e o objetivo ocupam
         private const float WaitMaxS = 20f;             // livre, mas o diretor não aceita a cena: depois disso desiste
         private const float BlockedMaxS = 120f;         // esperando a troca de tela, outra cena ou o filme de abertura
