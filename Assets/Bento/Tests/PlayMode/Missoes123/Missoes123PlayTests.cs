@@ -192,6 +192,55 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator Missoes123TargetsPopByBubbleOrTouch()
+        {
+            var targets = Spawn<BubbleTargets>("targets", Vector3.zero, "id=b;time=20;high=1.9;points=0,0|6,0|0,6");
+            StartStep("targets:b");
+            Assert.IsFalse(targets.IntroPending, "sem diretor de cenas: sem cena, o desafio já espera");
+            _player.Teleport(new Vector3(0f, 0f, -3f), 0f);
+            yield return Frames(2);
+            Assert.AreEqual(ChallengePhase.Running, targets.Phase);
+            targets.HitWithBubble(0);
+            targets.HitWithBubble(1);
+            Assert.AreEqual(2, targets.Popped);
+            _player.Teleport(new Vector3(0f, 1.4f, 6f), 0f);   // pulando embaixo do terceiro
+            yield return Frames(2);
+            Assert.AreEqual(1, _won.Count);
+            Assert.AreEqual("targets", _won[0].Kind);
+        }
+
+        [UnityTest]
+        public IEnumerator Missoes123TargetsTimeoutBringsThemBack()
+        {
+            var targets = Spawn<BubbleTargets>("targets", Vector3.zero, "id=b;time=5;points=0,0|6,0");
+            StartStep("targets:b");
+            _player.Teleport(new Vector3(0f, 0f, -3f), 0f);
+            yield return Frames(2);
+            targets.HitWithBubble(0);
+            _player.Teleport(new Vector3(30f, 0f, 0f), 0f);
+            yield return new WaitForSeconds(8f);   // 5 s x 1,5 no Fácil
+            Assert.AreEqual(1, _failed.Count);
+            Assert.AreEqual(0, targets.Popped);
+            Assert.IsFalse(targets.IsPopped(0), "o alvo volta");
+            Assert.AreEqual(0, _player.Respawns);
+        }
+
+        [UnityTest]
+        public IEnumerator Missoes123RescueOpensEveryCage()
+        {
+            var rescue = Spawn<CageRescue>("rescue", Vector3.zero, "id=g;time=20;points=0,0|5,0|0,5");
+            StartStep("rescue:g");
+            for (var i = 0; i < rescue.Count; i++)
+            {
+                _player.Teleport(rescue.CageAt(i), 0f);
+                yield return Frames(2);
+                Assert.IsTrue(rescue.IsOpen(i), "gaiola " + i);
+            }
+            Assert.AreEqual(1, _won.Count);
+            Assert.AreEqual(0, _player.Respawns);
+        }
+
+        [UnityTest]
         public IEnumerator Missoes123GuideMarkAnswersOnlyDuringItsStep()
         {
             var race = Spawn<RingRace>("race", Vector3.zero, "id=t;rings=0,0|0,6");

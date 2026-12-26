@@ -132,6 +132,7 @@ namespace Bento.Mechanics
         // A primeira vez do tipo no perfil: a cena mostra o desafio antes; depois só a dica rápida de figuras.
         private bool StartIntro()
         {
+            if (_intro != null) return true;   // já esperando a vez (o passo começou de novo, como ao voltar do save)
             if (_introDone || Fails > 0) return false;
             var key = IntroPrefix + Kind;
             if (MechanicIntro.Seen(Game, key)) { _introDone = true; return false; }

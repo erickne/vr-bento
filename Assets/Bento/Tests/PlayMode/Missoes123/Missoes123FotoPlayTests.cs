@@ -31,6 +31,7 @@ namespace Bento.Tests
 
         private readonly StringBuilder _log = new StringBuilder();
         private readonly HashSet<string> _shotKinds = new HashSet<string>();
+        private readonly HashSet<string> _introShot = new HashSet<string>();
         private string _dir;
         private static LevelDef _def;   // a fase de agora, para o caminho por células (só dentro deste teste)
 
@@ -74,11 +75,14 @@ namespace Bento.Tests
                 app.Story.Advance(999f);
             }
             catch (Exception e) { Line(level + ": ERRO ao entrar " + e.Message); UnityEngine.Object.Destroy(app.gameObject); yield break; }
-            yield return new WaitForSeconds(2f);
+            yield return new WaitForSeconds(0.5f);
             var game = app.Game;
+            var challenge = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault();
+            // O desafio é o primeiro passo da fase: a cena de apresentação já espera a troca de tela acabar.
+            if (challenge != null && challenge.IntroPending) yield return WatchIntro(app, level, challenge, challenge.Goal.Split(':')[0]);
+            yield return new WaitForSeconds(1.5f);
             yield return Unfreeze(game);
 
-            var challenge = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault();
             var runner = (MissionRunner)typeof(GameApp).GetField("_missions", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(app);
             if (challenge == null || runner == null) { Line(level + ": SEM DESAFIO"); UnityEngine.Object.Destroy(app.gameObject); yield break; }
             var def = LevelLoader.Load(Story, level);
@@ -99,25 +103,7 @@ namespace Bento.Tests
             var motor = (PlayerMotor)game.Player;
             Line(level + ": " + challenge.Goal + " em " + mission.id + "/" + stepIndex + " fase=" + challenge.Phase + " cena=" + challenge.IntroPending);
 
-            // Cena de apresentação do tipo (perfil novo em cada fase: toca em todas). No fujão do lago-1, pula com o botão.
-            if (challenge.IntroPending)
-            {
-                var t0 = Time.time;
-                var shot = !first;
-                var skip = level == "lago-1";
-                var skipped = false;
-                while (challenge.IntroPending && Time.time < t0 + 60f)
-                {
-                    var dir = game.Cutscenes;
-                    if (!shot && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 3.2f) { shot = true; Shoot(app, kind + "-0-cena"); }
-                    if (skip && !skipped && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 2.5f) skipped = dir.Skip();
-                    yield return null;
-                }
-                Line(level + ":   cena de apresentacao: " + (challenge.IntroPending ? "PRESA" : "acabou") + " em " + (Time.time - t0).ToString("0.0") + " s"
-                     + (skip ? " (pulada=" + skipped + ")" : "") + ", vista no perfil=" + MechanicIntro.Seen(game, MissionChallenge.IntroPrefix + kind)
-                     + ", crianca livre=" + !game.Player.Frozen + ", pausa=" + game.Pause.Active);
-                yield return new WaitForSeconds(0.3f);
-            }
+            if (challenge.IntroPending) yield return WatchIntro(app, level, challenge, kind);
             yield return Unfreeze(game);
             if (first) { yield return new WaitForSeconds(0.6f); Shoot(app, kind + "-1-dica"); }
 
@@ -156,6 +142,30 @@ namespace Bento.Tests
             yield return null;
             yield return null;
         }
+
+        // Cena de apresentação do tipo (perfil novo em cada fase: toca em todas). No fujão do lago-1, pula com o botão.
+        private IEnumerator WatchIntro(GameApp app, string level, MissionChallenge challenge, string kind)
+        {
+            var game = app.Game;
+            var first = !_introShot.Contains(kind);
+            _introShot.Add(kind);
+
+            var t0 = Time.time;
+            var shot = !first;
+            var skip = level == "lago-1";
+            var skipped = false;
+            while (challenge.IntroPending && Time.time < t0 + 60f)
+            {
+                var dir = game.Cutscenes;
+                if (!shot && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 3.2f) { shot = true; Shoot(app, kind + "-0-cena"); }
+                if (skip && !skipped && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 2.5f) skipped = dir.Skip();
+                yield return null;
+            }
+            Line(level + ":   cena de apresentacao: " + (challenge.IntroPending ? "PRESA" : "acabou") + " em " + (Time.time - t0).ToString("0.0") + " s"
+                 + (skip ? " (pulada=" + skipped + ")" : "") + ", vista no perfil=" + MechanicIntro.Seen(game, MissionChallenge.IntroPrefix + kind)
+                 + ", crianca livre=" + !game.Player.Frozen + ", pausa=" + game.Pause.Active);
+            yield return new WaitForSeconds(0.3f);
+                }
 
         private static IEnumerator Unfreeze(GameContext game)
         {
