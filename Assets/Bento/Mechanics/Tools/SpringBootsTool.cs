@@ -67,11 +67,17 @@ namespace Bento.Mechanics
             if (_boots != null) Destroy(_boots.gameObject);
             _boots = new GameObject("SpringBootsOnFeet").transform;
             _boots.SetParent(body, false);
+            BuildBoots(_boots);
+        }
+
+        /// <summary>O par de botas com as molas. Também é o modelo da peça achada na fase.</summary>
+        internal static void BuildBoots(Transform boots)
+        {
             for (var side = -1; side <= 1; side += 2)
             {
-                Art.Soft(RoundMesh.SoftBox(new Vector3(0.17f, 0.11f, 0.27f), 0.04f), _boots, new Vector3(side * 0.1f, 0.055f, 0.03f), BootColor);
-                Art.Soft(RoundMesh.Torus(0.085f, 0.022f, 12, 6), _boots, new Vector3(side * 0.1f, 0.15f, 0f), SpringColor);
-                Art.Soft(RoundMesh.Torus(0.085f, 0.022f, 12, 6), _boots, new Vector3(side * 0.1f, 0.21f, 0f), SpringColor);
+                Art.Soft(RoundMesh.SoftBox(new Vector3(0.17f, 0.11f, 0.27f), 0.04f), boots, new Vector3(side * 0.1f, 0.055f, 0.03f), BootColor);
+                Art.Soft(RoundMesh.Torus(0.085f, 0.022f, 12, 6), boots, new Vector3(side * 0.1f, 0.15f, 0f), SpringColor);
+                Art.Soft(RoundMesh.Torus(0.085f, 0.022f, 12, 6), boots, new Vector3(side * 0.1f, 0.21f, 0f), SpringColor);
             }
         }
     }

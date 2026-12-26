@@ -197,6 +197,16 @@ namespace Bento.Mechanics
             _prompt.gameObject.SetActive(false);
         }
 
+        /// <summary>O corpo da mochila (caixa, faixa, dois bocais e o medidor); devolve o medidor. Também é o modelo da peça achada na fase.</summary>
+        internal static Transform BuildPackBody(Transform pack)
+        {
+            Art.Part(PrimitiveType.Cube, pack, Vector3.zero, new Vector3(0.42f, 0.5f, 0.2f), White);
+            Art.Part(PrimitiveType.Cube, pack, new Vector3(0f, 0.12f, -0.105f), new Vector3(0.43f, 0.08f, 0.02f), Stripe);
+            Art.Part(PrimitiveType.Cylinder, pack, new Vector3(-0.12f, -0.3f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), Gray);
+            Art.Part(PrimitiveType.Cylinder, pack, new Vector3(0.12f, -0.3f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), Gray);
+            return Art.Part(PrimitiveType.Cube, pack, new Vector3(0f, -0.05f, -0.105f), new Vector3(0.08f, 0.26f, 0.02f), new Color(0.3f, 0.9f, 0.45f)).transform;
+        }
+
         // A mochila nas costas da criança (filha do corpo, vira junto).
         private void EnsurePack(Transform body)
         {
@@ -205,11 +215,7 @@ namespace Bento.Mechanics
             _pack = new GameObject("JetpackOnBack").transform;
             _pack.SetParent(body, false);
             _pack.localPosition = BackOffset;
-            Art.Part(PrimitiveType.Cube, _pack, Vector3.zero, new Vector3(0.42f, 0.5f, 0.2f), White);
-            Art.Part(PrimitiveType.Cube, _pack, new Vector3(0f, 0.12f, -0.105f), new Vector3(0.43f, 0.08f, 0.02f), Stripe);
-            Art.Part(PrimitiveType.Cylinder, _pack, new Vector3(-0.12f, -0.3f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), Gray);
-            Art.Part(PrimitiveType.Cylinder, _pack, new Vector3(0.12f, -0.3f, -0.02f), new Vector3(0.12f, 0.08f, 0.12f), Gray);
-            _gauge = Art.Part(PrimitiveType.Cube, _pack, new Vector3(0f, -0.05f, -0.105f), new Vector3(0.08f, 0.26f, 0.02f), new Color(0.3f, 0.9f, 0.45f)).transform;
+            _gauge = BuildPackBody(_pack);
             _flames = new GameObject("Flames").transform;
             _flames.SetParent(_pack, false);
             foreach (var x in new[] { -0.12f, 0.12f })

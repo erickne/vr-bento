@@ -80,15 +80,22 @@ namespace Bento.Mechanics
             _board = new GameObject("SkateUnderFeet").transform;
             _board.SetParent(body, false);
             _board.localPosition = new Vector3(0f, 0.07f, 0.02f);
-            Art.Soft(RoundMesh.SoftBox(new Vector3(0.34f, 0.05f, 0.92f), 0.024f), _board, Vector3.zero, Deck);
-            Art.Soft(RoundMesh.SoftBox(new Vector3(0.28f, 0.012f, 0.7f), 0.005f), _board, new Vector3(0f, 0.03f, 0f), Grip);
+            BuildBoard(_board, _wheels);
+        }
+
+        /// <summary>A prancha (tábua, lixa e quatro rodas); as rodas vão para wheels se vier. Também é o modelo da peça achada na fase.</summary>
+        internal static void BuildBoard(Transform board, Transform[] wheels = null)
+        {
+            Art.Soft(RoundMesh.SoftBox(new Vector3(0.34f, 0.05f, 0.92f), 0.024f), board, Vector3.zero, Deck);
+            Art.Soft(RoundMesh.SoftBox(new Vector3(0.28f, 0.012f, 0.7f), 0.005f), board, new Vector3(0f, 0.03f, 0f), Grip);
             var i = 0;
             for (var z = -1; z <= 1; z += 2)
             for (var x = -1; x <= 1; x += 2)
             {
-                var wheel = Art.Part(PrimitiveType.Cylinder, _board, new Vector3(x * 0.15f, -0.035f, z * 0.3f), new Vector3(0.09f, 0.03f, 0.09f), Wheel);
+                var wheel = Art.Part(PrimitiveType.Cylinder, board, new Vector3(x * 0.15f, -0.035f, z * 0.3f), new Vector3(0.09f, 0.03f, 0.09f), Wheel);
                 wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                _wheels[i++] = wheel.transform;
+                if (wheels != null) wheels[i] = wheel.transform;
+                i++;
             }
         }
     }

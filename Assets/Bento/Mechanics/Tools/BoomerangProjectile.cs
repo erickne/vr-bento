@@ -45,11 +45,17 @@ namespace Bento.Mechanics
             b._last = origin;
             b._model = new GameObject("Model").transform;
             b._model.SetParent(go.transform, false);
-            var arm = Art.Part(PrimitiveType.Cube, b._model, new Vector3(0.2f, 0f, 0.1f), new Vector3(0.5f, 0.06f, 0.14f), Wood);
-            arm.transform.localRotation = Quaternion.Euler(0f, 35f, 0f);
-            var arm2 = Art.Part(PrimitiveType.Cube, b._model, new Vector3(-0.2f, 0f, 0.1f), new Vector3(0.5f, 0.06f, 0.14f), Wood);
-            arm2.transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
+            BuildModel(b._model);
             return b;
+        }
+
+        /// <summary>O bumerangue (dois braços em V). Também é o modelo da peça achada na fase.</summary>
+        internal static void BuildModel(Transform model)
+        {
+            var arm = Art.Part(PrimitiveType.Cube, model, new Vector3(0.2f, 0f, 0.1f), new Vector3(0.5f, 0.06f, 0.14f), Wood);
+            arm.transform.localRotation = Quaternion.Euler(0f, 35f, 0f);
+            var arm2 = Art.Part(PrimitiveType.Cube, model, new Vector3(-0.2f, 0f, 0.1f), new Vector3(0.5f, 0.06f, 0.14f), Wood);
+            arm2.transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
         }
 
         private void Update()

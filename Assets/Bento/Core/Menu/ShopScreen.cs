@@ -22,9 +22,14 @@ namespace Bento.Core
         private const float LeftShare = 0.3f, LeftMinPx = 460f, LeftMaxPx = 620f;
         private const float BuyHeightPx = 170f;
         private const float EquipPx = 170f;
-        private const float WideAspect = 1.8f;                // acima disto (celular): 5 colunas x 3 linhas; abaixo (tablet): 3 x 2 com páginas
-        private const int WideCols = 5, WideRows = 3, NarrowCols = 3, NarrowRows = 2;
-        private const float ArrowPx = 110f, ArrowSpreadPx = 170f;
+        private const float WideAspect = 1.8f;                // acima disto (celular): 5 colunas; abaixo (tablet): 3 colunas; a lista rola para baixo
+        private const int WideCols = 5, NarrowCols = 3;
+        private const float WideRowsVisible = 2.6f, NarrowRowsVisible = 3.35f;   // linhas à vista: a última aparece pela metade, mostrando que tem mais
+        private const float ListPadPx = 14f;                  // folga em volta das peças (o anel de foco passa da borda)
+        private const float FadeHeightPx = 200f, MoreArrowPx = 96f, MoreArrowBobPx = 14f, MoreArrowHz = 1.3f, MoreFadeSpeed = 6f;
+        private const float BarWidthPx = 12f, BarMinHandlePx = 60f;
+        private const float ScrollFollow = 14f;               // o quão rápido a lista segue o foco do controle
+        private const float LiveMarginRows = 0.6f;            // peças até esta fração de linha fora da tela ainda giram
         private const float InfoHeight = 0.3f, InfoWidth = 0.9f, PriceTextFill = 0.75f;   // o preço no pé do quadrinho (frações do lado)
         private const float NewPulseHz = 1.2f, NewPulseAmount = 0.14f;
         private const int TileMinTexels = 128, TileMaxTexels = 288;
@@ -58,6 +63,7 @@ namespace Bento.Core
             public RawImage Photo;
             public RectTransform Info;
             public Vector2 Home;
+            public bool Live;                // tem mostruário 3D girando agora
             public float PopClock = 1f;      // negativo = esperando as moedas chegarem
         }
 
@@ -73,12 +79,17 @@ namespace Bento.Core
         private string _tab = CosmeticSlot.Head, _story = StoryCatalog.Default;
         private int _slot;
         private readonly List<Tile> _tiles = new List<Tile>();
-        private int _cols = WideCols, _rows = WideRows, _focus = -1, _page, _pages = 1;
+        private int _cols = WideCols, _focus = -1;
         private readonly Dictionary<string, Estilo.Btn> _tabs = new Dictionary<string, Estilo.Btn>();
         private Button _backButton;
         private Text _nutText, _gearText;
         private Image _nutIcon, _gearIcon, _buy;
-        private Button _prevPage, _nextPage;
+        private ScrollRect _scroll;
+        private RectTransform _content;
+        private Image _bar, _barHandle, _fade, _more;
+        private float _contentH, _tileSize, _goal = -1f, _moreAlpha = 1f;
+        private bool _settingScroll;
+        private static Sprite _fadeSprite;
         private Button _buyButton;
         private Estilo.Btn _equip;
         private RawImage _avatarRaw;
@@ -116,10 +127,23 @@ namespace Bento.Core
         public Button BackButton => _backButton;
         /// <summary>Botão de uma aba (para testes); null se o slot não existe.</summary>
         public Button TabButton(string slot) => _tabs.TryGetValue(slot, out var b) ? b.Button : null;
-        /// <summary>A página aberta da aba (0 é a primeira).</summary>
-        public int Page => _page;
-        /// <summary>Quantas páginas a aba tem.</summary>
-        public int PageCount => _pages;
+        /// <summary>Altura (px) de toda a lista da aba e da janela por onde ela aparece (para testes de "dá para chegar em tudo").</summary>
+        public Vector2 ListHeights => new Vector2(_contentH, _grid != null ? _grid.rect.height : 0f);
+        /// <summary>Quantos mostruários 3D estão girando agora (só os que aparecem).</summary>
+        public int LiveCount => _tiles.FindAll(t => t.Live).Count;
+        /// <summary>Quantos itens a aba mostra, rolando até o fim: os quadrinhos cujo lugar cabe dentro da lista.</summary>
+        public int ReachableCount => _tiles.FindAll(t => -t.Home.y + _tileSize <= _contentH + 0.5f).Count;
+        /// <summary>Posição da rolagem: 0 no topo, 1 no fim.</summary>
+        public float Scroll => _scroll != null ? 1f - _scroll.verticalNormalizedPosition : 0f;
+        /// <summary>Rola a lista (0 topo, 1 fim) sem animação.</summary>
+        public void ScrollTo(float t)
+        {
+            if (_scroll == null) return;
+            _goal = -1f;
+            Canvas.ForceUpdateCanvases();
+            _scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(t);
+            UpdateLive();
+        }
         /// <summary>Botão de um quadrinho (para testes).</summary>
         public Button TileButton(int index) => _tiles[index].Back.GetComponent<Button>();
         /// <summary>Bytes aproximados de placa de vídeo dos mostruários e do robô grande (0 com a lojinha fechada).</summary>
@@ -172,7 +196,6 @@ namespace Bento.Core
         {
             if (_ledger == null || Array.IndexOf(Slots, slot) < 0) return;
             _tab = slot;
-            _page = 0;
             foreach (var pair in _tabs)
             {
                 var on = pair.Key == slot;
@@ -185,35 +208,14 @@ namespace Bento.Core
             else { RefreshActions(); RefreshAvatar(); }
         }
 
-        /// <summary>Vira a página da aba (delta de -1 ou 1); o primeiro quadrinho da nova página fica em foco.</summary>
-        public void FlipPage(int delta)
-        {
-            if (_ledger == null) return;
-            var page = Mathf.Clamp(_page + delta, 0, _pages - 1);
-            if (page == _page) return;
-            _game.Audio?.Play(Cue.UiTap);
-            ShowPage(page, delta < 0 ? int.MaxValue : 0);
-        }
-
-        /// <summary>Abre a aba e a página do item e põe o item em foco (para testes e atalhos).</summary>
+        /// <summary>Abre a aba do item e põe o item em foco, rolando a lista até ele (para testes e atalhos).</summary>
         public void FocusGood(string id)
         {
             var good = CosmeticCatalog.FindGood(id);
             if (good == null || _ledger == null) return;
             if (_tab != good.Slot) SelectTab(good.Slot);
             var at = CosmeticCatalog.GoodsForSlot(_tab).IndexOf(good);
-            if (at < 0) return;
-            var per = _cols * _rows;
-            if (at / per != _page) ShowPage(at / per, at % per);
-            else Focus(at % per, false);
-        }
-
-        private void ShowPage(int page, int focus)
-        {
-            _page = page;
-            BuildGrid();
-            _focus = -1;
-            Focus(Mathf.Min(focus, _tiles.Count - 1), false);
+            if (at >= 0) Focus(at, false);
         }
 
         /// <summary>Põe o quadrinho em foco: o robô prova o item e os botões mostram o que dá para fazer.</summary>
@@ -224,6 +226,7 @@ namespace Bento.Core
             if (_hintStage == 1) _hintStage = 2;
             if (sound) _game.Audio?.Play(Cue.UiTap);
             foreach (var t in _tiles) t.Ring.gameObject.SetActive(t == _tiles[index]);
+            EnsureVisible(index);
             if (sound && !_ledger.TipSeen(TriedKind(_tiles[index].Good))) { _ledger.MarkTip(TriedKind(_tiles[index].Good)); RefreshTile(_tiles[index]); }
             RefreshActions();
             RefreshAvatar();
@@ -278,7 +281,7 @@ namespace Bento.Core
             _leftW = Mathf.Clamp(MenuKit.CanvasSize().x * LeftShare, LeftMinPx, LeftMaxPx);
             BuildTopBar();
             BuildLeft();
-            _grid = Region("Grid", _safe, MenuKit.MarginPx + _leftW + GapPx, MenuKit.MarginPx, MenuKit.MarginPx, TopReservePx);
+            BuildList();
             _fx = MenuKit.Stretch("Fx", _safe);
             _hint = UiKit.Picture("Hint", _fx, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * HintPx);
             _hint.raycastTarget = false;
@@ -432,61 +435,175 @@ namespace Bento.Core
 
         // ---------- Grade ----------
 
+        // A janela da lista: vai do alto até a beirada de baixo da tela; a lista rola dentro dela com o dedo (com inércia).
+        private void BuildList()
+        {
+            var frame = Region("Grid", _safe, MenuKit.MarginPx + _leftW + GapPx, 0f, MenuKit.MarginPx * 0.5f, TopReservePx);
+            _scroll = frame.gameObject.AddComponent<ScrollRect>();
+            _scroll.horizontal = false;
+            _scroll.vertical = true;
+            _scroll.movementType = ScrollRect.MovementType.Elastic;
+            _scroll.elasticity = 0.1f;
+            _scroll.inertia = true;
+            _scroll.decelerationRate = 0.12f;
+            _scroll.scrollSensitivity = 40f;
+            _grid = MenuKit.Stretch("Viewport", frame);
+            _grid.gameObject.AddComponent<RectMask2D>();
+            var hit = _grid.gameObject.AddComponent<Image>();      // pega o dedo também no vão entre as peças
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            hit.raycastTarget = true;
+            _content = UiKit.Anchored("Content", _grid, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(100f, 100f));
+            _content.anchorMin = new Vector2(0f, 1f); _content.anchorMax = new Vector2(1f, 1f); _content.pivot = new Vector2(0.5f, 1f);
+            _content.anchoredPosition = Vector2.zero;
+            _scroll.viewport = _grid;
+            _scroll.content = _content;
+            _scroll.onValueChanged.AddListener(_ => { if (!_settingScroll) _goal = -1f; });
+
+            // Trilho fininho na direita, sombra embaixo e uma seta pulando: "tem mais para baixo".
+            _bar = Estilo.Pill(frame, "Bar", Estilo.Ink, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-2f, 0f), new Vector2(BarWidthPx, 100f), 0.4f);
+            _bar.raycastTarget = false;
+            _barHandle = Estilo.Pill(_bar.transform, "Handle", Color.white, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(BarWidthPx, 100f), 0.85f);
+            _barHandle.raycastTarget = false;
+            _fade = UiKit.Picture("Fade", frame, FadeSprite(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(100f, FadeHeightPx));
+            _fade.rectTransform.anchorMin = new Vector2(0f, 0f); _fade.rectTransform.anchorMax = new Vector2(1f, 0f);
+            _fade.rectTransform.sizeDelta = new Vector2(0f, FadeHeightPx);
+            _fade.raycastTarget = false;
+            _more = MenuKit.Orb("More", frame, new Vector2(0.5f, 0f), new Vector2(0f, MenuKit.MarginPx + MoreArrowPx * 0.5f), MoreArrowPx, Gold, "play", -90f, Estilo.Ink);
+            _more.raycastTarget = false;
+        }
+
+        // Degradê da cor da noite, de nada (em cima) a quase cheio (embaixo).
+        private static Sprite FadeSprite()
+        {
+            if (_fadeSprite != null) return _fadeSprite;
+            const int h = 64;
+            var texture = new Texture2D(1, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "ShopFade" };
+            for (var y = 0; y < h; y++)
+            {
+                var k = 1f - y / (h - 1f);                      // y = 0 é a base da imagem
+                texture.SetPixel(0, y, new Color(0.13f, 0.08f, 0.3f, 0.92f * k * k));
+            }
+            texture.Apply(false, true);
+            _fadeSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, h), new Vector2(0.5f, 0.5f), 100f);
+            return _fadeSprite;
+        }
+
         private void BuildGrid()
         {
             _previews?.Clear();
-            for (var i = _grid.childCount - 1; i >= 0; i--) UiKit.Kill(_grid.GetChild(i).gameObject);
+            for (var i = _content.childCount - 1; i >= 0; i--) UiKit.Kill(_content.GetChild(i).gameObject);
             _tiles.Clear();
-            _prevPage = _nextPage = null;
+            _goal = -1f;
             var goods = CosmeticCatalog.GoodsForSlot(_tab);
-            var area = _grid.rect.size;
             var canvasSize = MenuKit.CanvasSize();
-            if (area.x < 100f || area.y < 100f) area = new Vector2(canvasSize.x - _leftW - 3f * MenuKit.MarginPx, 800f);
+            var area = _grid.rect.size;
+            if (area.x < 100f || area.y < 100f) area = new Vector2(canvasSize.x - _leftW - 2.5f * MenuKit.MarginPx, canvasSize.y - TopReservePx);
             var wide = canvasSize.x / canvasSize.y > WideAspect;
             _cols = wide ? WideCols : NarrowCols;
-            _rows = wide ? WideRows : NarrowRows;
-            var per = _cols * _rows;
-            _pages = Mathf.Max(1, Mathf.CeilToInt(goods.Count / (float)per));
-            _page = Mathf.Clamp(_page, 0, _pages - 1);
-            var reserve = _pages > 1 ? ArrowPx + GapPx : 0f;      // a faixa das setas, só quando há mais de uma página
-            var size = Mathf.Min((area.x - (_cols - 1) * GapPx) / _cols, (area.y - (_rows - 1) * GapPx - reserve) / _rows);
-            var first = _page * per;
-            var count = Mathf.Min(per, goods.Count - first);
-            var rowsUsed = Mathf.Max(1, Mathf.CeilToInt(count / (float)_cols));
-            if (_pages == 1) rowsUsed = Mathf.Min(rowsUsed, _rows);
+            var visibleRows = wide ? WideRowsVisible : NarrowRowsVisible;
+            var inner = area.x - 2f * ListPadPx - (BarWidthPx + 6f);
+            var size = Mathf.Min((inner - (_cols - 1) * GapPx) / _cols, (area.y + GapPx) / visibleRows - GapPx);
+            _tileSize = size;
+            var rows = Mathf.Max(1, Mathf.CeilToInt(goods.Count / (float)_cols));
             var width = _cols * size + (_cols - 1) * GapPx;
-            var blockRows = _pages > 1 ? _rows : rowsUsed;       // com páginas, todas ocupam o mesmo espaço e as setas não pulam
-            var x0 = (area.x - width) * 0.5f;
-            var y0 = 0f;                                          // alinhada com o topo do painel do robô; as setas descem até o pé do botão de comprar
+            var x0 = ListPadPx + (inner - width) * 0.5f;
+            _contentH = ListPadPx + rows * size + (rows - 1) * GapPx + MenuKit.MarginPx;
+            _content.sizeDelta = new Vector2(0f, _contentH);
+            _content.anchoredPosition = Vector2.zero;
             var texels = PreviewShot.Texels(size, MenuKit.ReferenceHeightPx, TileMinTexels, TileMaxTexels);
             if (_previews == null || _previews.Texels != texels) { _previews?.Dispose(); _previews = new ShopPreviews(texels); }
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < goods.Count; i++)
             {
                 var col = i % _cols; var row = i / _cols;
-                BuildTile(goods[first + i], i, new Vector2(x0 + col * (size + GapPx), y0 - row * (size + GapPx)), size);
+                BuildTile(goods[i], i, new Vector2(x0 + col * (size + GapPx), -(ListPadPx + row * (size + GapPx))), size);
             }
-            if (_pages > 1)
+            UpdateLive();
+            UpdateMore(1f);
+        }
+
+        // Só as peças que aparecem (e uma meia linha de folga) têm mostruário 3D: o resto espera sem gastar memória nem foto.
+        private void UpdateLive()
+        {
+            if (_previews == null || _content == null) return;
+            var s = _content.anchoredPosition.y;
+            var viewH = _grid.rect.height;
+            var margin = _tileSize * LiveMarginRows;
+            foreach (var t in _tiles)
             {
-                var y = -(area.y - ArrowPx * 0.5f);
-                var mid = x0 + width * 0.5f;
-                _prevPage = PageArrow("PrevPage", -1, new Vector2(mid - ArrowSpreadPx, y));
-                _nextPage = PageArrow("NextPage", 1, new Vector2(mid + ArrowSpreadPx, y));
+                var top = -t.Home.y - s;
+                var on = top < viewH + margin && top + _tileSize > -margin;
+                if (on == t.Live) continue;
+                t.Live = on;
+                if (on) { t.Photo.texture = _previews.Add(t.Good.Item); t.Photo.enabled = true; }
+                else { _previews.Remove(t.Photo.texture as RenderTexture); t.Photo.texture = null; t.Photo.enabled = false; }
             }
         }
 
-        private Button PageArrow(string name, int delta, Vector2 at)
+        // O foco do controle (ou um toque) leva a lista até a peça aparecer inteira, com folga.
+        private void EnsureVisible(int index)
         {
-            var enabled = _page + delta >= 0 && _page + delta < _pages;
-            var button = MenuKit.OrbButton(name, _grid, TopLeft, at, ArrowPx, enabled ? Gold : Estilo.Lighter(Estilo.Surface, 0.2f), "play",
-                delta < 0 ? 180f : 0f, Estilo.Ink);
-            button.onClick.AddListener(() => FlipPage(delta));
-            return button;
+            if (index < 0 || index >= _tiles.Count || _scroll == null) return;
+            var t = _tiles[index];
+            var s = _content.anchoredPosition.y;
+            var viewH = _grid.rect.height;
+            var top = -t.Home.y;
+            var want = s;
+            var peek = _tileSize * 0.3f;                          // sobra um pedaço da linha de baixo à vista, para mostrar que tem mais
+            if (top - ListPadPx < s) want = top - ListPadPx;
+            else if (top + _tileSize + peek > s + viewH) want = top + _tileSize + peek - viewH;
+            _goal = Mathf.Clamp(want, 0f, Mathf.Max(0f, _contentH - viewH));
+            if (Mathf.Abs(_goal - s) < 1f) _goal = -1f;
+        }
+
+        // Rolagem suave até o foco, o trilho e a seta de "tem mais".
+        private void UpdateList(float dt)
+        {
+            if (_scroll == null || _content == null) return;
+            var viewH = _grid.rect.height;
+            var maxS = Mathf.Max(0f, _contentH - viewH);
+            if (_goal >= 0f)
+            {
+                var s = _content.anchoredPosition.y;
+                var next = Mathf.Lerp(s, _goal, 1f - Mathf.Exp(-ScrollFollow * dt));
+                if (Mathf.Abs(next - _goal) < 0.5f) { next = _goal; _goal = -1f; }
+                _settingScroll = true;
+                _scroll.velocity = Vector2.zero;
+                _content.anchoredPosition = new Vector2(0f, next);
+                _settingScroll = false;
+            }
+            UpdateLive();
+            var now = _content.anchoredPosition.y;
+            var scrollable = maxS > 1f;
+            _bar.gameObject.SetActive(scrollable);
+            if (scrollable)
+            {
+                var frame = (RectTransform)_bar.transform.parent;
+                var barH = frame.rect.height - 2f * MenuKit.MarginPx;
+                _bar.rectTransform.anchoredPosition = new Vector2(-2f, 0f);
+                _bar.rectTransform.sizeDelta = new Vector2(BarWidthPx, barH);
+                var handleH = Mathf.Max(BarMinHandlePx, barH * viewH / _contentH);
+                _barHandle.rectTransform.sizeDelta = new Vector2(BarWidthPx, handleH);
+                _barHandle.rectTransform.anchoredPosition = new Vector2(0f, -(barH - handleH) * Mathf.Clamp01(now / maxS));
+            }
+            var more = scrollable && now < maxS - 6f;
+            UpdateMore(Mathf.Clamp01(dt * MoreFadeSpeed), more);
+        }
+
+        private void UpdateMore(float step, bool more = true)
+        {
+            _moreAlpha = Mathf.MoveTowards(_moreAlpha, more ? 1f : 0f, step);
+            var c = _fade.color; c.a = _moreAlpha; _fade.color = c;
+            var m = _more.color; m.a = _moreAlpha; _more.color = m;
+            foreach (var g in _more.GetComponentsInChildren<Image>(true)) { var gc = g.color; gc.a = _moreAlpha; g.color = gc; }
+            _more.gameObject.SetActive(_moreAlpha > 0.01f);
+            var bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * MoreArrowHz * Mathf.PI)) * MoreArrowBobPx;
+            _more.rectTransform.anchoredPosition = new Vector2(0f, MenuKit.MarginPx + MoreArrowPx * 0.5f + bob);
         }
 
         private void BuildTile(ShopGood good, int index, Vector2 home, float size)
         {
             var tile = new Tile { Good = good, Home = home };
-            tile.Root = UiKit.Anchored("Tile_" + good.Id, _grid, TopLeft, TopLeft, home, Vector2.one * size);
+            tile.Root = UiKit.Anchored("Tile_" + good.Id, _content, TopLeft, TopLeft, home, Vector2.one * size);
             tile.Ring = MenuKit.Toy("Ring", tile.Root, Estilo.Accent, Mid, Mid, Vector2.zero, Vector2.one * (size + 22f));
             tile.Ring.raycastTarget = false;
             tile.Ring.gameObject.SetActive(false);
@@ -500,7 +617,7 @@ namespace Bento.Core
             button.onClick.AddListener(() => Focus(at));
 
             tile.Photo = UiKit.Anchored("Photo", tile.Back.transform, Mid, Mid, Vector2.zero, Vector2.one * (size - 12f)).gameObject.AddComponent<RawImage>();
-            tile.Photo.texture = _previews.Add(good.Item);
+            tile.Photo.enabled = false;                        // UpdateLive liga o mostruário quando a peça aparece
             tile.Photo.raycastTarget = false;
 
             tile.InfoBack = Estilo.Pill(tile.Back.transform, "Info", Estilo.Ink, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -685,6 +802,7 @@ namespace Bento.Core
             UpdateBalance(dt);
             UpdateAvatar(dt);
             UpdateTiles(dt);
+            UpdateList(dt);
             UpdateCoins();
             UpdateShake(dt);
             UpdateHint();
@@ -729,9 +847,6 @@ namespace Bento.Core
             var col = Mathf.Clamp(_focus % _cols + dx, 0, _cols - 1);
             var row = _focus / _cols + dy;
             var lastRow = (_tiles.Count - 1) / _cols;
-            // Passando da última linha (ou da primeira), a página vira.
-            if (row > lastRow && _page < _pages - 1) { FlipPage(1); return; }
-            if (row < 0 && _page > 0) { FlipPage(-1); return; }
             row = Mathf.Clamp(row, 0, lastRow);
             Focus(Mathf.Min(row * _cols + col, _tiles.Count - 1));
         }

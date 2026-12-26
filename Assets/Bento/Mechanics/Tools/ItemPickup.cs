@@ -16,7 +16,7 @@ namespace Bento.Mechanics
         public const string HintSignalPrefix = "itemhint:";
 
         private const float IconHeightM = 1.6f;
-        private const float IconSizeM = 1.3f;          // era 0,9 m: pequeno demais de longe
+        private const float IconSizeM = 1.3f;          // maior lado do modelo (era 0,9 m: pequeno demais de longe)
         private const float PickupRadiusM = 1.4f;
         private const float SpinDegPerSec = 70f;
         private const float BobM = 0.15f;
@@ -70,10 +70,14 @@ namespace Bento.Mechanics
             _icon = new GameObject("Icon").transform;
             _icon.SetParent(_visual, false);
             _icon.localPosition = Vector3.up * IconHeightM;
-            var sprite = _icon.gameObject.AddComponent<SpriteRenderer>();
-            sprite.sprite = Icons.Get(Game.Items.IconOf(_item));
-            var px = sprite.sprite != null ? sprite.sprite.bounds.size.x : 1f;
-            _iconScale = IconSizeM / Mathf.Max(0.01f, px);
+            // O item de verdade, em 3D, girando: o mesmo corpo que ele tem na mão. Só cai no ícone chato se o item não tem modelo.
+            if (ItemModels.Build(_item, _icon, IconSizeM) == null)
+            {
+                var sprite = _icon.gameObject.AddComponent<SpriteRenderer>();
+                sprite.sprite = Icons.Get(Game.Items.IconOf(_item));
+                var px = sprite.sprite != null ? sprite.sprite.bounds.size.x : 1f;
+                _iconScale = IconSizeM / Mathf.Max(0.01f, px);
+            }
             _icon.localScale = Vector3.one * _iconScale;
             _arrow = Arrow(_visual);
             if (Game.Items.Owns(_item)) Vanish();

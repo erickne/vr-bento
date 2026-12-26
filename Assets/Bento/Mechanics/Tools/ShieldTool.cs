@@ -103,15 +103,21 @@ namespace Bento.Mechanics
             _bubble = new GameObject("ShieldBubble").transform;
             _bubble.SetParent(body, false);
             _bubble.localPosition = BubbleAt;
+            BuildBubble(_bubble, BubbleSizeM);
+        }
+
+        /// <summary>A bolha (casca de sabão e dois brilhos) do tamanho dado. Também é o modelo da peça achada na fase.</summary>
+        internal static void BuildBubble(Transform bubble, float size)
+        {
             // Casca de bolha de sabão (a mesma que prende os bichos): dá para ver a criança lá dentro.
-            var shell = Art.Part(PrimitiveType.Sphere, _bubble, Vector3.zero, Vector3.one * BubbleSizeM, RimColor);
+            var shell = Art.Part(PrimitiveType.Sphere, bubble, Vector3.zero, Vector3.one * size, RimColor);
             var renderer = shell.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = SoapBubble.Material();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             // Dois brilhos pequenos, para ler como bolha e não como névoa.
-            Art.Part(PrimitiveType.Sphere, _bubble, new Vector3(-0.42f, 0.5f, 0.42f), new Vector3(0.2f, 0.12f, 0.06f), Color.white);
-            Art.Part(PrimitiveType.Sphere, _bubble, new Vector3(-0.56f, 0.3f, 0.36f), new Vector3(0.09f, 0.07f, 0.04f), Color.white);
+            Art.Part(PrimitiveType.Sphere, bubble, new Vector3(-0.42f, 0.5f, 0.42f) * size / BubbleSizeM, new Vector3(0.2f, 0.12f, 0.06f), Color.white);
+            Art.Part(PrimitiveType.Sphere, bubble, new Vector3(-0.56f, 0.3f, 0.36f) * size / BubbleSizeM, new Vector3(0.09f, 0.07f, 0.04f), Color.white);
         }
     }
 }

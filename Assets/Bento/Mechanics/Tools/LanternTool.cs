@@ -80,6 +80,16 @@ namespace Bento.Mechanics
             if (_lamp != null) Destroy(_lamp.gameObject);
         }
 
+        /// <summary>O corpo da lanterna (tampa, vidro, base e alça). Também é o modelo da peça achada na fase.</summary>
+        internal static void BuildLamp(Transform lamp)
+        {
+            Art.Soft(RoundMesh.Dome(0.09f, 0.06f), lamp, new Vector3(0f, 0.11f, 0f), Brass);
+            Art.Soft(RoundMesh.Capsule(0.075f, 0.2f), lamp, new Vector3(0f, -0.08f, 0f), Glass);
+            Art.Soft(RoundMesh.SoftBox(new Vector3(0.17f, 0.04f, 0.17f), 0.015f), lamp, new Vector3(0f, -0.09f, 0f), Brass);
+            var handle = Art.Soft(RoundMesh.Torus(0.06f, 0.012f, 10, 6), lamp, new Vector3(0f, 0.2f, 0f), Brass);
+            handle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+
         private void EnsureLamp()
         {
             var home = Game.LevelRoot != null ? Game.LevelRoot : transform;
@@ -87,11 +97,7 @@ namespace Bento.Mechanics
             if (_lamp != null) Destroy(_lamp.gameObject);
             _lamp = new GameObject("LanternLight").transform;
             _lamp.SetParent(home, false);
-            Art.Soft(RoundMesh.Dome(0.09f, 0.06f), _lamp, new Vector3(0f, 0.11f, 0f), Brass);
-            Art.Soft(RoundMesh.Capsule(0.075f, 0.2f), _lamp, new Vector3(0f, -0.08f, 0f), Glass);
-            Art.Soft(RoundMesh.SoftBox(new Vector3(0.17f, 0.04f, 0.17f), 0.015f), _lamp, new Vector3(0f, -0.09f, 0f), Brass);
-            var handle = Art.Soft(RoundMesh.Torus(0.06f, 0.012f, 10, 6), _lamp, new Vector3(0f, 0.2f, 0f), Brass);
-            handle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            BuildLamp(_lamp);
             _glow = GlowSource.Add(_lamp, Vector3.zero, LightRadiusM, GlowSource.LampTint, 0.25f);
         }
     }

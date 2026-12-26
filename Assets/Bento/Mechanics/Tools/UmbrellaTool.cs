@@ -100,21 +100,28 @@ namespace Bento.Mechanics
             _umbrella = new GameObject("UmbrellaInHand").transform;
             _umbrella.SetParent(body, false);
             _umbrella.localPosition = HandOffset;
-            Art.Soft(RoundMesh.Capsule(0.018f, 0.75f), _umbrella, Vector3.zero, Wood);
-            var hook = Art.Soft(RoundMesh.Torus(0.05f, 0.018f, 10, 6), _umbrella, new Vector3(0.05f, 0f, 0f), Wood);
+            _canopy = BuildUmbrella(_umbrella);
+        }
+
+        /// <summary>O guarda-chuva inteiro (cabo, gancho, copa e gomos); devolve a copa. Também é o modelo da peça achada na fase.</summary>
+        internal static Transform BuildUmbrella(Transform umbrella)
+        {
+            Art.Soft(RoundMesh.Capsule(0.018f, 0.75f), umbrella, Vector3.zero, Wood);
+            var hook = Art.Soft(RoundMesh.Torus(0.05f, 0.018f, 10, 6), umbrella, new Vector3(0.05f, 0f, 0f), Wood);
             hook.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            _canopy = new GameObject("Canopy").transform;
-            _canopy.SetParent(_umbrella, false);
-            _canopy.localPosition = new Vector3(0f, 0.62f, 0f);
-            _canopy.localScale = new Vector3(0.18f, 1.5f, 0.18f);
-            Art.Soft(RoundMesh.Dome(0.72f, 0.3f), _canopy, Vector3.zero, Red);
+            var canopy = new GameObject("Canopy").transform;
+            canopy.SetParent(umbrella, false);
+            canopy.localPosition = new Vector3(0f, 0.62f, 0f);
+            canopy.localScale = new Vector3(0.18f, 1.5f, 0.18f);
+            Art.Soft(RoundMesh.Dome(0.72f, 0.3f), canopy, Vector3.zero, Red);
             // Gomos claros em volta da borda e a ponteira em cima.
             for (var i = 0; i < 8; i++)
             {
                 var a = i * Mathf.PI / 4f;
-                Art.Part(PrimitiveType.Sphere, _canopy, new Vector3(Mathf.Cos(a) * 0.68f, 0.01f, Mathf.Sin(a) * 0.68f), Vector3.one * 0.11f, i % 2 == 0 ? Cream : Red);
+                Art.Part(PrimitiveType.Sphere, canopy, new Vector3(Mathf.Cos(a) * 0.68f, 0.01f, Mathf.Sin(a) * 0.68f), Vector3.one * 0.11f, i % 2 == 0 ? Cream : Red);
             }
-            Art.Soft(RoundMesh.Capsule(0.025f, 0.12f), _canopy, new Vector3(0f, 0.28f, 0f), Cream);
+            Art.Soft(RoundMesh.Capsule(0.025f, 0.12f), canopy, new Vector3(0f, 0.28f, 0f), Cream);
+            return canopy;
         }
     }
 }

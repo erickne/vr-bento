@@ -78,6 +78,35 @@ namespace Bento.Tests
                 Shot(cam, dir, tag, "02b-loja-dica-1s-depois");
                 Debug.Log($"LOJA memoria aberta: previas={app.Shop.PreviewBytes / 1024}KB driver+={(Profiler.GetAllocatedMemoryForGraphicsDriver() - before) / 1024}KB tiles={app.Shop.TileCount}");
 
+                // Contagem por aba: quantos itens a aba tem, quantos dá para alcançar rolando e quantos mostruários 3D giram agora.
+                foreach (var slotTab in CosmeticSlot.All)
+                {
+                    app.Shop.TabButton(slotTab).onClick.Invoke();
+                    yield return new WaitForSeconds(0.5f);
+                    var lh = app.Shop.ListHeights;
+                    Debug.Log($"LOJA contagem {tag} aba={slotTab} itens={CosmeticCatalog.GoodsForSlot(slotTab).Count} tiles={app.Shop.TileCount} alcancaveis={app.Shop.ReachableCount} ao-vivo={app.Shop.LiveCount} lista={lh.x:0}px janela={lh.y:0}px");
+                    if (slotTab == CosmeticSlot.Head)
+                    {
+                        Shot(cam, dir, tag, "S1-topo-cabeca");
+                        app.Shop.ScrollTo(0.5f); yield return new WaitForSeconds(0.4f);
+                        Debug.Log($"LOJA rolagem meio ao-vivo={app.Shop.LiveCount} scroll={app.Shop.Scroll:0.00}");
+                        Shot(cam, dir, tag, "S2-meio-cabeca");
+                        app.Shop.ScrollTo(1f); yield return new WaitForSeconds(0.4f);
+                        Debug.Log($"LOJA rolagem fim ao-vivo={app.Shop.LiveCount} scroll={app.Shop.Scroll:0.00}");
+                        Shot(cam, dir, tag, "S3-fim-cabeca");
+                        app.Shop.ScrollTo(0f); yield return new WaitForSeconds(0.3f);
+                    }
+                    else if (slotTab == CosmeticSlot.Body)
+                    {
+                        Shot(cam, dir, tag, "S4-topo-corpo");
+                        app.Shop.ScrollTo(1f); yield return new WaitForSeconds(0.4f);
+                        Shot(cam, dir, tag, "S5-fim-corpo");
+                        app.Shop.ScrollTo(0f); yield return new WaitForSeconds(0.3f);
+                    }
+                }
+                app.Shop.TabButton(CosmeticSlot.Head).onClick.Invoke();
+                yield return new WaitForSeconds(0.5f);
+
                 app.Shop.TileButton(1).onClick.Invoke();
                 yield return new WaitForSeconds(1.0f);
                 Shot(cam, dir, tag, "03-provando");
