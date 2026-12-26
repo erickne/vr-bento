@@ -45,6 +45,9 @@ namespace Bento.Core
         /// <summary>Baixa, ao lado da criança, olhando o alvo no céu.</summary>
         public const string ShotSky = "sky";
 
+        /// <summary>Close de frente de quem fala (o diretor monta estas tomadas sozinho a partir das falas; não vai no JSON).</summary>
+        public const string ShotSpeak = "speak";
+
         /// <summary>As tomadas que o formato aceita.</summary>
         public static readonly string[] Shots = { ShotHero, ShotLook, ShotCloseup, ShotRise, ShotDescend, ShotPan, ShotOrbit, ShotSky };
 
@@ -150,6 +153,8 @@ namespace Bento.Core
         public string clip;
         /// <summary>Quem fala (bipe, heroi, magma, ferrugem, capuz, zuca); vazio = o Bipe.</summary>
         public string speaker;
+        /// <summary>Opcional: o alvo da câmera nesta fala ("prop:nome", "bipe", "hero"); vazio = o próprio falante.</summary>
+        public string look;
     }
 
     /// <summary>Uma cena de história: quando toca, quanto dura, a voz do Bipe, as tomadas e as ações.</summary>
