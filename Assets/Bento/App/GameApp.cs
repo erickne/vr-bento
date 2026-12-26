@@ -116,6 +116,8 @@ namespace Bento.App
         {
             // Os testes de PlayMode montam o que precisam; o jogo inteiro só atrapalharia.
             if (SceneManager.GetActiveScene().name.StartsWith("InitTestScene")) return;
+            // O óculos nunca abre sozinho: se o XR subiu na abertura, cai antes do primeiro quadro.
+            GogglesDisplay.ForceOff();
             // Save em arquivo; o que estava no PlayerPrefs é copiado uma vez e o antigo fica onde está.
             var files = new FileSaveStore(Application.persistentDataPath);
             FileSaveStore.Migrate(new PlayerPrefsSaveStore(), files);
@@ -423,7 +425,25 @@ namespace Bento.App
             _friends.End();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
+            SetLevelLights(false);
             _title.Show();
+        }
+
+        // A fase fica carregada atrás do título; as luzes dela apagadas deixam o palco só com o sol dele (sombra limpa nos robôs).
+        // Só volta a acender o que esta chamada apagou, para não ligar luz que a fase mantinha desligada.
+        private readonly System.Collections.Generic.List<Light> _muted = new System.Collections.Generic.List<Light>();
+
+        private void SetLevelLights(bool on)
+        {
+            if (on)
+            {
+                foreach (var light in _muted) if (light != null) light.enabled = true;
+                _muted.Clear();
+                return;
+            }
+            if (Game.LevelRoot == null) return;
+            foreach (var light in Game.LevelRoot.GetComponentsInChildren<Light>(false))
+                if (light.enabled) { light.enabled = false; _muted.Add(light); }
         }
 
         /// <summary>Abre o perfil escolhido e mostra o mapa dos mundos.</summary>
@@ -431,6 +451,7 @@ namespace Bento.App
         {
             _slot = slot;
             _difficulty.SetSlot(slot);
+            SetLevelLights(true);
             _title.Hide();
             _cameras.Switch(mode);
 
@@ -752,6 +773,8 @@ namespace Bento.App
         // Música do lugar: cada tema tem a sua lista; null é o menu (título e mapa). Não recomeça se já é a mesma.
         private void PlayMusicFor(string theme)
         {
+            // Título e mapa não têm som de lugar: o fundo da fase que acabou (inseto, vento, ronco) não fica tocando.
+            if (theme == null) _audio.SetAmbience(null);
             var key = theme ?? "";
             if (key == _musicKey) return;
             _musicKey = key;

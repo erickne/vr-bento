@@ -82,6 +82,7 @@ namespace Bento.Core
 
         /// <summary>Quanto da cor do sol do bioma entra na cor do sol do tema (o resto segue a hora do dia).</summary>
         private const float BiomeSunMix = 0.85f;
+        private const float SmoothBias = 0.08f, SmoothNormalBias = 0.5f;   // folga mínima da sombra nas malhas lisas
 
         /// <summary>
         /// Liga a luz do bioma nos shaders (cor da sombra, preenchimento, ruído) e esquenta o sol do tema.
@@ -95,8 +96,8 @@ namespace Bento.Core
             sun.color = Color.Lerp(sun.color, biome.Sun, BiomeSunMix * (1f - night));
             sun.shadows = LightShadows.Soft;
             // Malhas lisas pedem um pouco mais de folga na sombra, senão listras aparecem no lado do sol.
-            sun.shadowBias = Mathf.Max(sun.shadowBias, 0.12f);
-            sun.shadowNormalBias = Mathf.Max(sun.shadowNormalBias, 0.6f);
+            sun.shadowBias = Mathf.Max(sun.shadowBias, SmoothBias);
+            sun.shadowNormalBias = Mathf.Max(sun.shadowNormalBias, SmoothNormalBias);
         }
 
         /// <summary>Textura de cenário pela cor: cinza vira pedra, marrom vira madeira, verde vira folha.</summary>

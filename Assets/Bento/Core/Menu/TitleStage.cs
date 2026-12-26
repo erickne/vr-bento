@@ -19,7 +19,8 @@ namespace Bento.Core
         private static readonly Vector3 LookAt = new Vector3(0f, 2.3f, 0f);
         private const float FieldOfView = 40f;           // graus, vertical
         private const float NearClip = 0.8f;              // m: o palco fica a 9 m da câmera; plano perto demais (era 0,3) gasta a precisão da profundidade
-        private const float FarClip = 130f;              // m: o domo do céu tem 100 m
+        private const float FarClip = 130f;
+        private const float SunShadowStrength = 0.75f;   // sombra do robô no chão: presente, mas sem escurecer a grama              // m: o domo do céu tem 100 m
         private const float SwayM = 0.45f;               // vai e vem para os lados
         private const float SwayLiftM = 0.12f;
         private const float SwaySeconds = 9f;
@@ -257,6 +258,7 @@ namespace Bento.Core
             _groundTint = Color.Lerp(theme.Top, Color.white, 0.35f) * 0.7f;
             _groundTint.a = 1f;
             BuildCamera(theme);
+            BuildSun(theme);
             Camera.onPreCull += BeforeRender;
             Camera.onPostRender += AfterRender;
             BuildSky(theme);
@@ -360,7 +362,7 @@ namespace Bento.Core
             mesh.colors = new[] { theme.Top, theme.Top, theme.Top, theme.Top };
             mesh.hideFlags = HideFlags.HideAndDontSave;
             var ground = Soft("Ground", mesh, Art.Ground(Theme), _scenery, Vector3.zero, Vector3.one);
-            ground.GetComponent<MeshRenderer>().receiveShadows = false;
+            ground.GetComponent<MeshRenderer>().receiveShadows = true;   // a sombra do robô cai no chão e no pedestal
         }
 
         private void BuildHill(LevelTheme theme)
@@ -449,6 +451,19 @@ namespace Bento.Core
             _camera.targetTexture = null;
             PlaceCamera();
             if (DebugCapture.On) DebugCapture.Info(DebugCapture.CameraLine("palco", _camera));
+        }
+
+        // Sol do palco: o título tem a luz dele (a das fases fica apagada enquanto ele aparece), com sombra macia nos robôs.
+        private void BuildSun(LevelTheme theme)
+        {
+            var go = new GameObject("PalcoSol");
+            go.transform.SetParent(transform, false);
+            go.transform.rotation = Quaternion.LookRotation(-theme.SunDirection.normalized);
+            var sun = go.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = theme.SunColor * theme.LightTint;
+            sun.intensity = 1f;
+            SombraSetup.Sun(sun, SunShadowStrength);
         }
 
         private void BuildSky(LevelTheme theme)
@@ -718,6 +733,7 @@ namespace Bento.Core
             if (_flora != null) Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
             // Cena parada, vista de perto: sem suavização as bordas e os contornos aparecem serrilhados.
             ScreenAa.Title(true);
+            SombraSetup.Quality(SombraSetup.TitleDistanceM);
         }
 
         private void OnDisable() => ScreenAa.Title(false);

@@ -92,6 +92,40 @@ namespace Bento.Core
 #endif
         }
 
+        /// <summary>
+        /// Garante o XR desligado e a tela inteira. Chamado na abertura do app, antes do primeiro quadro:
+        /// o óculos nunca começa sozinho (só quando a criança aperta o botão), e a escolha não é lembrada.
+        /// </summary>
+        public static void ForceOff()
+        {
+#if !UNITY_EDITOR
+            _on = false;
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var manager = settings != null ? settings.Manager : null;
+            if (manager == null || manager.activeLoader == null) return;
+            Note("Bento: XR estava ligado na abertura; desligando antes do primeiro quadro.");
+            manager.StopSubsystems();
+            manager.DeinitializeLoader();
+#endif
+        }
+
+        /// <summary>Estado do XR numa linha, para o diagnóstico: carregador ativo ou não, subsistemas de tela rodando.</summary>
+        public static string XrLine()
+        {
+#if UNITY_EDITOR
+            return "xr=editor";
+#else
+            var settings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            var manager = settings != null ? settings.Manager : null;
+            var displays = new List<XRDisplaySubsystem>();
+            SubsystemManager.GetSubsystems(displays);
+            return "xr=" + (manager != null && manager.activeLoader != null ? "ativo:" + manager.activeLoader.name : "desligado")
+                   + " xrIniciaNaAbertura=" + (settings != null && settings.InitManagerOnStart)
+                   + " xrTelas=" + displays.Count + " xrRodando=" + displays.Exists(d => d.running)
+                   + " xrHabilitado=" + UnityEngine.XR.XRSettings.enabled;
+#endif
+        }
+
         /// <summary>Escreve no log do aparelho o estado do XR (para diagnosticar o óculos sem o Xcode na mão).</summary>
         public static void Report(string when)
         {

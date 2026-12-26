@@ -70,6 +70,18 @@ namespace Bento.Core
         // Baixo uma oitava acima do da música calma e mais fraco: alto-falante pequeno não toca 50 Hz, e o grave
         // comia o volume médio (medido: acima de 250 Hz as geradas ficavam 3 dB abaixo das gravadas).
         private const float BassVolume = 0.13f;
+        /// <summary>
+        /// Nota de baixo mais grave que isto (Hz) sobe de oitava: o alto-falante do tablet não toca 50 Hz e devolve só
+        /// um "brrr" (medido: 7 dos 15 chefões tinham baixo entre 49 e 77 Hz).
+        /// </summary>
+        public const float BassFloorHz = 82f;
+
+        /// <summary>A nota de baixo sobe de oitava até passar de BassFloorHz (a nota é a mesma, só mais audível).</summary>
+        public static float AudibleBass(float hz)
+        {
+            while (hz > 0f && hz < BassFloorHz) hz *= 2f;
+            return hz;
+        }
 
         /// <summary>A música da luta do chefão (nome em Generated).</summary>
         public const string Boss = "boss";
@@ -231,7 +243,7 @@ namespace Bento.Core
             for (int bar = 0; bar < t.Bars; bar++)
             {
                 int barStart = bar * barSamples;
-                float root = t.Bass[bar % t.Bass.Length];
+                float root = AudibleBass(t.Bass[bar % t.Bass.Length]);
                 // Baixo.
                 int hits = Mathf.Max(1, t.BassHitsPerBar);
                 for (int h = 0; h < hits; h++)
@@ -269,7 +281,7 @@ namespace Bento.Core
                     idx = n;
                     var note = t.Bells
                         ? Synth.Bell(t.Scale[n], Mathf.Max(stepS, t.BellDecayS * 3f), 0.2f, t.BellDecayS)
-                        : t.Voice == Lead.Octave ? Synth.Mix(Synth.Tone(t.Scale[n], stepS * 0.9f, 0.14f), Synth.Tone(t.Scale[n] * 0.5f, stepS * 0.9f, 0.1f))
+                        : t.Voice == Lead.Octave ? Synth.Mix(Synth.Tone(t.Scale[n], stepS * 0.9f, 0.14f), Synth.Tone(AudibleBass(t.Scale[n] * 0.5f), stepS * 0.9f, 0.1f))
                         : t.Voice == Lead.Fifth ? Synth.Mix(Synth.Tone(t.Scale[n], stepS * 0.9f, 0.14f), Synth.Tone(t.Scale[n] * 1.5f, stepS * 0.9f, 0.07f))
                         : Synth.Tone(t.Scale[n], stepS * 0.9f, 0.18f);
                     WrapAdd(buf, note, barStart + st * stepSamples);
@@ -324,7 +336,7 @@ namespace Bento.Core
             {
                 int barStart = bar * BeatsPerBar * beatSamples;
                 // Baixo: uma nota por compasso, solta antes do fim para não encostar no próximo.
-                var bass = Synth.Tone(Bass[bar % Bass.Length], BeatsPerBar * beat * 0.95f, 0.22f);
+                var bass = Synth.Tone(AudibleBass(Bass[bar % Bass.Length]), BeatsPerBar * beat * 0.95f, 0.22f);
                 Synth.AddAt(buf, bass, barStart);
                 // Melodia: 4 batidas; às vezes uma nota de 2 batidas, às vezes pausa.
                 int b = 0;
