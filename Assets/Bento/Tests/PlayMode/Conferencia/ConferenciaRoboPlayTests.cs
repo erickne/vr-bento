@@ -272,7 +272,8 @@ namespace Bento.Tests
             probe.transform.position = game.Player.Center + Vector3.forward * ArrowDistanceM;
             var target = probe.transform;
             for (var i = 0; i < 40 && guide.Target != probe; i++) yield return null;
-            if (guide.Target != probe) { Metric("seta", level, "guia", false, "o guia não apontou para o alvo de teste"); UnityEngine.Object.Destroy(probe.gameObject); yield break; }
+            if (guide.Target != probe) { var goalField = typeof(GoalGuide).GetField("_goal", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                Metric("seta", level, "guia", false, "o guia não apontou para o alvo de teste; objetivo='" + goalField?.GetValue(guide) + "' alvo=" + (guide.Target == null ? "nenhum" : guide.Target.GetType().Name + "/" + guide.Target.name) + " pausa=" + game.Pause.Active + " guia ativo=" + guide.isActiveAndEnabled); UnityEngine.Object.Destroy(probe.gameObject); yield break; }
             var cam = game.Camera.Camera;
             var forward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             var body = game.Player.Body;
