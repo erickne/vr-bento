@@ -17,6 +17,8 @@ namespace VrBento.EditorTools
     public static class ProjectSetup
     {
         public const string ScenePath = "Assets/Scenes/Main.unity";
+        /// <summary>Ícone do app (1024, sem alfa): vira o ícone padrão; o Unity reduz para todos os tamanhos do iOS e do Android.</summary>
+        public const string IconPath = "Assets/Bento/Branding/icon-1024.png";
         private const string BundleId = "br.com.erickne.vrbento";
         private const string XrSettingsPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
         private const string CardboardLoader = "Google.XR.Cardboard.XRLoader";
@@ -28,6 +30,8 @@ namespace VrBento.EditorTools
             PlayerSettings.productName = "VR Bento";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
 
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

@@ -22,14 +22,15 @@ namespace Bento.Core
         public const float TinyM = 0.35f;
 
         private const int BevelSteps = 1;       // divisões em cada quarto de curva
-        private const int RoundSides = 12;      // lados do cilindro e do cone
-        private const int SphereRings = 10;
+        private static int RoundSides => Shapes.Fine ? 40 : 12;      // lados do cilindro e do cone
+        private static int SphereRings => Shapes.Fine ? 28 : 10;
         private const float Quantum = 50f;      // passos de cache por unidade de raio (2%)
 
-        private static readonly Dictionary<(Shape, int, int, int), Mesh> Cache = new Dictionary<(Shape, int, int, int), Mesh>();
+        private static readonly Dictionary<(Shape, int, int, int), Mesh> CacheNormal = new Dictionary<(Shape, int, int, int), Mesh>(), CacheFine = new Dictionary<(Shape, int, int, int), Mesh>();
+        private static Dictionary<(Shape, int, int, int), Mesh> Cache => Shapes.Fine ? CacheFine : CacheNormal;
 
         /// <summary>Malhas diferentes já criadas (para a medição).</summary>
-        public static int Cached => Cache.Count;
+        public static int Cached => CacheNormal.Count + CacheFine.Count;
 
         /// <summary>
         /// Malha da forma para uma peça com esta escala no mundo (m). Devolve null se a peça é miúda demais
@@ -245,13 +246,14 @@ namespace Bento.Core
         // Todas com normais contínuas, altura no alfa do vértice e cache pelo tamanho (passos de 1 cm).
 
         private const float SoftQuantumM = 0.01f;   // m: passo do cache das formas macias
-        private const int SoftSides = 12;           // lados das formas de torno
-        private const int HalfRings = 4;            // anéis de cada meia esfera (cápsula, cúpula)
+        private static int SoftSides => Shapes.Fine ? 40 : 12;           // lados das formas de torno
+        private static int HalfRings => Shapes.Fine ? 14 : 4;            // anéis de cada meia esfera (cápsula, cúpula)
 
-        private static readonly Dictionary<string, Mesh> Soft = new Dictionary<string, Mesh>();
+        private static readonly Dictionary<string, Mesh> SoftNormal = new Dictionary<string, Mesh>(), SoftFine = new Dictionary<string, Mesh>();
+        private static Dictionary<string, Mesh> Soft => Shapes.Fine ? SoftFine : SoftNormal;
 
         /// <summary>Formas macias diferentes já criadas (para a medição).</summary>
-        public static int SoftCached => Soft.Count;
+        public static int SoftCached => SoftNormal.Count + SoftFine.Count;
 
         private static float Q(float meters) => Mathf.Round(meters / SoftQuantumM) * SoftQuantumM;
 
@@ -399,8 +401,9 @@ namespace Bento.Core
         /// Peça de torno: gira o perfil em volta do eixo y. Cada ponto é (raio, altura) em metros, de baixo para cima;
         /// comece e termine com raio 0 para fechar. Repita um ponto para ter quina viva ali (o resto sai liso).
         /// </summary>
-        public static Mesh Lathe(IList<Vector2> profile, int sides = SoftSides)
+        public static Mesh Lathe(IList<Vector2> profile, int sides = 0)
         {
+            if (sides <= 0) sides = SoftSides;
             var key = new System.Text.StringBuilder("lathe ").Append(sides);
             foreach (var p in profile) key.Append(' ').Append(Q(p.x).ToString("0.00")).Append(',').Append(Q(p.y).ToString("0.00"));
             var name = key.ToString();

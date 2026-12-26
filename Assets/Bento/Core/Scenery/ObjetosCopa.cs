@@ -45,7 +45,7 @@ namespace Bento.Core
         public static Mesh Tree(Mesh source, int leafMask, bool pine, bool fine, int variant)
         {
             if (source == null || !source.isReadable || leafMask == 0) return source;
-            var key = (source, leafMask, (pine ? 1 : 0) | (fine ? 2 : 0) | (variant % Variants) << 2);
+            var key = (source, leafMask, (pine ? 1 : 0) | (fine ? 2 : 0) | (variant % Variants) << 2 | (Shapes.Fine ? 1 << 8 : 0));
             if (Trees.TryGetValue(key, out var done) && done != null) return done;
             var made = BuildTree(source, leafMask, pine, fine, variant % Variants);
             Trees[key] = made;
@@ -82,7 +82,7 @@ namespace Bento.Core
             for (var s = 0; s < count; s++) data.Subs[s] = new List<int>();
             var colors = source.colors32;
             var normals = source.normals;
-            int segs = fine ? FineSegs : CoarseSegs, rings = fine ? FineRings : CoarseRings;
+            int segs = Shapes.Fine ? 22 : fine ? FineSegs : CoarseSegs, rings = Shapes.Fine ? 14 : fine ? FineRings : CoarseRings;   // Fine: só nas imagens de loja
             for (var s = 0; s < count; s++)
             {
                 if (!used[s]) continue;

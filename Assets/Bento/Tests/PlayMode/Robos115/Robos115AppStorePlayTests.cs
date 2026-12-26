@@ -77,13 +77,22 @@ namespace Bento.Tests
 
             // ---------- Abertura: palco da floresta do título, com o robô acenando, o Bipe e a nave ----------
             var bipe = Object.FindFirstObjectByType<Bipe>();
+            Shapes.Fine = true;
             var stage = TitleStage.Create(null, new[] { new Color(1f, 0.6f, 0.2f), new Color(0.3f, 0.55f, 0.95f), new Color(0.65f, 0.4f, 0.85f) });
+            Shapes.Fine = false;
             yield return new WaitForSeconds(2.5f);
             foreach (var t in stage.GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("Pedestal") || t.name == "BigRobot" || t.name == "Ship" || t.name == "Stars") t.gameObject.SetActive(false);
             var o = stage.transform.position;
             Vector3 At(float x, float y, float z) => o + new Vector3(x, y, z);
 
+            // Fora do quadro tudo o que fica cortado ou solto: lago, vaga-lumes, sombras de bolha, pedra, flores, moita e a árvore cortada na borda.
+            foreach (var t in stage.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Pond" || t.name == "Mote" || t.name == "Sombra" || t.name == "rock_smallC" || t.name == "flower_yellowB" || t.name == "plant_bushLargeTriangle" || t.name == "tree_default" || t.name == "mushroom_red" || t.name == "flower_redA" || t.name == "grass_leafs") t.gameObject.SetActive(false);
+                if (t.name.StartsWith("tree_") && t.position.z < o.z + 6f) t.gameObject.SetActive(false);   // árvore perto da câmera, cortada na borda
+                if (t.name == "Flora") foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // sem sombra de árvore manchando o morro
+            }
             foreach (var l in lights)
                 if (l.type == LightType.Directional)
                 {
@@ -99,11 +108,11 @@ namespace Bento.Tests
             robot.transform.localRotation = Quaternion.Euler(0f, 168f, 0f);
             robot.Portrait();
             foreach (var t in robot.GetComponentsInChildren<Transform>()) if (t.name == "ArmR") t.localRotation = Quaternion.Euler(0f, 0f, 158f);
-            BuildRocket(At(1.1f, 0f, 0.3f), 18f);
+            BuildRocket(At(1.25f, 0f, 0.2f), 18f);
             Shapes.Fine = false;
 
-            var camPos = At(0.1f, 1.0f, -10.8f);
-            var bipeAt = At(-0.7f, 1.4f, -0.9f);
+            var camPos = At(0.1f, 0.6f, -9.9f);
+            var bipeAt = At(-0.8f, 1.12f, -0.9f);
             if (bipe != null)
             {
                 bipe.transform.position = bipeAt;
@@ -113,12 +122,30 @@ namespace Bento.Tests
                     if (t.name == "Visual") t.rotation = Quaternion.LookRotation((camPos - bipeAt).normalized);   // de frente para a câmera
                 }
             }
+            if (bipe != null) BipeHappy(bipe);
             var scam = stage.Camera;
             scam.enabled = false;
-            scam.fieldOfView = 30f;
+            scam.fieldOfView = 30f;   // paisagem: o grupo grande dentro do recorte 2048x946
             scam.aspect = (float)SplashW / SplashH;
             scam.transform.position = camPos;
-            scam.transform.rotation = Quaternion.LookRotation(At(0.2f, 1.0f, 0f) - camPos, Vector3.up);
+            scam.transform.rotation = Quaternion.LookRotation(At(0.2f, 0.98f, 0f) - camPos, Vector3.up);
+            var seen = new System.Collections.Generic.Dictionary<string, int>();   // lista do que aparece no quadro (para achar coisas soltas)
+            var planes = GeometryUtility.CalculateFrustumPlanes(scam);
+            foreach (var r in stage.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.gameObject.activeInHierarchy || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                var path = r.name; var tt = r.transform.parent;
+                while (tt != null && tt != stage.transform) { path = tt.name + "/" + path; tt = tt.parent; }
+                var key = path + " @" + r.bounds.center.ToString("F1").Replace(o.ToString("F1"), "") + " sz" + r.bounds.size.ToString("F1");
+                seen[key] = seen.TryGetValue(key, out var n) ? n + 1 : 1;
+            }
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.gameObject.activeInHierarchy || !GeometryUtility.TestPlanesAABB(planes, r.bounds) || r.bounds.center.y < 6f || r.name == "SkyDome") continue;
+                var cp = r.transform.parent != null ? r.transform.parent.name : "";
+                Debug.Log("APPSTORE-ALTO " + r.transform.root.name + "/" + cp + "/" + r.name + " " + r.bounds.center + " " + r.bounds.size);
+            }
+            foreach (var kv in seen) Debug.Log("APPSTORE-VISTO " + kv.Key + " x" + kv.Value);
             var srt = PreviewShot.Create("Abertura", SplashW, SplashH, 4);
             var keepTarget = scam.targetTexture;
             scam.targetTexture = srt;
@@ -131,6 +158,32 @@ namespace Bento.Tests
             Object.Destroy(app.gameObject);
             yield return null; yield return null;
             Grafico.Tier = keepTier; Grafico.Locked = keepLock;
+        }
+
+        // Bipe sorrindo como o robô: olhos felizes em arco e sorriso curvo no lugar dos olhos e da boca de sempre.
+        private static void BipeHappy(Bipe bipe)
+        {
+            var cyan = new Color(0f, 0.9f, 0.95f);
+            Transform head = null;
+            foreach (var t in bipe.GetComponentsInChildren<Transform>(true)) if (t.name == "Head") { head = t; break; }
+            if (head == null) return;
+            foreach (Transform c in head)
+            {
+                var p = c.localPosition;
+                var eye = Mathf.Abs(Mathf.Abs(p.x) - 0.075f) < 0.01f && Mathf.Abs(p.y - 0.15f) < 0.01f && p.z > 0.15f;
+                var mouth = Mathf.Abs(p.x) < 0.01f && p.y > 0.06f && p.y < 0.08f && p.z > 0.15f;
+                if (eye || mouth) c.gameObject.SetActive(false);
+            }
+            Shapes.Fine = true;
+            const int dots = 25;
+            for (var i = 0; i < dots; i++)
+            {
+                var t = i / (dots - 1f) * 2f - 1f;
+                Shapes.Ball(head, new Vector3(t * 0.05f, 0.062f + 0.026f * t * t, 0.178f), new Vector3(0.016f, 0.016f, 0.01f), cyan);
+                for (var s = -1; s <= 1; s += 2)
+                    Shapes.Ball(head, new Vector3(s * 0.075f + t * 0.036f, 0.145f + 0.032f * (1f - t * t), 0.178f), new Vector3(0.017f, 0.017f, 0.01f), cyan);
+            }
+            Shapes.Fine = false;
         }
 
         // Foguete de brinquedo: cápsula lisa, nariz em cone, vigia redonda com aro, três nadadeiras arredondadas, faixa e bocal.
