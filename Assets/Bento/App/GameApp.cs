@@ -97,8 +97,8 @@ namespace Bento.App
         private const string ScenesAgainKey = "cenas:de-novo:";
         public TutorialCoach Coach => _coach;
         private SessionClock _clock;
-        private WardrobeScreen _wardrobeScreen;
         private ShopScreen _shop;
+        private bool _shopFromTitle;
         private PlayerMotor _motor;
         private FriendsScreen _friends;
         private readonly System.Collections.Generic.List<string> _done = new System.Collections.Generic.List<string>();
@@ -117,7 +117,6 @@ namespace Bento.App
         /// <summary>Os filmes de capítulo e do final em 3D (para testes).</summary>
         public StoryFilm Films => _films;
         public Wardrobe Wardrobe => _wardrobe;
-        public WardrobeScreen WardrobeScreen => _wardrobeScreen;
         /// <summary>A lojinha da tela inicial.</summary>
         public ShopScreen Shop => _shop;
         /// <summary>Tela de jogar a dois (e a sessão aberta, se houver).</summary>
@@ -244,14 +243,21 @@ namespace Bento.App
             _title.ShowFilm = HasOpening(_storyForced ? _story : _title.Story);
             if (!_storyForced) _title.SetStories(StoryCatalog.Listed());
             BuildChoices();
-            // A lojinha abre por cima do título (cartão 116): ele para de ouvir o joystick e de desenhar o palco.
+            // Guarda-roupa e lojinha são uma tela só. Pelo título ela abre por cima dele, que para de ouvir o joystick
+            // e de desenhar o palco; pelo mapa ou pelo espelho, usa o inventário da partida.
             _shop = ShopScreen.Create(Game, _store, transform);
             _title.ShopRequested += () => Cover(TransitionKind.Menu, () =>
             {
                 _title.SetCovered(true);
+                _shopFromTitle = true;
                 _shop.Show(_title.Slot, _storyForced ? _story : _title.Story);
             });
-            _shop.Closed += () => { _title.SetCovered(false); _title.Refresh(); };
+            _shop.Closed += () =>
+            {
+                if (_shopFromTitle) { _title.SetCovered(false); _title.Refresh(); return; }
+                _wardrobe.Apply(_motor.Avatar);
+                if (!_map.Visible) Game.Player.Frozen = false;
+            };
             _title.Blocked = () => _difficultyScreen.Visible || _storyScreen.Visible || _shop.Visible;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
@@ -268,7 +274,7 @@ namespace Bento.App
             _map.LevelChosen += id => Cover(StartsWithIntro(id) ? TransitionKind.Cut : TransitionKind.Iris, () => Enter(id), _map.NodeViewport(id));
             _map.BackRequested += () => Cover(TransitionKind.MenuBack, ShowTitle);
             _map.AlbumRequested += () => Cover(TransitionKind.Menu, ShowAlbum);
-            _map.Blocked = () => _album != null && _album.Visible || _wardrobeScreen != null && _wardrobeScreen.Visible;
+            _map.Blocked = () => _album != null && _album.Visible || _shop.Visible;
             _map.PageRequested += delta => ShowPage(_page + delta, null);
             // Jogar a dois: a tela abre por cima do mapa; o convidado segue a fase do anfitrião.
             _friends = FriendsScreen.Create(Game, transform, () => _story, () => _slot, () => _level?.Def.id ?? "");
@@ -284,14 +290,6 @@ namespace Bento.App
             _coach = TutorialCoach.Create(Game, transform);
             _coach.Completed += () => Game.Inventory.Add(TutorialDone, 1);
             _wardrobe = new Wardrobe(Game);
-            _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
-            _wardrobeScreen.BackRequested += () => Cover(TransitionKind.MenuBack, () =>
-            {
-                Game.Audio?.Play(Cue.UiClose);
-                _wardrobeScreen.Hide();
-                _wardrobe.Apply(_motor.Avatar);
-                if (!_map.Visible) Game.Player.Frozen = false;
-            });
             _map.WardrobeRequested += () => Cover(TransitionKind.Menu, ShowWardrobe);
             _map.HubRequested += () => Cover(TransitionKind.Iris, () => { _map.Hide(); Begin(HubLevel); });
             // Fase escondida já achada: a porta do mapa leva direto (e a saída de lá volta para o mapa).
@@ -309,7 +307,7 @@ namespace Bento.App
             // O espelho da nave abre o mesmo guarda-roupa, com a criança parada enquanto escolhe.
             Game.Events.Subscribe<Signal>(e =>
             {
-                if (e.Name != "wardrobe" || _wardrobeScreen.Visible) return;
+                if (e.Name != "wardrobe" || _shop.Visible) return;
                 Game.Player.Frozen = true;
                 Cover(TransitionKind.Menu, ShowWardrobe);
             });
@@ -429,7 +427,7 @@ namespace Bento.App
             var cinema = _cutscene.Playing && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
             if (_hud != null) _hud.Cinema = cinema;
             if (_touch != null) _touch.Cinema = cinema;
-            if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
+            if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_shop.Visible;
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
@@ -575,13 +573,12 @@ namespace Bento.App
             ShowMap(_lastLevel);
         }
 
-        // Guarda-roupa da historinha da partida, com o herói dela no meio (na nave do Bipe, o robô azul).
+        // O guarda-roupa da partida: o mesmo da tela inicial, sobre o inventário com que a criança está jogando.
         private void ShowWardrobe()
         {
-            _wardrobeScreen.Audio = Game.Audio;
-            _wardrobeScreen.Belt = Game.Items;
+            _shopFromTitle = false;
             Game.Audio?.Play(Cue.UiOpen);
-            _wardrobeScreen.Show(_wardrobe, CharacterRoster.InGame(_story, _slot));
+            _shop.Show(_slot, _story, Game);
         }
 
         // Volume dos efeitos e das vozes juntos (o controle dos pais e o botão de som da pausa usam o mesmo caminho).
@@ -840,7 +837,7 @@ namespace Bento.App
         // Só a primeira fase ensina os controles, uma vez: quem já concluiu alguma fase (ou terminou o tutorial) já sabe.
         private bool TutorialPending(string levelId) =>
             _coach != null && !_coach.Finished && _levels != null && _levels.Length > 0 && levelId == _levels[0]
-            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0);
+            && Game.Inventory.Get(TutorialDone) == 0 && !(_save?.Current?.completedLevels?.Length > 0) && _done.Count == 0;   // _done vem do save ao abrir o perfil
 
         // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
         private void StartCoach(string levelId)

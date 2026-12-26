@@ -34,16 +34,6 @@ namespace Bento.Tests
         }
 
         [Test]
-        public void Guarda_roupa_colunas_crescem_com_a_largura_e_ficam_entre_3_e_6()
-        {
-            var a = WardrobeScreen.ColumnsFor(1440f);
-            var b = WardrobeScreen.ColumnsFor(2340f);
-            Assert.AreEqual(3, a);
-            Assert.GreaterOrEqual(b, a);
-            Assert.LessOrEqual(b, 6);
-        }
-
-        [Test]
         public void Tamanho_do_canvas_tem_altura_fixa_e_largura_do_aparelho()
         {
             var size = MenuKit.CanvasSize();

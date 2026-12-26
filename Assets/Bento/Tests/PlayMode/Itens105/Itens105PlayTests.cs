@@ -275,25 +275,16 @@ namespace Bento.Tests
             _game.Items.Give(SkateTool.Name);
             using (var w = new Wardrobe(_game))
             {
-                var screen = WardrobeScreen.Create(parent.transform);
-                screen.Belt = _game.Items;
-                screen.Show(w);
+                var screen = ShopScreen.Create(_game, new MemorySaveStore(), parent.transform);
+                screen.Show(0, StoryCatalog.Default, _game);
                 yield return null;
                 // Prateleira: os 11 itens de uso (sem a bolha); só o skate aceso, o resto apagado e com cadeado.
                 Assert.AreEqual(11, screen.ShelfItems.Count);
                 foreach (var item in screen.ShelfItems)
                 {
                     var chip = screen.GetComponentsInChildren<Transform>(true).First(t => t.name == "Tool_" + item);
-                    Assert.AreEqual(item != SkateTool.Name, chip.Find("LockBody") != null, item);
+                    Assert.AreEqual(item != SkateTool.Name, chip.Find("Lock") != null, item);
                 }
-                // A roupa nova aparece na aba dela, pendente (com cadeado), na segunda página da cabeça.
-                screen.SelectSlot(CosmeticSlot.Head);
-                yield return null;
-                Assert.AreEqual(2, screen.PageCount);
-                screen.FlipPage(1);
-                yield return null;
-                Assert.AreEqual(4, screen.Tiles.Count);
-                foreach (var tile in screen.Tiles) Assert.IsNotNull(tile.transform.Find("LockBody"), "sem cadeado");
                 screen.Hide();
             }
             yield return null;

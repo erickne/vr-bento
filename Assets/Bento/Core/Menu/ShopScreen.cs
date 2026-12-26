@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -7,8 +8,9 @@ using UnityEngine.UI;
 namespace Bento.Core
 {
     /// <summary>
-    /// A lojinha da tela inicial (sem texto): abas de ícone, quadrinhos com o item girando em 3D, o robô provando o item
-    /// e o botão grande de comprar. Só usa porcas e engrenagens do perfil; a conta de verdade mora em <see cref="ShopLedger"/>.
+    /// O guarda-roupa com a lojinha, numa tela só (sem texto), aberta pelo título, pelo mapa e pelo espelho da nave: abas de
+    /// ícone, quadrinhos com o item girando em 3D, o robô provando e o botão grande. Cada item é da criança (veste), está à
+    /// venda (preço) ou está escondido numa fase (mundo e número). A conta de verdade mora em <see cref="ShopLedger"/>.
     /// </summary>
     public sealed class ShopScreen : MonoBehaviour
     {
@@ -34,7 +36,7 @@ namespace Bento.Core
         private const float NewPulseHz = 1.2f, NewPulseAmount = 0.14f;
         private const int TileMinTexels = 128, TileMaxTexels = 288;
         private const int AvatarMaxTexW = 576, AvatarMaxTexH = 704;
-        private const float AvatarOrtho = 0.78f, AvatarFocusY = 0.64f, AvatarDistanceM = 3f, AvatarY = -580f;
+        private const float AvatarOrtho = 0.9f, AvatarFocusY = 0.72f, AvatarDistanceM = 3f, AvatarY = -580f;
         private const float AutoSpinDegPerSec = 28f, DragDegPerPx = 0.45f, StickDegPerSec = 170f, SpinResumeSeconds = 1.6f;
         private const float BuyLockSeconds = 0.7f;            // depois de comprar, nada vale por um instante (toque duplo não cobra nem tira)
         private const float CountSeconds = 0.8f;              // o contador desce em tanto tempo
@@ -46,18 +48,25 @@ namespace Bento.Core
         private const float AxisPush = 0.5f, AxisRelease = 0.3f;
         private const float HintPx = 130f, HintBobPx = 16f, HintBobHz = 1.6f;
         private const float AvatarPunchSeconds = 0.5f;
+        // Itens de uso (só na partida): duas fileiras de seis embaixo do robô.
+        private const float ShelfChipPx = 58f, ShelfGapPx = 8f;
+        private const int ShelfPerRow = 6;
+        private const float ShelfHeightPx = 2f * ShelfChipPx + ShelfGapPx + GapPx;
 
         private static readonly string[] Slots =
             { CosmeticSlot.Head, CosmeticSlot.Back, CosmeticSlot.Feet, CosmeticSlot.Body, CosmeticSlot.Trail };
         private static readonly Color Affordable = new Color(0.36f, 0.55f, 1f);
         private static readonly Color Tight = new Color(0.55f, 0.6f, 0.86f);   // sem dinheiro: ainda claro, quem avisa é o cadeado e o preço vermelho
         private static readonly Color Gold = new Color(1f, 0.78f, 0.15f);
+        private static readonly Color Hidden = new Color(0.36f, 0.4f, 0.5f);          // ainda escondido numa fase
+        private static readonly Color HiddenTint = new Color(0.62f, 0.62f, 0.68f, 0.9f); // mesma cor, mais apagada: nada fica preto
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 TopLeft = new Vector2(0f, 1f);
 
         private sealed class Tile
         {
-            public ShopGood Good;
+            public Cosmetic Item;
+            public ShopGood Good;            // null: não se compra (achado nas fases)
             public RectTransform Root;
             public Image Ring, Back, Badge, BadgeGlyph, InfoBack, New;
             public RawImage Photo;
@@ -80,6 +89,9 @@ namespace Bento.Core
         private int _slot;
         private readonly List<Tile> _tiles = new List<Tile>();
         private int _cols = WideCols, _focus = -1;
+        private RectTransform _shelf;
+        private Image _previewPanel;
+        private readonly List<string> _shelfItems = new List<string>();
         private readonly Dictionary<string, Estilo.Btn> _tabs = new Dictionary<string, Estilo.Btn>();
         private Button _backButton;
         private Text _nutText, _gearText;
@@ -113,7 +125,15 @@ namespace Bento.Core
         public event Action<string> Bought;
         /// <summary>A conta aberta (para testes).</summary>
         public ShopLedger Ledger => _ledger;
-        /// <summary>O item em foco, ou null.</summary>
+        /// <summary>O item em foco (à venda ou não), ou null.</summary>
+        public Cosmetic FocusedItem => _focus >= 0 && _focus < _tiles.Count ? _tiles[_focus].Item : null;
+        /// <summary>Os ids dos quadrinhos da aba, na ordem da lista.</summary>
+        public IReadOnlyList<string> TileIds => _tiles.ConvertAll(t => t.Item.Id);
+        /// <summary>O robô que prova os itens (para testes).</summary>
+        public PlayerAvatar Avatar => _avatar;
+        /// <summary>Os itens de uso mostrados embaixo do robô (vazio fora da partida).</summary>
+        public IReadOnlyList<string> ShelfItems => _shelfItems;
+        /// <summary>O produto à venda em foco, ou null.</summary>
         public ShopGood Focused => _focus >= 0 && _focus < _tiles.Count ? _tiles[_focus].Good : null;
         /// <summary>A aba aberta (um CosmeticSlot).</summary>
         public string Tab => _tab;
@@ -160,17 +180,20 @@ namespace Bento.Core
             return screen;
         }
 
-        /// <summary>Abre a lojinha do perfil e da historinha dados.</summary>
-        public void Show(int slot, string story)
+        /// <summary>Abre o guarda-roupa do perfil e da historinha. live é a partida em andamento (null quando vem do título).</summary>
+        public void Show(int slot, string story, GameContext live = null)
         {
             _ledger?.Dispose();
             _slot = slot;
             _story = string.IsNullOrEmpty(story) ? StoryCatalog.Default : story;
-            _ledger = new ShopLedger(_store, slot, _story);
+            _ledger = new ShopLedger(_store, slot, _story, live);
             _canvas.gameObject.SetActive(true);
+            BuildShelf(live?.Items);
             Canvas.ForceUpdateCanvases();
             EnsureAvatar();
-            _avatar.SetCharacter(CharacterRoster.ForSlot(_story, slot));
+            // Quem a criança é dentro das fases da historinha (null: o robô azul).
+            var hero = CharacterRoster.InGame(_story, slot);
+            if (hero != null) _avatar.SetCharacter(hero);
             _shownNuts = _ledger.Nuts; _shownGears = _ledger.Gears;
             _nutRate = _gearRate = 1000f;
             _hintStage = _ledger.TipSeen(CosmeticCatalog.ShopTipKind) ? 0 : 1;
@@ -204,17 +227,27 @@ namespace Bento.Core
             }
             BuildGrid();
             _focus = -1;
-            if (_hintStage == 0) Focus(0, false);
-            else { RefreshActions(); RefreshAvatar(); }
+            if (_hintStage > 0 && HintTile() == null) _hintStage = 0;
+            // Abre mostrando o que está vestido; sem nada vestido, o primeiro à venda. O que já é da criança não é
+            // posto no robô sozinho, para ele não parecer vestido.
+            var at = _tiles.FindIndex(t => _ledger.IsWorn(t.Item.Id));
+            if (at < 0 && _tiles.Count > 0 && !_ledger.Owns(_tiles[0].Item.Id)) at = 0;
+            if (_hintStage == 0 && at >= 0) Focus(at, false);
+            else
+            {
+                foreach (var t in _tiles) t.Ring.gameObject.SetActive(false);
+                RefreshActions();
+                RefreshAvatar();
+            }
         }
 
         /// <summary>Abre a aba do item e põe o item em foco, rolando a lista até ele (para testes e atalhos).</summary>
         public void FocusGood(string id)
         {
-            var good = CosmeticCatalog.FindGood(id);
-            if (good == null || _ledger == null) return;
-            if (_tab != good.Slot) SelectTab(good.Slot);
-            var at = CosmeticCatalog.GoodsForSlot(_tab).IndexOf(good);
+            var item = CosmeticCatalog.Find(id);
+            if (item == null || _ledger == null) return;
+            if (_tab != item.Slot) SelectTab(item.Slot);
+            var at = _tiles.FindIndex(t => t.Item.Id == id);
             if (at >= 0) Focus(at, false);
         }
 
@@ -227,9 +260,17 @@ namespace Bento.Core
             if (sound) _game.Audio?.Play(Cue.UiTap);
             foreach (var t in _tiles) t.Ring.gameObject.SetActive(t == _tiles[index]);
             EnsureVisible(index);
-            if (sound && !_ledger.TipSeen(TriedKind(_tiles[index].Good))) { _ledger.MarkTip(TriedKind(_tiles[index].Good)); RefreshTile(_tiles[index]); }
+            var good = _tiles[index].Good;
+            if (sound && good != null && !_ledger.TipSeen(TriedKind(good))) { _ledger.MarkTip(TriedKind(good)); RefreshTile(_tiles[index]); }
             RefreshActions();
             RefreshAvatar();
+        }
+
+        // Toque no quadrinho: foca e, se o item já é da criança, veste ou tira na hora.
+        private void Tap(int index)
+        {
+            Focus(index);
+            PressEquip();
         }
 
         /// <summary>Compra o item em foco (o botão grande). Devolve o resultado.</summary>
@@ -248,9 +289,9 @@ namespace Bento.Core
         /// <summary>Veste ou tira o item em foco (o botão pequeno), se já é da criança.</summary>
         public void PressEquip()
         {
-            var good = Focused;
-            if (good == null || _ledger == null || Time.unscaledTime < _lockUntil || !_ledger.Owns(good.Id)) return;
-            _ledger.ToggleWear(good.Id);
+            var item = FocusedItem;
+            if (item == null || _ledger == null || Time.unscaledTime < _lockUntil || !_ledger.Owns(item.Id)) return;
+            _ledger.ToggleWear(item.Id);
             _game.Audio?.Play(Cue.Wardrobe);
             _punch = 0f;
             RefreshAll();
@@ -357,6 +398,7 @@ namespace Bento.Core
             _left.offsetMax = new Vector2(MenuKit.MarginPx + _leftW, -TopReservePx);
 
             var panel = MenuKit.Toy("Preview", _left, Estilo.WithAlpha(Estilo.Lighter(Estilo.WellColor, 0.1f), 0.92f), Mid, Mid, Vector2.zero, Vector2.one * 100f);
+            _previewPanel = panel;
             Inset(panel.rectTransform, 0f, BuyHeightPx + GapPx, 0f, 0f);
             // Luz de palco atrás do robô e um pedestal embaixo dos pés (as frações casam com o enquadramento do robô).
             var glow = UiKit.Picture("Spotlight", panel.transform, Estilo.SpriteDisc(Color.white), Mid, Mid, Vector2.zero, Vector2.one * 100f);
@@ -394,6 +436,38 @@ namespace Bento.Core
             _equip.Button.onClick.AddListener(PressEquip);
             _buy.gameObject.SetActive(false);
             _equip.Root.gameObject.SetActive(false);
+        }
+
+        // Itens de uso: um ícone por item do cinto. O que falta achar fica apagado e com cadeado.
+        private void BuildShelf(ItemBelt belt)
+        {
+            if (_shelf != null) UiKit.Kill(_shelf.gameObject);
+            _shelf = null;
+            _shelfItems.Clear();
+            if (belt != null)
+                foreach (var item in belt.Registered)
+                    if (item != ItemBelt.Bubbler) _shelfItems.Add(item);
+            var height = _shelfItems.Count > 0 ? ShelfHeightPx : 0f;
+            Inset(_previewPanel.rectTransform, 0f, BuyHeightPx + GapPx + height, 0f, 0f);
+            if (height <= 0f) return;
+            var bottom = new Vector2(0.5f, 0f);
+            _shelf = UiKit.Anchored("Shelf", _left, bottom, bottom, new Vector2(0f, BuyHeightPx + GapPx), new Vector2(_leftW, height - GapPx));
+            for (var i = 0; i < _shelfItems.Count; i++)
+            {
+                var item = _shelfItems[i];
+                var owned = belt.Owns(item);
+                var inRow = Mathf.Min(ShelfPerRow, _shelfItems.Count - i / ShelfPerRow * ShelfPerRow);
+                var x = (i % ShelfPerRow - (inRow - 1) * 0.5f) * (ShelfChipPx + ShelfGapPx);
+                var y = (ShelfChipPx + ShelfGapPx) * (i < ShelfPerRow ? 0.5f : -0.5f);
+                var chip = MenuKit.Toy("Tool_" + item, _shelf, owned ? Estilo.Lighter(Estilo.Good, 0.35f) : Hidden, Mid, Mid, new Vector2(x, y), Vector2.one * ShelfChipPx);
+                chip.raycastTarget = false;
+                var icon = UiKit.Picture("Icon", chip.transform, Icons.Get(belt.IconOf(item)), Mid, Mid, Vector2.zero, Vector2.one * ShelfChipPx * 0.8f);
+                icon.raycastTarget = false;
+                if (owned) continue;
+                icon.color = HiddenTint;
+                UiKit.Picture("Lock", chip.transform, Estilo.Glyph("lock"), Mid, Mid, new Vector2(ShelfChipPx * 0.3f, -ShelfChipPx * 0.28f),
+                    Vector2.one * ShelfChipPx * 0.4f).raycastTarget = false;
+            }
         }
 
         // ---------- Mundo 3D (só enquanto aberta) ----------
@@ -500,7 +574,7 @@ namespace Bento.Core
             for (var i = _content.childCount - 1; i >= 0; i--) UiKit.Kill(_content.GetChild(i).gameObject);
             _tiles.Clear();
             _goal = -1f;
-            var goods = CosmeticCatalog.GoodsForSlot(_tab);
+            var items = ItemsFor(_tab);
             var canvasSize = MenuKit.CanvasSize();
             var area = _grid.rect.size;
             if (area.x < 100f || area.y < 100f) area = new Vector2(canvasSize.x - _leftW - 2.5f * MenuKit.MarginPx, canvasSize.y - TopReservePx);
@@ -510,7 +584,7 @@ namespace Bento.Core
             var inner = area.x - 2f * ListPadPx - (BarWidthPx + 6f);
             var size = Mathf.Min((inner - (_cols - 1) * GapPx) / _cols, (area.y + GapPx) / visibleRows - GapPx);
             _tileSize = size;
-            var rows = Mathf.Max(1, Mathf.CeilToInt(goods.Count / (float)_cols));
+            var rows = Mathf.Max(1, Mathf.CeilToInt(items.Count / (float)_cols));
             var width = _cols * size + (_cols - 1) * GapPx;
             var x0 = ListPadPx + (inner - width) * 0.5f;
             _contentH = ListPadPx + rows * size + (rows - 1) * GapPx + MenuKit.MarginPx;
@@ -518,14 +592,27 @@ namespace Bento.Core
             _content.anchoredPosition = Vector2.zero;
             var texels = PreviewShot.Texels(size, MenuKit.ReferenceHeightPx, TileMinTexels, TileMaxTexels);
             if (_previews == null || _previews.Texels != texels) { _previews?.Dispose(); _previews = new ShopPreviews(texels); }
-            for (var i = 0; i < goods.Count; i++)
+            for (var i = 0; i < items.Count; i++)
             {
                 var col = i % _cols; var row = i / _cols;
-                BuildTile(goods[i], i, new Vector2(x0 + col * (size + GapPx), -(ListPadPx + row * (size + GapPx))), size);
+                BuildTile(items[i], i, new Vector2(x0 + col * (size + GapPx), -(ListPadPx + row * (size + GapPx))), size);
             }
             UpdateLive();
             UpdateMore(1f);
         }
+
+        // Tudo o que existe na aba: primeiro o que já é da criança, depois o que se compra, por fim o que se acha nas fases.
+        // O prêmio da fase secreta só aparece depois de achado.
+        private List<Cosmetic> ItemsFor(string slot)
+        {
+            var all = CosmeticCatalog.ForSlot(_story, slot);
+            all.AddRange(CosmeticCatalog.Secret.Where(c => c.Slot == slot && _ledger.Owns(c.Id)));
+            all.AddRange(CosmeticCatalog.GoodsForSlot(slot).Select(g => g.Item));
+            return all.OrderBy(c => _ledger.Owns(c.Id) ? 0 : CosmeticCatalog.FindGood(c.Id) != null ? 1 : 2).ToList();   // ordem estável
+        }
+
+        // O item à venda mais à frente da lista: é nele que o dedo aponta na primeira visita.
+        private Tile HintTile() => _tiles.Find(t => t.Good != null && !_ledger.Owns(t.Item.Id));
 
         // Só as peças que aparecem (e uma meia linha de folga) têm mostruário 3D: o resto espera sem gastar memória nem foto.
         private void UpdateLive()
@@ -540,7 +627,7 @@ namespace Bento.Core
                 var on = top < viewH + margin && top + _tileSize > -margin;
                 if (on == t.Live) continue;
                 t.Live = on;
-                if (on) { t.Photo.texture = _previews.Add(t.Good.Item); t.Photo.enabled = true; }
+                if (on) { t.Photo.texture = _previews.Add(t.Item); t.Photo.enabled = true; }
                 else { _previews.Remove(t.Photo.texture as RenderTexture); t.Photo.texture = null; t.Photo.enabled = false; }
             }
         }
@@ -606,10 +693,10 @@ namespace Bento.Core
             _more.rectTransform.anchoredPosition = new Vector2(0f, MenuKit.MarginPx + MoreArrowPx * 0.5f + bob);
         }
 
-        private void BuildTile(ShopGood good, int index, Vector2 home, float size)
+        private void BuildTile(Cosmetic item, int index, Vector2 home, float size)
         {
-            var tile = new Tile { Good = good, Home = home };
-            tile.Root = UiKit.Anchored("Tile_" + good.Id, _content, TopLeft, TopLeft, home, Vector2.one * size);
+            var tile = new Tile { Item = item, Good = CosmeticCatalog.FindGood(item.Id), Home = home };
+            tile.Root = UiKit.Anchored("Tile_" + item.Id, _content, TopLeft, TopLeft, home, Vector2.one * size);
             tile.Ring = MenuKit.Toy("Ring", tile.Root, Estilo.Accent, Mid, Mid, Vector2.zero, Vector2.one * (size + 22f));
             tile.Ring.raycastTarget = false;
             tile.Ring.gameObject.SetActive(false);
@@ -620,7 +707,7 @@ namespace Bento.Core
             button.targetGraphic = tile.Back;
             button.transition = Selectable.Transition.None;
             var at = index;
-            button.onClick.AddListener(() => Focus(at));
+            button.onClick.AddListener(() => Tap(at));
 
             tile.Photo = UiKit.Anchored("Photo", tile.Back.transform, Mid, Mid, Vector2.zero, Vector2.one * (size - 12f)).gameObject.AddComponent<RawImage>();
             tile.Photo.enabled = false;                        // UpdateLive liga o mostruário quando a peça aparece
@@ -644,27 +731,88 @@ namespace Bento.Core
         private void RefreshTile(Tile t)
         {
             var good = t.Good;
-            var own = _ledger.Owns(good.Id);
-            var worn = _ledger.IsWorn(good.Id);
-            var can = _ledger.CanAfford(good);
-            t.Back.color = worn ? Estilo.Accent : own ? Estilo.Lighter(Estilo.Good, 0.35f) : can ? Affordable : Tight;
-            t.Photo.color = Color.white;
+            var own = _ledger.Owns(t.Item.Id);
+            var worn = _ledger.IsWorn(t.Item.Id);
+            var can = good != null && _ledger.CanAfford(good);
+            var hidden = !own && good == null;
+            t.Back.color = worn ? Estilo.Accent : own ? Estilo.Lighter(Estilo.Good, 0.35f) : hidden ? Hidden : can ? Affordable : Tight;
+            t.Photo.color = hidden ? HiddenTint : Color.white;
             t.InfoBack.gameObject.SetActive(!own);
-            t.New.gameObject.SetActive(!own && !_ledger.TipSeen(TriedKind(good)));
+            t.New.gameObject.SetActive(!own && good != null && !_ledger.TipSeen(TriedKind(good)));
             if (!own)
             {
                 var h = t.Info.rect.height * PriceTextFill;
                 var room = t.Back.rectTransform.rect.width * InfoWidth;
                 var pad = h * 0.9f;
-                var fit = Mathf.Min(1f, room / (PriceWidth(good.Nuts, good.Gears, h, !can) + pad));
+                var width = good != null ? PriceWidth(good.Nuts, good.Gears, h, !can) : PlaceWidth(_ledger.Wardrobe.LevelNumber(t.Item.Id), h);
+                var fit = Mathf.Min(1f, room / (width + pad));
                 h *= fit;
-                var w = PriceWidth(good.Nuts, good.Gears, h, !can);
-                t.Info.sizeDelta = new Vector2(Mathf.Max(w + pad * fit, h * 2f), t.Info.sizeDelta.y);
-                BuildPrice(t.Info, good.Nuts, good.Gears, h, can ? Estilo.Good : Estilo.Bad, !can ? "lock" : null);
+                t.Info.sizeDelta = new Vector2(Mathf.Max(width * fit + pad * fit, h * 2f), t.Info.sizeDelta.y);
+                if (good != null) BuildPrice(t.Info, good.Nuts, good.Gears, h, can ? Estilo.Good : Estilo.Bad, !can ? "lock" : null);
+                else BuildPlace(t.Info, t.Item, _ledger.Wardrobe.LevelNumber(t.Item.Id), h);
             }
             t.Badge.gameObject.SetActive(own);
             t.Badge.color = worn ? Estilo.Accent : Estilo.Good;
             t.BadgeGlyph.sprite = Estilo.Glyph(worn ? "star" : "check");
+        }
+
+        // Onde achar, sem texto: cadeado, o ícone do mundo e o número da fase no mapa.
+        private static float PlaceWidth(int number, float h) =>
+            h * 0.8f + h * 0.25f + h + h * 0.08f + Mathf.Max(1, number.ToString().Length) * h * 0.5f;
+
+        private static void BuildPlace(RectTransform parent, Cosmetic item, int number, float h)
+        {
+            for (var i = parent.childCount - 1; i >= 0; i--) UiKit.Kill(parent.GetChild(i).gameObject);
+            var x = -PlaceWidth(number, h) * 0.5f;
+            var left = new Vector2(0f, 0.5f);
+            UiKit.Picture("Lead", parent, Estilo.Glyph("lock"), Mid, left, new Vector2(x, 0f), Vector2.one * h * 0.8f).raycastTarget = false;
+            x += h * 1.05f;
+            if (number <= 0) return;
+            var icon = UiKit.Picture("World", parent, Icons.Get(WorldIcon(item.World)), Mid, left, new Vector2(x, 0f), Vector2.one * h);
+            icon.color = WorldColor(item.World);
+            icon.raycastTarget = false;
+            x += h * 1.08f;
+            Estilo.Number(parent, "Level", Mid, left, new Vector2(x, 0f), new Vector2(number.ToString().Length * h * 0.6f + 4f, h * 1.2f),
+                Mathf.RoundToInt(h * 0.82f), TextAnchor.MiddleLeft, Color.white).text = number.ToString();
+        }
+
+        private static string WorldIcon(string world)
+        {
+            switch (world)
+            {
+                case CosmeticWorld.Forest: return "nut";
+                case CosmeticWorld.Cave: return "gear";
+                case CosmeticWorld.Lake: return "bubble";
+                case CosmeticWorld.Mountain: return "star";
+                case CosmeticWorld.Desert: return "paw";
+                case CosmeticWorld.Volcano: return "heart";
+                case CosmeticWorld.Ice: return "ring";
+                case CosmeticWorld.Swamp: return "flag";
+                case CosmeticWorld.Clouds: return "wing";
+                case CosmeticWorld.Moon: return "crystal";
+                case CosmeticWorld.Mars: return "firestone";
+                case CosmeticWorld.Candy: return "candy";
+                default: return "circle";
+            }
+        }
+
+        private static Color WorldColor(string world)
+        {
+            switch (world)
+            {
+                case CosmeticWorld.Forest: return new Color(0.4f, 0.85f, 0.4f);
+                case CosmeticWorld.Cave: return new Color(0.7f, 0.7f, 0.78f);
+                case CosmeticWorld.Lake: return new Color(0.35f, 0.75f, 1f);
+                case CosmeticWorld.Desert: return new Color(0.95f, 0.78f, 0.45f);
+                case CosmeticWorld.Volcano: return new Color(1f, 0.4f, 0.2f);
+                case CosmeticWorld.Ice: return new Color(0.7f, 0.95f, 1f);
+                case CosmeticWorld.Swamp: return new Color(0.55f, 0.75f, 0.25f);
+                case CosmeticWorld.Clouds: return new Color(1f, 0.75f, 0.9f);
+                case CosmeticWorld.Moon: return new Color(0.8f, 0.85f, 1f);
+                case CosmeticWorld.Mars: return new Color(1f, 0.5f, 0.3f);
+                case CosmeticWorld.Candy: return new Color(1f, 0.55f, 0.8f);
+                default: return Color.white;
+            }
         }
 
         // Largura que o preço ocupa com letras de altura h: [cadeado ou menos] [porca] 120 [engrenagem] 3.
@@ -716,13 +864,14 @@ namespace Bento.Core
 
         private void RefreshActions()
         {
+            var item = FocusedItem;
             var good = Focused;
-            _buy.gameObject.SetActive(good != null);
-            _equip.Root.gameObject.SetActive(good != null && _ledger.Owns(good.Id));
-            if (good == null) return;
-            var own = _ledger.Owns(good.Id);
-            var can = _ledger.CanAfford(good);
-            _buyButton.interactable = !own;
+            _buy.gameObject.SetActive(item != null);
+            var own = item != null && _ledger.Owns(item.Id);
+            _equip.Root.gameObject.SetActive(own);
+            if (item == null) return;
+            var can = good != null && _ledger.CanAfford(good);
+            _buyButton.interactable = !own && good != null;
             _buy.color = own ? Estilo.Lighter(Estilo.Good, 0.2f) : can ? Estilo.Good : Estilo.Ink;
             // Sem o botão de vestir ao lado, a pílula de comprar usa a largura toda (cabem preços com porca e engrenagem).
             var buyWidth = own ? _leftW - EquipPx - GapPx : _leftW;
@@ -733,10 +882,11 @@ namespace Bento.Core
             if (own)
             {
                 UiKit.Picture("Done", _buyContent, Icons.Get("check"), Mid, Mid, Vector2.zero, Vector2.one * BuyHeightPx * 0.62f).raycastTarget = false;
-                var worn = _ledger.IsWorn(good.Id);
+                var worn = _ledger.IsWorn(item.Id);
                 _equip.Icon.sprite = Estilo.Glyph(worn ? "star" : "hanger");
                 _equip.Back.color = worn ? Estilo.Accent : Estilo.Primary;
             }
+            else if (good == null) BuildPlace(_buyContent, item, _ledger.Wardrobe.LevelNumber(item.Id), BuyHeightPx * 0.5f);
             else if (can) BuildPrice(_buyContent, good.Nuts, good.Gears, BuyHeightPx * 0.5f, Color.white, null, buyWidth - 50f);
             else
             {
@@ -748,7 +898,7 @@ namespace Bento.Core
         private void RefreshAvatar()
         {
             if (_avatar == null || _ledger == null) return;
-            _ledger.Wardrobe.Apply(_avatar, Focused?.Item);
+            _ledger.Wardrobe.Apply(_avatar, FocusedItem);
         }
 
         // ---------- Compra ----------
@@ -860,9 +1010,9 @@ namespace Bento.Core
         // Botão A: compra o que está em foco; se já é da criança, veste ou tira.
         private void Act()
         {
-            var good = Focused;
-            if (good == null) { if (_tiles.Count > 0) Focus(0); return; }
-            if (_ledger.Owns(good.Id)) PressEquip(); else PressBuy();
+            var item = FocusedItem;
+            if (item == null) { if (_tiles.Count > 0) Focus(0); return; }
+            if (_ledger.Owns(item.Id)) PressEquip(); else PressBuy();
         }
 
         private void UpdateBalance(float dt)
@@ -946,10 +1096,11 @@ namespace Bento.Core
         private void UpdateHint()
         {
             if (_hint == null) return;
-            var on = _hintStage > 0 && _ledger != null && _tiles.Count > 0 && (_hintStage == 1 || _buy.gameObject.activeSelf);
+            var tile = _hintStage > 0 && _ledger != null ? HintTile() : null;
+            var on = tile != null && (_hintStage == 1 || (_buy.gameObject.activeSelf && Focused != null));
             _hint.gameObject.SetActive(on);
             if (!on) return;
-            var target = _hintStage == 1 ? _tiles[0].Back.rectTransform : _buy.rectTransform;
+            var target = _hintStage == 1 ? tile.Back.rectTransform : _buy.rectTransform;
             // No item o dedo toca o meio; no botão ele aponta a quina de cima, longe do número.
             var spot = _hintStage == 1 ? target.rect.center + new Vector2(0f, target.rect.height * 0.3f) : new Vector2(target.rect.xMax - target.rect.width * 0.1f, target.rect.yMax);
             var point = (Vector2)_fx.InverseTransformPoint(target.TransformPoint(spot));

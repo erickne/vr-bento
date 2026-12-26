@@ -184,7 +184,7 @@ namespace Bento.Tests
                 yield return null; yield return null;
                 yield return new WaitForSeconds(1.0f);
                 Shot(cam, dir, tag, "14-guarda-roupa");
-                app.WardrobeScreen.FlipPage(1);
+                app.Shop.ScrollTo(1f);
                 yield return new WaitForSeconds(0.8f);
                 Shot(cam, dir, tag, "15-guarda-roupa-pag2");
                 if (phone) Debug.Log("LOJA tela larga");

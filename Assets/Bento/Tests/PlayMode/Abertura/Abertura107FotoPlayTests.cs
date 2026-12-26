@@ -81,7 +81,7 @@ namespace Bento.Tests
                 yield return null; yield return null;
                 yield return new WaitForSeconds(0.5f);
                 Shot(cam, dir, tag, "7-guarda-roupa");
-                app.WardrobeScreen.BackButton.onClick.Invoke();
+                app.Shop.BackButton.onClick.Invoke();
                 yield return null;
 
                 var info = StoryCatalog.Find(Story);
