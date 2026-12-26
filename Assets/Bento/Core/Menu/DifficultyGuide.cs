@@ -163,15 +163,15 @@ namespace Bento.Core
         // Difícil: barra de 3 e interruptores; um liga e desliga e a ferramenta fica cinza.
         private void BuildHard(RectTransform card)
         {
-            var bar = BarMock(card, new Vector2(0f, -30f), 3, Tools);
+            var bar = BarMock(card, new Vector2(0f, 0f), 3, Tools);
             var switches = new Image[3];
             for (var i = 0; i < 3; i++)
                 switches[i] = UiKit.Picture("Sw" + i, card, Estilo.Glyph("switch-on"), Mid, Mid, bar[i].Pos + new Vector2(0f, -66f), new Vector2(64f, 38f));
             var n = UiKit.Picture("North", card, Estilo.Glyph("button-n"), Mid, Mid, new Vector2(0f, 120f), Vector2.one * 130f);
             var l = UiKit.Picture("L1", card, Estilo.Glyph("bumper-l"), Mid, Mid, new Vector2(-190f, 120f), Vector2.one * 110f);
             var r = UiKit.Picture("R1", card, Estilo.Glyph("bumper-r"), Mid, Mid, new Vector2(190f, 120f), Vector2.one * 110f);
-            UiKit.Picture("Use", card, Estilo.Glyph("trigger-r"), Mid, Mid, new Vector2(0f, -215f), Vector2.one * 140f);
-            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * 110f);
+            UiKit.Picture("Use", card, Estilo.Glyph("trigger-r"), Mid, Mid, new Vector2(0f, -245f), Vector2.one * 110f);
+            var finger = UiKit.Picture("Finger", card, Estilo.Glyph("finger"), Mid, Mid, Vector2.zero, Vector2.one * 80f);
             _anim.Add(t =>
             {
                 var step = Mathf.FloorToInt(t / CycleS);
@@ -192,7 +192,7 @@ namespace Bento.Core
                 n.rectTransform.localScale = Vector3.one * (step % 2 == 0 && phase < 0.35f ? 1.18f : 1f);
                 var tap = Mathf.Sin(Mathf.Clamp01(phase / 0.5f) * Mathf.PI);
                 finger.enabled = step % 2 == 1;
-                finger.rectTransform.anchoredPosition = switches[sel].rectTransform.anchoredPosition + new Vector2(20f, -34f + tap * 16f);
+                finger.rectTransform.anchoredPosition = switches[sel].rectTransform.anchoredPosition + new Vector2(18f, -30f + tap * 14f);
                 l.rectTransform.localScale = r.rectTransform.localScale = Vector3.one * (phase < 0.3f ? 1.1f : 1f);
             });
         }

@@ -152,6 +152,9 @@ namespace Bento.Core
         /// <summary>Os botões de toque estão na tela agora.</summary>
         public bool ControlsShown => _canvas != null && _canvas.gameObject.activeSelf;
         /// <summary>Borda esquerda dos botões (o de correr é o mais à esquerda), em pixels de tela.</summary>
+        /// <summary>Borda de cima (pixels de tela, y para cima) dos botões de toque da direita: a barra de ferramentas sobe acima dela se não couber ao lado.</summary>
+        public float ControlsTopPx { get { EnsureLayout(); return Mathf.Max(_jump.Center.y, Mathf.Max(_use.Center.y, _run.Center.y)) + _buttonDiameter * 0.55f; } }
+        /// <summary>Borda da esquerda dos botões de toque (pixels de tela).</summary>
         public float ControlsLeftEdgePx { get { EnsureLayout(); return _run.Center.x - _buttonDiameter * 0.55f; } }
         /// <summary>Centro do botão de usar (disparo), em pixels de tela.</summary>
         public Vector2 UseCenter { get { EnsureLayout(); return _use.Center; } }

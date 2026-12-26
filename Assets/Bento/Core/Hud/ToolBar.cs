@@ -19,7 +19,6 @@ namespace Bento.Core
         private const float SwitchW = 60f, SwitchH = 36f;   // interruptor do difícil
         private const float HintPx = 64f;            // desenho do controle ao lado (joystick)
         private const float TapSlackPx = 8f;
-        private const float MinFit = 0.6f;           // barra aperta até aqui para caber entre os botões de toque
         private const float EdgeGapPx = 20f;         // vão entre a barra e os botões de toque
         private const float HaloHz = 1.6f;
         private const float WobbleS = 0.35f;
@@ -41,7 +40,7 @@ namespace Bento.Core
         private readonly List<GameObject> _decor = new List<GameObject>();
         private string _key;
         private string _lastActive;
-        private float _fit = 1f, _wobbleLeft;
+        private float _fit = 1f, _wobbleLeft, _lift;
         private string _wobbleItem;
         private System.IDisposable _sub, _invSub;
         private Vector2 _layoutAt;
@@ -52,7 +51,7 @@ namespace Bento.Core
         /// <summary>Verdadeiro enquanto a barra aparece (normal e difícil).</summary>
         public bool Shown => _row != null && _row.gameObject.activeSelf;
         /// <summary>Altura da barra em pixels de referência (o HUD sobe o anel de fôlego acima dela).</summary>
-        public float HeightPx => Shown ? _row.sizeDelta.y * _fit : 0f;
+        public float HeightPx => Shown ? _row.sizeDelta.y * _fit + _lift : 0f;
         /// <summary>Quantos lugares a barra tem desenhados.</summary>
         public int SlotCount => _slots.Count;
         /// <summary>Quantas ferramentas estão nos lugares.</summary>
@@ -105,6 +104,20 @@ namespace Bento.Core
             foreach (var s in _slots) if (s.Item == item) return s.Halo != null && s.Halo.gameObject.activeSelf;
             return false;
         }
+
+        /// <summary>O que o óculos desenha: ícone, se está na mão, se está desligada e se serve agora (na ordem da barra).</summary>
+        public List<(string Icon, bool Selected, bool Off, bool Useful)> Chips()
+        {
+            var list = new List<(string, bool, bool, bool)>();
+            var belt = _game.Items;
+            if (belt.Mode == BarMode.Free) return list;
+            foreach (var item in belt.BarItems())
+                list.Add((belt.IconOf(item), belt.IsActive(item), belt.IsOff(item), belt.IsUseful(item) && !belt.IsOff(item) && belt.CanUse(item)));
+            return list;
+        }
+
+        /// <summary>Quantos lugares a barra tem (5 ou 3; 0 no fácil).</summary>
+        public int Slots => _game.Items.Mode == BarMode.Free ? 0 : _game.Items.Slots;
 
         private static Vector2 ScreenPoint(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.position);
 
@@ -302,16 +315,20 @@ namespace Bento.Core
             var hintExtra = _gamepad ? (HintPx + 6f) : 0f;
             var rowW = _row.sizeDelta.x;
             var total = rowW + hintExtra * 2f + (_gamepad && _game.Items.Mode == BarMode.BarToggle ? HintPx + 6f : 0f);
-            var avail = (limit - left) / scale;
-            _fit = Mathf.Clamp(avail / total, MinFit, 1f);
-            var widthScr = total * _fit * scale;
+            // Sempre no tamanho cheio (toque mínimo). Se não cabe ao lado dos botões de toque, sobe para cima da fileira deles.
+            _fit = 1f;
+            var widthScr = total * scale;
+            var raised = widthScr > limit - left;
+            var edgeLimit = raised ? right : limit;
             var leftScr = (left + right) * 0.5f - widthScr * 0.5f;
-            if (leftScr + widthScr > limit) leftScr = limit - widthScr;
+            if (leftScr + widthScr > edgeLimit) leftScr = edgeLimit - widthScr;
             leftScr = Mathf.Max(left, leftScr);
-            _row.localScale = Vector3.one * _fit;
-            // O desenho do ombro esquerdo fica fora da fileira (x negativo): a fileira começa depois dele.
-            var x = (leftScr - left) / scale + hintExtra * _fit;
-            _row.anchoredPosition = new Vector2(x, 0f);
+            _row.localScale = Vector3.one;
+            var x = (leftScr - left) / scale + hintExtra;
+            _lift = 0f;
+            if (raised && _game.Input is InputRouter router)
+                _lift = Mathf.Max(0f, (router.TouchControlsTopPx - corners[0].y) / scale + Estilo.Space2);
+            _row.anchoredPosition = new Vector2(x, _lift);
         }
     }
 }

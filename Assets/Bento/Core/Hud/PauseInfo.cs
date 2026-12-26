@@ -53,6 +53,7 @@ namespace Bento.Core
             BuildTasks();
             BuildMap();
             BuildFinds();
+            if (_game.Items.Mode != BarMode.Free) BuildToolbox();
             Refresh(0f, true);
         }
 
@@ -202,8 +203,7 @@ namespace Bento.Core
                 y -= StripH;
             }
 
-            if (_game.Items.Mode != BarMode.Free && BuildToolbox(card.transform, ref y)) { }
-            else if (_brief.Items.Count > 0)
+            if (_game.Items.Mode == BarMode.Free && _brief.Items.Count > 0)
             {
                 y -= StripGap;
                 var cy = y - StripH * 0.5f;
@@ -231,79 +231,65 @@ namespace Bento.Core
 
         // ---- caixa de ferramentas (cartão 112, normal e difícil) ----
 
-        private const float BoxH = 128f, BoxChip = 50f, BoxStep = 58f;
-        private const int BoxCols = 6;
+        /// <summary>Altura extra que a pausa ganha embaixo para a fileira de ferramentas (normal e difícil).</summary>
+        public const float ToolStripExtra = 170f;
+        private const float StripY = -490f, ToolStripH = 110f, BoxChip = 88f, BoxStep = 100f, DotPx = 20f, DotStep = 28f, DotsGap = 30f;
 
-        /// <summary>Chips da caixa de ferramentas que o joystick alcança (a pausa os põe no fim da ordem do foco).</summary>
+        /// <summary>Botões da caixa de ferramentas que o joystick alcança (a pausa os põe no fim da ordem do foco).</summary>
         public readonly List<(Button Button, System.Action<bool> Focus)> Focusables = new List<(Button, System.Action<bool>)>();
 
-        // Todas as ferramentas do jogo: as da criança viram botões (toque guarda na gaveta ou devolve à barra), as outras ficam
-        // em silhueta. Em cima, um pontinho por lugar da barra: aceso = ocupado. Barra cheia e a criança quer pôr outra: balança.
-        private bool BuildToolbox(Transform card, ref float y)
+        // Fileira própria embaixo, no tamanho de toque (88): só as ferramentas que a criança tem. Toque guarda na gaveta ou devolve
+        // à barra; barra cheia balança. À esquerda, um pontinho por lugar da barra (aceso = ocupado).
+        private void BuildToolbox()
         {
             var belt = _game.Items;
             var tools = new List<string>();
-            foreach (var item in belt.Registered) if (item != ItemBelt.Bubbler) tools.Add(item);
-            if (tools.Count == 0) return false;
-            y -= StripGap;
-            var top = y;
-            var cy = y - BoxH * 0.5f;
-            Estilo.Well(card, "Toolbox", Mid, Mid, new Vector2(0f, cy), new Vector2(_cardW - 40f, BoxH));
-
-            // Pontinhos dos lugares (a bolha ocupa o primeiro).
+            foreach (var item in belt.Registered) if (item != ItemBelt.Bubbler && belt.Owns(item)) tools.Add(item);
+            if (tools.Count == 0) return;
             var slots = belt.Slots;
+            var dotsW = slots * DotStep - (DotStep - DotPx);
+            var toolsW = tools.Count * BoxStep - (BoxStep - BoxChip);
+            var total = dotsW + DotsGap + toolsW;
+            var left = -total * 0.5f;
+            Estilo.Pill(Root, "Toolbox", Estilo.Surface, Mid, Mid, new Vector2(0f, StripY), new Vector2(total + 60f, ToolStripH), 0.96f);
             var dots = new Image[slots];
             for (var i = 0; i < slots; i++)
-            {
-                var x = (i - (slots - 1) * 0.5f) * 26f;
-                dots[i] = UiKit.Picture("Dot" + i, card, Estilo.SpriteDisc(Estilo.Accent), Mid, Mid, new Vector2(x, top - 16f), Vector2.one * 18f);
-            }
-            var rows = (tools.Count + BoxCols - 1) / BoxCols;
+                dots[i] = UiKit.Picture("Dot" + i, Root, Estilo.SpriteDisc(Estilo.Accent), Mid, Mid, new Vector2(left + DotPx * 0.5f + i * DotStep, StripY), Vector2.one * DotPx);
+            var x0 = left + dotsW + DotsGap + BoxChip * 0.5f;
             for (var i = 0; i < tools.Count; i++)
             {
-                var item = tools[i];
-                var row = i / BoxCols;
-                var inRow = Mathf.Min(BoxCols, tools.Count - row * BoxCols);
-                var x = ((i % BoxCols) - (inRow - 1) * 0.5f) * BoxStep;
-                var ry = top - 34f - BoxChip * 0.5f - row * (BoxChip + 6f);
-                var pos = new Vector2(x, ry);
-                var chip = UiKit.Picture("Box_" + item, card, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, pos, Vector2.one * BoxChip);
+                var name = tools[i];
+                var pos = new Vector2(x0 + i * BoxStep, StripY);
+                var chip = UiKit.Picture("Box_" + name, Root, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, pos, Vector2.one * BoxChip);
                 chip.raycastTarget = true;
-                var glyph = UiKit.Picture("Glyph", chip.transform, Estilo.Glyph(belt.IconOf(item)), Mid, Mid, new Vector2(0f, 1.5f), Vector2.one * BoxChip * 0.72f);
-                var drawer = UiKit.Picture("Drawer", chip.transform, Estilo.Glyph("drawer"), Mid, Mid, new Vector2(BoxChip * 0.3f, -BoxChip * 0.3f), Vector2.one * BoxChip * 0.46f);
-                var focus = UiKit.Picture("Focus", chip.transform, Estilo.SpriteRing(7f), Mid, Mid, Vector2.zero, Vector2.one * BoxChip * 1.22f);
+                var glyph = UiKit.Picture("Glyph", chip.transform, Estilo.Glyph(belt.IconOf(name)), Mid, Mid, new Vector2(0f, 2f), Vector2.one * BoxChip * 0.72f);
+                var drawer = UiKit.Picture("Drawer", chip.transform, Estilo.Glyph("drawer"), Mid, Mid, new Vector2(BoxChip * 0.3f, -BoxChip * 0.3f), Vector2.one * BoxChip * 0.44f);
+                var focus = UiKit.Picture("Focus", chip.transform, Estilo.SpriteRing(8f), Mid, Mid, Vector2.zero, Vector2.one * BoxChip * 1.2f);
                 focus.color = Estilo.Accent;
                 focus.gameObject.SetActive(false);
-                var locked = Estilo.LockedIcon(card, "Missing_" + item, belt.IconOf(item), Mid, Mid, pos, BoxChip);
                 var button = chip.gameObject.AddComponent<Button>();
                 button.targetGraphic = chip;
                 button.transition = Selectable.Transition.None;
                 chip.gameObject.AddComponent<PressFx>();
-                var name = item;
                 button.onClick.AddListener(() =>
                 {
-                    if (!belt.Owns(name)) return;
                     if (belt.OnBar(name)) belt.StoreAway(name);
                     else if (!belt.ReturnToBar(name)) _wobble = (chip.rectTransform, 0.35f);
                 });
                 Focusables.Add((button, on => focus.gameObject.SetActive(on)));
-                var home = pos;
                 _updaters.Add(_ =>
                 {
-                    var owned = belt.Owns(name);
-                    chip.gameObject.SetActive(owned);
-                    locked.gameObject.SetActive(!owned);
-                    if (!owned) return;
                     var onBar = belt.OnBar(name);
-                    chip.color = onBar ? Color.white : new Color(1f, 1f, 1f, 0.55f);
-                    glyph.color = onBar ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+                    var a = onBar ? 1f : 0.5f;
+                    chip.color = new Color(1f, 1f, 1f, a);
+                    glyph.color = new Color(1f, 1f, 1f, a);
                     drawer.gameObject.SetActive(!onBar);
                     if (_wobble.Rect == chip.rectTransform && _wobble.Left > 0f)
                     {
                         _wobble.Left -= Time.unscaledDeltaTime;
-                        chip.rectTransform.anchoredPosition = home + new Vector2(Mathf.Sin(_wobble.Left * 60f) * 6f, 0f);
+                        chip.rectTransform.anchoredPosition = pos + new Vector2(Mathf.Sin(_wobble.Left * 60f) * 7f, 0f);
                     }
-                    else chip.rectTransform.anchoredPosition = home;
+                    else chip.rectTransform.anchoredPosition = pos;
                 });
             }
             _updaters.Add(_ =>
@@ -311,8 +297,6 @@ namespace Bento.Core
                 var filled = belt.BarCount;
                 for (var i = 0; i < dots.Length; i++) dots[i].color = i < filled ? Estilo.Accent : Estilo.Locked;
             });
-            y = top - BoxH;
-            return true;
         }
 
         private (RectTransform Rect, float Left) _wobble;

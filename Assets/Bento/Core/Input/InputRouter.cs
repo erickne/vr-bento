@@ -19,6 +19,17 @@ namespace Bento.Core
         /// Borda esquerda (pixels de tela) da área ocupada pelos botões de toque, ou o infinito se eles não aparecem.
         /// A barra de ferramentas fica à esquerda dela para nunca ficar atrás de um botão.
         /// </summary>
+        public float TouchControlsTopPx
+        {
+            get
+            {
+                foreach (var source in _sources)
+                    if (source is TouchInput touch && touch.ControlsShown) return touch.ControlsTopPx;
+                return 0f;
+            }
+        }
+
+        /// <summary>Borda esquerda dos botões de toque (pixels de tela); infinito sem toque.</summary>
         public float TouchControlsLeftEdgePx
         {
             get

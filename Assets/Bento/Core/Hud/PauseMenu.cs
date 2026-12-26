@@ -25,7 +25,7 @@ namespace Bento.Core
         private RectTransform _infoHost;
         private PauseInfo _info;
         private LevelBrief _brief;
-        private float _stageW = StageW;
+        private float _stageW = StageW, _stageHigh = StageH;
         private readonly List<(RectTransform Rect, float X)> _actionSpots = new List<(RectTransform, float)>();
         private GameObject _eventSystem;
         private bool _pauseWasDown, _jumpWasDown, _interactWasDown, _stickHeld;
@@ -224,10 +224,13 @@ namespace Bento.Core
         {
             var safe = Screen.width > 0 ? Screen.safeArea.width / Screen.width : 1f;
             var wanted = Mathf.Clamp(MenuKit.CanvasSize().x * safe - StageMargin, StageW, StageMaxW);
-            if (Mathf.Abs(wanted - _stageW) < 1f) return;
+            // Normal e difícil ganham uma fileira de ferramentas embaixo: o palco cresce (e encolhe para caber no 4:3).
+            var high = StageH + (_game.Items.Mode != BarMode.Free ? PauseInfo.ToolStripExtra : 0f);
+            if (Mathf.Abs(wanted - _stageW) < 1f && Mathf.Abs(high - _stageHigh) < 1f) return;
             _stageW = wanted;
-            _stage.GetComponent<StageFit>().Set(new Vector2(_stageW, StageH));
-            _infoHost.sizeDelta = new Vector2(_stageW, StageH);
+            _stageHigh = high;
+            _stage.GetComponent<StageFit>().Set(new Vector2(_stageW, high));
+            _infoHost.sizeDelta = new Vector2(_stageW, high);
             var k = Mathf.Min(1.3f, _stageW / StageW);
             foreach (var spot in _actionSpots) spot.Rect.anchoredPosition = new Vector2(spot.X * k, spot.Rect.anchoredPosition.y);
             if (_brief != null) Bind(_brief);

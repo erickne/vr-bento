@@ -24,6 +24,8 @@ namespace Bento.Core
         private const float SmallTaskPx = 64f;         // feitas e próximas
         private const float TaskGapPx = 14f;
         private const float BarPx = 18f;
+        private const float ToolPx = 64f;              // ferramenta da barra (normal e difícil), fileira do meio
+        private const float ToolGapPx = 8f;
         private const float RechargePx = 76f;          // bolha com anel de recarga, canto de baixo à direita
         private const float StaminaWidthPx = 300f;     // barra de fôlego, no meio à direita
         private const float StaminaHeightPx = 20f;
@@ -39,7 +41,9 @@ namespace Bento.Core
         private RectTransform _hearts, _tasks;
         private readonly List<GameObject> _drawnHearts = new List<GameObject>();
         private readonly List<GameObject> _drawnTasks = new List<GameObject>();
-        private string _heartsKey, _tasksKey;
+        private string _heartsKey, _tasksKey, _toolsKey;
+        private RectTransform _tools;
+        private readonly List<GameObject> _drawnTools = new List<GameObject>();
         private Image _rechargeIcon, _rechargeRing;
         private Estilo.Bar _staminaBar;
         private bool _staminaWasTired;
@@ -99,6 +103,8 @@ namespace Bento.Core
             var bottomLeft = new Vector2(0f, 0f);
             _tasks = UiKit.Anchored("Tasks", back.transform, bottomLeft, bottomLeft, new Vector2(PadPx, PadPx), new Vector2(PanelPx - PadPx * 2f, TaskPx + BarPx + 6f));
 
+            var midLeft = new Vector2(0f, 0.5f);
+            _tools = UiKit.Anchored("Tools", back.transform, midLeft, midLeft, new Vector2(PadPx, 8f), new Vector2(PanelPx * 0.55f, ToolPx + 12f));
             var bottomRight = new Vector2(1f, 0f);
             var recharge = UiKit.Anchored("Recharge", back.transform, bottomRight, bottomRight, new Vector2(-PadPx, PadPx), Vector2.one * RechargePx);
             _rechargeIcon = UiKit.Picture("Bubble", recharge, Icons.Get("bubble"), center, center, Vector2.zero, Vector2.one * RechargePx * 0.62f);
@@ -117,6 +123,29 @@ namespace Bento.Core
             _panelMaterial = new Material(Canvas.GetDefaultCanvasMaterial()) { name = "GogglesHud", renderQueue = PanelQueue };
             _panelMaterial.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
             return _panelMaterial;
+        }
+
+        // Barra compacta: a da mão em amarelo e maior, desligadas em cinza com ✕, a que serve agora com aro verde.
+        private void DrawTools(List<(string Icon, bool Selected, bool Off, bool Useful)> chips)
+        {
+            foreach (var go in _drawnTools) if (go != null) UiKit.Kill(go);
+            _drawnTools.Clear();
+            if (chips == null) return;
+            var mid = new Vector2(0.5f, 0.5f);
+            var left = new Vector2(0f, 0.5f);
+            for (var i = 0; i < chips.Count; i++)
+            {
+                var c = chips[i];
+                var size = ToolPx * (c.Selected ? 1.1f : 1f);
+                var pos = new Vector2(ToolPx * 0.5f + i * (ToolPx + ToolGapPx), 0f);
+                if (c.Useful)
+                    _drawnTools.Add(UiKit.Picture("Glow", _tools, Estilo.SpriteRing(8f), left, mid, pos, Vector2.one * (size + 12f)).gameObject);
+                var color = c.Off ? Estilo.Locked : c.Selected ? Estilo.Accent : Estilo.Cream;
+                var chip = UiKit.Picture("Tool", _tools, Estilo.SpriteDisc(color), left, mid, pos, Vector2.one * size);
+                var icon = UiKit.Picture("Icon", chip.transform, Estilo.Glyph(c.Icon), mid, mid, Vector2.zero, Vector2.one * size * 0.72f);
+                if (c.Off) { icon.color = new Color(1f, 1f, 1f, 0.35f); UiKit.Picture("No", chip.transform, Estilo.Glyph("no"), mid, mid, Vector2.zero, Vector2.one * size * 0.8f); }
+                _drawnTools.Add(chip.gameObject);
+            }
         }
 
         private void UsePanelMaterial()
@@ -157,6 +186,15 @@ namespace Bento.Core
                 _staminaBar.Fill.sprite = Estilo.SpritePill(_staminaWasTired ? Estilo.Bad : Estilo.Good);
             }
             _staminaBar.Set(_source.ShownStamina, true);
+
+            var chips = _source.ToolBar != null ? _source.ToolBar.Chips() : null;
+            var toolsKey = chips == null ? "" : string.Join(";", chips.ConvertAll(c => c.Icon + (c.Selected ? "*" : "") + (c.Off ? "x" : "") + (c.Useful ? "!" : "")));
+            if (toolsKey != _toolsKey)
+            {
+                _toolsKey = toolsKey;
+                DrawTools(chips);
+                UsePanelMaterial();
+            }
 
             var heartsKey = _source.ShownHearts + "/" + _source.ShownHeartSlots;
             if (heartsKey != _heartsKey)
