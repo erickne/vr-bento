@@ -17,8 +17,8 @@ namespace Bento.Core
         public const float WatchdogSeconds = 3f;
         /// <summary>Quadros que a tela nova desenha coberta antes de abrir (o primeiro é o mais lento: shaders, malhas).</summary>
         public const int CoveredFrames = 2;
-        /// <summary>Volume do "uuush" (som que já existe, bem baixo).</summary>
-        public const float WhooshVolume = 0.22f;
+        /// <summary>Volume das duas notinhas da troca (bem baixo; antes era um "uuush" de ruído, que a criança ouvia como chiado).</summary>
+        public const float ChimeVolume = 0.2f;
 
         private GameContext _game;
         private TransitionView _view;
@@ -102,7 +102,7 @@ namespace Bento.Core
             Phase = PhaseKind.Closing;
             _phaseTime = 0f; Progress = 0f; Cover = 0f;
             _coveredFrames = 0; _coveredTime = 0f;
-            _game?.Audio?.Play(Cue.Whoosh, null, WhooshVolume);
+            // Troca de tela é muda (pedido do dono): nenhum som ao fechar nem ao abrir.
             Redraw();
             return true;
         }

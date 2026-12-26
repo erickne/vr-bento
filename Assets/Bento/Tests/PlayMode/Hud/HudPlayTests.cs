@@ -71,9 +71,18 @@ namespace Bento.Tests
         public IEnumerator PermanentAbilityGetsAnIcon()
         {
             var hud = Hud.Create(_game, _root.transform);
-            _player.Abilities.Grant(Ability.DoubleJump);
+            _player.Abilities.Grant(Ability.Glide);
             yield return null;
             Assert.AreEqual(1, hud.AbilityIcons);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleJumpHasNoIconBecauseItIsAlwaysUnlocked()
+        {
+            var hud = Hud.Create(_game, _root.transform);
+            _player.Abilities.Grant(Ability.DoubleJump);
+            yield return null;
+            Assert.AreEqual(0, hud.AbilityIcons);
         }
 
         [UnityTest]

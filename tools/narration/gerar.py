@@ -21,23 +21,24 @@ import sys
 
 # A voz do Bipe e o tom (1 = voz original; menor = mais grave). Trocar aqui (ou --voz/--tom) e rodar de novo
 # refaz todas as falas, porque a impressão de cada uma inclui voz e tom.
-VOICE = "Luciana"
-TONE = "0.94"
+VOICE = "bipe"     # personagem padrão; a voz de cada um está em kokoro_voz.py
+TONE = "1"
 EXT = ".mp3"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STORIES = os.path.join(ROOT, "Assets", "Bento", "Resources", "Stories")
 CUTSCENES = os.path.join(ROOT, "docs", "historia", "cutscenes.json")
+CHARACTERS = os.path.join(ROOT, "docs", "historia", "falas-personagens.json")
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voz.sh")
 HASHES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gerados.json")
 
 # Duração plausível por letra do texto (s) e volume: abaixo disto é silêncio, acima, estourou.
-MIN_S_PER_CHAR, MAX_S_PER_CHAR = 0.05, 0.12
+MIN_S_PER_CHAR, MAX_S_PER_CHAR = 0.05, 0.16
 SILENT_MAX_DB = -30.0
 CLIPPED_MAX_DB = -0.1
 
 # Só para o texto falado (o manifesto fica como o documento): o que o say lê mal.
 SPOKEN = [
-    (r"\.\.\.", ", [[slnc 300]] "),       # reticências: pausa curta em vez de "ponto ponto ponto"
+    (r"\.\.\.", "... "),
     (r"\?!", "?"),
     (r"\bGrão-Capuz\b", "Grão Capúz"),
     (r"\bTrês-Olhos\b", "Três Ólhos"),
@@ -88,14 +89,22 @@ def jobs():
                 continue
             if (line.get("text") or "").strip():
                 out.append((story, clip_name(line), line["text"].strip()))
+    stories = {}
     if os.path.exists(CUTSCENES):
         for scene in load(CUTSCENES):
+            stories[scene["id"]] = scene["historia"]
             out.append((scene["historia"], scene["id"], scene["fala"].strip()))
+    # As falas por personagem (cada cena vira uma conversa): um áudio por fala, com a voz de quem fala.
+    if os.path.exists(CHARACTERS):
+        for scene in load(CHARACTERS)["cenas"]:
+            story = stories.get(scene["id"], "espaco" if scene["id"].startswith("espaco") else "nave-do-bipe")
+            for line in scene["falas"]:
+                out.append((story, line["clip"], line["texto"].strip(), line["personagem"]))
     return out
 
 
 def stamp(text, voice, tone):
-    with open(SCRIPT, "rb") as f:
+    with open(os.path.join(os.path.dirname(SCRIPT), "kokoro_voz.py"), "rb") as f:
         effect = hashlib.sha1(f.read()).hexdigest()[:8]
     return hashlib.sha1(f"{voice}\n{tone}\n{effect}\n{spoken(text)}".encode("utf-8")).hexdigest()[:16]
 
@@ -141,14 +150,15 @@ def main():
     todo = jobs()
     made = 0
     if not args.conferir:
-        for story, clip, text in todo:
+        for story, clip, text, *who in todo:
+            voice = who[0] if who else args.voz
             key = f"{story}/{clip}"
             path = os.path.join(STORIES, story, "narration", clip + EXT)
-            want = stamp(text, args.voz, args.tom)
+            want = stamp(text, voice, args.tom)
             if not args.tudo and os.path.exists(path) and hashes.get(key) == want:
                 continue
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            subprocess.run([SCRIPT, spoken(text), path, args.voz], check=True, env={**os.environ, "BIPE_TOM": args.tom})
+            subprocess.run([SCRIPT, spoken(text), path, voice], check=True, env={**os.environ, "BIPE_TOM": args.tom})
             hashes[key] = want
             made += 1
             print(f"gerado {key}")
@@ -158,7 +168,7 @@ def main():
 
     bad = 0
     total_s = 0.0
-    for story, clip, text in todo:
+    for story, clip, text, *_ in todo:
         result = check(story, clip, text)
         if isinstance(result, list):
             bad += 1

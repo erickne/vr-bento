@@ -186,6 +186,9 @@ namespace Bento.App
             _bipe = Bipe.Attach(Game, transform);
             _voice = BipeVoice.Attach(Game, transform);
             _voice.Volume = ParentsPanel.SavedSfx;
+            // As falas curtas que ensinam ("vamos lá", "pegue as nozes") também são uma vez por perfil (cartão 124).
+            _voice.IsHeard = key => _save != null && _save.HasHeard(key);
+            _voice.MarkHeard = key => _save?.MarkHeard(key);
             _narration = NarrationPlayer.Create(Game, transform);
             _narration.Volume = ParentsPanel.SavedSfx;
             // "Já ouvida" mora no save do perfil: jogar a fase de novo não repete a fala.
@@ -766,7 +769,7 @@ namespace Bento.App
             _lives.Announce();
 
             // A fala do começo da fase (só na primeira vez) toma o lugar do "vamos lá" do Bipe.
-            if (!_narration.LevelStarted(def.id)) _voice.Say("start", true);
+            var narrated = _narration.LevelStarted(def.id);
             // As cenas escutam os gatilhos antes da primeira missão começar.
             _cutscene.UseLevel(def.id == HubLevel ? "" : def.id, _level);
             _missions = new MissionRunner(Game, def.id, def.missions);
@@ -777,7 +780,16 @@ namespace Bento.App
             _brief.SetHearts(_lives.Left, _lives.Max);
             _pause.Bind(_brief);
             _hud.SetChecklist(System.Array.ConvertAll(def.missions, m => m.steps.Length > 0 ? m.steps[0].icon : "star"), _missions.MissionIndex);
+            // O save liga ANTES da primeira missão começar (cartão 124): a fala que ensina o objetivo é marcada como ouvida
+            // quando começa, e esse registro tem de cair no save desta fase, não no da anterior.
+            // Na nave o save continua apontando para a fase da historinha (sem missão: o ponto de volta é da nave).
+            if (def.id == HubLevel) _save.Bind(_lastLevel ?? def.id, null);
+            // Na fase escondida o save fica solto (SaveSecret grava à mão): nada de lá vira "fase atual" nem ponto de volta.
+            else if (def.id == SecretLevel) _save.Dispose();
+            else _save.Bind(def.id, _missions);
             _missions.Start();
+            // Sem fala de história para o começo (já ouvida ou sem áudio), o "vamos lá" do Bipe também só toca uma vez.
+            if (!narrated) _voice.Say("start", true);
             // Ponto de volta salvo sem chão embaixo (a fase mudou de desenho): fica o começo da fase.
             if (resuming && saved.hasRespawn && !string.IsNullOrEmpty(saved.mission) && HasGroundBelow(new Vector3(saved.respawnX, saved.respawnY, saved.respawnZ)))
             {
@@ -786,11 +798,6 @@ namespace Bento.App
                 Game.Player.Teleport(point, 0f);
                 Game.Camera.Snap();
             }
-            // Na nave o save continua apontando para a fase da historinha (sem missão: o ponto de volta é da nave).
-            if (def.id == HubLevel) _save.Bind(_lastLevel ?? def.id, null);
-            // Na fase escondida o save fica solto (SaveSecret grava à mão): nada de lá vira "fase atual" nem ponto de volta.
-            else if (def.id == SecretLevel) _save.Dispose();
-            else _save.Bind(def.id, _missions);
             _friends.Bridge?.BindLevel(def.id, _level.Spawned, def, _missions);
         }
 

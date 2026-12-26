@@ -51,9 +51,14 @@ namespace Bento.Mechanics
         private const float AlarmIntensity = 5f;
         private const float ShakeM = 0.18f;
         private const float GrabAtS = 1.3f, LetGoAtS = 3.9f;   // tomada 2
-        private const float ImpactAtS = 1.3f;              // tomada 4: a nave bate no chão
-        private const float BipeOutAtS = 1.8f;
-        private const float BipeCloseAtS = 2.2f;           // tomada 4: corta para o close do Bipe tonto
+        private const float ImpactAtS = 1.1f;              // tomada 4: a nave bate de ponta no chão
+        private const float WobbleEndS = 1.7f;             // fica torta, balançando, e começa a tombar
+        private const float TipOverS = 2.4f;               // tomba de lado e bate (a pose é a mesma da nave parada na fase)
+        private const float BipeOutAtS = 2.7f;             // o Bipe só sai depois que ela assentou
+        private const float BipeCloseAtS = 3.0f;           // tomada 4: corta para o close do Bipe tonto
+        private const float CrashLeanDeg = 20f;            // quanto a nave fica torta em pé, de ponta
+        private const float NoseBuryM = 0.35f;             // a ponta afunda no chão ao bater
+        private const float CrashSpinTurns = 2f;           // voltas dela ao cair
         private const float WalkS = 2.2f;                  // tomada 5: o herói chega
         private const float HeroCloseEndS = 3.7f;          // tomada 5: close do herói até aqui, depois o Bipe pede ajuda
         private const float FrontEndS = 2.6f;              // tomada 6: os dois de frente (no mínimo; o diálogo estica), depois a câmera sobe
@@ -128,6 +133,9 @@ namespace Bento.Mechanics
         private readonly List<Vector3> _gearFrom = new List<Vector3>(), _gearTo = new List<Vector3>();
         private readonly List<Vector3> _gearUp = new List<Vector3>();
         private Vector3 _fallFrom, _fallVel, _forestTop, _forestUp;
+        // Tomada 4: a nave gira em volta da ponta, que fica no chão; a pose final é a da fase (guardada no Setup).
+        private Vector3 _restShipPos, _noseLocal, _tipRest, _tipStart, _pivotA, _tipDir, _noseWorld;
+        private Quaternion _restShipRot, _qA;
         private float _fxT, _sparkT, _smokeT, _glintT, _handSmokeT;
         private readonly HashSet<string> _fired = new HashSet<string>();
         private CutsceneSkipButton _skip;
@@ -272,6 +280,7 @@ namespace Bento.Mechanics
             var rt = _rocket.transform;
             _rocketPos = rt.position; _rocketRot = rt.rotation;
             _shipLocalPos = _ship.localPosition; _shipLocalRot = _ship.localRotation;
+            _restShipPos = _ship.position; _restShipRot = _ship.rotation;
             _restCenter = _ship.TransformPoint(new Vector3(0f, ShipCenterM, 0f));
             _port = _ship.TransformPoint(new Vector3(0f, ShipCenterM * 1.1f, 1.1f));
 
@@ -592,7 +601,6 @@ namespace Bento.Mechanics
         {
             _shot = shot;
             _talk.Stop();
-            if (shot > 0) Sfx(Cue.Whoosh, 0.35f);
             var space = shot <= 2;
             SpaceSky(space);
             if (_levelDome != null) _levelDome.gameObject.SetActive(!space);
@@ -864,44 +872,85 @@ namespace Bento.Mechanics
             var rt = _rocket.transform;
             rt.gameObject.SetActive(true);
             rt.localScale = Vector3.one;
+            rt.SetPositionAndRotation(_rocketPos, _rocketRot);
             var right = Vector3.Cross(Vector3.up, -_crashDir);
-            _fallFrom = _restCenter - right * 16f - _crashDir * 6f + Vector3.up * 22f;
             _ship.localPosition = Vector3.zero;
             _ship.localRotation = Quaternion.identity;
             if (_alarm != null) { Destroy(_alarm.gameObject); _alarm = null; }
+
+            // A ponta da nave, medida na própria nave em pé (a altura do desenho mais alto).
+            var top = _ship.position.y;
+            foreach (var r in _ship.GetComponentsInChildren<MeshRenderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            _noseLocal = new Vector3(0f, top - _ship.position.y, 0f);
+            _tipRest = _restShipPos + _restShipRot * _noseLocal;
+            // Na pose da fase a ponta aponta para tipDir; em pé de ponta, o corpo se inclina para o lado contrário e tomba para lá.
+            _tipDir = Flat(_restShipRot * Vector3.up, rt.forward);
+            var body = Vector3.up * Mathf.Cos(CrashLeanDeg * Mathf.Deg2Rad) - _tipDir * Mathf.Sin(CrashLeanDeg * Mathf.Deg2Rad);
+            _qA = Quaternion.FromToRotation(Vector3.up, -body.normalized);
+            _pivotA = _tipRest + Vector3.down * NoseBuryM;
+            _tipStart = _pivotA + (_restCenter - right * 16f - _crashDir * 6f + Vector3.up * 22f - _restCenter);
+            PoseShip(_tipStart, Quaternion.FromToRotation(Vector3.up, (_pivotA - _tipStart).normalized));
+        }
+
+        // Põe a nave com a ponta em tip e a orientação q (a nave gira em volta da ponta).
+        private void PoseShip(Vector3 tip, Quaternion q)
+        {
+            _ship.SetPositionAndRotation(tip - q * _noseLocal, q);
+            _noseWorld = tip;
         }
 
         private void Crash(float u, float dt)
         {
-            var rt = _rocket.transform;
             if (u < ImpactAtS)
             {
+                // Cai de ponta, rodando, e a ponta vai se alinhando com a inclinação em que vai ficar presa.
                 var k = u / ImpactAtS;
-                var pos = Vector3.Lerp(_fallFrom, _rocketPos, k * k);
-                var vel = (_rocketPos - _fallFrom).normalized;
-                rt.position = pos;
-                rt.rotation = Quaternion.FromToRotation(Vector3.up, vel) * Quaternion.Euler(0f, u * 360f, 0f);
+                var dir = Vector3.Slerp((_pivotA - _tipStart).normalized, _qA * Vector3.up, k * k);
+                var q = Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.AngleAxis(360f * CrashSpinTurns * k, Vector3.up);
+                PoseShip(Vector3.Lerp(_tipStart, _pivotA, k * k), q);
                 Trail(dt);
             }
-            else
+            else if (u < WobbleEndS)
             {
                 if (Once("impact"))
                 {
-                    rt.SetPositionAndRotation(_rocketPos, _rocketRot);
-                    _ship.localRotation = _shipLocalRot;
+                    _shakeLeft = 0.5f;
+                    Burst.Play(_root, _tipRest, Dirt, 16, 5f, 1f, 0.35f, 9f);
+                    Burst.Play(_root, _tipRest, SmokeGrey, 8, 2.5f, 1.4f, 0.7f, -0.5f);
+                    Dust.Ring(_root, Ground(_tipRest), 1.4f, 14);
+                    Sfx(Cue.Boom, 0.7f);
+                }
+                // Presa pela ponta, balança para os lados e vai amortecendo.
+                var b = u - ImpactAtS;
+                var wobble = 9f * Mathf.Sin(b * 21f) * Mathf.Exp(-b * 3f);
+                var axis = Vector3.Cross(Vector3.up, _tipDir).normalized;
+                PoseShip(_pivotA, Quaternion.AngleAxis(wobble, axis) * Quaternion.AngleAxis(wobble * 0.4f, _tipDir) * _qA);
+            }
+            else if (u < TipOverS)
+            {
+                // Tomba com a ponta no chão: devagar no começo e cada vez mais depressa, até bater de lado.
+                var s = (u - WobbleEndS) / (TipOverS - WobbleEndS);
+                var f = s * s;
+                PoseShip(Vector3.Lerp(_pivotA, _tipRest, Mathf.SmoothStep(0f, 1f, f)), Quaternion.Slerp(_qA, _restShipRot, f));
+            }
+            else
+            {
+                if (Once("thud"))
+                {
                     _shakeLeft = 0.8f;
                     Burst.Play(_root, _restCenter, Dirt, 24, 6f, 1.1f, 0.4f, 9f);
                     Burst.Play(_root, _restCenter, SmokeGrey, 18, 3f, 1.6f, 0.9f, -0.5f);
-                    Dust.Ring(_root, Ground(_restCenter), 2f, 20);
+                    Dust.Ring(_root, Ground(_restCenter), 2.4f, 20);
+                    // A coluna de fumaça sai da traseira da nave deitada, onde ela fica pelo resto da fase.
                     var smoke = StoryProps.Build("smoke", _root);
-                    smoke.transform.position = _ship.TransformPoint(new Vector3(0f, 0.3f, 0f)) + Vector3.up * 0.4f;
+                    smoke.transform.position = _restShipPos + _restShipRot * new Vector3(0f, 0.3f, 0f) + Vector3.up * 0.4f;
                     smoke.transform.localScale = Vector3.one * 0.6f;
-                    Sfx(Cue.Boom, 0.7f);
                     Sfx(Cue.LandHard, 0.6f);
                 }
-                // Quica uma vez no chão.
-                var b = u - ImpactAtS;
-                _ship.localPosition = _shipLocalPos + Vector3.up * (Mathf.Abs(Mathf.Sin(b * 9f)) * Mathf.Exp(-b * 6f) * 0.5f);
+                // Quica uma vez e assenta exatamente na pose da fase.
+                var b = u - TipOverS;
+                _ship.SetPositionAndRotation(_restShipPos + Vector3.up * (Mathf.Abs(Mathf.Sin(b * 9f)) * Mathf.Exp(-b * 6f) * 0.4f), _restShipRot);
+                _noseWorld = _tipRest;
             }
             if (u >= BipeOutAtS && Once("bipeout") && _bipe != null)
             {
@@ -920,8 +969,7 @@ namespace Bento.Mechanics
                 var right = Vector3.Cross(Vector3.up, -_crashDir);
                 var want = Ground(_restCenter + _crashDir * 10f + right * 1.5f) + Vector3.up * 1.3f;
                 var camAt = Clear(_restCenter + Vector3.up * 0.5f, Vector3.Lerp(want + Vector3.up * 0.8f, want - _crashDir * 1.5f, c));
-                var look = u < ImpactAtS ? Vector3.Lerp(rt.position, _restCenter + Vector3.up * 0.8f, Mathf.Clamp01(u / ImpactAtS) * 0.6f + 0.4f)
-                    : _restCenter + Vector3.up * 0.8f;
+                var look = Vector3.Lerp(_noseWorld, _restCenter + Vector3.up * 0.8f, Mathf.SmoothStep(0f, 1f, u / TipOverS));
                 _subject = _restCenter;
                 _pose = CutsceneCamera.Aim(camAt, look);
                 return;

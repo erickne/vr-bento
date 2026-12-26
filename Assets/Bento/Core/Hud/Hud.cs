@@ -31,8 +31,7 @@ namespace Bento.Core
         private const float HeartShakeSeconds = 0.6f;
         private const float HeartShakePx = 10f;
         private const float HeartBlinkHz = 8f;
-        private static readonly Color EmptyHeart = new Color(0.3f, 0.24f, 0.4f, 0.85f);
-
+        
         // Recarga do disparo e fôlego da corrida, embaixo no meio. Sem texto: anel que enche e barra.
         private const float RechargePx = 84f;
         private const float StaminaWidthPx = 300f;
@@ -473,7 +472,7 @@ namespace Bento.Core
             }
             ShownHearts = leftHearts;
             ShownHeartSlots = e.Max;
-            for (var i = 0; i < _heartIcons.Count; i++) _heartIcons[i].color = i < leftHearts ? Color.white : EmptyHeart;
+            for (var i = 0; i < _heartIcons.Count; i++) _heartIcons[i].sprite = Icons.Get(i < leftHearts ? "heart" : "heart-empty");
             _hearts.gameObject.SetActive(true);
         }
 
@@ -487,7 +486,7 @@ namespace Bento.Core
             if (_heartLost >= 0 && _heartLost < _heartIcons.Count)
             {
                 var blink = !done && Mathf.Sin(_heartShake * HeartBlinkHz * Mathf.PI * 2f) > 0f;
-                _heartIcons[_heartLost].color = blink ? Color.white : EmptyHeart;
+                _heartIcons[_heartLost].sprite = Icons.Get(blink ? "heart" : "heart-empty");
             }
         }
 
@@ -571,8 +570,8 @@ namespace Bento.Core
         private void AddAbilityIcon(string ability)
         {
             string icon;
-            if (ability == Ability.DoubleJump) icon = "jump";
-            else if (ability == Ability.Glide) icon = "wing";
+            // O pulo duplo já vem liberado desde o começo: um ícone fixo só confundiria (cartão 125). Só o que se ganha depois aparece.
+            if (ability == Ability.Glide) icon = "wing";
             else return;
             if (!_abilityIcons.Add(ability)) return;
             var right = new Vector2(1f, 0.5f);

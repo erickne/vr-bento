@@ -260,8 +260,8 @@ namespace Bento.Core
                     for (int b = 0; b < BeatsPerBar; b++)
                     {
                         var hit = b % 2 == 0
-                            ? Synth.Mix(Synth.Sweep(110f, 55f, 0.12f, t.Drum), Synth.Noise(0.05f, t.Drum * 0.5f, 0.05f, t.Seed + b))
-                            : Synth.Noise(0.04f, t.Drum * 0.6f, 0.5f, t.Seed + 10 + b);
+                            ? Synth.Mix(Synth.Sweep(110f, 55f, 0.12f, t.Drum), Synth.Blip(180f, 90f, 0.06f, t.Drum * 0.5f))
+                            : Synth.Blip(900f, 600f, 0.04f, t.Drum * 0.6f);   // estalinho de tom (cartão 124: antes era ruído)
                         WrapAdd(buf, hit, barStart + b * beatSamples);
                     }
                 // Melodia: compassos 1 a 4 inventam a frase; os outros repetem, mudando o último compasso de cada volta.
