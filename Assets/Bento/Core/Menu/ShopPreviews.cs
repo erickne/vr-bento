@@ -34,7 +34,7 @@ namespace Bento.Core
         private readonly Camera _camera;
         private readonly RenderTexture _shared;
         private readonly int _texels;
-        private int _next;
+        private int _next, _serial;                        // _serial: cada pedestal tem um lugar novo (não repete depois que um sai)
 
         public ShopPreviews(int texels)
         {
@@ -56,7 +56,7 @@ namespace Bento.Core
         /// <summary>Monta o pedestal do item, enquadra para ele encher o quadrinho e devolve a foto (já com o primeiro quadro).</summary>
         public RenderTexture Add(Cosmetic item)
         {
-            var index = _entries.Count;
+            var index = _serial++;
             var root = new GameObject("ShopStand_" + item.Id);
             root.transform.position = new Vector3(40f + index * SpacingM, PhotoY, 0f);
             var pivot = new GameObject("Pivot").transform;
@@ -109,6 +109,20 @@ namespace Bento.Core
             _entries.Add(entry);
             Shoot(entry);
             return entry.Texture;
+        }
+
+        /// <summary>Tira um pedestal (a peça saiu da tela): solta a foto e o item. Aceita a foto que o Add devolveu.</summary>
+        public void Remove(RenderTexture texture)
+        {
+            if (texture == null) return;
+            var at = _entries.FindIndex(e => e.Texture == texture);
+            if (at < 0) return;
+            var e = _entries[at];
+            e.Root.SetActive(false);
+            Object.Destroy(e.Root);
+            PreviewShot.Release(e.Texture);
+            _entries.RemoveAt(at);
+            if (_next >= _entries.Count) _next = 0;
         }
 
         /// <summary>Gira todos os pedestais e refaz algumas fotos (em rodízio).</summary>
