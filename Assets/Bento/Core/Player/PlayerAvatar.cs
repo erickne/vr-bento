@@ -399,13 +399,17 @@ namespace Bento.Core
         /// <summary>O boneco está sumido neste quadro da piscada (depois de levar um golpe).</summary>
         public bool BlinkHidden => _blinkHidden.Count > 0;
 
-        /// <summary>Esconde ou devolve o desenho do boneco sem desligar o objeto (a piscada de quem está protegido). Só mexe no que estava visível.</summary>
+        /// <summary>
+        /// Esconde ou devolve o desenho do boneco e de tudo o que ele veste ou segura, sem desligar objetos (a piscada de quem está
+        /// protegido). Chamado de novo escondido, pega o que foi vestido no meio da piscada. Só mexe no que estava visível.
+        /// </summary>
         public void SetBlinkHidden(bool hidden)
         {
             if (hidden)
             {
-                if (_blinkHidden.Count > 0) return;
-                foreach (var r in GetComponentsInChildren<Renderer>(false))
+                // As ferramentas (botas de mola, skate, jato...) penduram no corpo, ao lado do boneco: vale o corpo todo.
+                var body = transform.parent != null ? transform.parent : transform;
+                foreach (var r in body.GetComponentsInChildren<Renderer>(false))
                 {
                     if (!r.enabled || r is TrailRenderer || r is ParticleSystemRenderer) continue;
                     r.enabled = false;
