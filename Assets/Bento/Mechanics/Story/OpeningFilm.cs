@@ -1024,7 +1024,7 @@ namespace Bento.Mechanics
             _walkFrom = Ground(_meet + _toSpawn * 4.5f + _meetDir * 1.2f);
             _heroHidden = false;
             Hero(true);
-            _game.Player.Teleport(_walkFrom, Quaternion.LookRotation(Flat(_meet - _walkFrom, -_toSpawn)).eulerAngles.y);
+            Stand(_walkFrom, Quaternion.LookRotation(Flat(_meet - _walkFrom, -_toSpawn)).eulerAngles.y);
             if (_bipe != null)
             {
                 _bipe.transform.position = _bipeSpot;
@@ -1046,7 +1046,7 @@ namespace Bento.Mechanics
             var at = Ground(Vector3.Lerp(_walkFrom, _meet, Mathf.SmoothStep(0f, 1f, k)));
             var toBipe = Flat(_bipeSpot - _meet, -_toSpawn);
             var yaw = Quaternion.LookRotation(k < 1f ? Flat(_meet - _walkFrom, -_toSpawn) : toBipe).eulerAngles.y;
-            _game.Player.Teleport(at, yaw);
+            Stand(at, yaw);
             var avatar = Avatar();
             if (_bipe != null) _bipe.Stage(_bipeSpot, at + Vector3.up * 0.9f);
             if (u >= WalkS && Once("arrive"))
@@ -1099,7 +1099,7 @@ namespace Bento.Mechanics
         {
             // De que lado a câmera fica na conversa: o que tiver céu e campo atrás dos dois (menos muro de pedra).
             _frontDir = SkyDir(_meet, Vector3.zero, 3.5f, _toGear, true, FrontFacingWeight);
-            _game.Player.Teleport(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
+            Stand(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
             var across = Vector3.Cross(Vector3.up, _frontDir);
             if (_bipe != null)
             {
@@ -1156,7 +1156,7 @@ namespace Bento.Mechanics
                     Sfx(Cue.Bloop, 0.4f);
                 }
                 // Os dois de frente para a câmera enquanto conversam.
-                _game.Player.Teleport(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
+                Stand(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
                 var c = Ease(u / frontEnd);
                 var across = Vector3.Cross(Vector3.up, _frontDir);
                 if (_talk.Speaker == Narration.Hero && avatar != null && avatar.HeadAnchor != null)
@@ -1178,7 +1178,7 @@ namespace Bento.Mechanics
             {
                 var turn = Ease(Mathf.Clamp01((u - frontEnd) / TurnS));
                 var yaw = Mathf.LerpAngle(Quaternion.LookRotation(_frontDir).eulerAngles.y, _heroYaw, turn);
-                _game.Player.Teleport(_meet, yaw);
+                Stand(_meet, yaw);
                 if (_bipe != null) _bipe.Stage(_bipe.transform.position, Vector3.Lerp(_bipe.transform.position + _frontDir * 3f, _gear + Vector3.up, turn));
             }
             // Por trás e de cima: a câmera sobe e mostra o caminho até a engrenagem com o farol.
@@ -1237,7 +1237,7 @@ namespace Bento.Mechanics
             if (_game.Player?.Body != null)
             {
                 Hero(true);
-                _game.Player.Teleport(_meet, _heroYaw);
+                Stand(_meet, _heroYaw);
             }
             if (_bipe != null)
             {
@@ -1285,6 +1285,9 @@ namespace Bento.Mechanics
         private bool Fired(string key) => _fired.Contains(key);
 
         private void Sfx(string cue, float volume) => _game.Audio?.Play(cue, null, volume);
+
+        // Em pé no chão como no jogo (corpo a pele do CharacterController acima): colado, as botas afundam e tremem.
+        private void Stand(Vector3 ground, float yaw) => _game.Player.Teleport(ground + Vector3.up * FilmKit.FootLift(_game.Player.Body), yaw);
 
         private PlayerAvatar Avatar() => _game.Player?.Body != null ? _game.Player.Body.GetComponentInChildren<PlayerAvatar>(true) : null;
 

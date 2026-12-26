@@ -51,5 +51,15 @@ namespace Bento.Mechanics
             var a = Mathf.Abs(Mathf.Sin(time * NodHz * Mathf.PI));
             return Quaternion.Euler(-a * NodDeg, 0f, Mathf.Sin(time * NodHz * 0.5f * Mathf.PI) * TiltDeg);
         }
+
+        /// <summary>Folga de quem não é o herói (bichos, peças) acima do chão, para a sola não ficar no plano do chão (m).</summary>
+        public const float PropLiftM = 0.012f;
+
+        /// <summary>Quanto o corpo do herói fica acima do chão no jogo: a pele do CharacterController (m).</summary>
+        public static float FootLift(Transform body)
+        {
+            var controller = body != null ? body.GetComponent<CharacterController>() : null;
+            return controller != null ? controller.skinWidth : 0f;
+        }
     }
 }

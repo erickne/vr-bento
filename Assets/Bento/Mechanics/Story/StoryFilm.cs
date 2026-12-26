@@ -556,7 +556,7 @@ namespace Bento.Mechanics
             var go = StoryProps.Build(kind, _root);
             if (go == null) return null;
             var t = go.transform;
-            t.position = at;
+            t.position = at + Vector3.up * FilmKit.PropLiftM;   // um tico acima do chão: a sola nunca no mesmo plano
             t.rotation = Quaternion.Euler(0f, yaw, 0f);
             t.localScale *= scale;
             return t;
@@ -605,12 +605,18 @@ namespace Bento.Mechanics
             HeroShown(!hidden);
         }
 
-        /// <summary>Põe o herói num lugar, olhando para look.</summary>
+        /// <summary>Põe o herói num lugar (o chão embaixo dele), olhando para look.</summary>
         public void PlaceHero(Vector3 at, Vector3 look)
         {
             var dir = FilmKit.Flat(look - at, _game.Player.Body.forward);
-            _game.Player.Teleport(at, Quaternion.LookRotation(dir).eulerAngles.y);
+            StandHero(at, Quaternion.LookRotation(dir).eulerAngles.y);
         }
+
+        /// <summary>
+        /// Põe o herói em pé no ponto do chão, na mesma altura em que o jogo o deixa: o corpo fica a pele do
+        /// CharacterController acima do chão. Colado no chão, as botas afundariam essa pele e tremeriam (z-fighting).
+        /// </summary>
+        public void StandHero(Vector3 ground, float yaw) => _game.Player.Teleport(ground + Vector3.up * FilmKit.FootLift(_game.Player.Body), yaw);
 
         /// <summary>Onde o herói fica quando o filme acaba (padrão: onde ele estava).</summary>
         public void ReturnTo(Vector3 at, float yaw)

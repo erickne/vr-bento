@@ -518,6 +518,7 @@ namespace Bento.Core
         }
 
         private float _wallT;
+        private const float PropLiftM = 0.012f;
         /// <summary>Tempo além do planejado (s, relógio de verdade) em que uma cena sem hold se encerra sozinha.</summary>
         private const float StuckSeconds = 15f;
 
@@ -1963,7 +1964,7 @@ namespace Bento.Core
             if (!Resolve(a.target, out var at, out _)) { Fallbacks++; at = _hero + _sceneForward * 3f; }
             var pos = at + Offset(a.offset, _sceneForward);
             if (a.ground && Physics.Raycast(pos + Vector3.up * GroundProbeUpM, Vector3.down, out var hit, GroundProbeDownM, ~0, QueryTriggerInteraction.Ignore))
-                pos.y = hit.point.y;
+                pos.y = hit.point.y + PropLiftM;   // um tico acima: a sola no plano do chão treme (z-fighting)
             holder.position = pos;
             var toHero = _hero - pos;
             toHero.y = 0f;
