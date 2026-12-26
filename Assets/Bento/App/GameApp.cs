@@ -807,12 +807,12 @@ namespace Bento.App
         }
 
         // Passa um filme de história; done roda depois de marcado como visto (também quando pulado).
-        private bool PlayFilm(NarrationFilm def, System.Action done)
+        private bool PlayFilm(NarrationFilm def, System.Action done, bool holdEnd = false)
         {
             var script = StoryFilms.For(def);
             if (script == null) return false;
             var id = def.id;
-            return _films.Play(_story, def, script, () => { _save?.MarkSeen(id); done?.Invoke(); });
+            return _films.Play(_story, def, script, () => { _save?.MarkSeen(id); done?.Invoke(); }, holdEnd);
         }
 
         /// <summary>Passa de novo um filme de história já visto (cinema do título); done volta para o título.</summary>
@@ -826,7 +826,8 @@ namespace Bento.App
             _wardrobe.Apply(_motor.Avatar);
             Open(level, null);
             Game.Player.Frozen = false;
-            if (PlayFilm(def, done)) return true;
+            // O cinema volta ao título por uma troca de tela: o filme segura o último quadro até ela cobrir.
+            if (PlayFilm(def, done, true)) return true;
             done?.Invoke();
             return false;
         }
@@ -1028,7 +1029,8 @@ namespace Bento.App
             if (exit != null)
             {
                 var over = false;
-                if (PlayFilm(exit, () => over = true))
+                // Segura o último quadro (sem HUD, sem câmera de jogo): a troca de tela para o mapa cobre e para o filme.
+                if (PlayFilm(exit, () => over = true, true))
                 {
                     while (!over && _films.Playing) yield return null;
                     if (!over) yield break;   // parado por fora (título): quem parou já cuida da tela
@@ -1044,6 +1046,7 @@ namespace Bento.App
             // Última fase: a nave consertada vai embora, e só depois volta o mapa (fade das cenas nos dois lados).
             Game.TransitForce(TransitionKind.Cut, () =>
             {
+                _films.Stop();   // a cena de saída da última fase, segurada até aqui
                 Game.Player.Frozen = true;
                 _hud.SetVisible(false);
                 // Cartão 126: o final em 3D na própria fase (a nave consertada, os amigos, a decolagem); sem ele, o cartão desenhado.

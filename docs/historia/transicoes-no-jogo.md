@@ -41,6 +41,18 @@ Os dois passos precisam ser rodados de novo sempre que o `transicoes.json` mudar
 
 O texto de `acao` não é lido ao pé da letra. Ele só escolhe o jeito de encenar, pelas palavras da tabela acima.
 
+## Fluxo de tela e segurança (rodada 3)
+
+- Cena de saída: acaba (ou é pulada) **segurando o último quadro** — sem HUD, criança parada, sem voltar à câmera do jogo.
+  A troca de tela para o mapa cobre esse quadro e para o filme por baixo dela (`ShowPage` chama `_films.Stop()`).
+  Se ninguém cobrir em 3 s, o filme se encerra sozinho.
+- Cena de entrada: começa na cobertura da troca de tela (mapa → fase); a primeira tomada já arma a câmera antes da
+  tela abrir, então nenhum quadro de jogo nem HUD aparece antes do filme. No fim volta ao jogo (a fase começa).
+- Cinema do título: também segura o último quadro até a troca de tela para o título.
+- Qualquer erro numa tomada, filme que passa do tempo planejado + 5 s ou tela que nunca fica pronta
+  (planejado + 15 s) encerra o filme pelo mesmo caminho do pulo: registra em `DebugCapture.Info`, devolve câmera,
+  HUD e criança, e a fase/mapa/save seguem. Vale para a abertura (`OpeningFilm`), os filmes de história
+  (`StoryFilm`) e as cenas montadas da fase (`CutsceneDirector`). Fala sem áudio vira balão com tempo.
 ## O final de cada historinha (cartão 128)
 
 - `nave-do-bipe`: o filme `final` (roteiro à mão, `FinalFilm`), com as vozes de cada amigo.

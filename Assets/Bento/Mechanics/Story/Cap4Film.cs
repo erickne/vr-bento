@@ -106,7 +106,7 @@ namespace Bento.Mechanics
         private void Shiver(float u, float len, float dt)
         {
             var shake = Mathf.Sin(u * 38f) * 0.025f;
-            Film.Game.Player.Teleport(HeroAt + Right * shake, Quaternion.LookRotation(FilmKit.Flat(CamDir, Ahead)).eulerAngles.y);
+            Film.StandHero(HeroAt + Right * shake, Quaternion.LookRotation(FilmKit.Flat(CamDir, Ahead)).eulerAngles.y);
             _breathT -= dt;
             if (_breathT <= 0f)
             {

@@ -23,6 +23,8 @@ namespace Bento.Mechanics
         private const float VoiceTailS = 0.6f;             // respiro depois da fala antes do próximo corte
         private static readonly float[] MinShotS = { 5.6f, 5.6f, 5.6f, 6.0f, 6.6f, 6.0f };
         private const float ReturnS = 1.2f;                // mistura de volta para a câmera do jogo
+        private const float OverrunS = 5f;                 // passou disto do planejado: encerra sozinho
+        private const float StuckS = 15f;                  // a tela nunca ficou pronta: desiste depois disto
         private const float BarsInS = 0.5f;
 
         // ---------- lugares (m) ----------
@@ -224,6 +226,8 @@ namespace Bento.Mechanics
                 _starts[i + 1] = _starts[i] + ShotSeconds(i, _talk.ShotSeconds(i) + (i == 5 ? PathRiseS : 0f));
             _duration = _starts[MinShotS.Length];
             Playing = true;
+            _wall = 0f;
+            _frames = new FilmFrameLog(FramesFile);
             Skipped = false;
             _returning = false;
             _shot = -1;
@@ -519,11 +523,27 @@ namespace Bento.Mechanics
                 if (_returnT >= ReturnS) Finish();
                 return;
             }
+            _wall += Time.unscaledDeltaTime;
+            if (_wall > _duration + StuckS) { Broke("tela nunca ficou pronta", null); BeginReturn(); return; }
             var step = _clock.Tick(Time.deltaTime, IntroClock.ScreenReady && _game.Camera?.Camera != null && _game.Camera.Camera.isActiveAndEnabled);
             if (!_clock.Started) return;
             if (pressed) Skip();
             if (_returning) return;
-            Tick(step);
+            if (_clock.Time > _duration + OverrunS) { Broke("passou do tempo", null); BeginReturn(); return; }
+            // Uma tomada quebrada não prende a criança: sai pelo mesmo caminho do pulo.
+            try { Tick(step); }
+            catch (Exception e) { Broke("tomada", e); BeginReturn(); }
+        }
+
+        private float _wall;
+        private FilmFrameLog _frames;
+        private const string FramesFile = "abertura-quadros.txt";   // diagnóstico no aparelho (DebugCapture ligado)
+
+        private void Broke(string where, Exception e)
+        {
+            var line = $"abertura quebrou ({where}): {e?.GetType().Name} {e?.Message}";
+            DebugCapture.Info(line);
+            Debug.LogWarning(e != null ? line + "\n" + e.StackTrace : line);
         }
 
         private void Tick(float dt)
@@ -591,8 +611,13 @@ namespace Bento.Mechanics
             cam.fieldOfView = FovDeg;
             cam.transform.SetPositionAndRotation(shaken.position, shaken.rotation);
             if (_starRoot != null) _starRoot.position = shaken.position;
-            if (_talk.Speaker == Narration.Hero) FilmKit.Nod(Avatar(), _clock.Time);
-            Ties(cam);
+            try
+            {
+                if (_talk.Speaker == Narration.Hero) FilmKit.Nod(Avatar(), _clock.Time);
+                Ties(cam);
+            }
+            catch (Exception e) { Broke("câmera", e); BeginReturn(); }
+            _frames?.Frame(_clock.Time, _shot, cam, _game.Player?.Body, _bipe != null ? _bipe.transform : null);
         }
 
         // ---------- cortes ----------
@@ -999,7 +1024,7 @@ namespace Bento.Mechanics
             _walkFrom = Ground(_meet + _toSpawn * 4.5f + _meetDir * 1.2f);
             _heroHidden = false;
             Hero(true);
-            _game.Player.Teleport(_walkFrom, Quaternion.LookRotation(Flat(_meet - _walkFrom, -_toSpawn)).eulerAngles.y);
+            Stand(_walkFrom, Quaternion.LookRotation(Flat(_meet - _walkFrom, -_toSpawn)).eulerAngles.y);
             if (_bipe != null)
             {
                 _bipe.transform.position = _bipeSpot;
@@ -1021,7 +1046,7 @@ namespace Bento.Mechanics
             var at = Ground(Vector3.Lerp(_walkFrom, _meet, Mathf.SmoothStep(0f, 1f, k)));
             var toBipe = Flat(_bipeSpot - _meet, -_toSpawn);
             var yaw = Quaternion.LookRotation(k < 1f ? Flat(_meet - _walkFrom, -_toSpawn) : toBipe).eulerAngles.y;
-            _game.Player.Teleport(at, yaw);
+            Stand(at, yaw);
             var avatar = Avatar();
             if (_bipe != null) _bipe.Stage(_bipeSpot, at + Vector3.up * 0.9f);
             if (u >= WalkS && Once("arrive"))
@@ -1072,13 +1097,16 @@ namespace Bento.Mechanics
         // Tomada 6: os dois de frente, o Bipe olha para o caminho; a câmera sobe por trás e mostra a engrenagem lá longe.
         private void EnterPath()
         {
-            _game.Player.Teleport(_meet, _heroYaw);
-            var side = Vector3.Cross(Vector3.up, _toGear);
+            // De que lado a câmera fica na conversa: o que tiver céu e campo atrás dos dois (menos muro de pedra).
+            _frontDir = SkyDir(_meet, Vector3.zero, 3.5f, _toGear, true, FrontFacingWeight);
+            Stand(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
+            var across = Vector3.Cross(Vector3.up, _frontDir);
             if (_bipe != null)
             {
-                var at = _meet + side * 0.95f + _toGear * 0.3f + Vector3.up * 0.75f;
+                // Ao lado do herói, visto de frente pela câmera (nunca escondido atrás dele).
+                var at = _meet + across * 0.95f + _frontDir * 0.3f + Vector3.up * 0.75f;
                 _bipe.transform.position = at;
-                _bipe.Stage(at, _gear + Vector3.up);
+                _bipe.Stage(at, at + _frontDir * 3f);
             }
             _glintLamp = Lamp("GearGlint", _root, _gear + Vector3.up * 1.2f, Gold, 6f, 3f);
             // Farol dourado em cima da engrenagem: de longe a criança vê onde ela está.
@@ -1089,9 +1117,12 @@ namespace Bento.Mechanics
             _beaconGear = big;
         }
 
+        private Vector3 _frontDir;
+        private const float FrontFacingWeight = 30f;
+        private const float TurnS = 0.5f;               // tomada 6: o giro dos dois para o caminho   // tomada 6: o caminho pesa pouco; o fundo aberto manda
+
         private void Path(float u, float dt)
         {
-            _game.Player.Teleport(_meet, _heroYaw);
             _glintT -= dt;
             if (_glintT <= 0f)
             {
@@ -1124,11 +1155,31 @@ namespace Bento.Mechanics
                     if (e != null) _emotes.Add(e);
                     Sfx(Cue.Bloop, 0.4f);
                 }
+                // Os dois de frente para a câmera enquanto conversam.
+                Stand(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
                 var c = Ease(u / frontEnd);
-                var want = mid + _toGear * Mathf.Lerp(3.3f, 2.9f, c) - side * 0.6f + Vector3.up * 0.35f;
+                var across = Vector3.Cross(Vector3.up, _frontDir);
+                if (_talk.Speaker == Narration.Hero && avatar != null && avatar.HeadAnchor != null)
+                {
+                    // O herói fala: close do rosto dele, de frente para a câmera.
+                    var face = avatar.HeadAnchor.position;
+                    avatar.Glance(face + _frontDir * 3f, 1f);
+                    _subject = face;
+                    _pose = CutsceneCamera.Aim(Clear(face, face + _frontDir * CloseHeroM - across * 0.35f + Vector3.up * 0.05f, true), face - Vector3.up * 0.12f);
+                    return;
+                }
+                // Lente baixa olhando um pouco para cima: mais céu no alto do quadro, menos muro atrás.
+                var want = mid + _frontDir * Mathf.Lerp(3.3f, 2.9f, c) - across * 0.3f - Vector3.up * 0.15f;
                 _subject = mid;
-                _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid + Vector3.up * 0.05f);
+                _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid + Vector3.up * 0.3f);
                 return;
+            }
+            // Depois da conversa os dois viram para o caminho (giro curto) e a câmera sobe por trás.
+            {
+                var turn = Ease(Mathf.Clamp01((u - frontEnd) / TurnS));
+                var yaw = Mathf.LerpAngle(Quaternion.LookRotation(_frontDir).eulerAngles.y, _heroYaw, turn);
+                Stand(_meet, yaw);
+                if (_bipe != null) _bipe.Stage(_bipe.transform.position, Vector3.Lerp(_bipe.transform.position + _frontDir * 3f, _gear + Vector3.up, turn));
             }
             // Por trás e de cima: a câmera sobe e mostra o caminho até a engrenagem com o farol.
             var k = Ease((u - frontEnd) / (ShotLength(5) - frontEnd));
@@ -1186,7 +1237,7 @@ namespace Bento.Mechanics
             if (_game.Player?.Body != null)
             {
                 Hero(true);
-                _game.Player.Teleport(_meet, _heroYaw);
+                Stand(_meet, _heroYaw);
             }
             if (_bipe != null)
             {
@@ -1199,6 +1250,8 @@ namespace Bento.Mechanics
 
         private void Finish()
         {
+            _frames?.Flush();
+            _frames = null;
             Playing = false;
             _returning = false;
             _shot = -1;
@@ -1232,6 +1285,9 @@ namespace Bento.Mechanics
         private bool Fired(string key) => _fired.Contains(key);
 
         private void Sfx(string cue, float volume) => _game.Audio?.Play(cue, null, volume);
+
+        // Em pé no chão como no jogo (corpo a pele do CharacterController acima): colado, as botas afundam e tremem.
+        private void Stand(Vector3 ground, float yaw) => _game.Player.Teleport(ground + Vector3.up * FilmKit.FootLift(_game.Player.Body), yaw);
 
         private PlayerAvatar Avatar() => _game.Player?.Body != null ? _game.Player.Body.GetComponentInChildren<PlayerAvatar>(true) : null;
 
@@ -1356,7 +1412,7 @@ namespace Bento.Mechanics
         // De que lado do assunto a câmera fica (direção do assunto para ela): espaço livre na frente da lente e,
         // atrás do assunto, o fundo mais longe (céu e árvores, não o paredão). across: o eixo dos atores, que a
         // câmera deve olhar de lado (zero = qualquer direção).
-        private Vector3 SkyDir(Vector3 center, Vector3 across, float needM, Vector3 facing = default, bool solid = false)
+        private Vector3 SkyDir(Vector3 center, Vector3 across, float needM, Vector3 facing = default, bool solid = false, float facingWeight = 80f)
         {
             const int Samples = 24;
             const float BackMaxM = 90f;
@@ -1371,7 +1427,7 @@ namespace Bento.Mechanics
                 var back = Reach(from, behind, BackMaxM);
                 var score = back + (room >= needM ? 60f : room * 4f);
                 if (across.sqrMagnitude > 0f) score -= Mathf.Abs(Vector3.Dot(d, across.normalized)) * 25f;
-                if (facing.sqrMagnitude > 0f) score += Mathf.Min(0.5f, Vector3.Dot(d, facing.normalized)) * 80f;   // vê o rosto de quem olha para lá
+                if (facing.sqrMagnitude > 0f) score += Mathf.Min(0.5f, Vector3.Dot(d, facing.normalized)) * facingWeight;   // vê o rosto de quem olha para lá
                 if (score > bestScore) { bestScore = score; best = d; }
             }
             return best;
