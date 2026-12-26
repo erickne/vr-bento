@@ -36,10 +36,13 @@ namespace Bento.Core
         private static readonly Vector3 HeadAt = new Vector3(0f, 0.92f, 0f);
         private static readonly Vector3 HeadSize = new Vector3(0.48f, 0.48f, 0.48f);
         // Macacão inteiro (personagens de historinha): barriga, quadril e quanto as mangas engrossam.
-        private static readonly Vector3 BellyAt = new Vector3(0f, 0.5f, 0.01f);
-        private static readonly Vector3 BellySize = new Vector3(0.5f, 0.22f, 0.42f);
-        private static readonly Vector3 HipsAt = new Vector3(0f, 0.36f, 0f);
-        private static readonly Vector3 HipsSize = new Vector3(0.4f, 0.18f, 0.34f);
+        // A barriga é uma pílula só (caixa toda arredondada) que desce até o quadril; o ovo do quadril fica quase todo
+        // dentro dela, só gira junto das pernas. Assim não há duas curvas sobrepostas com sombreado diferente.
+        private static readonly Vector3 BellyAt = new Vector3(0f, 0.44f, 0.01f);
+        private static readonly Vector3 BellySize = new Vector3(0.5f, 0.34f, 0.42f);
+        private const float BellyRound = 0.17f;
+        private static readonly Vector3 HipsAt = new Vector3(0f, 0.375f, 0f);
+        private static readonly Vector3 HipsSize = new Vector3(0.36f, 0.15f, 0.3f);
         private const float ArmRadiusM = 0.05f;
         private const float ThighLengthM = 0.1f, ThighRadiusM = 0.062f;
         private const float SleeveThicken = 1.35f;
@@ -202,7 +205,7 @@ namespace Bento.Core
                 _overalls.Clear();
                 return;
             }
-            Overall(Shapes.Box(_upper, BellyAt, BellySize, 0.1f, _main, true));
+            Overall(Shapes.Box(_upper, BellyAt, BellySize, BellyRound, _main, true));
             Overall(Shapes.Egg(_hips, HipsAt - new Vector3(0f, HipY, 0f), HipsSize, 0.2f, _main, true));
             for (var i = 0; i < _limbs.Length; i++)
             {
