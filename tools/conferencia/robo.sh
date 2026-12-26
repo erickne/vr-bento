@@ -20,7 +20,7 @@ echo "robô: fases $FASES"
 OUT="$RES/robo"; mkdir -p "$OUT" "$RES/folhas"
 [ -d "$ROOT/Library" ] || { echo "FALHA     robô: sem Library (copie com: cp -Rc <checkout>/Library $ROOT/Library)"; exit 1; }
 IGN=$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo']['ignorar_cortado_prefixos']))")
-SOK=$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('solido_sem_colisao_ok_prefixos',[])))")
+SOK=$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('solido_sem_colisao_ok',{}).keys()))")
 run() { BENTO_CONF_SOLIDOS_OK="$SOK" BENTO_CONF_IGNORAR="$IGN" BENTO_CONF_DIR="$OUT" BENTO_CONF_FASES="$FASES" "$UNITY" -batchmode -projectPath "$ROOT" -runTests -testPlatform PlayMode \
   -assemblyNames Bento.Tests.PlayMode -testFilter ConferenciaRoboPlayTests -testResults "$OUT/resultado.xml" -logFile "$OUT/unity.log" >/dev/null 2>&1; }
 T0=$(date +%s)

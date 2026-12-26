@@ -151,7 +151,7 @@
     "objeto-solido-tem-colisao"
    ],
    "fotos": [],
-   "observacao": "medido pelo robô: raio até cada peça grande ao alcance; exceções em config.json (robo.solido_sem_colisao_ok_prefixos): nave e cenário do filme",
+   "observacao": "medido pelo robô: raio até cada peça grande ao alcance; exceções em config.json (robo.solido_sem_colisao_ok), cada uma com o motivo: enfeites, bichos e mecânicas por distância, terreno",
    "prova": null
   },
   {

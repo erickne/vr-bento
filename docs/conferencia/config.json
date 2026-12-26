@@ -46,9 +46,27 @@
       "floresta-3",
       "lago-3"
     ],
-    "solido_sem_colisao_ok_prefixos": [
-      "storyfilmset",
-      "rocket"
-    ]
+    "solido_sem_colisao_ok": {
+      "storyfilmset": "cenário do filme de história: só aparece na cena",
+      "rocket": "a nave: a criança entra nela para fechar a fase",
+      "scenery": "enfeites do tema (SceneryBuilder): fundo decorativo, sem colisão de propósito",
+      "terrenodetail": "detalhe do terreno desenhado junto com o chão",
+      "objetosdetail": "detalhe dos objetos desenhado junto com o chão",
+      "abysswalls": "paredes invisíveis do abismo, só desenho de fundo",
+      "border": "borda do mundo: o limite é feito pela física do terreno",
+      "tops": "topo do terreno: o chão já tem colisão própria",
+      "villain": "vilão: bicho com lógica própria; encostar manda ao ponto seguro por distância",
+      "hopper": "bicho: perseguido por distância, não barra",
+      "crab": "bicho: lógica própria por distância",
+      "twins": "bichos: lógica própria por distância",
+      "charger": "bicho: lógica própria por distância",
+      "pen": "cercado: a criança entrega bichos nele por distância",
+      "zipline": "cabo da tirolesa: a criança se pendura por distância",
+      "cactus": "cacto: tocar empurra a criança por distância (regra 5 do CLAUDE.md), não barra",
+      "campdefense": "acampamento do desafio de defender: mecânica por distância",
+      "itempickup": "coletável: tem de ser atravessável",
+      "crank": "manivela: a criança aciona por distância",
+      "ocultaentrance": "entrada escondida da fase secreta: passa de propósito"
+    }
   }
 }
