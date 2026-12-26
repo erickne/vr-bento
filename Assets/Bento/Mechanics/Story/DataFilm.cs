@@ -423,8 +423,8 @@ namespace Bento.Mechanics
         {
             var e = FilmKit.Ease(k);
             var side = Vector3.Cross(Vector3.up, _lookDir);
-            var want = Pair - _lookDir * (2.6f + 1.0f * e) + side * 0.9f + Vector3.up * (1.0f + 0.5f * e);
-            Film.Aim(Pair + Vector3.up * 0.4f, want, Pair + _lookDir * HorizonLookM + Vector3.up * 0.55f);
+            var want = Pair - _lookDir * (2.6f + 1.0f * e) + side * 0.9f + Vector3.up * (1.7f + 0.5f * e);   // mais alto e olhando mais para baixo: os dois ficam no terço de baixo, inteiros (não cortados na borda)
+            Film.Aim(Pair + Vector3.up * 0.4f, want, Pair + _lookDir * HorizonLookM - Vector3.up * 0.1f);
         }
 
         // Close de quem fala: herói, Bipe ou alguém do elenco; sem fala, os dois.
