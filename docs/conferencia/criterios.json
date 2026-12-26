@@ -151,7 +151,7 @@
     "objeto-solido-tem-colisao"
    ],
    "fotos": [],
-   "observacao": "",
+   "observacao": "medido pelo robô: raio até cada peça grande ao alcance; exceções em config.json (robo.solido_sem_colisao_ok_prefixos): nave e cenário do filme",
    "prova": null
   },
   {
@@ -207,7 +207,7 @@
    "fotos": [
     "cena-entre-fases-abertura@*"
    ],
-   "observacao": "",
+   "observacao": "medidas do robô: pes-parados-* (oscilação até 0,02 m em 90 quadros) e pes-sem-afundar-* (até 0,06 m)",
    "prova": null
   },
   {
@@ -250,10 +250,18 @@
    "data": "2026-12-26",
    "pedido": "Telas novas: inicial limpa, dificuldade depois do personagem com nome, escolha da história com nome, bonecos da Viagem ao espaço com o corpo do jogo, configurações refeitas.",
    "criterio": "As fotos das telas mostram esses elementos, na ordem pedida.",
-   "como": "erick",
+   "como": "foto",
    "regras": [],
-   "fotos": [],
-   "observacao": "o robô ainda fotografa só o cenário atrás dessas telas (não abre o conteúdo de verdade): conferir no aparelho",
+   "fotos": [
+    "tela-inicial@-",
+    "dificuldade@-",
+    "escolha@-",
+    "configuracoes@-",
+    "loja@-",
+    "mapa@-",
+    "guarda-roupa@-"
+   ],
+   "observacao": "o robô abre cada tela pelos botões de verdade (perfil com 900 porcas) e fotografa com o conteúdo, em iPad e iPhone",
    "prova": null
   },
   {

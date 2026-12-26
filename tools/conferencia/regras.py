@@ -215,7 +215,7 @@ def r_chiado():
     regra("sem-chiado", "FALHA" if ruins else "OK", "%d áudios medidos; %s" % (len(arqs), "; ".join(ruins[:6])))
 
 # 11. objeto sólido tem colisão: só o robô mede
-regra_pendente = [("objeto-solido-tem-colisao", "medido pelo robô (etapa 3)")]
+regra_pendente = [("objeto-solido-tem-colisao", "fica no bloco do robô (solido)")]
 
 for fn in (r_voz, r_primeira, r_um_novo, r_troca, r_pulo, r_oculos, r_agua, r_save, r_appid, r_chiado): fn()
 for i, d in regra_pendente: regra(i, "SEM-MEDIDA", d)
