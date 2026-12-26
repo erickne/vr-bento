@@ -67,6 +67,7 @@ namespace Bento.App
         private Vector3 _secretSpot;
         private float _secretYaw;
         private SaveData _secretSave;
+        private MiniGame _mini;             // o mini game do Fácil, enquanto está na tela
         private int _secretMove;            // 0 nada, 1 entrar, 2 sair (feito no próximo Update, fora do evento)
         private bool _introSeen;
         private int _page;
@@ -225,7 +226,7 @@ namespace Bento.App
             _films.ClipLoader = path => _cutscene.ClipLoader?.Invoke(path);
             _films.Volume = ParentsPanel.SavedSfx;
             _narration.OtherVoiceBusy = () => _voice.Busy || _cutscene.Busy || _opening.Playing || _films.Playing;
-            _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy || _opening.Playing || _films.Playing;
+            _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy || _opening.Playing || _films.Playing || _mini != null && _mini.Running;
             // As cenas da fase esperam a abertura e os filmes de capítulo acabarem (a de começo de missão viria junto).
             _cutscene.Held = () => _opening.Playing || _films.Playing;
             _narration.UseStory(_story);
@@ -431,7 +432,7 @@ namespace Bento.App
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
-            _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking;
+            _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking || _mini != null && _mini.Talking;
             _bipe.Talking = _narration.Busy || _cutscene.BipeTalking || _opening.BipeTalking || _films.BipeTalking;
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
@@ -496,6 +497,7 @@ namespace Bento.App
 
         private void ShowTitle()
         {
+            _mini?.Stop();
             PlayMusicFor(null);
             _narration.StopAll();
             _cutscene.Clear();
@@ -775,6 +777,7 @@ namespace Bento.App
 
         private void Begin(string levelId, bool film = false, bool replay = false)
         {
+            _mini?.Stop();
             _hud.SetVisible(true);
             _wardrobe.Apply(_motor.Avatar);
             Open(levelId, _saved);
@@ -1041,6 +1044,20 @@ namespace Bento.App
                 {
                     while (!over && _films.Playing) yield return null;
                     if (!over) yield break;   // parado por fora (título): quem parou já cuida da tela
+                }
+            }
+            // Modo Fácil: algumas fases fecham com um mini game (pulável), só na tela; no óculos ele não aparece.
+            if (_cameras.Mode == ViewMode.Screen)
+            {
+                var played = false;
+                _mini = MiniGameBook.Open(finished, Difficulty.Load(_store, _slot), Game, transform, _narration.Volume, () => played = true);
+                if (_mini != null)
+                {
+                    Game.Player.Frozen = true;
+                    var mini = _mini;
+                    while (!played && mini.Running) yield return null;
+                    _mini = null;
+                    if (!played) yield break;   // parado por fora (título): quem parou já cuida da tela
                 }
             }
             var index = System.Array.IndexOf(_levels, finished);

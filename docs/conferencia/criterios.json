@@ -316,6 +316,17 @@
    "fotos": [],
    "observacao": "itens de uso aparecem embaixo do robô só dentro da partida",
    "prova": null
+  },
+  {
+   "id": "mini-games-no-facil",
+   "data": "2026-12-26",
+   "pedido": "Colocar no jogo os primeiros mini games, só no modo Fácil.",
+   "criterio": "No Fácil, ao fim de pantano-1, gelo-3 e floresta-6 vêm os pares; de pantano-2, floresta-5 e lago-7, as bolhas. Nunca na primeira fase; o Bipe explica com voz antes; o botão de pular fica sempre à mostra; o save não muda.",
+   "como": "foto+erick",
+   "regras": [],
+   "fotos": [],
+   "observacao": "só na tela; no óculos não aparece",
+   "prova": null
   }
  ]
 }
