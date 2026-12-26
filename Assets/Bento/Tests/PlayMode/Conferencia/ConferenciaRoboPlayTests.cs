@@ -170,6 +170,11 @@ namespace Bento.Tests
             if (player == null) return;
             var load = player.ClipLoader;
             player.ClipLoader = path => { _voices.Add(Path.GetFileName(path)); return load(path); };
+            // As cenas de apresentação das missões carregam as falas pelo diretor de cenas (não pelo narrador): conta as duas vias.
+            var director = typeof(GameApp).GetField("_cutscene", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(app) as CutsceneDirector;
+            if (director == null) return;
+            var loadScene = director.ClipLoader;
+            director.ClipLoader = path => { _voices.Add(Path.GetFileName(path)); return loadScene(path); };
         }
 
         // Cada missão: explicação (cena de apresentação), meio e vitória.
