@@ -1,0 +1,10 @@
+# Repo de certificados compartilhado da Rock Apps (um cert de distribuição por time).
+# MATCH_GIT_URL = git@github.com:rock-apps/fastlane-match.git (sempre SSH).
+git_url(ENV["MATCH_GIT_URL"])
+storage_mode("git")
+type("appstore")
+app_identifier(["br.com.rockapps.vrbento"])
+
+# Release nunca escreve no repo compartilhado: só instala cert e profiles existentes.
+# Criar o profile do vr-bento é a lane `certs` do Fastfile de referência, sob pedido explícito.
+readonly(true)
