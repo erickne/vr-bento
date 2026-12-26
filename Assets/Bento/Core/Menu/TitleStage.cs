@@ -24,8 +24,9 @@ namespace Bento.Core
         private const float SwayLiftM = 0.12f;
         private const float SwaySeconds = 9f;            // um vai e volta
         /// <summary>Largura máxima da textura, em pixels (o iPad não precisa de mais para o fundo).</summary>
-        private const int MaxTextureWidthOff = 1280;    // px: o nível Off fica barato, mas sem escada
-        private const int MaxTextureWidth = 1920;        // px: a tela do iPad passa disso; 4x de serrilhado a mais custaria 100 MB+
+        private const int TitleSamples = 2;             // serrilhado do palco: 2x em tela quase cheia custa menos que 4x e some a escada
+        private const int MaxTextureWidthOff = 1024;    // px: o nível Off fica barato, mas sem escada
+        private const int MaxTextureWidth = 1600;        // px: a tela do iPad passa disso; 2x em 1600x1200 ≈ 38 MB; 4x em 1920x1440 eram ≈ 100 MB
 
         // --- pedestais ---
         private const float PedestalGapM = 2.5f;
@@ -704,7 +705,7 @@ namespace Bento.Core
             var h = Mathf.Max(1, Mathf.RoundToInt(w * (float)sh / sw));
             if (_texture != null && _texture.width == w && _texture.height == h) return;
             ReleaseTexture();
-            _texture = PreviewShot.Create("TitleStage", w, h);
+            _texture = PreviewShot.Create("TitleStage", w, h, Grafico.Tier == Grafico.Level.Off ? 2 : TitleSamples);
             _camera.targetTexture = _texture;
             _camera.aspect = (float)w / h;
         }

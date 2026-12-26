@@ -24,9 +24,9 @@ namespace Bento.Core
         private static readonly int OutlinePxId = Shader.PropertyToID("_VrOutlinePx");
 
         /// <summary>Amostras de serrilhado em uso: 4x (2x no nível Off), cortadas no que o aparelho aguenta.</summary>
-        public static int Msaa(int width, int height)
+        public static int Msaa(int width, int height, int samples = 0)
         {
-            var want = Grafico.Tier == Grafico.Level.Off ? SamplesOff : Samples;
+            var want = samples > 0 ? samples : Grafico.Tier == Grafico.Level.Off ? SamplesOff : Samples;
             var desc = new RenderTextureDescriptor(Mathf.Max(width, 1), Mathf.Max(height, 1), RenderTextureFormat.ARGB32, DepthBits);
             var max = Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(desc));
             return Mathf.Min(want, max);
@@ -44,13 +44,13 @@ namespace Bento.Core
         }
 
         /// <summary>Uma textura de foto: cor sRGB, 24 bits de profundidade, serrilhado, filtro suave.</summary>
-        public static RenderTexture Create(string name, int width, int height)
+        public static RenderTexture Create(string name, int width, int height, int samples = 0)
         {
             width = Mathf.Max(width, 16); height = Mathf.Max(height, 16);
             var rt = new RenderTexture(width, height, DepthBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
                 name = name,
-                antiAliasing = Msaa(width, height),
+                antiAliasing = Msaa(width, height, samples),
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 useMipMap = false,
