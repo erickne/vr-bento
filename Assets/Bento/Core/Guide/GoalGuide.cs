@@ -180,10 +180,9 @@ namespace Bento.Core
             var flat = camT.forward; flat.y = 0f;
             flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.forward;
             var right = Vector3.Cross(Vector3.up, flat);
-            var screenUp = flat * Vector3.Dot(dir, flat) + right * Vector3.Dot(dir, right);
-            // Ponta para a lente de frente: o desenho nunca fica de ponta (sempre de face para a câmera).
+            // Para a frente da câmera = para cima na tela; para a direita = para a direita. O desenho fica de face para a lente.
             var face = camT.forward;
-            var up = Vector3.ProjectOnPlane(screenUp, face);
+            var up = Vector3.ProjectOnPlane(camT.up * Vector3.Dot(dir, flat) + camT.right * Vector3.Dot(dir, right), face);
             if (up.sqrMagnitude < 1e-4f) up = camT.up;
             _compass.localScale = Vector3.one * CompassOverheadScale;
             var half = 0.45f * CompassOverheadScale * 0.9f;   // meia altura do desenho (tamanho 0.45)
