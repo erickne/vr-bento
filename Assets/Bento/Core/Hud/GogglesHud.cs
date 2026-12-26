@@ -30,7 +30,6 @@ namespace Bento.Core
         private const float StaminaWidthPx = 300f;     // barra de fôlego, no meio à direita
         private const float StaminaHeightPx = 20f;
         // Cores do Estilo. No óculos tudo é grande, de contorno escuro e alto contraste: cada olho vê uma imagem pequena.
-        private static readonly Color EmptyHeart = new Color(0.3f, 0.24f, 0.4f, 0.9f);
         // Desenha por cima da seta dos pés do guia (fila 4000, sem profundidade) e de parede perto; a vinheta vem depois.
         private const int PanelQueue = 4001;
         private static Material _panelMaterial;
@@ -225,8 +224,7 @@ namespace Bento.Core
             {
                 // Da direita para a esquerda; o primeiro coração fica mais à esquerda, como na tela.
                 var x = -(slots - 1 - i) * (HeartPx + HeartGapPx);
-                var heart = UiKit.Picture("Heart" + i, _hearts, Icons.Get("heart"), right, right, new Vector2(x, 0f), new Vector2(HeartPx, HeartPx));
-                heart.color = i < full ? Color.white : EmptyHeart;
+                var heart = UiKit.Picture("Heart" + i, _hearts, Icons.Get(i < full ? "heart" : "heart-empty"), right, right, new Vector2(x, 0f), new Vector2(HeartPx, HeartPx));
                 _drawnHearts.Add(heart.gameObject);
             }
         }

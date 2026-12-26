@@ -101,7 +101,7 @@ namespace Bento.Core
             {
                 if (infinite) return;
                 for (var i = 0; i < hearts.Count; i++)
-                    hearts[i].color = i < _brief.HeartsLeft ? Color.white : new Color(0.3f, 0.24f, 0.4f, 0.85f);
+                    hearts[i].sprite = Icons.Get(i < _brief.HeartsLeft ? "heart" : "heart-empty");
             });
             var stars = (int)_brief.Difficulty + 1;
             for (var i = 0; i < 3; i++)
