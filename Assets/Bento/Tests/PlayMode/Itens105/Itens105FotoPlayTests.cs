@@ -139,27 +139,24 @@ namespace Bento.Tests
             ShootCanvas(cam, hud.GetComponentInParent<Canvas>() ?? hud.GetComponentInChildren<Canvas>(), Path.Combine(dir, "hud-cinto-cheio.ppm"));
             hud.gameObject.SetActive(false);
             var owned = new GameContext();
-            using (var w = new Wardrobe(game))
+            using (var w = new Wardrobe(owned))
             {
                 w.Unlock("floresta_helice");
                 w.Unlock("gelo_abafador");
                 w.Unlock("floresta_chapeu");
-                var screen = WardrobeScreen.Create(ui.transform);
+                var screen = ShopScreen.Create(game, new MemorySaveStore(), ui.transform);
                 // Prateleira com metade achada, para ver aceso e apagado lado a lado.
-                var belt = new ItemBelt(owned.Events);
+                var belt = owned.Items;
                 foreach (var item in game.Items.Registered) belt.Register(item, game.Items.IconOf(item));
                 foreach (var item in new[] { "jetpack", "magnet", SpringBootsTool.Name, UmbrellaTool.Name, SkateTool.Name }) belt.Give(item);
-                screen.Belt = belt;
-                screen.Show(w);
-                screen.SelectSlot(CosmeticSlot.Head);
+                screen.Show(0, StoryCatalog.Default, owned);
+                screen.SelectTab(CosmeticSlot.Head);
                 yield return null;
-                screen.FlipPage(1);
-                yield return null;
-                yield return null;
-                ShootCanvas(cam, screen.GetComponentInChildren<Canvas>(true), Path.Combine(dir, "guarda-roupa-cabeca-pagina2.ppm"));
-                screen.SelectSlot(CosmeticSlot.Back);
-                yield return null;
-                yield return null;
+                screen.ScrollTo(1f);
+                yield return new WaitForSeconds(0.4f);
+                ShootCanvas(cam, screen.GetComponentInChildren<Canvas>(true), Path.Combine(dir, "guarda-roupa-cabeca-fim.ppm"));
+                screen.SelectTab(CosmeticSlot.Back);
+                yield return new WaitForSeconds(0.4f);
                 ShootCanvas(cam, screen.GetComponentInChildren<Canvas>(true), Path.Combine(dir, "guarda-roupa-costas.ppm"));
                 screen.Hide();
             }

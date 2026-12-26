@@ -305,6 +305,17 @@
    "fotos": [],
    "observacao": "a causa era item ainda não achado; nenhum saiu do catálogo",
    "prova": null
+  },
+  {
+   "id": "guarda-roupa-e-lojinha-numa-tela",
+   "data": "2026-12-26",
+   "pedido": "Unificar guarda-roupa e lojinha numa tela só.",
+   "criterio": "Uma tela só, aberta pelo título, pelo mapa e pelo espelho: itens da criança (vestem ao toque), à venda com preço e compra ali mesmo, e os ainda escondidos com mundo e fase. Quem é achado e quem é comprado não muda, nem o que já está no save.",
+   "como": "foto+erick",
+   "regras": [],
+   "fotos": [],
+   "observacao": "itens de uso aparecem embaixo do robô só dentro da partida",
+   "prova": null
   }
  ]
 }

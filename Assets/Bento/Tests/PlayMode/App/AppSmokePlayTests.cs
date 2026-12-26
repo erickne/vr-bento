@@ -32,7 +32,7 @@ namespace Bento.Tests
                 app.Map.WardrobeButton.onClick.Invoke();
                 yield return null; yield return null;
                 Capture(app.Game.Camera.Camera, shotPath + ".wardrobe0.ppm");
-                app.WardrobeScreen.BackButton.onClick.Invoke();
+                app.Shop.BackButton.onClick.Invoke();
                 yield return null;
             }
             // BENTO_LEVEL serve só para fotografar outro nível; o teste em si vale para a floresta.
@@ -168,7 +168,7 @@ namespace Bento.Tests
                 app.Map.WardrobeButton.onClick.Invoke();
                 yield return null; yield return null;
                 Capture(game.Camera.Camera, shot + ".wardrobe.ppm");
-                app.WardrobeScreen.BackButton.onClick.Invoke();
+                app.Shop.BackButton.onClick.Invoke();
                 // As cenas da historinha fotografada (a nave do Bipe sem BENTO_STORY).
                 var info = StoryCatalog.Find(string.IsNullOrEmpty(story) ? StoryCatalog.Default : story);
                 app.Story.PlayIntro(info?.Intro, () => { });

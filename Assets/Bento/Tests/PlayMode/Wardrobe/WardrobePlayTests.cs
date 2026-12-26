@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Collections.Generic;
 using Bento.App;
 using Bento.Core;
@@ -104,12 +105,11 @@ namespace Bento.Tests
             using (var w = new Wardrobe(game))
             {
                 w.Unlock("nuvens_asas");
-                var screen = WardrobeScreen.Create(parent.transform);
-                screen.Show(w);
-                screen.SelectSlot(CosmeticSlot.Back);
+                var screen = ShopScreen.Create(game, new MemorySaveStore(), parent.transform);
+                screen.Show(0, StoryCatalog.Default, game);
+                screen.SelectTab(CosmeticSlot.Back);
                 yield return null;
-                var at = CosmeticCatalog.ForSlot(CosmeticSlot.Back).FindIndex(c => c.Id == "nuvens_asas");
-                screen.Tiles[at].onClick.Invoke();
+                screen.TileButton(screen.TileIds.ToList().IndexOf("nuvens_asas")).onClick.Invoke();
                 Assert.AreEqual("nuvens_asas", w.Worn(CosmeticSlot.Back));
                 Assert.Greater(screen.Avatar.BackAnchor.childCount, 0);
                 screen.Hide();
@@ -130,7 +130,7 @@ namespace Bento.Tests
         }
 
         [UnityTest]
-        public IEnumerator ScreenShows54TilesNineCountersAndTapsWearAndClear()
+        public IEnumerator ScreenShowsFoundForSaleAndHiddenItemsAndTapsWearAndClear()
         {
             var game = new GameContext();
             var parent = new GameObject("UiRoot");
@@ -138,38 +138,33 @@ namespace Bento.Tests
             using (var w = new Wardrobe(game))
             {
                 w.Unlock("floresta_chapeu");
-                var screen = WardrobeScreen.Create(parent.transform);
-                screen.Show(w);
+                var screen = ShopScreen.Create(game, new MemorySaveStore(), parent.transform);
+                screen.Show(0, StoryCatalog.Default, game);
                 yield return null;
-                Assert.AreEqual(9, screen.CounterCount);
                 var total = 0;
                 foreach (var slot in CosmeticSlot.All)
                 {
-                    screen.SelectSlot(slot);
+                    screen.SelectTab(slot);
                     yield return null;
-                    // Cartão 105: a cabeça (19 itens) e as costas (15) passaram de 12 e ganharam a segunda página.
-                    Assert.AreEqual(slot == CosmeticSlot.Head || slot == CosmeticSlot.Back ? 2 : 1, screen.PageCount, slot);
-                    total += screen.Tiles.Count;
-                    for (var page = 1; page < screen.PageCount; page++)
-                    {
-                        screen.FlipPage(1);
-                        yield return null;
-                        total += screen.Tiles.Count;
-                    }
+                    total += screen.TileCount;
+                    Assert.AreEqual(screen.TileCount, screen.ReachableCount, "a rolagem alcança a aba toda: " + slot);
                 }
-                Assert.AreEqual(54, total);
+                // Os 54 das fases e os 29 da lojinha; o prêmio da fase secreta só aparece depois de achado.
+                Assert.AreEqual(83, total);
 
-                screen.SelectSlot(CosmeticSlot.Head);
+                screen.SelectTab(CosmeticSlot.Head);
                 yield return null;
-                var ids = CosmeticCatalog.ForSlot(CosmeticSlot.Head);
-                var owned = ids.FindIndex(c => c.Id == "floresta_chapeu");
-                var missing = ids.FindIndex(c => c.Id == "caverna_capacete");
-                screen.Tiles[missing].onClick.Invoke();
+                var ids = screen.TileIds.ToList();
+                Assert.AreEqual("floresta_chapeu", ids[0], "o que já é da criança vem primeiro");
+                Assert.Less(ids.FindIndex(id => CosmeticCatalog.FindGood(id) != null), ids.IndexOf("caverna_capacete"), "à venda antes do escondido");
+
+                screen.TileButton(ids.IndexOf("caverna_capacete")).onClick.Invoke();
                 Assert.IsNull(w.Worn(CosmeticSlot.Head));
-                screen.Tiles[owned].onClick.Invoke();
+                Assert.IsFalse(screen.BuyButton.interactable, "o que se acha nas fases não se compra");
+                screen.TileButton(0).onClick.Invoke();
                 Assert.AreEqual("floresta_chapeu", w.Worn(CosmeticSlot.Head));
                 Assert.Greater(screen.Avatar.HeadAnchor.childCount, 0);
-                screen.Tiles[owned].onClick.Invoke();
+                screen.TileButton(0).onClick.Invoke();
                 Assert.IsNull(w.Worn(CosmeticSlot.Head));
                 screen.Hide();
             }
