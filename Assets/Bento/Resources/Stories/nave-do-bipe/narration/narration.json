@@ -97,11 +97,48 @@
     {"level": "vulcao-4", "kind": "outro", "text": "Você conseguiu! O Rei Magma esfriou, virou uma pedra quentinha e voltou a dormir. A fumaça sumiu, e o céu ficou azul!", "icons": ["star", "villain"]}
   ],
   "opening": [
-    {"clip": "abertura-1", "text": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.", "icons": ["robot", "star"]},
-    {"clip": "abertura-2", "text": "Mas uma fumaça escura agarrou a minha nave!", "icons": ["villain"]},
-    {"clip": "abertura-3", "text": "A nave caiu, e as engrenagens voaram pra todo lado!", "icons": ["gear"]},
-    {"clip": "abertura-4", "text": "Ai, ai, ai... que tombo!", "icons": ["ship"]},
-    {"clip": "abertura-5", "text": "Oi, parceiro! Olha aqui: sem as engrenagens, a nave não voa.", "icons": ["gear"]},
-    {"clip": "abertura-6", "text": "Você me ajuda a achar todas? Vamos por aqui!", "icons": ["gear", "star"]}
+    {"clip": "abertura-01-bipe", "speaker": "bipe", "shot": 1, "text": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.", "icons": ["robot", "star"]},
+    {"clip": "abertura-02-bipe", "speaker": "bipe", "shot": 2, "text": "Mas uma fumaça escura agarrou a minha nave!", "icons": ["villain"]},
+    {"clip": "abertura-03-bipe", "speaker": "bipe", "shot": 3, "text": "A nave caiu, e as engrenagens voaram pra todo lado!", "icons": ["gear"]},
+    {"clip": "abertura-04-bipe", "speaker": "bipe", "shot": 4, "text": "Ai, ai, ai... que tombo!", "icons": ["ship"]},
+    {"clip": "abertura-05-heroi", "speaker": "heroi", "shot": 5, "text": "Ei! Você está bem?", "icons": ["heart"]},
+    {"clip": "abertura-06-bipe", "speaker": "bipe", "shot": 5, "text": "Oi, parceiro! Sem as engrenagens, a nave não voa.", "icons": ["gear"]},
+    {"clip": "abertura-07-bipe", "speaker": "bipe", "shot": 6, "text": "Você me ajuda a achar todas?", "icons": ["gear", "star"]},
+    {"clip": "abertura-08-heroi", "speaker": "heroi", "shot": 6, "text": "Ajudo, sim! Vamos lá!", "icons": ["check"]}
+  ],
+  "films": [
+    {"id": "cap2", "level": "lago-2", "lines": [
+      {"clip": "cap2-01-bipe", "speaker": "bipe", "shot": 1, "text": "Tem alguém seguindo a gente. Eu vi um capuz roxo atrás daquela árvore...", "icons": ["eye", "villain"]},
+      {"clip": "cap2-02-heroi", "speaker": "heroi", "shot": 3, "text": "Eu fico de olho!", "icons": ["eye"]}
+    ]},
+    {"id": "cap3", "level": "deserto-1", "lines": [
+      {"clip": "cap3", "speaker": "bipe", "shot": 1, "text": "As pegadas da Turma do Capuz vão pra areia. Lá longe, a montanha de fogo solta fumaça. Segura o chapéu, que vai esquentar!", "icons": ["paw", "firestone"]}
+    ]},
+    {"id": "cap4", "level": "montanha-1", "lines": [
+      {"clip": "cap4", "speaker": "bipe", "shot": 1, "text": "Do deserto pra neve! Meu radar apita lá no alto da montanha. Vista o casaco, parceiro!", "icons": ["antenna", "flag"]}
+    ]},
+    {"id": "cap5", "level": "floresta-4", "lines": [
+      {"clip": "cap5", "speaker": "bipe", "shot": 1, "text": "Anoiteceu. O disco voador passou baixinho por cima das árvores e sumiu. Fique pertinho de mim, parceiro.", "icons": ["saucer", "heart"]}
+    ]},
+    {"id": "cap6", "level": "floresta-5", "lines": [
+      {"clip": "cap6", "speaker": "bipe", "shot": 1, "text": "Agora a gente tem amigos! Falta ficar forte pra enfrentar o vulcão. Vamos pras minhas oficinas!", "icons": ["friends", "firestone", "gear"]}
+    ]},
+    {"id": "cap7", "level": "floresta-6", "lines": [
+      {"clip": "cap7-01-bipe", "speaker": "bipe", "shot": 2, "text": "Ai, minha antena... Caímos longe, muito longe. Olha o tamanho dessas árvores!", "icons": ["antenna", "ship"]},
+      {"clip": "cap7-02-heroi", "speaker": "heroi", "shot": 3, "text": "A gente já fez isso uma vez. Faz de novo!", "icons": ["gear"]},
+      {"clip": "cap7-03-bipe", "speaker": "bipe", "shot": 3, "text": "Vamos, parceiro!", "icons": ["star"]}
+    ]},
+    {"id": "cap8", "level": "nuvens-4", "lines": [
+      {"clip": "cap8-01-bipe", "speaker": "bipe", "shot": 2, "text": "Faltam poucas engrenagens, e todas estão com o Rei Magma. Chegou a hora. Eu não saio do seu lado.", "icons": ["gear", "villain", "heart"]},
+      {"clip": "cap8-02-heroi", "speaker": "heroi", "shot": 3, "text": "Nem eu do seu!", "icons": ["heart"]}
+    ]},
+    {"id": "final", "level": "", "lines": [
+      {"clip": "final-01-bipe", "speaker": "bipe", "shot": 1, "text": "A nave está inteira! E todos os amigos vieram dar tchau.", "icons": ["ship", "friends"]},
+      {"clip": "final-02-zuca", "speaker": "zuca", "shot": 2, "text": "Volta pra gente apostar corrida!", "icons": ["speed"]},
+      {"clip": "final-03-ferrugem", "speaker": "ferrugem", "shot": 2, "text": "Obrigado pela gota de óleo.", "icons": ["heart"]},
+      {"clip": "final-04-capuz", "speaker": "capuz", "shot": 2, "text": "Tchau! A gente não rouba mais!", "icons": ["heart"]},
+      {"clip": "final-05-bipe", "speaker": "bipe", "shot": 3, "text": "Três, dois, um... decolar!", "icons": ["ship"]},
+      {"clip": "final-06-heroi", "speaker": "heroi", "shot": 4, "text": "Vamos pra sua casa, Bipe!", "icons": ["home"]}
+    ]}
   ]
 }

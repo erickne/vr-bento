@@ -84,6 +84,7 @@ namespace Bento.App
         private PadCalibration _padCalibration;
         private StoryCard _storyCard;
         private OpeningFilm _opening;
+        private StoryFilm _films;
         private Wardrobe _wardrobe;
         private FxDirector _fx;
         private TutorialCoach _coach;
@@ -106,6 +107,8 @@ namespace Bento.App
         public StoryCard Story => _storyCard;
         /// <summary>A abertura em 3D da jornada (cartão 121).</summary>
         public OpeningFilm Opening => _opening;
+        /// <summary>Os filmes de capítulo e do final em 3D (para testes).</summary>
+        public StoryFilm Films => _films;
         public Wardrobe Wardrobe => _wardrobe;
         public WardrobeScreen WardrobeScreen => _wardrobeScreen;
         /// <summary>A lojinha da tela inicial.</summary>
@@ -207,8 +210,13 @@ namespace Bento.App
             _opening = OpeningFilm.Create(Game, transform, _bipe);
             _opening.ClipLoader = path => _cutscene.ClipLoader?.Invoke(path);
             _opening.Volume = ParentsPanel.SavedSfx;
-            _narration.OtherVoiceBusy = () => _voice.Busy || _cutscene.Busy || _opening.Playing;
-            _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy || _opening.Playing;
+            _films = StoryFilm.Create(Game, transform, _bipe);
+            _films.ClipLoader = path => _cutscene.ClipLoader?.Invoke(path);
+            _films.Volume = ParentsPanel.SavedSfx;
+            _narration.OtherVoiceBusy = () => _voice.Busy || _cutscene.Busy || _opening.Playing || _films.Playing;
+            _voice.Hush = () => _narration.Busy || _narration.HasQueued || _cutscene.Busy || _opening.Playing || _films.Playing;
+            // As cenas da fase esperam a abertura e os filmes de capítulo acabarem (a de começo de missão viria junto).
+            _cutscene.Held = () => _opening.Playing || _films.Playing;
             _narration.UseStory(_story);
             _cutscene.UseStory(_story);
             _fx = FxDirector.Create(Game, transform);
@@ -407,15 +415,15 @@ namespace Bento.App
             }
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             // Entrada de chefão: some o HUD e os botões do toque (fica só a pausa e o convite); volta no "vai" e se a cena abortar.
-            var cinema = _cutscene.CustomPlaying && !_cutscene.Returning || _opening.Playing;
+            var cinema = _cutscene.CustomPlaying && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
             if (_hud != null) _hud.Cinema = cinema;
             if (_touch != null) _touch.Cinema = cinema;
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
             if (_touch != null) _touch.ShowInteract = !_title.Visible && !_map.Visible && Interactables.AnyNear(Game);
             // O tempo de jogo conta só dentro de uma fase.
             // A música e o ambiente abaixam enquanto o Bipe fala.
-            _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking;
-            _bipe.Talking = _narration.Busy || _cutscene.Talking || _opening.Talking;
+            _audio.Duck = _voice.Busy || _narration.Busy || _cutscene.Talking || _opening.Talking || _films.Talking;
+            _bipe.Talking = _narration.Busy || _cutscene.Talking || _opening.BipeTalking || _films.BipeTalking;
             var icon = _narration.CurrentIcon;
             if (icon != _narrationIcon)
             {
@@ -436,6 +444,7 @@ namespace Bento.App
             _narration.StopAll();
             _cutscene.Clear();
             _opening.Stop();
+            _films.Stop();
             _pause.Close();
             _map.Hide();
             _friends.End();
@@ -516,7 +525,7 @@ namespace Bento.App
         // Volume dos efeitos e das vozes juntos (o controle dos pais e o botão de som da pausa usam o mesmo caminho).
         private void ApplySfx(float v)
         {
-            _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; _cutscene.Volume = v; _opening.Volume = v;
+            _audio.SfxVolume = v; _voice.Volume = v; _narration.Volume = v; _cutscene.Volume = v; _opening.Volume = v; _films.Volume = v;
         }
 
         // "Recomeçar" da pausa: volta ao último ponto salvo sem perder coração (não é queda).
@@ -572,6 +581,7 @@ namespace Bento.App
         {
             _narration.StopAll();
             _cutscene.Clear();
+            _films.Stop();
             Game.Player.Frozen = true;
             _hud.SetVisible(false);
             _friends.Bridge?.UnbindLevel();
@@ -684,7 +694,43 @@ namespace Bento.App
             // A abertura passa antes de tudo; o tutorial espera ela acabar. Vista de novo pelo título, volta para o título.
             // A fala do começo da fase repetiria o filme e seguraria a criança parada logo depois dele: o filme a substitui.
             if (film && _opening.Play(_story, _narration.Book.opening, () => { if (replay) Game.TransitForce(TransitionKind.Cut, ShowTitle); else { _narration.Silence(Narration.ClipName(levelId, Narration.Intro)); StartCoach(levelId); } })) return;
+            // Cartão 126: a primeira fase de cada capítulo abre com o filme dele, uma vez por perfil (a fala da fase vem depois).
+            if (!film && ChapterFilm(levelId)) return;
             StartCoach(levelId);
+        }
+
+        // O filme do capítulo que esta fase abre, se ainda não foi visto e a fase ainda não foi terminada.
+        // Visto só quando acaba ou é pulado; sem roteiro, sem nave ou com erro, a fase segue sem ele.
+        private bool ChapterFilm(string levelId)
+        {
+            var def = _narration.Book.FilmAt(levelId);
+            if (def == null || _save == null || _save.HasSeen(def.id) || _done.Contains(levelId)) return false;
+            return PlayFilm(def, null);
+        }
+
+        // Passa um filme de história; done roda depois de marcado como visto (também quando pulado).
+        private bool PlayFilm(NarrationFilm def, System.Action done)
+        {
+            var script = StoryFilms.Script(def.id);
+            if (script == null) return false;
+            var id = def.id;
+            return _films.Play(_story, def, script, () => { _save?.MarkSeen(id); done?.Invoke(); });
+        }
+
+        /// <summary>Passa de novo um filme de história já visto (cinema do título); done volta para o título.</summary>
+        public bool ReplayFilm(string id, System.Action done)
+        {
+            var def = _narration.Book.Film(id);
+            if (def == null || StoryFilms.Script(id) == null) return false;
+            var level = string.IsNullOrEmpty(def.level) ? _levels[_levels.Length - 1] : def.level;
+            _map.Hide();
+            _hud.SetVisible(true);
+            _wardrobe.Apply(_motor.Avatar);
+            Open(level, null);
+            Game.Player.Frozen = false;
+            if (PlayFilm(def, done)) return true;
+            done?.Invoke();
+            return false;
         }
 
         // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
@@ -880,6 +926,9 @@ namespace Bento.App
             {
                 Game.Player.Frozen = true;
                 _hud.SetVisible(false);
+                // Cartão 126: o final em 3D na própria fase (a nave consertada, os amigos, a decolagem); sem ele, o cartão desenhado.
+                var final = _narration.Book.Film(StoryFilms.Final);
+                if (final != null && PlayFilm(final, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)))) return;
                 _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)));
             });
         }

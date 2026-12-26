@@ -202,6 +202,8 @@ namespace Bento.Core
         public Action<string> MarkSeen { get; set; }
         /// <summary>Outra voz falando agora: a cena espera ela acabar (até WaitVoiceMaxSeconds).</summary>
         public Func<bool> VoiceBusy { get; set; }
+        /// <summary>Outro filme (abertura, capítulo) passando: a fila espera inteira, sem limite de tempo.</summary>
+        public Func<bool> Held { get; set; }
         /// <summary>Onde o Bipe está (alvo "bipe").</summary>
         public Func<Transform> Bipe { get; set; }
         /// <summary>Manda o Bipe para um lugar olhando para outro; (null, null) devolve ele à criança.</summary>
@@ -445,6 +447,7 @@ namespace Bento.Core
             if (_def == null)
             {
                 if (_queue.Count == 0 || _entering) return;
+                if (Held != null && Held()) return;
                 var dt = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
                 _queueDelay[0] -= dt;
                 if (_queueDelay[0] > 0f) return;
