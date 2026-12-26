@@ -207,7 +207,7 @@
    "fotos": [
     "cena-entre-fases-abertura@*"
    ],
-   "observacao": "medidas do robô: pes-parados-* (oscilação até 0,02 m em 90 quadros) e pes-sem-afundar-* (até 0,06 m)",
+   "observacao": "medidas do robô: pes-parados-* e pes-sem-afundar-* no jogo (reprovam) e na abertura e nas cenas (pes-cena: AVISO, sem reprovar até calibrar)",
    "prova": null
   },
   {
@@ -272,7 +272,8 @@
    "como": "foto",
    "regras": [],
    "fotos": [
-    "cena-entre-fases@*"
+    "cena-entre-fases@*",
+    "cena-com-fala-*@*"
    ],
    "observacao": "",
    "prova": null

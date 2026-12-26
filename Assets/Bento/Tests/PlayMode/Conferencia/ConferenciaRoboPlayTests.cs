@@ -30,6 +30,8 @@ namespace Bento.Tests
         private const float ArrowDistanceM = 8f;
         private const float SolidReachM = 40f;         // só vale objeto a esta distância da criança
         private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        private const float OpeningSampleS = 6f;       // quanto do filme de abertura o robô observa para medir os pés
+        private bool _openShot;                        // a foto de 3 s do filme já saiu nesta fase
         private const int FeetFrames = 90;               // quadros olhando os pés parados
         private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
         private const float SolidMinHeightM = 0.8f, SolidMaxHeightM = 30f, SolidMinWidthM = 0.6f;   // o que parece sólido
@@ -83,6 +85,7 @@ namespace Bento.Tests
                 foreach (var e in _errors.Take(8)) log.AppendLine("  " + e);
                 log.AppendLine("quadros lentos (> " + SlowFrameS + " s): " + _slowFrames + ", pior " + _worstFrame.ToString("0.00") + " s");
                 log.AppendLine("sons tocados: " + string.Join(",", _sounds.GroupBy(s => s).Select(g => g.Key + "x" + g.Count())));
+                log.AppendLine("quem falava nas cenas: " + string.Join(",", _talkers));
                 log.AppendLine("falas carregadas: " + string.Join(",", _voices.Distinct()));
                 File.WriteAllText(Path.Combine(_dir, "robo-registro.txt"), log.ToString());
             }
@@ -96,6 +99,41 @@ namespace Bento.Tests
         private void Metric(string kind, string level, string what, bool ok, string detail)
             => _metrics.Add("{\"tela\":\"" + _screen + "\",\"tipo\":\"" + kind + "\",\"fase\":\"" + level + "\",\"o_que\":\"" + what + "\",\"ok\":" + (ok ? "true" : "false")
                             + ",\"detalhe\":\"" + detail.Replace("\"", "'") + "\"}");
+
+        // Medida nova ainda sem calibrar: entra como aviso (aparece na conferência, não reprova).
+        private void Warn(string kind, string level, string what, bool ok, string detail)
+            => _metrics.Add("{\"tela\":\"" + _screen + "\",\"tipo\":\"" + kind + "\",\"fase\":\"" + level + "\",\"o_que\":\"" + what + "\",\"ok\":" + (ok ? "true" : "false")
+                            + ",\"aviso\":true,\"detalhe\":\"" + detail.Replace("\"", "'") + "\"}");
+
+        /// <summary>Pés de um robô numa cena: quanto a sola oscila entre quadros com o robô parado e quão fundo afunda.</summary>
+        private sealed class FeetStat { public Vector3 LastRoot; public float LastSole = float.NaN, Jitter, MinGap = float.MaxValue; public int Frames; }
+
+        private static void SampleFeet(Dictionary<PlayerAvatar, FeetStat> stats)
+        {
+            foreach (var a in UnityEngine.Object.FindObjectsByType<PlayerAvatar>(FindObjectsSortMode.None))
+            {
+                if (!a.isActiveAndEnabled || !a.ShownInWorld) continue;
+                if (!stats.TryGetValue(a, out var st)) stats[a] = st = new FeetStat { LastRoot = a.transform.position };
+                var parts = BodyRenderers(a.transform);
+                if (parts.Length == 0) continue;
+                var sole = parts.Min(r => r.bounds.min.y);
+                var still = (a.transform.position - st.LastRoot).sqrMagnitude < 0.005f * 0.005f;
+                if (still && !float.IsNaN(st.LastSole)) st.Jitter = Mathf.Max(st.Jitter, Mathf.Abs(sole - st.LastSole));
+                var gap = SoleGap(a.transform);
+                if (!float.IsNaN(gap)) st.MinGap = Mathf.Min(st.MinGap, gap);
+                st.LastRoot = a.transform.position; st.LastSole = sole; st.Frames++;
+            }
+        }
+
+        private void ReportFeet(Dictionary<PlayerAvatar, FeetStat> stats, string level, string scene)
+        {
+            foreach (var kv in stats)
+            {
+                if (kv.Value.Frames < 20) continue;
+                Warn("pes-cena", level, "pes-parados-" + scene, kv.Value.Jitter <= FeetShakeMaxM, "oscila " + kv.Value.Jitter.ToString("0.000") + " m com o robô parado, em " + kv.Value.Frames + " quadros");
+                if (kv.Value.MinGap < float.MaxValue) Warn("pes-cena", level, "pes-sem-afundar-" + scene, kv.Value.MinGap >= -FeetSinkMaxM, "sola " + kv.Value.MinGap.ToString("0.000") + " m do chão");
+            }
+        }
 
         private void Shot(Camera camera, string point, string level)
         {
@@ -177,9 +215,10 @@ namespace Bento.Tests
             // O filme de abertura toca na primeira fase: uma foto dele (pés dos robôs, palco) e segue para o jogo.
             if (app.Opening != null && app.Opening.Playing)
             {
-                var o0 = Time.time;
-                while (app.Opening.Playing && Time.time < o0 + 3f) { yield return null; Track(); }
-                if (app.Opening.Playing) { Shot(game.Camera.Camera, "cena-entre-fases-abertura", level); app.Opening.Stop(); }
+                _openShot = false; var o0 = Time.time; var openFeet = new Dictionary<PlayerAvatar, FeetStat>();
+                while (app.Opening.Playing && Time.time < o0 + OpeningSampleS) { yield return null; Track(); SampleFeet(openFeet); if (Time.time > o0 + 3f && !_openShot) { _openShot = true; Shot(game.Camera.Camera, "cena-entre-fases-abertura", level); } }
+                ReportFeet(openFeet, level, "abertura");
+                if (app.Opening.Playing) app.Opening.Stop();
                 yield return Frames(30);
             }
             yield return Explain(game, level, "inicio");
@@ -237,17 +276,22 @@ namespace Bento.Tests
             var intro = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault(c => c.IntroPending);
             if (intro == null) yield break;
             var kind = intro.Goal.Split(':')[0];
+            var sceneFeet = new Dictionary<PlayerAvatar, FeetStat>(); var talkShot = false;
             var t0 = Time.time; var began = -1f; var voicesBefore = _voices.Count(v => v.StartsWith("missao-"));
             while (intro != null && intro.IntroPending && Time.time < t0 + 40f)
             {
                 if (began < 0 && intro.Intro != null && intro.Intro.Began) began = Time.time;
                 if (began >= 0 && Time.time > began + 2f && !_explained.Contains(level + tag)) { _explained.Add(level + tag); Shot(game.Camera.Camera, "missao-explicacao-" + kind, level); }
                 yield return null; Track();
+                if (began >= 0) SampleFeet(sceneFeet);
+                if (!talkShot && game.Cutscenes.Talking && !string.IsNullOrEmpty(game.Cutscenes.Speaker)) { talkShot = true; Shot(game.Camera.Camera, "cena-com-fala-" + kind, level); _talkers.Add(kind + ":" + game.Cutscenes.Speaker); }
             }
+            ReportFeet(sceneFeet, level, "cena-" + kind);
             var spoke = _voices.Count(v => v.StartsWith("missao-")) > voicesBefore || _voices.Skip(_levelVoiceMark).Any(v => v.StartsWith("missao-" + kind + "-"));
             Metric("voz", level, "voz-da-missao-" + kind, spoke, spoke ? "fala tocou antes do jogo" : "NENHUMA fala missao-* tocou durante a cena (cena " + (began >= 0 ? "durou " + (Time.time - began).ToString("0.0") + " s" : "não começou") + ")");
         }
 
+        private readonly List<string> _talkers = new List<string>();   // quem falava em cada cena fotografada, para o registro
         private readonly HashSet<string> _explained = new HashSet<string>();
 
         private static void Publish(GameContext game, string goal, int count)

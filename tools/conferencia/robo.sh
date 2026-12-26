@@ -32,9 +32,11 @@ cp "$OUT/robo-registro.txt" "$RES/robo-registro.txt"
 python3 - "$OUT/medidas.jsonl" <<'PY'
 import json, sys
 ms = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
-ruins = [m for m in ms if not m["ok"]]
+avisos = [m for m in ms if not m["ok"] and m.get("aviso")]
+ruins = [m for m in ms if not m["ok"] and not m.get("aviso")]
+for m in avisos: print("AVISO     robô: %s %s %s@%s: %s" % (m["tela"], m["tipo"], m["o_que"], m["fase"], m["detalhe"]))
 for m in ruins: print("FALHA     robô: %s %s %s@%s: %s" % (m["tela"], m["tipo"], m["o_que"], m["fase"], m["detalhe"]))
-print("%s         robô: %d medidas, %d falhas" % ("FALHA" if ruins else "OK", len(ms), len(ruins)))
+print("%s         robô: %d medidas, %d falhas, %d avisos" % ("FALHA" if ruins else "OK", len(ms), len(ruins), len(avisos)))
 sys.exit(1 if ruins else 0)
 PY
 RC=$?; echo "robô levou $(( $(date +%s) - T0 )) s"; exit $RC
