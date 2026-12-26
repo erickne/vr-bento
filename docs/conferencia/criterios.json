@@ -1,0 +1,291 @@
+{
+ "_comentario": "Um item por pedido. como: regra (script lê JSON/código), medida (o robô mede), foto (o revisor olha), registro (log do jogo), erick (só ele). prova: última verificação gravada por tools/conferir.sh.",
+ "pedidos": [
+  {
+   "id": "corrida-so-na-quinta",
+   "data": "2026-12-26",
+   "pedido": "A corrida não pode estar na primeira fase; a primeira ensina andar, pular e correr com calma, e a corrida só aparece na quinta fase (pantano-1).",
+   "criterio": "floresta-1 não tem missão especial nem relógio; a corrida existe em pantano-1 e a floresta-1 pede só andar, pular e correr (tutorial).",
+   "como": "regra+foto",
+   "regras": [
+    "primeira-fase-sem-especial-nem-relogio"
+   ],
+   "fotos": [
+    "inicio@floresta-1",
+    "missao-explicacao@pantano-1"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "missao-com-voz",
+   "data": "2026-12-26",
+   "pedido": "Toda missão especial tem a voz do Bipe explicando antes de começar, e nenhuma começa antes da explicação.",
+   "criterio": "Cada tipo de missão usado numa fase tem cena de apresentação, o áudio missao-<tipo>-N existe e toca durante a cena; o jogador só recebe o controle depois.",
+   "como": "regra+foto",
+   "regras": [
+    "voz-antes-da-missao",
+    "um-tipo-novo-por-fase"
+   ],
+   "fotos": [
+    "missao-explicacao@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "seta-nao-atravessa-robo",
+   "data": "2026-12-26",
+   "pedido": "Em terceira pessoa, a seta amarela de direção não pode atravessar o robô quando a câmera está atrás dele.",
+   "criterio": "Nas 8 direções de movimento com a câmera atrás, a seta fica acima da cabeça do robô e nenhuma parte dela entra no corpo.",
+   "como": "medida+foto",
+   "regras": [
+    "seta-sobre-o-robo"
+   ],
+   "fotos": [
+    "seta@8-direcoes"
+   ],
+   "observacao": "voltou com defeito: a seta já tinha sido subida antes",
+   "prova": null
+  },
+  {
+   "id": "seta-amarela-alta",
+   "data": "2026-12-26",
+   "pedido": "A seta amarela deve ficar mais alta; a seta verde foi removida.",
+   "criterio": "A seta amarela fica acima da cabeça; não existe seta verde na tela.",
+   "como": "foto",
+   "regras": [],
+   "fotos": [
+    "inicio@floresta-1"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "troca-de-tela-muda",
+   "data": "2026-12-26",
+   "pedido": "A troca de tela não toca som nenhum.",
+   "criterio": "Nenhum som é tocado entre o começo e o fim de uma troca de tela (código e registro do jogo).",
+   "como": "regra+registro",
+   "regras": [
+    "troca-de-tela-muda"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "sem-chiado",
+   "data": "2026-12-26",
+   "pedido": "Sem chiado em água, vento, passos e fogo.",
+   "criterio": "Nenhum áudio dos arquivos mudados tem ruído de banda larga acima do limite.",
+   "como": "regra",
+   "regras": [
+    "sem-chiado"
+   ],
+   "fotos": [],
+   "observacao": "só mede arquivos; sons montados em código entram quando o robô gravar os sons tocados",
+   "prova": null
+  },
+  {
+   "id": "pulo-no-A",
+   "data": "2026-12-26",
+   "pedido": "O pulo fica no botão A.",
+   "criterio": "O joystick liga o pulo só ao botão A (e confirma nos menus).",
+   "como": "regra",
+   "regras": [
+    "pulo-no-A"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "oculos-nao-abre-sozinho",
+   "data": "2026-12-26",
+   "pedido": "O modo óculos nunca liga sozinho.",
+   "criterio": "Só o adulto escolhendo (painel dos pais ou botão da tela inicial) liga o óculos; a vista padrão é a tela.",
+   "como": "regra",
+   "regras": [
+    "oculos-nunca-abre-sozinho"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "agua-mata",
+   "data": "2026-12-26",
+   "pedido": "Cair na água manda a criança de volta ao último ponto seguro.",
+   "criterio": "O guarda da água existe e chama Respawn; fases com água usam o guarda.",
+   "como": "regra",
+   "regras": [
+    "agua-mata"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "objeto-solido",
+   "data": "2026-12-26",
+   "pedido": "Objeto sólido tem colisão: a criança não atravessa.",
+   "criterio": "Em cada fase percorrida, o robô não entra em objetos sólidos.",
+   "como": "medida",
+   "regras": [
+    "objeto-solido-tem-colisao"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "save-antigo",
+   "data": "2026-12-26",
+   "pedido": "O progresso antigo do iPad continua valendo.",
+   "criterio": "Ids e passos das missões continuam iguais ao baseline, ou a mudança está declarada em save-migracoes.json.",
+   "como": "regra",
+   "regras": [
+    "save-antigo-valido"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "id-do-app",
+   "data": "2026-12-26",
+   "pedido": "O app usa o id br.com.erickne.vrbento fora do build da loja.",
+   "criterio": "ProjectSettings tem esse id nos dois sistemas.",
+   "como": "regra",
+   "regras": [
+    "id-do-app"
+   ],
+   "fotos": [],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "seis-tipos-de-missao",
+   "data": "2026-12-26",
+   "pedido": "Seis tipos de missão nas dez primeiras fases: corrida, perseguição, fuga, defesa, alvos, resgate.",
+   "criterio": "Cada tipo aparece em alguma das dez primeiras fases, no máximo um tipo novo por fase.",
+   "como": "regra+foto",
+   "regras": [
+    "um-tipo-novo-por-fase"
+   ],
+   "fotos": [
+    "missao-meio@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "tremido-abertura",
+   "data": "2026-12-26",
+   "pedido": "Sem tremido na cena de abertura, principalmente nos pés dos robôs.",
+   "criterio": "Os pés dos robôs não mexem de um quadro para o outro sem o robô se mexer, e não afundam no chão.",
+   "como": "medida+foto",
+   "regras": [
+    "pes-parados"
+   ],
+   "fotos": [
+    "cena-entre-fases@abertura"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "hud-visivel-em-cena",
+   "data": "2026-12-26",
+   "pedido": "Nas cenas o HUD fica escondido; no jogo, visível.",
+   "criterio": "Nenhum elemento do HUD aparece durante cena; todos aparecem no jogo.",
+   "como": "medida+foto",
+   "regras": [
+    "hud-em-cena"
+   ],
+   "fotos": [
+    "cena-entre-fases@*",
+    "inicio@floresta-1"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "texto-cortado",
+   "data": "2026-12-26",
+   "pedido": "Nenhum texto ou ícone cortado nas telas, no iPad (4:3) e no iPhone (tela larga).",
+   "criterio": "Nenhum elemento passa da borda da tela nas fotos das telas.",
+   "como": "medida+foto",
+   "regras": [
+    "texto-cortado"
+   ],
+   "fotos": [
+    "tela-inicial@*",
+    "escolha@*",
+    "dificuldade@*",
+    "configuracoes@*",
+    "loja@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "telas-novas",
+   "data": "2026-12-26",
+   "pedido": "Telas novas: inicial limpa, dificuldade depois do personagem com nome, escolha da história com nome, bonecos da Viagem ao espaço com o corpo do jogo, configurações refeitas.",
+   "criterio": "As fotos das telas mostram esses elementos, na ordem pedida.",
+   "como": "foto+erick",
+   "regras": [],
+   "fotos": [
+    "tela-inicial@*",
+    "escolha@*",
+    "dificuldade@*",
+    "configuracoes@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "cenas-entre-fases",
+   "data": "2026-12-26",
+   "pedido": "54 cenas entre fases, vozes com a câmera em quem fala, atores no chão e em fila, palco sem paredão nos finais.",
+   "criterio": "Cada cena tem fotos com o falante enquadrado, os atores no chão e sem parede no fundo.",
+   "como": "foto",
+   "regras": [],
+   "fotos": [
+    "cena-entre-fases@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "superficies-piscando",
+   "data": "2026-12-26",
+   "pedido": "Sem superfícies piscando (cinza e verde) na passagem do portão e em outros lugares.",
+   "criterio": "Duas fotos seguidas parado no mesmo lugar são iguais, fora o que se mexe de propósito.",
+   "como": "medida+foto",
+   "regras": [
+    "quadros-estaveis"
+   ],
+   "fotos": [
+    "inicio@*"
+   ],
+   "observacao": "",
+   "prova": null
+  },
+  {
+   "id": "coracao-e-voz-nova",
+   "data": "2026-12-26",
+   "pedido": "Coração do HUD refeito, voz nova do Bipe, Bipe sem repetir 'vamos lá', fala do pulo duplo sem repetir.",
+   "criterio": "Coração visível nas fotos do HUD; sons tocados não repetem a mesma fala em sequência.",
+   "como": "foto+registro+erick",
+   "regras": [],
+   "fotos": [
+    "inicio@floresta-1"
+   ],
+   "observacao": "o julgamento da voz continua com o Erick",
+   "prova": null
+  }
+ ]
+}
