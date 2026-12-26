@@ -412,6 +412,14 @@
    "z": 19.2,
    "yaw": 0,
    "args": "id=pantano_vagalume"
+  },
+  {
+   "type": "race",
+   "x": -44.0,
+   "y": 0.0,
+   "z": -29.0,
+   "yaw": 0.0,
+   "args": "id=brejo;time=20;rings=0,0|7,-4|14,-2|10,4|6,10"
   }
  ],
  "missions": [
@@ -419,9 +427,9 @@
    "id": "porcas",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 4,
-     "icon": "nut"
+     "goal": "race:brejo",
+     "count": 1,
+     "icon": "race"
     }
    ]
   },
