@@ -286,6 +286,17 @@
    ],
    "observacao": "o julgamento da voz continua com o Erick",
    "prova": null
+  },
+  {
+   "id": "guarda-roupa-todos-os-itens",
+   "data": "2026-12-26",
+   "pedido": "O guarda-roupa parece ter poucos itens; já teve muito mais.",
+   "criterio": "O guarda-roupa mostra todos os itens da historinha, sem preto; o bloqueado mostra o ícone do mundo e o número da fase onde está escondido.",
+   "como": "foto+erick",
+   "regras": [],
+   "fotos": [],
+   "observacao": "a causa era item ainda não achado; nenhum saiu do catálogo",
+   "prova": null
   }
  ]
 }

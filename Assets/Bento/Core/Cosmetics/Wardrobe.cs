@@ -49,6 +49,36 @@ namespace Bento.Core
             }
         }
 
+        private System.Collections.Generic.Dictionary<string, int> _hidden;
+        private string _hiddenStory;
+
+        /// <summary>O número (o do mapa) da fase da historinha que esconde o item; 0 se nenhuma esconde.</summary>
+        public int LevelNumber(string id)
+        {
+            if (_hidden == null || _hiddenStory != Story)
+            {
+                // Lê as fases uma vez por historinha: o próprio nível diz o que esconde, sem tabela à parte.
+                _hidden = new System.Collections.Generic.Dictionary<string, int>();
+                _hiddenStory = Story;
+                var levels = LevelLoader.Levels(Story);
+                for (var i = 0; i < levels.Length; i++)
+                {
+                    var def = LevelLoader.Load(Story, levels[i]);
+                    if (def == null) continue;
+                    foreach (var l in def.legend) Note(l.type, l.args, i + 1);
+                    foreach (var e in def.entities) Note(e.type, e.args, i + 1);
+                }
+            }
+            return id != null && _hidden.TryGetValue(id, out var n) ? n : 0;
+        }
+
+        private void Note(string type, string args, int number)
+        {
+            if (type != "secret") return;
+            var id = new Params(args).GetString("id", "");
+            if (id != "") _hidden[id] = number;
+        }
+
         /// <summary>Os mundos da historinha, na ordem dos contadores.</summary>
         public string[] Worlds => CosmeticCatalog.Worlds(Story);
 
