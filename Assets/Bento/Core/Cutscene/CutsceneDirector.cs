@@ -81,7 +81,6 @@ namespace Bento.Core
         // Acabamento de cinema
         private const float DriftPosM = 0.05f;            // a câmera flutua um tico, como na mão
         private const float DriftTurnDeg = 0.35f;
-        private const float CutWhooshVolume = 0.16f;      // a troca de tomada faz um sopro baixinho
         private const float LandVolume = 0.25f;
         private const float EmoteVolume = 0.35f;
         private const float DustEverySeconds = 0.22f;     // poeirinha atrás de quem anda no chão
@@ -732,7 +731,7 @@ namespace Bento.Core
         {
             _shotFrom = _pose;
             _shot++;
-            if (_shot > 0) Sfx(Cue.Whoosh, CutWhooshVolume);
+            // a troca de tomada fica muda (cartão 124): o sopro de ar que tocava aqui era o chiado da cena
             var shot = CurrentShot();
             _shotFallback = shot == null || !Resolve(shot.target, out _shotPoint, out _shotTarget);
             if (_shotFallback)

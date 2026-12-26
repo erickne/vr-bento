@@ -16,7 +16,6 @@ namespace Bento.Core
         /// <summary>Taxa das camadas em tempo de jogo: metade da dos efeitos (fundo não precisa de agudo fino; metade da memória).</summary>
         public const int LayerRate = Synth.SampleRate / 2;
         private const float EdgeFadeSeconds = 0.02f;   // laço antigo: amostra zero nas pontas
-        private const float SeamSeconds = 0.5f;         // camadas: meio segundo de emenda cruzada
         /// <summary>Corte (Hz) do passa-alta de toda camada: o alto-falante do iPad não toca grave, devolve só "brrr".</summary>
         public const float LayerHighPassHz = 80f;
         /// <summary>Volume médio (RMS, 0 a 1) máximo de uma camada: o pico fixo deixava as de grave contínuo bem mais altas que o resto.</summary>
@@ -41,22 +40,23 @@ namespace Bento.Core
 
         private static Layer L(string n, float g) => new Layer(n, g);
 
-        // Camadas de cada lugar: claro e brincalhão na floresta/lago/nuvens/doce; ventoso e vazio no alto, deserto e gelo;
-        // eco, grave e um tiquinho misterioso (nunca de dar medo) em caverna, vulcão, pântano e noite.
+        // Camadas de cada lugar (cartão 124): NENHUMA é ruído. Vento, água corrente, areia e insetos viravam chiado no iPad e
+        // saíram; ficam só detalhes de tom, esparsos e baixinhos (passarinho, sininho, plim de água, sapo, grilo, gota).
+        // Lugar que sobra quase mudo (deserto, gelo) tem só a música e um detalhe raro.
         private static readonly Dictionary<string, Layer[]> Places = new Dictionary<string, Layer[]>
         {
-            { "forest", new[] { L("wind", 0.45f), L("birds", 0.8f), L("insects", 0.3f) } },
-            { "lake", new[] { L("wind", 0.35f), L("water", 0.9f), L("birds", 0.4f) } },
-            { "clouds", new[] { L("wind", 0.7f), L("bells", 0.55f), L("birds", 0.2f) } },
-            { "candy", new[] { L("bells", 0.7f), L("birds", 0.5f), L("wind", 0.25f) } },
-            { "mountain", new[] { L("gust", 0.85f), L("wind", 0.5f), L("birds", 0.15f) } },
-            { "desert", new[] { L("wind", 0.6f), L("sand", 0.7f), L("gust", 0.25f) } },
-            { "mars", new[] { L("sand", 0.6f), L("gust", 0.4f), L("blips", 0.3f) } },
-            { "ice", new[] { L("icewind", 0.7f), L("wind", 0.6f), L("icecrack", 0.5f) } },
-            { "night", new[] { L("crickets", 0.8f), L("owls", 0.55f), L("wind", 0.25f) } },
-            { "swamp", new[] { L("frogs", 0.8f), L("mud", 0.5f), L("crickets", 0.35f), L("wind", 0.15f) } },
+            { "forest", new[] { L("birds", 0.8f), L("pluck", 0.2f) } },
+            { "lake", new[] { L("plinks", 0.8f), L("birds", 0.4f) } },
+            { "clouds", new[] { L("bells", 0.55f), L("birds", 0.2f) } },
+            { "candy", new[] { L("bells", 0.7f), L("birds", 0.5f) } },
+            { "mountain", new[] { L("birds", 0.5f), L("pluck", 0.3f) } },
+            { "desert", new[] { L("lowpluck", 0.7f) } },
+            { "mars", new[] { L("lowpluck", 0.4f), L("blips", 0.3f) } },
+            { "ice", new[] { L("icecrack", 0.5f), L("bells", 0.25f) } },
+            { "night", new[] { L("crickets", 0.8f), L("owls", 0.55f) } },
+            { "swamp", new[] { L("frogs", 0.8f), L("mud", 0.5f), L("crickets", 0.35f) } },
             { "cave", new[] { L("rumble", 0.6f), L("drips", 0.8f) } },
-            { "volcano", new[] { L("lava", 0.9f), L("rumble", 0.4f), L("wind", 0.15f) } },
+            { "volcano", new[] { L("lava", 0.9f), L("rumble", 0.4f) } },
             { "space", new[] { L("spacehum", 0.8f), L("blips", 0.6f) } },
             // salas amarelas (cartão 104): só o zumbido baixo das lâmpadas e um ronco longe
             { "hum", new[] { L("spacehum", 0.7f), L("rumble", 0.2f) } },
@@ -65,10 +65,10 @@ namespace Bento.Core
         /// <summary>Duração de cada laço, em segundos (todas diferentes: juntas, só repetem depois de muito tempo).</summary>
         private static readonly Dictionary<string, float> Lengths = new Dictionary<string, float>
         {
-            { "wind", 9f }, { "gust", 10f }, { "birds", 11f }, { "insects", 7f }, { "crickets", 6f }, { "owls", 13f },
-            { "water", 9f }, { "drips", 13f }, { "rumble", 10f }, { "lava", 10f }, { "icewind", 8f }, { "icecrack", 12f },
-            { "frogs", 9f }, { "mud", 7f }, { "sand", 8f }, { "bells", 10f }, { "spacehum", 10f }, { "blips", 11f },
-            // Fontes de lugar (tocham num ponto do mundo): fogueira, tocha, lava parada, cachoeira.
+            { "wind", 9f }, { "gust", 10f }, { "birds", 11f }, { "pluck", 12f }, { "lowpluck", 14f }, { "crickets", 6f }, { "owls", 13f },
+            { "water", 9f }, { "plinks", 9f }, { "drips", 13f }, { "rumble", 10f }, { "lava", 10f }, { "icecrack", 12f },
+            { "frogs", 9f }, { "mud", 7f }, { "bells", 10f }, { "spacehum", 10f }, { "blips", 11f },
+            // Fontes de lugar (tocham num ponto do mundo): fogueira, tocha, lava parada, cachoeira, coluna de vento.
             { "fire", 4f }, { "waterfall", 5f }, { "lavapool", 6f },
         };
 
@@ -188,57 +188,46 @@ namespace Bento.Core
         private static float[] Render(string layer, float seconds)
         {
             int n = (int)(seconds * Synth.SampleRate);
-            int seam = Mathf.Min(n / 4, (int)(SeamSeconds * Synth.SampleRate));
             var d = new float[n];
             int seed = StableSeed(layer);
             switch (layer)
             {
-                case "wind": Bed(d, seam, seed, 0.035f, 2, 0.4f); break;
-                case "gust":
-                    Bed(d, seam, seed, 0.1f, 3, 0.75f);
-                    Whistle(d, Mathf.Round(960f * seconds) / seconds, 0.1f, 2);
-                    break;
+                // vento de ponto (coluna de ar, redemoinho): um acorde de duas senoides que sobe e desce devagar, baixinho
+                case "wind": Pad(d, seconds, 262f, 392f, 0.1f, 1); break;
+                case "gust": Pad(d, seconds, 330f, 494f, 0.12f, 2); break;
                 case "birds": Birds(d, seed, 14f * seconds / 8f); break;
-                case "insects": Insects(d, seam, seed); break;
-                case "crickets": Crickets(d, seed, 4300f, 0.25f, seconds); break;
+                case "pluck": Plucks(d, seed, seconds, new[] { 523f, 587f, 659f, 784f, 880f }, 0.45f, 0.4f); break;
+                case "lowpluck": Plucks(d, seed, seconds, new[] { 262f, 294f, 330f, 392f, 440f }, 0.3f, 0.45f); break;
+                case "crickets": Crickets(d, seed, 3000f, 0.25f, seconds); break;   // 3 kHz: grilo de tom, sem agudo fino
                 case "owls": Owls(d, seconds); break;
-                case "water":
-                    Bed(d, seam, seed, 0.04f, 4, 0.9f);
-                    Bed(d, seam, seed + 1, 0.12f, 4, 0.22f, 0.4f);
-                    Scatter(d, seed, (int)seconds, (r) => Synth.Sweep(500f + 300f * (float)r.NextDouble(), 260f, 0.06f, 0.18f));
-                    break;
+                case "water": Plinks(d, seed, seconds, 2.2f, 0.18f); break;
+                case "plinks": Plinks(d, seed, seconds, 2.6f, 0.2f); break;
+                case "waterfall": Plinks(d, seed, seconds, 4.5f, 0.12f); break;
                 case "drips": Drips(d, seed, seconds); break;
                 case "rumble":
-                    // ronco longe: ruído grave com um tom de 110 Hz por baixo (o de 55 Hz virava "brrr" no alto-falante pequeno)
+                    // zumbido longe, só de tom (sem ruído): dois tons que respiram
                     Hum(d, 110f, 0.06f, 1, seconds); Hum(d, 165f, 0.02f, 2, seconds);
-                    Bed(d, seam, seed, 0.03f, 1, 0.9f);
                     break;
-                case "lava": Lava(d, seam, seed, seconds); break;
-                case "icewind": IceWind(d, seam, seed, seconds); break;
+                case "lava": Lava(d, seed, seconds); break;
                 case "icecrack":
-                    Scatter(d, seed, 4, (r) => Synth.Sequence(Synth.Sweep(5200f, 3800f, 0.03f, 0.3f), Synth.Noise(0.05f, 0.15f, 0.5f, r.Next())));
+                    Scatter(d, seed, 4, (r) => Synth.Sequence(Synth.Bell(3300f + 400f * (float)r.NextDouble(), 0.05f, 0.3f, 0.015f), Synth.Bell(2600f, 0.06f, 0.15f, 0.02f)));
                     break;
                 case "frogs": Frogs(d, seed, seconds); break;
                 case "mud":
                     Scatter(d, seed, (int)(seconds * 1.2f), (r) => { float f = 120f + 80f * (float)r.NextDouble(); return Synth.Sweep(f, f * 2.4f, 0.08f, 0.45f); });
                     break;
-                case "sand":
-                    Bed(d, seam, seed, 0.35f, 2, 0.25f);
-                    Scatter(d, seed + 1, (int)(seconds * 5), (r) => Synth.Noise(0.012f, 0.18f, 0.7f, r.Next()));
-                    break;
                 case "bells": Bells(d, seed, seconds); break;
                 case "spacehum":
                     Hum(d, 100f, 0.08f, 1, seconds); Hum(d, 150f, 0.05f, 2, seconds); Hum(d, 200f, 0.02f, 3, seconds);
-                    Bed(d, seam, seed, 0.04f, 1, 0.8f);
                     break;
                 case "blips": Blips(d, seed, seconds); break;
                 case "fire":
-                    Bed(d, seam, seed, 0.05f, 2, 0.35f);
-                    Scatter(d, seed + 1, (int)(seconds * 7), (r) => Synth.Noise(0.01f + 0.02f * (float)r.NextDouble(), 0.3f + 0.3f * (float)r.NextDouble(), 0.85f, r.Next()));
+                    // fogueira: tiquinhos baixos de tom, esparsos (antes era ruído de estalo)
+                    Scatter(d, seed + 1, (int)(seconds * 3), (r) => Synth.Blip(900f + 500f * (float)r.NextDouble(), 650f, 0.025f, 0.2f + 0.2f * (float)r.NextDouble(), 7f));
+                    Hum(d, 196f, 0.015f, 1, seconds);
                     break;
-                case "waterfall": Bed(d, seam, seed, 0.3f, 1, 0.6f); Bed(d, seam, seed + 1, 0.05f, 2, 0.5f); break;
-                case "lavapool": Lava(d, seam, seed, seconds); break;
-                default: Bed(d, seam, seed, 0.035f, 2, 0.4f); break;
+                case "lavapool": Lava(d, seed, seconds); break;
+                default: Pad(d, seconds, 262f, 392f, 0.1f, 1); break;
             }
             return d;
         }
@@ -257,21 +246,6 @@ namespace Bento.Core
                 var chirp = Synth.Sweep(f, rising ? f * 1.25f : f * 0.8f, 0.07f + (float)rng.NextDouble() * 0.06f, 0.5f);
                 AddWrap(d, chirp, (int)(at * Synth.SampleRate));
                 if (rng.Next(3) == 0) AddWrap(d, chirp, (int)((at + 0.13f) * Synth.SampleRate)); // pio duplo
-            }
-        }
-
-        private static void Insects(float[] d, int seam, int seed)
-        {
-            // bichinhos ao longe: chiado agudo bem fino que vai e vem devagar (duas ondas lentas, nada de pulsar rápido).
-            // Antes o chiado pulsava 30 vezes por segundo: era o "brrrrr" que a criança ouvia na floresta.
-            var bed = new float[d.Length];
-            Bed(bed, seam, seed, 0.9f, 3, 0.12f);
-            HighPass(bed, 3000f, Synth.SampleRate);
-            for (int i = 0; i < d.Length; i++)
-            {
-                float t = (float)i / d.Length;
-                float swell = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 2f * t) * Mathf.Sin(2f * Mathf.PI * 3f * t + 1f);
-                d[i] += bed[i] * swell * swell * 2f;
             }
         }
 
@@ -310,11 +284,10 @@ namespace Bento.Core
             }
         }
 
-        private static void Lava(float[] d, int seam, int seed, float seconds)
+        private static void Lava(float[] d, int seed, float seconds)
         {
             Hum(d, 100f, 0.06f, 1, seconds);
             Hum(d, 120f, 0.03f, 2, seconds);
-            Bed(d, seam, seed, 0.03f, 2, 0.9f);
             var rng = new System.Random(seed + 5);
             int count = (int)(seconds * 1.5f);
             for (int i = 0; i < count; i++)
@@ -326,17 +299,40 @@ namespace Bento.Core
             }
         }
 
-        private static void IceWind(float[] d, int seam, int seed, float seconds)
+        /// <summary>Plins de água: senos curtos que caem de tom, como gotas num xilofone, em lugares sorteados.</summary>
+        private static void Plinks(float[] d, int seed, float seconds, float perSecond, float gain)
         {
-            Bed(d, seam, seed, 0.18f, 3, 0.45f);
-            // assobio agudo: frequências com ciclos inteiros no laço, cada uma sobe e desce no seu ritmo
-            float a1 = Mathf.Round(1440f * seconds) / seconds, a2 = Mathf.Round(1920f * seconds) / seconds;
+            var rng = new System.Random(seed);
+            int count = Mathf.Max(1, (int)(seconds * perSecond));
+            for (int i = 0; i < count; i++)
+            {
+                float at = i * (seconds / count) + (float)rng.NextDouble() * (seconds / count);
+                float f = 520f + 520f * (float)rng.NextDouble();
+                AddWrap(d, Synth.Blip(f * 1.15f, f * 0.85f, 0.14f, gain * (0.5f + 0.5f * (float)rng.NextDouble()), 7f), (int)(at * Synth.SampleRate));
+            }
+        }
+
+        /// <summary>Notas soltas de kalimba (pentatônica, nunca desafina com a música), esparsas.</summary>
+        private static void Plucks(float[] d, int seed, float seconds, float[] notes, float gain, float perSecond)
+        {
+            var rng = new System.Random(seed);
+            int count = Mathf.Max(1, (int)(seconds * perSecond));
+            for (int i = 0; i < count; i++)
+            {
+                float at = i * (seconds / count) + (float)rng.NextDouble() * (seconds / count);
+                AddWrap(d, Synth.Bell(notes[rng.Next(notes.Length)], 0.5f, gain, 0.12f), (int)(at * Synth.SampleRate));
+            }
+        }
+
+        /// <summary>Acorde de duas senoides (ciclos inteiros no laço) que respira devagar: o "vento" feito de tom.</summary>
+        private static void Pad(float[] d, float seconds, float hzA, float hzB, float gain, int cycles)
+        {
+            float a = Mathf.Round(hzA * seconds) / seconds, b = Mathf.Round(hzB * seconds) / seconds;
             for (int i = 0; i < d.Length; i++)
             {
                 float t = (float)i / Synth.SampleRate;
-                float a = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 2f * t / seconds);
-                float b = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 3f * t / seconds + 2f);
-                d[i] += 0.07f * a * a * Mathf.Sin(2f * Mathf.PI * a1 * t) + 0.05f * b * b * Mathf.Sin(2f * Mathf.PI * a2 * t);
+                float swell = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * cycles * t / seconds);
+                d[i] += gain * swell * (Mathf.Sin(2f * Mathf.PI * a * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * b * t));
             }
         }
 
@@ -382,44 +378,6 @@ namespace Bento.Core
         }
 
         // ---------- Peças ----------
-
-        /// <summary>Ruído filtrado com emenda cruzada, cujo volume oscila "cycles" vezes no laço.</summary>
-        private static void Bed(float[] d, int seam, int seed, float lowpass, int cycles, float gain, float phase = 0f)
-        {
-            int n = d.Length;
-            var raw = new float[n + seam];
-            var rng = new System.Random(seed);
-            float y = 0f, k = 1f + 2f * (1f - lowpass);
-            for (int i = 0; i < raw.Length; i++)
-            {
-                y += lowpass * ((float)(rng.NextDouble() * 2.0 - 1.0) - y);
-                raw[i] = y * k;
-            }
-            // as primeiras "seam" amostras viram a mistura do fim que passou com o começo: o laço fecha sem degrau
-            for (int i = 0; i < seam; i++)
-            {
-                float t = (float)i / seam;
-                raw[i] = raw[i] * Mathf.Sqrt(t) + raw[n + i] * Mathf.Sqrt(1f - t);
-            }
-            for (int i = 0; i < n; i++)
-            {
-                float t = (float)i / n;
-                float swell = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * (cycles * t + phase));
-                d[i] += raw[i] * swell * gain;
-            }
-        }
-
-        /// <summary>Assobio de vento (frequência com ciclos inteiros no laço) que sobe e desce.</summary>
-        private static void Whistle(float[] d, float hz, float gain, int cycles)
-        {
-            int n = d.Length;
-            for (int i = 0; i < n; i++)
-            {
-                float t = (float)i / Synth.SampleRate;
-                float swell = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * cycles * i / n - 1f);
-                d[i] += gain * swell * swell * Mathf.Sin(2f * Mathf.PI * hz * t);
-            }
-        }
 
         /// <summary>Senoide contínua; freq * segundos deve ser inteiro para fechar o laço.</summary>
         private static void Hum(float[] d, float freq, float gain, int swellCycles, float seconds)

@@ -76,7 +76,8 @@ namespace Bento.Core
         public static readonly IReadOnlyDictionary<string, int> RecordedCues = new Dictionary<string, int>
         {
             { Cue.StepGrass, 4 }, { Cue.StepStone, 4 }, { Cue.StepWood, 4 }, { Cue.StepSnow, 4 },
-            { Cue.UiTap, 1 }, { Cue.UiOpen, 1 }, { Cue.UiClose, 1 }, { Cue.Door, 1 }, { Cue.Creak, 2 }
+            // ui_open e ui_close gravados eram agudo puro (97% da energia acima de 4 kHz): saíram, tocam os gerados (cartão 124)
+            { Cue.UiTap, 1 }, { Cue.Door, 1 }, { Cue.Creak, 2 }
         };
 
         /// <summary>Caminho de Resources da gravação de um som (sem extensão).</summary>
@@ -138,16 +139,14 @@ namespace Bento.Core
             {
                 case Cue.Jump: return Synth.Sweep(300 * pv, 600 * pv, 0.12f, 0.5f);
                 case Cue.DoubleJump: return Synth.Sweep(500, 900, 0.12f, 0.5f);
-                case Cue.Land: return Synth.Mix(Synth.Noise(0.08f, 0.5f, 0.06f, seed), Synth.Sweep(150 * pv, 90 * pv, 0.07f, 0.2f));
-                case Cue.Step: return Synth.Noise(0.04f, 0.2f, 0.1f);
+                case Cue.Land: return Synth.Mix(Synth.Blip(170 * pv, 80 * pv, 0.1f, 0.5f), Synth.Blip(340 * pv, 170 * pv, 0.05f, 0.15f));   // baque macio: seno que cai
+                case Cue.Step: return Synth.Blip(240, 150, 0.05f, 0.2f);
                 case Cue.Collect: return Synth.Sequence(Note(E6 * pv, 0.07f), Note(G6 * pv, 0.1f));
                 case Cue.CollectBig: return Synth.Sequence(Note(C6, 0.08f), Note(E6, 0.08f), Note(G6, 0.08f), Note(C7, 0.2f));
                 case Cue.Spring: return Synth.Sweep(200, 1200, 0.25f, 0.5f);
                 case Cue.BubbleShot: return Synth.Sweep(800, 300, 0.1f, 0.55f);
-                case Cue.BubbleCatch:
-                    return Synth.Sequence(Note(C6, 0.07f), Note(E6, 0.07f),
-                        Synth.Mix(Note(G6, 0.12f), Synth.Noise(0.05f, 0.25f, 0.5f)));
-                case Cue.BubblePop: return Synth.Mix(Synth.Noise(0.05f, 0.4f, 0.8f, seed), Synth.Sweep(900 * pv, 1500 * pv, 0.04f, 0.2f));
+                case Cue.BubbleCatch: return Synth.Sequence(Note(C6, 0.07f), Note(E6, 0.07f), Note(G6, 0.12f));
+                case Cue.BubblePop: return Synth.Mix(Synth.Sweep(900 * pv, 1500 * pv, 0.05f, 0.3f), Synth.Blip(1800 * pv, 1200 * pv, 0.05f, 0.2f));
                 case Cue.Deliver: return Synth.Chord(new[] { C5, E5, G5, C6 }, 0.5f, 0.7f);
                 case Cue.PowerUp:
                     return Synth.Sequence(Note(C5, 0.08f), Note(E5, 0.08f), Note(G5, 0.08f), Note(C6, 0.08f), Note(E6, 0.22f));
@@ -156,55 +155,55 @@ namespace Bento.Core
                 case Cue.MissionStep: return Synth.Sequence(Note(E5, 0.08f), Note(G5, 0.08f), Note(C6, 0.16f));
                 case Cue.MissionDone: return Fanfare(1f, false);
                 case Cue.LevelDone: return Fanfare(2f, true);
-                case Cue.UiTap: return Synth.Mix(Synth.Noise(0.03f, 0.3f, 0.35f, seed), Synth.Tone(1200 * pv, 0.03f, 0.12f));
-                case Cue.Rumble: return Synth.Mix(Synth.Noise(0.7f, 0.55f, 0.03f), Synth.Sweep(70, 55, 0.7f, 0.35f));
-                case Cue.Hiss: return Synth.Noise(0.5f, 0.3f, 0.7f);
-                case Cue.Splash: return Synth.Mix(Synth.Noise(0.3f, 0.45f, 0.4f, seed), Synth.Sweep(500 * pv, 200 * pv, 0.12f, 0.25f));
-                case Cue.Crack: return Synth.Sequence(Synth.Noise(0.03f, 0.6f, 0.9f), Synth.Noise(0.05f, 0.45f, 0.5f), Synth.Noise(0.08f, 0.35f, 0.25f));
-                case Cue.Crackle: return Synth.Sequence(Synth.Noise(0.02f, 0.35f, 0.8f, seed), Synth.Noise(0.06f, 0.08f, 0.2f, seed + 1), Synth.Noise(0.015f, 0.3f, 0.9f, seed + 2), Synth.Noise(0.09f, 0.06f, 0.2f, seed + 3), Synth.Noise(0.025f, 0.32f, 0.7f, seed + 4));
-                case Cue.Whoosh: return Synth.Mix(Synth.Noise(0.45f, 0.4f, 0.25f), Synth.Sweep(180, 420, 0.45f, 0.12f));
-                case Cue.Clank: return Synth.Mix(Synth.Noise(0.05f, 0.5f, 0.6f), Synth.Chord(new[] { 330f, 495f }, 0.25f, 0.3f));
+                case Cue.UiTap: return Synth.Mix(Synth.Blip(1300 * pv, 1000 * pv, 0.05f, 0.3f), Synth.Tone(1200 * pv, 0.03f, 0.12f));
+                case Cue.Rumble: return Swell(Synth.Mix(Synth.Sweep(140, 100, 0.7f, 0.4f), Synth.Sweep(210, 150, 0.7f, 0.15f)));   // "mmm" grave, de tom (sem ruído)
+                case Cue.Hiss: return Synth.Sequence(Synth.Blip(760, 620, 0.08f, 0.3f), Synth.Blip(620, 500, 0.1f, 0.25f), Synth.Blip(500, 400, 0.14f, 0.2f));   // vapor: três plins descendo, não chiado
+                case Cue.Splash: return Synth.Mix(Synth.Sequence(Synth.Blip(700 * pv, 420 * pv, 0.08f, 0.3f), Synth.Blip(900 * pv, 520 * pv, 0.08f, 0.25f), Synth.Blip(560 * pv, 330 * pv, 0.12f, 0.22f)), Synth.Sweep(500 * pv, 200 * pv, 0.12f, 0.2f));
+                case Cue.Crack: return Synth.Sequence(Synth.Blip(1500, 900, 0.03f, 0.5f), Synth.Blip(1100, 700, 0.05f, 0.4f), Synth.Blip(800, 500, 0.08f, 0.3f));
+                case Cue.Crackle: return Synth.Sequence(Synth.Blip(1400 * pv, 1000 * pv, 0.02f, 0.3f), Synth.Gap(0.03f), Synth.Blip(1900 * pv, 1300 * pv, 0.015f, 0.25f), Synth.Gap(0.05f), Synth.Blip(1100 * pv, 800 * pv, 0.02f, 0.28f), Synth.Gap(0.04f), Synth.Blip(1600 * pv, 1100 * pv, 0.015f, 0.22f));   // fogo: tiquinhos suaves
+                case Cue.Whoosh: return Swell(Synth.Mix(Synth.Sweep(260, 620, 0.22f, 0.28f), Synth.Sweep(390, 930, 0.22f, 0.1f)));   // mergulho de tom (seno), não rajada de ar
+                case Cue.Clank: return Synth.Mix(Synth.Blip(1100, 900, 0.06f, 0.4f), Synth.Chord(new[] { 330f, 495f }, 0.25f, 0.3f));
                 case Cue.Gong: return Synth.Chord(new[] { 196f, 247f, 294f, 392f }, 1.4f, 0.55f);
-                case Cue.Boom: return Synth.Mix(Synth.Noise(0.6f, 0.7f, 0.06f), Synth.Sweep(120, 40, 0.5f, 0.5f));
+                case Cue.Boom: return Synth.Mix(Synth.Blip(160, 90, 0.5f, 0.6f, 4f), Synth.Blip(320, 160, 0.25f, 0.2f));
                 case Cue.Bloop: return Synth.Sweep(240 * pv, 520 * pv, 0.09f, 0.4f);
                 case Cue.Creak: return Synth.Sequence(Synth.Sweep(190, 150, 0.14f, 0.3f), Synth.Sweep(150, 220, 0.18f, 0.25f));
-                case Cue.Tick: return Synth.Mix(Synth.Tone(1800, 0.035f, 0.35f), Synth.Noise(0.025f, 0.2f, 0.9f));
+                case Cue.Tick: return Synth.Mix(Synth.Tone(1800, 0.035f, 0.35f), Synth.Blip(2600, 2000, 0.02f, 0.15f));
                 case Cue.Tweet: return Synth.Sequence(Synth.Sweep(2300 * pv, 3100 * pv, 0.07f, 0.3f), Synth.Sweep(2700 * pv, 3500 * pv, 0.09f, 0.3f));
-                case Cue.Sizzle: return Synth.Noise(0.45f, 0.28f, 0.95f);
+                case Cue.Sizzle: return Synth.Sequence(Synth.Blip(1200, 900, 0.03f, 0.2f), Synth.Gap(0.05f), Synth.Blip(1500, 1100, 0.03f, 0.18f), Synth.Gap(0.07f), Synth.Blip(1000, 800, 0.03f, 0.2f), Synth.Gap(0.05f), Synth.Blip(1350, 1000, 0.03f, 0.16f), Synth.Gap(0.06f), Synth.Blip(1100, 850, 0.03f, 0.14f));   // frita: ticks suaves
                 case Cue.Chime: return Synth.Sequence(Note(G6, 0.06f, 0.35f), Note(C7, 0.14f, 0.35f));
                 // Vilões: o aviso sobe (vem coisa), o pouso é um baque grave, o tonto desce piando.
                 case Cue.VillainCharge: return Synth.Sweep(180, 720, 0.9f, 0.4f);
-                case Cue.VillainLand: return Synth.Mix(Synth.Noise(0.25f, 0.6f, 0.04f), Synth.Sweep(120, 50, 0.25f, 0.5f));
-                case Cue.VillainDash: return Synth.Noise(0.35f, 0.4f, 0.15f);
+                case Cue.VillainLand: return Synth.Mix(Synth.Blip(130, 70, 0.25f, 0.6f, 5f), Synth.Blip(260, 130, 0.12f, 0.25f));
+                case Cue.VillainDash: return Swell(Synth.Sweep(220, 520, 0.3f, 0.3f));
                 case Cue.VillainShoot: return Synth.Sweep(500, 200, 0.15f, 0.45f);
-                case Cue.ShotSplat: return Synth.Noise(0.12f, 0.45f, 0.1f);
+                case Cue.ShotSplat: return Synth.Blip(500, 260, 0.12f, 0.45f);
                 case Cue.VillainDizzy: return Synth.Sequence(Note(G6, 0.08f), Note(E6, 0.08f), Note(C6, 0.12f));
                 case Cue.ShellBlock: return Synth.Sequence(Synth.Tone(1400, 0.05f, 0.4f), Synth.Tone(1100, 0.08f, 0.3f));
-                case Cue.MoleDig: return Synth.Noise(0.3f, 0.3f, 0.05f);
+                case Cue.MoleDig: return Synth.Sequence(Synth.Blip(200, 150, 0.06f, 0.3f), Synth.Gap(0.06f), Synth.Blip(220, 160, 0.06f, 0.3f), Synth.Gap(0.06f), Synth.Blip(190, 140, 0.08f, 0.3f));
                 // Leva 2: todos curtos e de desenho, nenhum grito.
                 case Cue.VillainScreech: return Synth.Sweep(1400, 700, 0.35f, 0.35f);
                 case Cue.VillainBuzz: return Synth.Mix(Synth.Tone(220, 0.4f, 0.25f), Synth.Tone(233, 0.4f, 0.25f));
                 case Cue.VillainHoot: return Synth.Sequence(Synth.Tone(392, 0.18f, 0.4f), Synth.Tone(330, 0.3f, 0.4f));
                 case Cue.Whistle: return Synth.Sequence(Synth.Tone(2000, 0.12f, 0.35f), Synth.Tone(2400, 0.25f, 0.35f));
-                case Cue.ConfettiPop: return Synth.Mix(Synth.Noise(0.2f, 0.6f, 0.5f), Synth.Sequence(Note(C6, 0.06f), Note(E6, 0.06f), Note(G6, 0.1f)));
+                case Cue.ConfettiPop: return Synth.Mix(Synth.Blip(1200, 700, 0.1f, 0.4f), Synth.Sequence(Note(C6, 0.06f), Note(E6, 0.06f), Note(G6, 0.1f)));
                 case Cue.HealChime: return Synth.Sequence(Note(G5, 0.08f), Note(C6, 0.08f), Note(E6, 0.16f));
-                case Cue.VillainBlow: return Synth.Mix(Synth.Noise(0.8f, 0.4f, 0.2f), Synth.Sweep(90, 140, 0.8f, 0.15f));
-                case Cue.Zap: return Synth.Sequence(Synth.Noise(0.04f, 0.6f, 0.95f), Synth.Sweep(1600, 400, 0.12f, 0.3f));
+                case Cue.VillainBlow: return Swell(Synth.Mix(Synth.Sweep(220, 300, 0.8f, 0.3f), Synth.Sweep(330, 450, 0.8f, 0.15f)));
+                case Cue.Zap: return Synth.Sequence(Synth.Blip(2000, 1500, 0.04f, 0.4f), Synth.Sweep(1600, 400, 0.12f, 0.3f));
                 case Cue.VillainHonk: return Synth.Sequence(Synth.Tone(330, 0.1f, 0.4f), Synth.Tone(311, 0.15f, 0.4f));
-                case Cue.PartFall: return Synth.Mix(Synth.Noise(0.15f, 0.5f, 0.4f), Synth.Chord(new[] { 220f, 330f }, 0.3f, 0.3f));
+                case Cue.PartFall: return Synth.Mix(Synth.Blip(500, 300, 0.15f, 0.4f), Synth.Chord(new[] { 220f, 330f }, 0.3f, 0.3f));
                 case Cue.ItemSwitch: return Synth.Sequence(Note(G5, 0.05f), Note(C6, 0.08f, 0.4f));
-                case Cue.JetpackPuff: return Synth.Mix(Synth.Noise(0.18f, 0.35f, 0.12f), Synth.Sweep(120, 160, 0.18f, 0.2f));
+                case Cue.JetpackPuff: return Synth.Mix(Synth.Blip(260, 190, 0.18f, 0.35f, 5f), Synth.Sweep(180, 240, 0.18f, 0.15f));   // puf: plim grave com vibrato leve
                 case Cue.IceShot: return Synth.Mix(Synth.Sweep(1800, 2600, 0.18f, 0.35f), Synth.Sequence(Note(C7, 0.05f, 0.3f), Note(G6, 0.08f, 0.3f)));
                 case Cue.MagnetPull: return Synth.Mix(Synth.Sweep(180, 420, 0.35f, 0.4f), Synth.Sweep(190, 430, 0.35f, 0.25f));
                 case Cue.BoomerangThrow: return Synth.Sequence(Synth.Sweep(400, 700, 0.12f, 0.35f), Synth.Sweep(700, 400, 0.12f, 0.35f), Synth.Sweep(400, 700, 0.12f, 0.3f));
                 case Cue.PaintShot: return Synth.Sweep(500, 220, 0.14f, 0.5f);
-                case Cue.PaintSplat: return Synth.Mix(Synth.Noise(0.12f, 0.5f, 0.3f), Synth.Sweep(300, 120, 0.12f, 0.35f));
-                case Cue.BlowerGust: return Synth.Noise(0.45f, 0.45f, 0.08f);
-                case Cue.Dive: return Synth.Mix(Synth.Sweep(900, 250, 0.3f, 0.45f), Synth.Noise(0.3f, 0.25f, 0.5f));
+                case Cue.PaintSplat: return Synth.Mix(Synth.Blip(500, 260, 0.12f, 0.4f), Synth.Sweep(300, 120, 0.12f, 0.3f));
+                case Cue.BlowerGust: return Swell(Synth.Mix(Synth.Sweep(200, 320, 0.45f, 0.3f), Synth.Sweep(300, 480, 0.45f, 0.12f)));
+                case Cue.Dive: return Synth.Sweep(900, 250, 0.3f, 0.45f);
                 case Cue.Spin: return Synth.Sequence(Synth.Sweep(400, 900, 0.07f, 0.45f), Synth.Sweep(600, 1300, 0.07f, 0.45f), Synth.Sweep(800, 1700, 0.09f, 0.45f));
-                case Cue.Slide: return Synth.Noise(0.45f, 0.35f, 0.2f);
+                case Cue.Slide: return Swell(Synth.Mix(Synth.Sweep(500, 350, 0.45f, 0.25f), Synth.Sweep(750, 520, 0.45f, 0.1f)));
                 case Cue.WallJump: return Synth.Sequence(Synth.Sweep(250, 700, 0.06f, 0.5f), Synth.Sweep(700, 1100, 0.1f, 0.45f));
-                case Cue.Slam: return Synth.Mix(Synth.Sweep(180, 50, 0.35f, 0.7f), Synth.Noise(0.2f, 0.6f, 0.15f));
+                case Cue.Slam: return Synth.Mix(Synth.Sweep(180, 90, 0.35f, 0.6f), Synth.Blip(300, 120, 0.2f, 0.4f));
                 // Dancinhas: um compasso de 4 batidas (1,6 s) que repete a cada laço da dança.
                 case Cue.Dance1: return Synth.Sequence(Note(C5, 0.2f), Note(C5, 0.2f), Note(G5, 0.2f), Note(G5, 0.2f), Note(E5, 0.2f), Note(D5, 0.2f), Note(C5, 0.4f));
                 case Cue.Dance2: return Synth.Sequence(Note(G5, 0.2f), Note(C6, 0.2f), Note(E6, 0.2f), Note(C6, 0.2f), Note(G5, 0.2f), Note(E5, 0.2f), Note(G5, 0.4f));
@@ -219,59 +218,62 @@ namespace Bento.Core
                 case Cue.StepMetal: return Step(Surface.Metal, v);
                 case Cue.StepWater: return Step(Surface.Water, v);
                 case Cue.LandHard:   // baque grave com um tlim de lata: robô pesado, nada dói
-                    return Synth.Mix(Synth.Sweep(150 * pv, 45, 0.24f, 0.6f), Synth.Noise(0.2f, 0.55f, 0.1f, seed), Synth.Gain(Synth.Bell(880 * pv, 0.12f, 0.12f, 0.04f), 1f));
-                case Cue.Dash: return Synth.Mix(Synth.Noise(0.22f, 0.4f, 0.55f, seed), Synth.Sweep(300, 950, 0.18f, 0.22f));
+                    return Synth.Mix(Synth.Sweep(150 * pv, 70, 0.24f, 0.6f), Synth.Blip(300 * pv, 140, 0.15f, 0.3f), Synth.Bell(880 * pv, 0.12f, 0.12f, 0.04f));
+                case Cue.Dash: return Swell(Synth.Mix(Synth.Sweep(300, 950, 0.18f, 0.35f), Synth.Sweep(450, 1400, 0.18f, 0.1f)));
                 case Cue.Roll:      // cambalhota: três baquinhos rolando
                     return Synth.Sequence(Thump(170, 0.07f, 0.4f, seed), Thump(150, 0.07f, 0.35f, seed + 1), Thump(130, 0.1f, 0.3f, seed + 2));
-                case Cue.Grab: return Synth.Mix(Synth.Noise(0.05f, 0.35f, 0.3f, seed), Synth.Sweep(400, 650, 0.06f, 0.2f));
-                case Cue.Climb: return Synth.Mix(Synth.Bell(520 * pv, 0.08f, 0.22f, 0.03f), Synth.Noise(0.04f, 0.22f, 0.4f, seed));
+                case Cue.Grab: return Synth.Mix(Synth.Blip(500, 420, 0.06f, 0.3f), Synth.Sweep(400, 650, 0.06f, 0.2f));
+                case Cue.Climb: return Synth.Mix(Synth.Bell(520 * pv, 0.08f, 0.22f, 0.03f), Synth.Blip(900 * pv, 700 * pv, 0.04f, 0.15f));
                 case Cue.Zipline:   // roldana zunindo, subindo de altura
-                    return Synth.Mix(Swell(Synth.Noise(1.3f, 0.3f, 0.3f, seed)), Swell(Synth.Sweep(650, 1150, 1.3f, 0.12f)), Swell(Synth.Sweep(660, 1165, 1.3f, 0.1f)));
-                case Cue.Swing: return Synth.Mix(Swell(Synth.Noise(0.5f, 0.35f, 0.18f, seed)), Synth.Sweep(180, 320, 0.5f, 0.12f));
+                    return Synth.Mix(Swell(Synth.Sweep(650, 1150, 1.3f, 0.15f)), Swell(Synth.Sweep(660, 1165, 1.3f, 0.12f)), Swell(Synth.Sweep(325, 575, 1.3f, 0.1f)));
+                case Cue.Swing: return Synth.Mix(Swell(Synth.Sweep(180, 320, 0.5f, 0.2f)), Swell(Synth.Sweep(270, 480, 0.5f, 0.08f)));
                 case Cue.Hurt:      // "ops!": toc e duas notinhas descendo, de desenho
-                    return Synth.Sequence(Synth.Mix(Synth.Noise(0.04f, 0.45f, 0.5f, seed), Synth.Tone(330, 0.05f, 0.3f)),
+                    return Synth.Sequence(Synth.Mix(Synth.Blip(500, 300, 0.04f, 0.45f), Synth.Tone(330, 0.05f, 0.3f)),
                         Wobble(Synth.Sweep(G5, E5, 0.14f, 0.4f)), Wobble(Synth.Sweep(E5, C5 * 0.9f, 0.22f, 0.4f)));
                 case Cue.BubbleReady: return Synth.Sequence(Synth.Sweep(600, 1250, 0.06f, 0.3f), Synth.Bell(C7, 0.12f, 0.25f, 0.05f));
-                case Cue.StaminaEmpty: return Synth.Mix(Synth.Noise(0.4f, 0.28f, 0.25f, seed), Synth.Sweep(420, 210, 0.38f, 0.22f));
+                case Cue.StaminaEmpty: return Swell(Synth.Mix(Synth.Sweep(420, 210, 0.4f, 0.3f), Synth.Sweep(630, 315, 0.4f, 0.1f)));
                 case Cue.SecretFound:  // brilho subindo com sininhos
                     return Synth.Mix(Synth.Sequence(Synth.Bell(C6, 0.09f, 0.35f, 0.08f), Synth.Bell(E6, 0.09f, 0.35f, 0.08f), Synth.Bell(G6, 0.09f, 0.35f, 0.08f),
-                        Synth.Bell(C7, 0.09f, 0.35f, 0.08f), Synth.Bell(E6 * 2f, 0.4f, 0.35f, 0.15f)), Swell(Synth.Noise(0.75f, 0.06f, 0.95f, seed)));
-                case Cue.Wardrobe: return Synth.Mix(Synth.Noise(0.25f, 0.22f, 0.7f, seed), Synth.Sequence(Note(G5, 0.08f), Note(C6, 0.08f), Note(E6, 0.18f)));
+                        Synth.Bell(C7, 0.09f, 0.35f, 0.08f), Synth.Bell(E6 * 2f, 0.4f, 0.35f, 0.15f)), Swell(Synth.Chord(new[] { C6, G6, E6 * 2f }, 0.75f, 0.1f)));
+                case Cue.Wardrobe: return Synth.Mix(Synth.Blip(900, 600, 0.25f, 0.2f), Synth.Sequence(Note(G5, 0.08f), Note(C6, 0.08f), Note(E6, 0.18f)));
                 case Cue.BipeChirp: return Synth.Sequence(Synth.Tone(1320, 0.06f, 0.3f), Synth.Gap(0.035f), Synth.Tone(1760, 0.08f, 0.3f));
                 case Cue.BipeHappy: return Synth.Sequence(Synth.Sweep(1200, 2000, 0.1f, 0.3f), Synth.Tone(2000, 0.06f, 0.28f), Synth.Sweep(1600, 2400, 0.12f, 0.3f));
                 case Cue.VillainNotice: return Synth.Sequence(Synth.Sweep(500, 950, 0.08f, 0.4f), Synth.Tone(950, 0.07f, 0.35f));
                 case Cue.WeakOpen: return Synth.Sequence(Synth.Bell(E6, 0.08f, 0.35f, 0.06f), Synth.Bell(E6 * 1.5f, 0.25f, 0.35f, 0.1f));
                 case Cue.WeakClose: return Synth.Sequence(Synth.Bell(E6 * 0.75f, 0.08f, 0.25f, 0.06f), Synth.Bell(E5, 0.2f, 0.25f, 0.08f));
                 case Cue.VillainTrapped:  // "mmf-mmf" de dentro da bolha
-                    return Synth.Lowpass(Synth.Mix(Synth.Sequence(Synth.Sweep(300, 420, 0.12f, 0.45f), Synth.Sweep(420, 280, 0.16f, 0.45f)), Synth.Noise(0.28f, 0.15f, 0.08f, seed)), 0.18f);
+                    return Synth.Lowpass(Synth.Sequence(Synth.Sweep(300, 420, 0.12f, 0.45f), Synth.Sweep(420, 280, 0.16f, 0.45f)), 0.18f);
                 case Cue.VillainCaptured: // zum para a mochila, plop e um tlim
-                    return Synth.Sequence(Synth.Sweep(400, 1600, 0.22f, 0.3f), Synth.Mix(Synth.Noise(0.04f, 0.35f, 0.8f, seed), Note(G6, 0.06f)), Synth.Bell(C7, 0.22f, 0.4f, 0.09f));
+                    return Synth.Sequence(Synth.Sweep(400, 1600, 0.22f, 0.3f), Synth.Mix(Synth.Blip(1500, 1000, 0.04f, 0.3f), Note(G6, 0.06f)), Synth.Bell(C7, 0.22f, 0.4f, 0.09f));
                 case Cue.BossSting:  // quinta grave e tambor: suspense de desenho, sem susto
-                    return Synth.Mix(Synth.Chord(new[] { 73.4f, 110f, 146.8f, 220f }, 1.1f, 0.6f), Synth.Sweep(110, 60, 0.5f, 0.45f), Synth.Noise(0.35f, 0.35f, 0.05f, seed));
-                case Cue.Saw: return Synth.Mix(Synth.Sweep(900, 1100, 0.45f, 0.13f), Synth.Sweep(907, 1109, 0.45f, 0.13f), Synth.Noise(0.45f, 0.16f, 0.9f, seed));
-                case Cue.Hammer: return Synth.Mix(Synth.Sweep(120, 55, 0.3f, 0.6f), Synth.Noise(0.15f, 0.5f, 0.15f, seed), Synth.Bell(260, 0.12f, 0.18f, 0.04f));
-                case Cue.Lift: return Synth.Mix(Swell(Synth.Sweep(80, 110, 0.8f, 0.3f)), Swell(Synth.Tone(220, 0.8f, 0.08f)), Synth.Noise(0.8f, 0.12f, 0.05f, seed));
+                    return Synth.Mix(Synth.Chord(new[] { 73.4f, 110f, 146.8f, 220f }, 1.1f, 0.6f), Synth.Sweep(110, 60, 0.5f, 0.45f), Synth.Blip(160, 90, 0.35f, 0.3f));
+                case Cue.Saw: return Synth.Mix(Synth.Sweep(900, 1100, 0.45f, 0.2f), Synth.Sweep(907, 1109, 0.45f, 0.2f));
+                case Cue.Hammer: return Synth.Mix(Synth.Sweep(160, 80, 0.3f, 0.6f), Synth.Blip(300, 150, 0.15f, 0.4f), Synth.Bell(260, 0.12f, 0.18f, 0.04f));
+                case Cue.Lift: return Synth.Mix(Swell(Synth.Sweep(120, 160, 0.8f, 0.3f)), Swell(Synth.Tone(220, 0.8f, 0.08f)));
                 case Cue.Door:
                     return Synth.Sequence(Synth.Sequence(Synth.Sweep(190, 150, 0.16f, 0.25f), Synth.Sweep(150, 210, 0.18f, 0.22f)),
-                        Synth.Mix(Synth.Noise(0.12f, 0.5f, 0.1f, seed), Synth.Sweep(100, 60, 0.16f, 0.4f)));
-                case Cue.Plate: return Synth.Sequence(Synth.Mix(Synth.Noise(0.03f, 0.4f, 0.5f, seed), Synth.Tone(300, 0.04f, 0.2f)), Synth.Gap(0.03f), Synth.Tone(600, 0.06f, 0.2f));
+                        Synth.Blip(140, 80, 0.16f, 0.5f));
+                case Cue.Plate: return Synth.Sequence(Synth.Mix(Synth.Blip(900, 500, 0.03f, 0.4f), Synth.Tone(300, 0.04f, 0.2f)), Synth.Gap(0.03f), Synth.Tone(600, 0.06f, 0.2f));
                 case Cue.Conveyor:
                     return Synth.Sequence(Thump(400, 0.05f, 0.18f, seed), Synth.Gap(0.07f), Thump(380, 0.05f, 0.16f, seed + 1), Synth.Gap(0.07f), Thump(410, 0.05f, 0.18f, seed + 2), Synth.Gap(0.07f), Thump(390, 0.05f, 0.16f, seed + 3));
-                case Cue.CreatureEscape: return Synth.Sequence(Synth.Noise(0.04f, 0.4f, 0.8f, seed), Synth.Sweep(700, 1400, 0.1f, 0.35f), Synth.Sweep(1400, 900, 0.12f, 0.3f));
+                case Cue.CreatureEscape: return Synth.Sequence(Synth.Blip(1800, 1200, 0.04f, 0.35f), Synth.Sweep(700, 1400, 0.1f, 0.35f), Synth.Sweep(1400, 900, 0.12f, 0.3f));
                 case Cue.UiOpen: return Synth.Sequence(Synth.Sweep(500, 900, 0.06f, 0.3f), Note(C6, 0.07f, 0.3f));
                 case Cue.UiClose: return Synth.Sequence(Synth.Sweep(900, 500, 0.06f, 0.3f), Note(G5, 0.07f, 0.3f));
+                // Troca de tela (cartão 124): duas notas suaves de sininho, sem nenhum ruído. Descem ao fechar, sobem ao abrir.
+                case Cue.TransitionClose: return Synth.Sequence(Synth.Bell(G6, 0.08f, 0.3f, 0.05f), Synth.Bell(C6, 0.16f, 0.3f, 0.07f));
+                case Cue.TransitionOpen: return Synth.Sequence(Synth.Bell(C6, 0.08f, 0.3f, 0.05f), Synth.Bell(G6, 0.16f, 0.3f, 0.07f));
                 // Revisão de som (cartão 103).
-                case Cue.RocketLaunch:   // ronco que cresce e um assobio subindo
-                    return Synth.Mix(Swell(Synth.Noise(1.6f, 0.5f, 0.05f, seed)), Synth.Sweep(90, 260, 1.6f, 0.22f), Swell(Synth.Sweep(400, 1500, 1.6f, 0.1f)));
+                case Cue.RocketLaunch:   // zum de tom que cresce e sobe (sem ruído)
+                    return Synth.Mix(Swell(Synth.Sweep(110, 300, 1.6f, 0.3f)), Swell(Synth.Sweep(220, 600, 1.6f, 0.15f)), Swell(Synth.Sweep(400, 1500, 1.6f, 0.1f)));
                 case Cue.Float: return Swell(Synth.Mix(Synth.Sweep(520, 1040, 0.5f, 0.25f), Synth.Sweep(780, 1560, 0.5f, 0.12f)));
                 case Cue.HeartLost: return Synth.Sequence(Note(E5, 0.09f, 0.35f), Note(C5, 0.16f, 0.35f));
                 case Cue.OutOfHearts:   // três notas descendo e uma subindo: "ah... de novo!"
                     return Synth.Sequence(Note(G5, 0.14f, 0.38f), Note(E5, 0.14f, 0.38f), Note(C5, 0.22f, 0.38f), Synth.Gap(0.08f), Synth.Sweep(C5, G5, 0.22f, 0.35f));
                 case Cue.SceneOpen: return Synth.Sequence(Synth.Bell(C6, 0.22f, 0.3f, 6f), Synth.Bell(E6, 0.22f, 0.3f, 6f), Synth.Bell(G6, 0.5f, 0.3f, 4f));
                 case Cue.SceneClose: return Synth.Sequence(Synth.Bell(G6, 0.2f, 0.28f, 6f), Synth.Bell(C6, 0.55f, 0.28f, 4f));
-                case Cue.ScenePop: return Synth.Mix(Synth.Sweep(380 * pv, 950 * pv, 0.09f, 0.4f), Synth.Noise(0.03f, 0.2f, 0.6f, seed));
-                case Cue.ScenePuff: return Synth.Mix(Swell(Synth.Noise(0.22f, 0.4f, 0.12f, seed)), Synth.Sweep(700, 300, 0.2f, 0.12f));
-                case Cue.SceneMove: return Swell(Synth.Mix(Synth.Noise(0.35f, 0.3f, 0.1f, seed), Synth.Sweep(240, 330, 0.35f, 0.08f)));
+                case Cue.ScenePop: return Synth.Sweep(380 * pv, 950 * pv, 0.09f, 0.4f);
+                case Cue.ScenePuff: return Swell(Synth.Mix(Synth.Sweep(500, 300, 0.22f, 0.25f), Synth.Sweep(750, 450, 0.22f, 0.08f)));
+                case Cue.SceneMove: return Swell(Synth.Mix(Synth.Sweep(240, 330, 0.35f, 0.25f), Synth.Sweep(360, 495, 0.35f, 0.1f)));
                 case Cue.SceneScurry:   // patinhas correndo e sumindo
                     return Synth.Sequence(Thump(520, 0.045f, 0.3f, seed), Synth.Gap(0.03f), Thump(560, 0.045f, 0.27f, seed + 1), Synth.Gap(0.03f),
                         Thump(600, 0.045f, 0.22f, seed + 2), Synth.Gap(0.03f), Thump(640, 0.045f, 0.16f, seed + 3), Synth.Gap(0.03f), Thump(680, 0.045f, 0.1f, seed + 4));
@@ -328,7 +330,7 @@ namespace Bento.Core
             {
                 case Call.Croak: return Synth.Sequence(Synth.Tone(hz, 0.08f * len, 0.3f), Synth.Gap(0.02f), Synth.Tone(hz * 0.85f, 0.12f * len, 0.3f));
                 case Call.Chirp: return Synth.Sequence(Synth.Sweep(hz, hz * 1.3f, 0.06f * len, 0.26f), Synth.Gap(0.03f), Synth.Sweep(hz * 1.1f, hz * 1.45f, 0.07f * len, 0.26f));
-                case Call.Quack: return Synth.Mix(Synth.Sweep(hz * 1.15f, hz * 0.8f, 0.16f * len, 0.3f), Synth.Sweep(hz * 2.3f, hz * 1.6f, 0.16f * len, 0.1f), Synth.Noise(0.16f * len, 0.1f, 0.3f));
+                case Call.Quack: return Synth.Mix(Synth.Sweep(hz * 1.15f, hz * 0.8f, 0.16f * len, 0.3f), Synth.Sweep(hz * 2.3f, hz * 1.6f, 0.16f * len, 0.1f));
                 case Call.Bleat: return Wobble(Wobble(Synth.Sweep(hz * 1.1f, hz * 0.9f, 0.3f * len, 0.34f)));
                 default: return Synth.Sequence(Synth.Sweep(hz, hz * 1.5f, 0.08f * len, 0.28f), Synth.Sweep(hz * 1.5f, hz * 1.1f, 0.1f * len, 0.28f));
             }
@@ -378,12 +380,12 @@ namespace Bento.Core
                         ? Synth.Sequence(Synth.Tone(hz, 0.08f, 0.45f), Synth.Tone(hz * 1.25f, 0.08f, 0.45f), Synth.Sweep(hz * 1.25f, hz * 2f, 0.25f, 0.45f))
                         : Synth.Sweep(hz * 0.8f, hz * 2.2f, 0.35f, 0.45f);
                 case "hit":    // "boing!" descendo
-                    return Synth.Mix(Synth.Sweep(hz * 2.5f, hz, 0.18f, 0.5f), Synth.Noise(0.05f, 0.25f, 0.5f));
+                    return Synth.Mix(Synth.Sweep(hz * 2.5f, hz, 0.18f, 0.5f), Synth.Blip(hz * 3f, hz * 1.5f, 0.05f, 0.2f));
                 case "defeat": // três notas caindo e um "plop"
                     return Synth.Sequence(Synth.Tone(hz * 2f, 0.1f, 0.4f), Synth.Tone(hz * 1.5f, 0.1f, 0.4f),
-                        Synth.Sweep(hz * 1.2f, hz * 0.5f, 0.3f, 0.4f), Synth.Noise(0.06f, 0.3f, 0.6f));
+                        Synth.Sweep(hz * 1.2f, hz * 0.5f, 0.3f, 0.4f), Synth.Blip(hz * 1.2f, hz * 0.8f, 0.06f, 0.3f));
                 case "step":   // passo grave que se ouve de longe
-                    return Synth.Mix(Synth.Noise(0.18f, 0.55f, 0.03f), Synth.Sweep(hz * 0.9f, hz * 0.5f, 0.18f, 0.45f));
+                    return Synth.Mix(Synth.Blip(hz * 0.9f, hz * 0.5f, 0.18f, 0.5f, 5f), Synth.Blip(hz * 1.8f, hz, 0.1f, 0.15f));
                 case "notice": // "hã?": viu a criança (curto, curioso, não grita)
                     return Synth.Sequence(Synth.Tone(hz, 0.06f, 0.35f), Synth.Sweep(hz * 1.1f, hz * 1.7f, 0.12f, 0.4f));
                 case "trapped": // dentro da bolha: a própria voz, abafada e tremida
@@ -401,41 +403,26 @@ namespace Bento.Core
             int seed = 4242 + 131 * v + 17 * (int)surface;
             switch (surface)
             {
-                case Surface.Stone:   // toque seco
-                    return Synth.Mix(Synth.Noise(0.035f, 0.3f, 0.55f, seed), Synth.Sweep(260 * pv, 170 * pv, 0.045f, 0.18f));
+                case Surface.Stone:   // toque seco, de tom
+                    return Synth.Mix(Synth.Blip(300 * pv, 190 * pv, 0.05f, 0.3f), Synth.Sweep(260 * pv, 170 * pv, 0.045f, 0.12f));
                 case Surface.Wood:    // toc oco
-                    return Synth.Mix(Synth.Sweep(330 * pv, 240 * pv, 0.07f, 0.32f), Synth.Bell(660 * pv, 0.05f, 0.08f, 0.015f), Synth.Noise(0.03f, 0.12f, 0.3f, seed));
-                case Surface.Sand:    // chiado de grãos
-                    return Grains(Synth.Noise(0.11f, 0.28f, 0.75f, seed), seed, 0.5f);
-                case Surface.Snow:    // crec abafado
-                    return Grains(Synth.Lowpass(Synth.Noise(0.13f, 0.4f, 0.6f, seed), 0.35f), seed, 0.35f);
+                    return Synth.Mix(Synth.Sweep(330 * pv, 240 * pv, 0.07f, 0.32f), Synth.Bell(660 * pv, 0.05f, 0.08f, 0.015f));
+                case Surface.Sand:    // baque fofo (antes era chiado de grãos)
+                    return Synth.Mix(Synth.Blip(200 * pv, 140 * pv, 0.09f, 0.25f), Synth.Blip(400 * pv, 280 * pv, 0.05f, 0.08f));
+                case Surface.Snow:    // pof abafado
+                    return Synth.Blip(170 * pv, 110 * pv, 0.11f, 0.28f, 5f);
                 case Surface.Metal:   // tlim
-                    return Synth.Mix(Synth.Bell(1180 * pv, 0.08f, 0.13f, 0.02f), Synth.Bell(1770 * pv, 0.06f, 0.07f, 0.015f), Synth.Noise(0.025f, 0.2f, 0.6f, seed));
+                    return Synth.Mix(Synth.Bell(1180 * pv, 0.08f, 0.13f, 0.02f), Synth.Bell(1770 * pv, 0.06f, 0.07f, 0.015f));
                 case Surface.Water:   // chape
-                    return Synth.Mix(Synth.Noise(0.12f, 0.28f, 0.45f, seed), Synth.Sweep(620 * pv, 300 * pv, 0.07f, 0.12f));
-                default:              // grama: shh macio
-                    return Synth.Mix(Synth.Noise(0.07f, 0.26f, 0.3f, seed), Synth.Noise(0.03f, 0.1f, 0.12f, seed + 7));
+                    return Synth.Mix(Synth.Blip(700 * pv, 420 * pv, 0.08f, 0.25f), Synth.Blip(1000 * pv, 600 * pv, 0.05f, 0.1f));
+                default:              // grama: tum macio
+                    return Synth.Blip(210 * pv, 150 * pv, 0.06f, 0.25f);
             }
         }
 
         /// <summary>Baque curto de tom grave (rolar, esteira).</summary>
         private static float[] Thump(float hz, float seconds, float volume, int seed) =>
-            Synth.Mix(Synth.Sweep(hz, hz * 0.6f, seconds, volume), Synth.Noise(seconds, volume * 0.6f, 0.2f, seed));
-
-        /// <summary>Corta o ruído em grãos (areia, neve): pedacinhos ligados e desligados ao acaso.</summary>
-        private static float[] Grains(float[] d, int seed, float keep)
-        {
-            var rng = new System.Random(seed);
-            int grain = Synth.SampleRate / 250; // 4 ms
-            float g = 1f, target = 1f;
-            for (int i = 0; i < d.Length; i++)
-            {
-                if (i % grain == 0) target = rng.NextDouble() < keep ? 1f : 0.15f;
-                g += 0.05f * (target - g);   // sem degrau: não estala
-                d[i] *= g;
-            }
-            return d;
-        }
+            Synth.Blip(hz, hz * 0.6f, seconds, volume, 8f);
 
         /// <summary>Entra e sai devagar (seno), para sons de zunido.</summary>
         private static float[] Swell(float[] d)

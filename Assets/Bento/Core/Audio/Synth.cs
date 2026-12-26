@@ -55,6 +55,24 @@ namespace Bento.Core
             return Envelope(data);
         }
 
+        /// <summary>
+        /// Plim de marimba: seno puro que escorrega de fromHz a toHz e some como um sino (decay maior = some mais rápido).
+        /// É o substituto tonal de todo baque, toque e respingo: nada de ruído (o ruído virava chiado no iPad).
+        /// </summary>
+        public static float[] Blip(float fromHz, float toHz, float seconds, float volume, float decay = 6f)
+        {
+            int n = Count(seconds);
+            var data = new float[n];
+            double phase = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = n > 1 ? (float)i / (n - 1) : 0f;
+                phase += 2.0 * Math.PI * (fromHz + (toHz - fromHz) * t) / SampleRate;
+                data[i] = (float)Math.Sin(phase) * volume * Mathf.Exp(-decay * t);
+            }
+            return Envelope(data);
+        }
+
         /// <summary>Várias notas ao mesmo tempo.</summary>
         public static float[] Chord(float[] freqs, float seconds, float volume)
         {
