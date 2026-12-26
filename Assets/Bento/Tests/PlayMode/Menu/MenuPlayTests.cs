@@ -97,15 +97,20 @@ namespace Bento.Tests
         [UnityTest]
         public IEnumerator GogglesButtonFollowsShowGoggles()
         {
+            // Cartão 127: o óculos se liga na área dos pais (terceira opção de câmera).
             var screen = TitleScreen.Create(_game, _store, _root.transform);
             yield return null;
-            Assert.IsTrue(screen.GogglesButton.gameObject.activeSelf);
-            screen.GogglesButton.onClick.Invoke();
+            screen.Parents.Open();
+            Assert.IsTrue(screen.Parents.ViewButtons[2].gameObject.activeSelf);
+            screen.Parents.ViewButtons[2].onClick.Invoke();
             Assert.IsTrue(screen.Goggles);
+            screen.Parents.Close();
 
             screen.ShowGoggles = false;
-            Assert.IsFalse(screen.GogglesButton.gameObject.activeSelf);
+            screen.Parents.Open();
+            Assert.IsFalse(screen.Parents.ViewButtons[2].gameObject.activeSelf);
             Assert.IsFalse(screen.Goggles);
+            screen.Parents.Close();
 
             _input.Held.SwitchToolPressed = true;
             yield return null;

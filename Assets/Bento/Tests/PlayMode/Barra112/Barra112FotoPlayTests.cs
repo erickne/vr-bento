@@ -116,14 +116,15 @@ namespace Bento.Tests
                 {
                     var app = GameApp.Create(new MemorySaveStore(), Story, LevelLoader.Levels(Story));
                     yield return new WaitForSeconds(1.5f);
-                    var picker = app.GetComponentInChildren<DifficultyPicker>(true);
+                    // Cartão 127: o título não tem mais o seletor; a explicação é montada aqui para a foto.
+                    var guide = DifficultyGuide.Create(app.transform);
                     for (var i = 0; i < 3; i++)
                     {
-                        picker.Guide.Open((DifficultyLevel)i);
+                        guide.Open((DifficultyLevel)i);
                         yield return new WaitForSeconds(0.6f + 0.5f * i);
                         Shoot(app, dir, screen.Name, "guia" + i);
                     }
-                    picker.Guide.Close();
+                    guide.Close();
                     yield return new WaitForSeconds(0.3f);
                     Shoot(app, dir, screen.Name, "titulo");
                     Object.Destroy(app.gameObject);

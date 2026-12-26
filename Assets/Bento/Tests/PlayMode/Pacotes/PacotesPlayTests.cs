@@ -31,15 +31,15 @@ namespace Bento.Tests
             {
                 // No jogo de verdade há duas historinhas (a nave e a viagem ao espaço): o seletor aparece,
                 // e a abertura começa na nave.
-                Assert.AreEqual(StoryCatalog.Listed().Length, app.Title.StoryButtons.Length, "um botão por historinha listada");
+                Assert.AreEqual(StoryCatalog.Listed().Length, app.Title.Stories.Length, "uma escolha por historinha listada");
                 Assert.AreEqual(StoryCatalog.Default, app.Title.Story);
 
                 // Com o pacote de teste, entra mais um botão, e ele troca os robôs dos pedestais.
                 var stories = StoryCatalog.Listed(true);
                 Assert.IsTrue(stories.Any(s => s.Id == Pack), "o pacote não entrou no catálogo");
                 app.Title.SetStories(stories);
-                Assert.AreEqual(StoryCatalog.Listed().Length + 1, app.Title.StoryButtons.Length);
-                app.Title.StoryButtons[System.Array.FindIndex(stories, s => s.Id == Pack)].onClick.Invoke();
+                Assert.AreEqual(StoryCatalog.Listed().Length + 1, app.Title.Stories.Length);
+                app.Title.SelectStory(Pack);
                 Assert.AreEqual(Pack, app.Title.Story);
                 yield return null;
                 var robots = app.Title.Stage.GetComponentsInChildren<PlayerAvatar>(true);
