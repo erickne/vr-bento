@@ -115,6 +115,26 @@ namespace Bento.Tests
                 Shot(app3.Game.Camera.Camera, dir, tag, "7-jogo-espaco");
                 Object.Destroy(app3.gameObject);
                 yield return null; yield return null;
+
+                // Guarda-roupa do macacão inteiro com mochila e cor de corpo vestidas: confere que nada se soltou.
+                var store4 = new MemorySaveStore();
+                Difficulty.Save(store4, 0, DifficultyLevel.Normal);
+                for (var slot = 0; slot < 3; slot++) Difficulty.SaveCounter(store4, slot, Difficulty.GuideKind, 1);
+                var app4 = GameApp.Create(store4);
+                yield return null;
+                app4.Title.ProfileButtons[0].onClick.Invoke();
+                yield return new WaitForSeconds(0.6f);
+                app4.Title.SelectStory("espaco");
+                yield return new WaitForSeconds(0.6f);
+                app4.Title.PlayButton.onClick.Invoke();
+                yield return new WaitForSeconds(1.2f);
+                foreach (var id in new[] { "caverna_cristais", "marte_ferrugem" }) { app4.Wardrobe.Unlock(id); app4.Wardrobe.Wear(id); }
+                app4.Map.WardrobeButton.onClick.Invoke();
+                yield return null; yield return null;
+                yield return new WaitForSeconds(0.8f);
+                Shot(app4.Game.Camera.Camera, dir, tag, "8-guarda-roupa-traje");
+                Object.Destroy(app4.gameObject);
+                yield return null; yield return null;
             }
             Grafico.Tier = keepTier; Grafico.Locked = keepLock;
         }
