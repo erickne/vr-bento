@@ -73,3 +73,22 @@ Rode antes de dar o trabalho por pronto. Ele também gera os `.meta` dos seus ar
 4. `git add -A && git commit -m "feat(<área>): <o que faz>"` no seu ramo. Sem push, sem PR.
 5. Relatório final curto: o que ficou pronto, a saída de `tools/test.sh`, e o que você não conseguiu ou achou estranho.
    Não diga que passou se não rodou.
+
+## Conferência antes de instalar
+
+**Ninguém instala sem APROVADO.** Antes de instalar em qualquer aparelho:
+
+```bash
+tools/conferir.sh            # confere a pasta de trabalho; termina em APROVADO ou REPROVADO e grava o resultado
+tools/conferir.sh --verificar # sai com 0 só se este commit já foi APROVADO (o instalador deve chamar isto)
+```
+
+É uma conferência curta do que mudou, não a bateria do Unity (`tools/test.sh`). Ela roda, nesta ordem: compilação (`tools/check.sh`),
+regras fixas (`tools/conferencia/regras.py`, sem Unity), o robô que joga e tira fotos (`tools/conferencia/robo.sh`) e o revisor separado
+(`tools/conferencia/revisor.sh`, roteiro em `docs/conferencia/revisor.md`). O resultado fica em `tools/.out/conferencia/<commit>/` e
+uma linha em `tools/.out/conferencia/registro.tsv`.
+
+- Cada pedido do Erick vira um item em `docs/conferencia/criterios.json` (o que pediu, como se confere, última prova). Pedido novo entra lá no mesmo dia.
+- O que o Erick corrigir uma vez vira regra em `regras.py`: não volta. Modelos e limites ficam só em `docs/conferencia/config.json`.
+- Mudou id ou passos de missão? Declare em `docs/conferencia/save-migracoes.json` (fase/missão: motivo) ou a conferência reprova. `regras.py --atualizar-baseline` regrava a base depois de instalar.
+- Conferir um commit já feito sem mexer na pasta: `tools/conferir.sh --ref <commit>`.

@@ -1,0 +1,2698 @@
+{
+ "espaco": {
+  "fases": [
+   "lua-1",
+   "marte-1",
+   "doces-1",
+   "lua-2",
+   "marte-2",
+   "doces-2",
+   "lua-3",
+   "marte-3",
+   "doces-3"
+  ],
+  "missoes": {
+   "doces-1": {
+    "balas": [
+     [
+      "collect:candy",
+      3
+     ]
+    ],
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "gelatina": [
+     [
+      "collect:candy",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "ouricos": [
+     [
+      "deliver:hedgehog",
+      2
+     ]
+    ]
+   },
+   "doces-2": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "norte": [
+     [
+      "collect:candy",
+      2
+     ]
+    ],
+    "oeste": [
+     [
+      "collect:candy",
+      4
+     ]
+    ],
+    "patos": [
+     [
+      "deliver:duck",
+      2
+     ]
+    ],
+    "ponte": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ]
+   },
+   "doces-3": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "caramelo": [
+     [
+      "collect:candy",
+      3
+     ]
+    ],
+    "descida": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "esquilos": [
+     [
+      "deliver:squirrel",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "norte": [
+     [
+      "collect:candy",
+      3
+     ]
+    ],
+    "ponte": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ]
+   },
+   "lua-1": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "bloco": [
+     [
+      "collect:crystal",
+      3
+     ]
+    ],
+    "coelhos": [
+     [
+      "deliver:bunny",
+      2
+     ]
+    ],
+    "cratera": [
+     [
+      "collect:crystal",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "ponte": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ]
+   },
+   "lua-2": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      4
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "sapos": [
+     [
+      "deliver:frog",
+      2
+     ]
+    ],
+    "terracos": [
+     [
+      "collect:crystal",
+      4
+     ]
+    ],
+    "trilha": [
+     [
+      "collect:crystal",
+      3
+     ]
+    ]
+   },
+   "lua-3": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "meteoros": [
+     [
+      "collect:crystal",
+      4
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "norte": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "pedras": [
+     [
+      "collect:crystal",
+      3
+     ]
+    ],
+    "ponte": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "raposas": [
+     [
+      "deliver:fox",
+      2
+     ]
+    ]
+   },
+   "marte-1": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "mochila": [
+     [
+      "collect:jetpack",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "pedras": [
+     [
+      "collect:firestone",
+      2
+     ]
+    ],
+    "prateleira": [
+     [
+      "collect:firestone",
+      3
+     ]
+    ]
+   },
+   "marte-2": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "mochila": [
+     [
+      "collect:jetpack",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "norte": [
+     [
+      "collect:firestone",
+      3
+     ]
+    ],
+    "sul": [
+     [
+      "collect:firestone",
+      3
+     ]
+    ],
+    "toupeiras": [
+     [
+      "deliver:mole",
+      2
+     ]
+    ]
+   },
+   "marte-3": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "mochila": [
+     [
+      "collect:jetpack",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "passaros": [
+     [
+      "deliver:bird",
+      2
+     ]
+    ],
+    "pedras": [
+     [
+      "collect:firestone",
+      3
+     ]
+    ],
+    "ponte": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "serra": [
+     [
+      "collect:firestone",
+      3
+     ]
+    ]
+   }
+  }
+ },
+ "nave-do-bipe": {
+  "fases": [
+   "floresta-1",
+   "lago-1",
+   "caverna-1",
+   "floresta-2",
+   "pantano-1",
+   "lago-2",
+   "caverna-2",
+   "pantano-2",
+   "floresta-3",
+   "lago-3",
+   "pantano-3",
+   "deserto-1",
+   "caverna-3",
+   "deserto-2",
+   "vulcao-1",
+   "deserto-3",
+   "montanha-1",
+   "gelo-1",
+   "montanha-2",
+   "gelo-2",
+   "montanha-3",
+   "gelo-3",
+   "floresta-4",
+   "nuvens-1",
+   "caverna-4",
+   "nuvens-2",
+   "lago-4",
+   "floresta-5",
+   "caverna-5",
+   "nuvens-3",
+   "lago-5",
+   "vulcao-2",
+   "montanha-4",
+   "vulcao-3",
+   "montanha-5",
+   "floresta-6",
+   "lago-6",
+   "pantano-4",
+   "deserto-4",
+   "montanha-6",
+   "gelo-4",
+   "nuvens-4",
+   "lago-7",
+   "caverna-6",
+   "floresta-7",
+   "deserto-5",
+   "vulcao-4"
+  ],
+  "missoes": {
+   "caverna-1": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "escape:pedra",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "pedras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "saliencia": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "troncos": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "caverna-2": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte1",
+      1
+     ]
+    ],
+    "geiser": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "escape:rocha",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "subida": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "caverna-3": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "ilhas": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "subida": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "volta": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "caverna-4": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "ponte": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "subida": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "torre": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "caverna-5": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "cume": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "engrenagem": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "planador": [
+     [
+      "ability:glide",
+      1
+     ]
+    ],
+    "subida": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "caverna-6": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "carrossel": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "caverna": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "cristais": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ]
+   },
+   "deserto-1": {
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "duna": [
+     [
+      "zone:topo",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "raposa": [
+     [
+      "deliver:fox",
+      1
+     ]
+    ],
+    "tenda": [
+     [
+      "collect:nut",
+      8
+     ]
+    ]
+   },
+   "deserto-2": {
+    "cactal": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "escada": [
+     [
+      "zone:topo",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "ruina": [
+     [
+      "collect:nut",
+      8
+     ]
+    ],
+    "tartaruga": [
+     [
+      "deliver:turtle",
+      1
+     ]
+    ],
+    "tendas": [
+     [
+      "deliver:*",
+      2
+     ]
+    ]
+   },
+   "deserto-3": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte3",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "oasis": [
+     [
+      "zone:oasis",
+      1
+     ]
+    ],
+    "tartaruga": [
+     [
+      "deliver:turtle",
+      1
+     ]
+    ],
+    "tenda": [
+     [
+      "collect:nut",
+      8
+     ]
+    ]
+   },
+   "deserto-4": {
+    "abismo": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bondinho": [
+     [
+      "checkpoint:*",
+      6
+     ]
+    ],
+    "dunas": [
+     [
+      "collect:nut",
+      8
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "ruina": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "deserto-5": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "escada": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ],
+    "esteira": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "fabrica": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "ferrovelho": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "serrinhas": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ]
+   },
+   "floresta-1": {
+    "andar": [
+     [
+      "race:trilha",
+      1
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bolha": [
+     [
+      "bubble:bunny",
+      1
+     ]
+    ],
+    "colina": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ],
+     [
+      "zone:motor",
+      1
+     ]
+    ],
+    "pular": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ]
+   },
+   "floresta-2": {
+    "andar": [
+     [
+      "defend:fogueira",
+      1
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bolha": [
+     [
+      "bubble:squirrel",
+      1
+     ]
+    ],
+    "caixas": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ],
+     [
+      "zone:motor",
+      1
+     ]
+    ],
+    "torre": [
+     [
+      "checkpoint:*",
+      4
+     ]
+    ]
+   },
+   "floresta-3": {
+    "andar": [
+     [
+      "targets:baloes",
+      1
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bolha": [
+     [
+      "bubble:bunny",
+      1
+     ]
+    ],
+    "copas": [
+     [
+      "checkpoint:*",
+      6
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ],
+     [
+      "zone:motor",
+      1
+     ]
+    ]
+   },
+   "floresta-4": {
+    "aliens": [
+     [
+      "deliver:alien",
+      3
+     ]
+    ],
+    "anel": [
+     [
+      "checkpoint:*",
+      6
+     ]
+    ],
+    "cervo": [
+     [
+      "signal:deer_friend",
+      1
+     ]
+    ],
+    "fogueira": [
+     [
+      "signal:fire_strong",
+      1
+     ]
+    ],
+    "lenha": [
+     [
+      "collect:wood",
+      6
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ],
+     [
+      "zone:motor",
+      1
+     ]
+    ]
+   },
+   "floresta-5": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bolha": [
+     [
+      "bubble:bunny",
+      1
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ],
+     [
+      "zone:motor",
+      1
+     ]
+    ],
+    "oficina": [
+     [
+      "ability:double_jump",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      12
+     ]
+    ],
+    "topo": [
+     [
+      "checkpoint:*",
+      6
+     ]
+    ]
+   },
+   "floresta-6": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "copa": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "esquilos": [
+     [
+      "deliver:squirrel",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "ravina": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "subida": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "vila": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "floresta-7": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "bosque": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "castelo": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "marretas": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "pilares": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "vento": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ]
+   },
+   "gelo-1": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "caverna": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "mirante": [
+     [
+      "zone:mirante",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ]
+   },
+   "gelo-2": {
+    "igloo": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "planalto": [
+     [
+      "zone:alto",
+      1
+     ]
+    ],
+    "pontes": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "vilao": [
+     [
+      "collect:villain",
+      1
+     ]
+    ]
+   },
+   "gelo-3": {
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "cume": [
+     [
+      "zone:cume",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nozes": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "vilao": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "volta": [
+     [
+      "zone:nave",
+      1
+     ]
+    ]
+   },
+   "gelo-4": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "castelo": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "ponte": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "subida": [
+     [
+      "collect:nut",
+      10
+     ]
+    ]
+   },
+   "lago-1": {
+    "andar": [
+     [
+      "chase:caranguejo",
+      1
+     ]
+    ],
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "farol": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "morro": [
+     [
+      "collect:nut",
+      8
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ]
+   },
+   "lago-2": {
+    "andar": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "jangada": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "motor": [
+     [
+      "chase:capuz",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "torre": [
+     [
+      "collect:nut",
+      8
+     ]
+    ],
+    "vigia": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ]
+   },
+   "lago-3": {
+    "andar": [
+     [
+      "rescue:gaiolas",
+      1
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "cais": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "casas": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "praca": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ]
+   },
+   "lago-4": {
+    "andar": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "casco": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "jangada": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "raio": [
+     [
+      "signal:raio",
+      1
+     ]
+    ]
+   },
+   "lago-5": {
+    "andar": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "folhas": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "jangada": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "motor": [
+     [
+      "collect:gear",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "oficina": [
+     [
+      "ability:glide",
+      1
+     ]
+    ]
+   },
+   "lago-6": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "farol": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "folhas": [
+     [
+      "checkpoint:*",
+      8
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "navio": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "passaros": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "tronco": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "lago-7": {
+    "baloes": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "camas": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "naufragio": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "penhasco": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "vento": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ]
+   },
+   "montanha-1": {
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "mirante": [
+     [
+      "zone:mirante",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "neve": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "pico": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "ponte": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "montanha-2": {
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "caminho": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "estacao": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "teleferico": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "tenda": [
+     [
+      "collect:nut",
+      8
+     ]
+    ]
+   },
+   "montanha-3": {
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "campo": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "gelo": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "subida": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "topo": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "montanha-4": {
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "corrida": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "estalactites": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "mirante": [
+     [
+      "zone:mirante",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "trilha": [
+     [
+      "collect:nut",
+      4
+     ]
+    ]
+   },
+   "montanha-5": {
+    "base": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "decolar": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:decolar",
+      1
+     ]
+    ],
+    "oficina": [
+     [
+      "ability:glide",
+      1
+     ]
+    ],
+    "pinguins": [
+     [
+      "deliver:penguin",
+      2
+     ]
+    ],
+    "ponte": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "ruina": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "montanha-6": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "estreito": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "gigante": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "invisivel": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ],
+    "mina": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "piscar": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ]
+   },
+   "nuvens-1": {
+    "coelhos": [
+     [
+      "deliver:bunny",
+      2
+     ]
+    ],
+    "garganta": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "passaros": [
+     [
+      "deliver:bird",
+      2
+     ]
+    ],
+    "subida": [
+     [
+      "zone:topo",
+      1
+     ]
+    ],
+    "trilha": [
+     [
+      "collect:nut",
+      4
+     ]
+    ]
+   },
+   "nuvens-2": {
+    "cabras": [
+     [
+      "deliver:goat",
+      2
+     ]
+    ],
+    "casa": [
+     [
+      "collect:nut",
+      8
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "cume": [
+     [
+      "zone:cume",
+      1
+     ]
+    ],
+    "elevador": [
+     [
+      "signal:elevador",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "passaros": [
+     [
+      "deliver:bird",
+      2
+     ]
+    ],
+    "trilha": [
+     [
+      "collect:nut",
+      4
+     ]
+    ]
+   },
+   "nuvens-3": {
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "coelhos": [
+     [
+      "deliver:bunny",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "nuvem": [
+     [
+      "signal:nuvem",
+      1
+     ]
+    ],
+    "passarela": [
+     [
+      "zone:torre",
+      1
+     ]
+    ],
+    "passaros": [
+     [
+      "deliver:bird",
+      2
+     ]
+    ],
+    "trilha": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "vilao": [
+     [
+      "collect:villain",
+      1
+     ]
+    ]
+   },
+   "nuvens-4": {
+    "arcoiris": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "baleia": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "dirigivel": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "pedras": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "tempestade": [
+     [
+      "collect:nut",
+      10
+     ]
+    ]
+   },
+   "pantano-1": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "mirante": [
+     [
+      "zone:topo",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "race:brejo",
+      1
+     ]
+    ],
+    "sapos": [
+     [
+      "deliver:frog",
+      2
+     ]
+    ]
+   },
+   "pantano-2": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "defend:acampamento",
+      1
+     ]
+    ],
+    "torre": [
+     [
+      "zone:torre",
+      1
+     ]
+    ],
+    "vilao": [
+     [
+      "collect:villain",
+      1
+     ]
+    ]
+   },
+   "pantano-3": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "cipo": [
+     [
+      "zone:copa",
+      1
+     ]
+    ],
+    "lagoa": [
+     [
+      "checkpoint:*",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      2
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      4
+     ]
+    ],
+    "vilao": [
+     [
+      "collect:villain",
+      1
+     ]
+    ]
+   },
+   "pantano-4": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "blocos": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "folhas": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "moinho": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "morro": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ]
+   },
+   "vulcao-1": {
+    "bandeiras": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "cinzas": [
+     [
+      "collect:nut",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "tesouro": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "toupeiras": [
+     [
+      "deliver:mole",
+      2
+     ]
+    ]
+   },
+   "vulcao-2": {
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "cinzas": [
+     [
+      "collect:nut",
+      3
+     ]
+    ],
+    "forja": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "morcegos": [
+     [
+      "deliver:bat",
+      2
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "pedras": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   },
+   "vulcao-3": {
+    "botao": [
+     [
+      "signal:ponte",
+      1
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "cinzas": [
+     [
+      "collect:nut",
+      3
+     ]
+    ],
+    "lago": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ],
+    "nave": [
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "ruina": [
+     [
+      "collect:gear",
+      1
+     ]
+    ]
+   },
+   "vulcao-4": {
+    "bichos": [
+     [
+      "deliver:*",
+      3
+     ]
+    ],
+    "cascata": [
+     [
+      "checkpoint:*",
+      7
+     ]
+    ],
+    "chefe": [
+     [
+      "signal:boss",
+      1
+     ]
+    ],
+    "fumaca": [
+     [
+      "collect:nut",
+      10
+     ]
+    ],
+    "mare": [
+     [
+      "checkpoint:*",
+      5
+     ]
+    ],
+    "masmorra": [
+     [
+      "collect:gear",
+      1
+     ]
+    ],
+    "nave": [
+     [
+      "collect:gear",
+      1
+     ],
+     [
+      "zone:nave",
+      1
+     ]
+    ],
+    "perseguidor": [
+     [
+      "collect:villain",
+      1
+     ]
+    ],
+    "porcas": [
+     [
+      "collect:nut",
+      5
+     ]
+    ],
+    "rio": [
+     [
+      "checkpoint:*",
+      3
+     ]
+    ]
+   }
+  }
+ }
+}

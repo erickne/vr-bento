@@ -1,0 +1,12 @@
+{
+  "_comentario": "Único lugar das escolhas da conferência: modelos do revisor, limites e listas permitidas.",
+  "revisor": { "modelo": "haiku", "escalar_para": "sonnet", "imagem_largura": 640, "max_fotos_por_chamada": 12 },
+  "app_id": "br.com.erickne.vrbento",
+  "primeira_fase_sem": ["desafio", "relogio"],
+  "oculos_arquivos_permitidos": [
+    "Core/Menu/ParentsPanel.cs", "Core/Menu/TitleScreen.cs", "Core/Camera/CameraDirector.cs",
+    "Core/Camera/FirstPersonCamera.cs", "Core/Platform/GogglesDisplay.cs", "Core/Hud/PauseMenu.cs",
+    "Core/Play/ViewChoice.cs", "Core/Camera/ThirdPersonCamera.cs", "Core/Transition/ScreenTransition.cs"
+  ],
+  "audio": { "piso_db_max": -30, "razao_agudo_min": 0.5, "so_mudados": true }
+}
