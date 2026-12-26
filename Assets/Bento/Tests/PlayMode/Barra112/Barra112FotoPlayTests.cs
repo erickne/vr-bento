@@ -65,6 +65,28 @@ namespace Bento.Tests
                     yield return null;
                 }
 
+                // Barras pela metade: 2 porcas de 5 (missão e tarefa da pausa a 40%) e 2 de 60 no contador (só o toco da barra).
+                {
+                    var store = new MemorySaveStore();
+                    Difficulty.Save(store, 0, DifficultyLevel.Normal);
+                    var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
+                    yield return null;
+                    app.Play(0, ViewMode.Screen);
+                    app.Enter(Level);
+                    app.Story.Advance(999f);
+                    yield return new WaitForSeconds(2f);
+                    var game = app.Game;
+                    game.Player.Frozen = true;
+                    for (var i = 0; i < 2; i++) game.Events.Publish(new Collected { Kind = "nut", Amount = 1, Position = Vector3.zero });
+                    yield return new WaitForSeconds(1f);
+                    Shoot(app, dir, screen.Name, "parcial");
+                    app.GetComponentInChildren<PauseMenu>(true).Open();
+                    yield return new WaitForSeconds(0.8f);
+                    Shoot(app, dir, screen.Name, "parcial-pausa");
+                    Object.Destroy(app.gameObject);
+                    yield return null;
+                }
+
                 // Chefão: a barra de vida do chefe (Estilo.ProgressBar grande) com o HUD do normal.
                 {
                     var store = new MemorySaveStore();

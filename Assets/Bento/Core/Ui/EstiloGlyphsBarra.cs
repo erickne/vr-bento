@@ -27,16 +27,12 @@ namespace Bento.Core
             if (lit == 3) r.Ring(92, 64, 12, 3, Color.white);
         }
 
-        // Mãozinha de toque (desenhada em 256): o indicador aponta para cima e para a esquerda, os outros dedos ficam dobrados,
-        // e duas ondinhas no ponto de toque. A ponta do dedo fica em (70, 188) para quem posiciona o desenho.
+        // Mãozinha de toque (desenhada em 256): o indicador aponta para cima e para a esquerda, os outros dedos ficam dobrados.
+        // A ponta do dedo fica em (70, 188) para quem posiciona o desenho; o brilho do toque é do cartão, atrás do ícone.
         private static void Finger(Raster r)
         {
             var skin = new Color(1f, 0.95f, 0.9f);
             var tip = new Vector2(70f, 188f);
-            // Ondas de toque (arcos só do lado de fora da mão).
-            r.Ring(tip.x, tip.y, 34f, 12f, new Color(1f, 1f, 1f, 0.95f));
-            r.Ring(tip.x, tip.y, 62f, 11f, new Color(1f, 1f, 1f, 0.85f));
-            r.Box(tip.x + 40f, tip.y - 40f, 90f, 90f, 0f, 45f, Color.white, true);
             // Palma, polegar e dedos dobrados.
             r.Box(150f, 80f, 56f, 48f, 26f, 0f, skin);
             r.Capsule(new Vector2(108f, 96f), new Vector2(86f, 76f), 17f, skin);

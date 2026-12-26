@@ -17,7 +17,7 @@ namespace Bento.Core
         private const float CardW = 560f, CardH = 620f, CardGap = 40f, CardY = 50f;
         private const float OkPx = 130f, OkY = -350f;
         private const float SlotPx = 76f, SlotGap = 8f;
-        private const float FingerPx = 170f;          // mão do toque (a ponta do dedo fica no alto à esquerda do desenho)
+        private const float FingerPx = 102f;          // mão do toque (a ponta do dedo fica no alto à esquerda do desenho)
         private const float CycleS = 0.9f;                 // tempo em cada ferramenta da barra de exemplo
         private const float IgnoreInputS = 0.35f;          // o botão que abriu a tela não a fecha de volta
         private static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
@@ -157,6 +157,7 @@ namespace Bento.Core
                 finger.enabled = tapping;
                 var tap = Mathf.Sin(Mathf.Clamp01(phase / 0.5f) * Mathf.PI);
                 PlaceFinger(finger, bar[sel].Pos, tap);
+                PulseGlow(bar, sel, tapping, tap);
                 r.color = tapping ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
             });
         }
@@ -166,8 +167,13 @@ namespace Bento.Core
         {
             var bar = BarMock(card, new Vector2(0f, 0f), 3, Tools);
             var switches = new Image[3];
+            var swGlow = new Image[3];
             for (var i = 0; i < 3; i++)
+            {
+                swGlow[i] = UiKit.Picture("SwGlow" + i, card, Estilo.SpriteDisc(Color.white), Mid, Mid, bar[i].Pos + new Vector2(0f, -66f), Vector2.one * 84f);
+                swGlow[i].color = new Color(1f, 1f, 1f, 0f);
                 switches[i] = UiKit.Picture("Sw" + i, card, Estilo.Glyph("switch-on"), Mid, Mid, bar[i].Pos + new Vector2(0f, -66f), new Vector2(64f, 38f));
+            }
             var n = UiKit.Picture("North", card, Estilo.Glyph("button-n"), Mid, Mid, new Vector2(0f, 120f), Vector2.one * 130f);
             var l = UiKit.Picture("L1", card, Estilo.Glyph("bumper-l"), Mid, Mid, new Vector2(-190f, 120f), Vector2.one * 110f);
             var r = UiKit.Picture("R1", card, Estilo.Glyph("bumper-r"), Mid, Mid, new Vector2(190f, 120f), Vector2.one * 110f);
@@ -193,14 +199,21 @@ namespace Bento.Core
                 n.rectTransform.localScale = Vector3.one * (step % 2 == 0 && phase < 0.35f ? 1.18f : 1f);
                 var tap = Mathf.Sin(Mathf.Clamp01(phase / 0.5f) * Mathf.PI);
                 finger.enabled = step % 2 == 1;
-                PlaceFinger(finger, switches[sel].rectTransform.anchoredPosition, tap);
+                PlaceFinger(finger, switches[sel].rectTransform.anchoredPosition, tap, 19f);
+                var tapping = step % 2 == 1;
+                for (var i = 0; i < 3; i++)
+                {
+                    var show = tapping && i == sel;
+                    swGlow[i].color = new Color(1f, 1f, 1f, show ? 0.3f + 0.5f * tap : 0f);
+                    swGlow[i].rectTransform.localScale = Vector3.one * (show ? 1f + 0.15f * tap : 1f);
+                }
                 l.rectTransform.localScale = r.rectTransform.localScale = Vector3.one * (phase < 0.3f ? 1.1f : 1f);
             });
         }
 
         // ---- barra de mentira ----
 
-        private sealed class MockSlot { public Image Disc, Icon; public Vector2 Pos; }
+        private sealed class MockSlot { public Image Disc, Icon, Glow; public Vector2 Pos; }
 
         private static List<MockSlot> BarMock(RectTransform card, Vector2 center, int count, string[] tools)
         {
@@ -210,20 +223,35 @@ namespace Bento.Core
             for (var i = 0; i < count; i++)
             {
                 var pos = center + new Vector2((i - (count - 1) * 0.5f) * (SlotPx + SlotGap), 0f);
+                var glow = UiKit.Picture("Glow" + i, card, Estilo.SpriteRing(9f), Mid, Mid, pos, Vector2.one * SlotPx * 1.45f);
+                glow.color = new Color(1f, 1f, 1f, 0f);
                 var disc = UiKit.Picture("Slot" + i, card, Estilo.SpriteDisc(Estilo.Cream), Mid, Mid, pos, Vector2.one * SlotPx);
                 var icon = UiKit.Picture("Icon", disc.transform, Estilo.Glyph(tools != null ? tools[i % tools.Length] : Tools[i % Tools.Length]), Mid, Mid, Vector2.zero, Vector2.one * SlotPx * 0.74f);
-                list.Add(new MockSlot { Disc = disc, Icon = icon, Pos = pos });
+                list.Add(new MockSlot { Disc = disc, Icon = icon, Glow = glow, Pos = pos });
             }
             return list;
         }
 
         // A ponta do dedo (70,188 de 256) vai ao alvo; o toque é a mão chegando de baixo à direita e apertando (tap 0..1).
-        private static void PlaceFinger(Image finger, Vector2 target, float tap)
+        // Anel claro que pulsa atrás do ícone tocado; os outros ficam apagados.
+        private static void PulseGlow(List<MockSlot> bar, int index, bool on, float tap)
+        {
+            for (var i = 0; i < bar.Count; i++)
+            {
+                var g = bar[i].Glow;
+                var show = on && i == index;
+                g.color = new Color(1f, 1f, 1f, show ? 0.35f + 0.6f * tap : 0f);
+                g.rectTransform.localScale = Vector3.one * (show ? 1f + 0.18f * tap : 1f);
+            }
+        }
+
+        private static void PlaceFinger(Image finger, Vector2 target, float tap, float halfHeight = SlotPx * 0.5f)
         {
             var k = FingerPx / 256f;
             var tipFromCenter = new Vector2(70f - 128f, 188f - 128f) * k;
-            var away = new Vector2(1f, -1f) * (14f * (1f - tap));
-            finger.rectTransform.anchoredPosition = target - tipFromCenter + away;
+            // A ponta encosta na borda de baixo do ícone (não cobre o desenho) e chega de baixo à direita.
+            var away = new Vector2(1f, -1f) * (10f * (1f - tap));
+            finger.rectTransform.anchoredPosition = target + new Vector2(0f, -halfHeight) - tipFromCenter + away;
             finger.rectTransform.localScale = Vector3.one * (1f - 0.06f * tap);
         }
 
