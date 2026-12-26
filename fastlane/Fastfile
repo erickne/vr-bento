@@ -116,6 +116,28 @@ def signing_identity_sha(profile_path, keychain_path)
   sha
 end
 
+# Ícone de 1024x1024 SEM alpha (a Apple recusa o upload sem ele) + entrada ios-marketing no
+# Contents.json, só na cópia do export. A arte vem de fastlane/store/AppIcon-1024.png.
+def apply_store_icon
+  require "json"
+  src = File.join(ROOT, "fastlane", "store", "AppIcon-1024.png")
+  UI.user_error!("Falta o ícone da loja: #{src} (PNG 1024x1024)") unless File.exist?(src)
+  iconset = File.join(WORK_DIR, "Unity-iPhone", "Images.xcassets", "AppIcon.appiconset")
+  UI.user_error!("AppIcon.appiconset não encontrado na cópia do export") unless File.directory?(iconset)
+  filename = "Icon-AppStore-1024.png"
+  out = File.join(iconset, filename)
+  sh("magick", src, "-background", "white", "-alpha", "remove", "-alpha", "off", out)
+  info = `sips -g pixelWidth -g pixelHeight -g hasAlpha #{out.shellescape}`
+  unless info.include?("pixelWidth: 1024") && info.include?("pixelHeight: 1024") && info.include?("hasAlpha: no")
+    UI.user_error!("Ícone da loja precisa ser 1024x1024 sem alpha: #{info.lines.last(3).join(' ').strip}")
+  end
+  contents_path = File.join(iconset, "Contents.json")
+  contents = JSON.parse(File.read(contents_path))
+  contents["images"].reject! { |i| i["idiom"] == "ios-marketing" }
+  contents["images"] << { "filename" => filename, "idiom" => "ios-marketing", "scale" => "1x", "size" => "1024x1024" }
+  File.write(contents_path, JSON.pretty_generate(contents))
+end
+
 # Aplica bundle/team/signing da loja SÓ na cópia do export. Os 4 configs do alvo do app
 # recebem bundle e profile; frameworks do Unity recebem team e identidade (sem profile).
 def prepare_store_project(profile_name, sha, build_number)
@@ -125,6 +147,7 @@ def prepare_store_project(profile_name, sha, build_number)
   FileUtils.rm_rf(WORK_DIR)
   FileUtils.mkdir_p(WORK_DIR)
   sh("rsync", "-a", "--exclude", "build", "#{src}/", "#{WORK_DIR}/")
+  apply_store_icon
 
   project_path = File.join(WORK_DIR, "Unity-iPhone.xcodeproj")
   project = Xcodeproj::Project.open(project_path)
@@ -146,6 +169,13 @@ def prepare_store_project(profile_name, sha, build_number)
   # O Info.plist do Unity traz CFBundleVersion literal ("0"); o número vem do TestFlight.
   plist = File.join(WORK_DIR, "Info.plist")
   sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleVersion #{build_number}", plist)
+  # Sem criptografia própria além da isenta (HTTPS do sistema): evita a pergunta de export
+  # compliance a cada build no TestFlight.
+  begin
+    sh("/usr/libexec/PlistBuddy", "-c", "Add :ITSAppUsesNonExemptEncryption bool false", plist)
+  rescue StandardError
+    sh("/usr/libexec/PlistBuddy", "-c", "Set :ITSAppUsesNonExemptEncryption false", plist)
+  end
   unless ENV["MARKETING_VERSION"].to_s.empty?
     sh("/usr/libexec/PlistBuddy", "-c", "Set :CFBundleShortVersionString #{ENV['MARKETING_VERSION']}", plist)
   end
