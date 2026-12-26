@@ -352,6 +352,7 @@ namespace Bento.Core
             // O painel dos pais é irmão (tem canvas próprio, por cima do título).
             _parents = ParentsPanel.Create(store, transform.parent);
             _parents.ProfileDeleted += _ => RefreshStars();
+            _parents.CoverClose = close => _game.Transit(TransitionKind.MenuBack, close);
 
             RefreshStars();
             Select(FirstSavedSlot(), false);
@@ -654,7 +655,7 @@ namespace Bento.Core
             _gearFill.fillAmount = GearProgress;
             if (_gearTime < GearHoldSeconds) return;
             ResetGear();
-            _parents.Open();
+            _game.Transit(TransitionKind.Menu, _parents.Open);
         }
 
         private void OnDestroy()

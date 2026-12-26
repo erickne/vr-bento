@@ -26,6 +26,8 @@ namespace Bento.Core
         public GamePause Pause { get; }
         /// <summary>O diretor das cenas (cartão 113: a entrada dos chefões toca por ele). Null nos testes sem App.</summary>
         public CutsceneDirector Cutscenes { get; set; }
+        /// <summary>O dono das trocas de tela (cartão 122). Null (ou desligado) nos testes sem App: o trabalho roda na hora.</summary>
+        public ScreenTransition Transition { get; set; }
         public IAudio Audio { get; set; } = new NullAudio();
         public IInput Input { get; set; }
         public IPlayer Player { get; set; }

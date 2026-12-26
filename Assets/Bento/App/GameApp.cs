@@ -121,7 +121,8 @@ namespace Bento.App
             FileSaveStore.Migrate(new PlayerPrefsSaveStore(), files);
             // Ordem nova das fases (história de 24/12/2026): save antigo recomeça a jornada, guardando o que ganhou.
             for (var slot = 0; slot < ParentsPanel.ProfileCount; slot++) JourneyRestart.Run(files, slot);
-            Create(files);
+            // Só o jogo de verdade anima as trocas; os testes que montam o App seguem com a troca na hora.
+            Create(files).Game.Transition.Enabled = true;
         }
 
         public static GameApp Create(ISaveStore store, string story = null, string[] levels = null)
@@ -164,10 +165,12 @@ namespace Bento.App
             BlobShadow.Attach(player.transform, PlayerShadowRadius);
             _cameras = CameraDirector.Create(Game, transform, ViewMode.Screen);
             _hud = Hud.Create(Game, transform);
+            ScreenTransition.Create(Game, transform);
             _pause = PauseMenu.Create(Game, transform);
-            _pause.HomeRequested += ShowTitle;
+            // Sair da fase: o círculo fecha na criança e a tela do título abre (cartão 122).
+            _pause.HomeRequested += () => Cover(TransitionKind.Iris, ShowTitle, PlayerFocus());
             _pause.ViewRequested += ChangeView;
-            _pause.RestartRequested += RestartFromCheckpoint;
+            _pause.RestartRequested += () => Cover(TransitionKind.Respawn, RestartFromCheckpoint, PlayerFocus(), null, PlayerFocus);
             _pause.SoundToggled += on => ApplySfx(on ? ParentsPanel.SavedSfx : 0f);
             _pause.MusicToggled += on => _audio.MusicVolume = on ? ParentsPanel.SavedMusic : 0f;
             BubblerTool.Attach(Game, transform);
@@ -204,18 +207,18 @@ namespace Bento.App
 
             _title = TitleScreen.Create(Game, _store, transform);
             _title.ShowGoggles = GogglesDisplay.Supported;
-            _title.PlayRequested += Play;
+            _title.PlayRequested += (slot, mode) => Cover(TransitionKind.Menu, () => Play(slot, mode));
             if (!_storyForced) _title.SetStories(StoryCatalog.Listed());
             _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
             // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
             _difficulty.transform.localScale = Vector3.one * DifficultyScale;
             // A lojinha abre por cima do título (cartão 116): ele para de ouvir o joystick e de desenhar o palco.
             _shop = ShopScreen.Create(Game, _store, transform);
-            _title.ShopRequested += () =>
+            _title.ShopRequested += () => Cover(TransitionKind.Menu, () =>
             {
                 _title.SetCovered(true);
                 _shop.Show(_title.Slot, _storyForced ? _story : _title.Story);
-            };
+            });
             _shop.Closed += () => { _title.SetCovered(false); _title.Refresh(); };
             _title.Blocked = () => _difficulty.GuideOpen || _shop.Visible;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
@@ -229,19 +232,20 @@ namespace Bento.App
             _title.Parents.SfxChanged += ApplySfx;
 
             _map = WorldMap.Create(Game, transform);
-            _map.LevelChosen += Enter;
-            _map.BackRequested += ShowTitle;
-            _map.AlbumRequested += ShowAlbum;
+            // Entrar na fase: círculo na bolinha tocada; se a abertura da história toca antes, a troca é o fade das cenas.
+            _map.LevelChosen += id => Cover(StartsWithIntro(id) ? TransitionKind.Cut : TransitionKind.Iris, () => Enter(id), _map.NodeViewport(id));
+            _map.BackRequested += () => Cover(TransitionKind.MenuBack, ShowTitle);
+            _map.AlbumRequested += () => Cover(TransitionKind.Menu, ShowAlbum);
             _map.Blocked = () => _album != null && _album.Visible || _wardrobeScreen != null && _wardrobeScreen.Visible;
             _map.PageRequested += delta => ShowPage(_page + delta, null);
             // Jogar a dois: a tela abre por cima do mapa; o convidado segue a fase do anfitrião.
             _friends = FriendsScreen.Create(Game, transform, () => _story, () => _slot, () => _level?.Def.id ?? "");
-            _map.FriendsRequested += () => { _map.Hide(); _friends.Show(); };
-            _friends.Closed += () => ShowPage(_page, null);
+            _map.FriendsRequested += () => Cover(TransitionKind.Menu, () => { _map.Hide(); _friends.Show(); });
+            _friends.Closed += () => Cover(TransitionKind.MenuBack, () => ShowPage(_page, null));
             _friends.FollowLevel += FollowFriend;
 
             _album = AlbumScreen.Create(transform, Game.Input);
-            _album.BackRequested += () => { Game.Audio?.Play(Cue.UiClose); _album.Hide(); };
+            _album.BackRequested += () => Cover(TransitionKind.MenuBack, () => { Game.Audio?.Play(Cue.UiClose); _album.Hide(); });
             _storyCard = StoryCard.Create(transform, Game.Audio);
             // Guarda-roupa: o que a criança achou nas fases veste o boneco com que ela joga.
             // O tutorial mora no inventário, como o álbum: uma vez feito, não volta naquele save.
@@ -249,17 +253,17 @@ namespace Bento.App
             _coach.Completed += () => Game.Inventory.Add(TutorialDone, 1);
             _wardrobe = new Wardrobe(Game);
             _wardrobeScreen = WardrobeScreen.Create(transform, Game.Input);
-            _wardrobeScreen.BackRequested += () =>
+            _wardrobeScreen.BackRequested += () => Cover(TransitionKind.MenuBack, () =>
             {
                 Game.Audio?.Play(Cue.UiClose);
                 _wardrobeScreen.Hide();
                 _wardrobe.Apply(_motor.Avatar);
                 if (!_map.Visible) Game.Player.Frozen = false;
-            };
-            _map.WardrobeRequested += ShowWardrobe;
-            _map.HubRequested += () => { _map.Hide(); Begin(HubLevel); };
+            });
+            _map.WardrobeRequested += () => Cover(TransitionKind.Menu, ShowWardrobe);
+            _map.HubRequested += () => Cover(TransitionKind.Iris, () => { _map.Hide(); Begin(HubLevel); });
             // Fase escondida já achada: a porta do mapa leva direto (e a saída de lá volta para o mapa).
-            _map.SecretRequested += () => { _map.Hide(); _secretHost = null; _secretSave = null; Begin(SecretLevel); };
+            _map.SecretRequested += () => Cover(TransitionKind.Iris, () => { _map.Hide(); _secretHost = null; _secretSave = null; Begin(SecretLevel); });
             Game.Events.Subscribe<Signal>(e =>
             {
                 if (_level == null || _map.Visible || _title.Visible) return;
@@ -275,7 +279,7 @@ namespace Bento.App
             {
                 if (e.Name != "wardrobe" || _wardrobeScreen.Visible) return;
                 Game.Player.Frozen = true;
-                ShowWardrobe();
+                Cover(TransitionKind.Menu, ShowWardrobe);
             });
             // O álbum mora no inventário: assim ele entra no save sem campo novo.
             Game.Events.Subscribe<CreatureDelivered>(e => Game.Inventory.Add(AlbumPrefix + e.Species, 1));
@@ -386,7 +390,8 @@ namespace Bento.App
             {
                 var move = _secretMove;
                 _secretMove = 0;
-                if (move == 1) EnterSecret(); else LeaveSecret();
+                // A passagem é do jogo, não do toque: se outra troca anda, ela acaba na hora e esta começa.
+                Game.TransitForce(TransitionKind.Iris, move == 1 ? (System.Action)EnterSecret : LeaveSecret, PlayerFocus(), PlayerFocus);
             }
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             // Entrada de chefão: some o HUD e os botões do toque (fica só a pausa e o convite); volta no "vai" e se a cena abortar.
@@ -598,11 +603,22 @@ namespace Bento.App
             if (levelId == _levels[0] && _done.Count == 0 && FreshStart(_saved) && !_introSeen)
             {
                 _introSeen = true;
-                _storyCard.PlayIntro(StoryCatalog.Find(_story)?.Intro, () => Begin(levelId));
+                // Quando a abertura acaba, o fade das cenas leva à fase.
+                _storyCard.PlayIntro(StoryCatalog.Find(_story)?.Intro, () => Game.TransitForce(TransitionKind.Cut, () => Begin(levelId)));
                 return;
             }
             Begin(levelId);
         }
+
+        // Cartão 122: toda troca de tela passa por aqui. Toque durante outra troca é jogado fora (devolve falso).
+        private bool Cover(TransitionKind kind, System.Action work, Vector2? focus = null, System.Action done = null, System.Func<Vector2> focusAfter = null) =>
+            Game.Transit(kind, work, focus, focusAfter, done);
+
+        private Vector2 PlayerFocus() => TransitionFocus.OfPlayer(Game);
+
+        // A abertura da história toca antes da primeira fase? (a mesma conta de Enter)
+        private bool StartsWithIntro(string levelId) =>
+            levelId == _levels[0] && _done.Count == 0 && FreshStart(_saved) && !_introSeen;
 
         // Ainda no comecinho da história: sem save, ou parado na primeira fase sem missão andada nem ponto de volta.
         private bool FreshStart(SaveData saved) =>
@@ -618,7 +634,12 @@ namespace Bento.App
             // A visita à nave (ou à fase escondida) não gasta o save da fase: ao voltar, a fase continua de onde parou.
             if (levelId != HubLevel && levelId != SecretLevel) { _saved = null; _lastLevel = levelId; }
             Game.Player.Frozen = false;
-            if (levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0 && !_coach.Running && !_coach.Finished) _coach.Begin();
+            // O tutorial só começa quando a troca acaba de abrir: o relógio dele não anda com a tela coberta.
+            if (levelId == _levels[0] && Game.Inventory.Get(TutorialDone) == 0 && !_coach.Running && !_coach.Finished)
+            {
+                if (Game.Transition != null) Game.Transition.WhenIdle(() => { if (!_coach.Running && !_coach.Finished) _coach.Begin(); });
+                else _coach.Begin();
+            }
         }
 
         private void Open(string levelId, SaveData saved)
@@ -745,8 +766,7 @@ namespace Bento.App
             if (levelId != HubLevel && System.Array.IndexOf(_levels, levelId) < 0) return;
             if (_level != null && _level.Def.id == levelId && !_map.Visible) return;
             _pause.Close();
-            _map.Hide();
-            Begin(levelId);
+            Game.TransitForce(TransitionKind.Iris, () => { _map.Hide(); Begin(levelId); }, TransitionFocus.Center);
         }
 
         // Música do lugar: cada tema tem a sua lista; null é o menu (título e mapa). Não recomeça se já é a mesma.
@@ -766,15 +786,15 @@ namespace Bento.App
             Game.Player.Frozen = true;
             yield return new WaitForSeconds(SecondsBeforeRetry);
             if (_level == null || _title.Visible || _map.Visible) yield break;
-            Open(_levelId, null);
-            Game.Player.Frozen = false;
+            // Começa de novo com um círculo curto na criança.
+            Game.TransitForce(TransitionKind.Respawn, () => { Open(_levelId, null); Game.Player.Frozen = false; }, PlayerFocus(), PlayerFocus);
         }
 
         // Depois da comemoração volta ao mapa, com o próximo mundo aberto.
         private IEnumerator Next(string finished)
         {
             // Sair da nave não é terminar fase: só volta ao mapa.
-            if (finished == HubLevel) { ShowMap(null); yield break; }
+            if (finished == HubLevel) { Game.TransitForce(TransitionKind.Iris, () => ShowMap(null), PlayerFocus()); yield break; }
             if (!_done.Contains(finished)) _done.Add(finished);
             // A fala do fim toca antes do mapa: espera a comemoração e a fala (pulável), nunca muito mais que ela.
             var outro = _narration.LevelFinished(finished);
@@ -787,11 +807,19 @@ namespace Bento.App
                 yield return null;
             }
             var index = System.Array.IndexOf(_levels, finished);
-            if (index + 1 < _levels.Length) { ShowMap(_levels[index + 1]); yield break; }
-            // Última fase: a nave consertada vai embora, e só depois volta o mapa.
-            Game.Player.Frozen = true;
-            _hud.SetVisible(false);
-            _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => ShowMap(finished));
+            if (index + 1 < _levels.Length)
+            {
+                var next = _levels[index + 1];
+                Game.TransitForce(TransitionKind.Iris, () => ShowMap(next), PlayerFocus());
+                yield break;
+            }
+            // Última fase: a nave consertada vai embora, e só depois volta o mapa (fade das cenas nos dois lados).
+            Game.TransitForce(TransitionKind.Cut, () =>
+            {
+                Game.Player.Frozen = true;
+                _hud.SetVisible(false);
+                _storyCard.PlayEnding(StoryCatalog.Find(_story)?.Ending, () => Game.TransitForce(TransitionKind.Cut, () => ShowMap(finished)));
+            });
         }
 
         // A mão de fumaça da montanha-5 já é a fala do fim daquela fase: as duas não tocam.

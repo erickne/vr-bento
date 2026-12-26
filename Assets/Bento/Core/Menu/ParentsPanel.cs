@@ -95,6 +95,9 @@ namespace Bento.Core
         /// <summary>Botão de apagar do perfil (para testes); só ativo se o perfil tem save.</summary>
         public Button DeleteButton(int slot) => _delete[slot];
 
+        /// <summary>Quem cobre a troca de tela (cartão 122): recebe o "fechar" e o roda com a tela coberta. Null: fecha na hora.</summary>
+        public System.Func<System.Action, bool> CoverClose { get; set; }
+
         public void Open()
         {
             if (IsOpen) return;
@@ -164,7 +167,7 @@ namespace Bento.Core
             }
 
             CloseButton = MakeButton("CloseButton", "Fechar", -430f, MenuKit.Green, out _);
-            CloseButton.onClick.AddListener(Close);
+            CloseButton.onClick.AddListener(() => { if (CoverClose == null) Close(); else CoverClose(Close); });
             _panel.SetActive(false);
         }
 
