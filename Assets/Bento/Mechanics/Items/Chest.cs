@@ -75,13 +75,65 @@ namespace Bento.Mechanics
         }
 
         // Cartão 91: baú posto no meio de uma torre, farol ou caverna fica em pé no piso livre mais perto.
+        private const float PerchReachM = 2.5f;      // m até onde o baú procura piso firme
+
         private void Start()
         {
             Physics.SyncTransforms();
             var at = transform.position;
-            if (!PathClearance.Settle(transform, PathClearance.BoxesOf(transform), transform.rotation, ref at, SettleUpM, SettleSideM)) return;
-            transform.position = at;
+            if (PathClearance.Settle(transform, PathClearance.BoxesOf(transform), transform.rotation, ref at, SettleUpM, SettleSideM))
+            {
+                transform.position = at;
+                Physics.SyncTransforms();
+            }
+            Perch();
+        }
+
+        // Cartão 114: baú nunca fica no ar nem pendurado na beira: sem piso firme embaixo dos quatro cantos e do meio, vai
+        // para o ponto mais perto (até 2,5 m, na mesma altura) que tenha.
+        private void Perch()
+        {
+            var from = transform.position;
+            if (Supported(from, out var y0)) { Drop(y0); return; }
+            for (var r = 0.25f; r <= PerchReachM; r += 0.25f)
+                for (var k = 0; k < 16; k++)
+                {
+                    var a = k * Mathf.PI * 0.125f;
+                    var p = from + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                    if (!Supported(p, out var y)) continue;
+                    transform.position = new Vector3(p.x, y, p.z);
+                    Physics.SyncTransforms();
+                    return;
+                }
+        }
+
+        // Já tem piso embaixo, só um pouco mais baixo (até 0,4 m): desce até ele.
+        private void Drop(float y)
+        {
+            if (Mathf.Abs(transform.position.y - y) < 0.01f) return;
+            transform.position = new Vector3(transform.position.x, y, transform.position.z);
             Physics.SyncTransforms();
+        }
+
+        // Piso firme (normal para cima, entre 0,4 m abaixo e 0,1 m acima do pé) embaixo do meio e dos quatro cantos; y = piso do meio.
+        private bool Supported(Vector3 p, out float y)
+        {
+            y = p.y;
+            var first = true;
+            foreach (var o in new[] { Vector3.zero, new Vector3(0.4f, 0f, 0.4f), new Vector3(-0.4f, 0f, 0.4f), new Vector3(0.4f, 0f, -0.4f), new Vector3(-0.4f, 0f, -0.4f) })
+            {
+                var ok = false;
+                foreach (var h in Physics.RaycastAll(p + o + Vector3.up * 0.3f, Vector3.down, 0.9f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!h.transform.IsChildOf(transform) && !(h.collider is CharacterController) && h.normal.y > 0.5f && h.point.y > p.y - 0.4f && h.point.y < p.y + 0.1f)
+                    {
+                        ok = true;
+                        if (first) y = h.point.y;
+                        break;
+                    }
+                if (!ok) return false;
+                first = false;
+            }
+            return true;
         }
 
         private void Update()

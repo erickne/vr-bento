@@ -120,6 +120,82 @@ namespace Bento.Tests
             Debug.Log($"PISCA114 total={total} exato={tExato} perto={tPerto} rente={tRente} baixo={tBaixo} tipos={list.Count}");
         }
 
+        // Objetos que precisam de apoio (BENTO_PISCA_APOIO=arquivo): de parede (tocha) olham para trás; os de chão olham para baixo.
+        private static readonly HashSet<string> WallKinds = new HashSet<string> { "Torch" };
+        private static readonly HashSet<string> RestKinds = new HashSet<string> { "StandTorch", "Brazier", "LampPost", "Bonfire", "Campfire", "Crate", "PushCrate", "Chest", "Gong", "Cannon", "Prop", "Workshop", "Mirror", "Lantern" };
+
+        [UnityTest]
+        [Timeout(3600000)]
+        public IEnumerator Pisca114_apoio()
+        {
+            var report = System.Environment.GetEnvironmentVariable("BENTO_PISCA_APOIO");
+            if (string.IsNullOrEmpty(report)) yield break;
+            LogAssert.ignoreFailingMessages = true;
+            var only = System.Environment.GetEnvironmentVariable("BENTO_PISCA_NIVEIS");
+            var sb = new StringBuilder();
+            var perType = new SortedDictionary<string, int[]>();
+            foreach (var story in Stories)
+                foreach (var level in LevelLoader.Levels(story))
+                {
+                    if (!string.IsNullOrEmpty(only) && System.Array.IndexOf(only.Split(','), level) < 0) continue;
+                    var app = GameApp.Create(new MemorySaveStore(), story, LevelLoader.Levels(story));
+                    yield return null;
+                    app.Play(0, ViewMode.Screen);
+                    app.Enter(level);
+                    app.Story.Advance(999f);
+                    yield return new WaitForSeconds(1.5f);
+                    var game = app.Game;
+                    if (game?.LevelRoot != null)
+                        foreach (var m in game.LevelRoot.GetComponentsInChildren<MechanicBehaviour>())
+                        {
+                            var kind = m.GetType().Name;
+                            var wall = WallKinds.Contains(kind);
+                            if (!wall && !RestKinds.Contains(kind)) continue;
+                            if (!perType.TryGetValue(kind, out var c)) perType[kind] = c = new int[2];
+                            c[0]++;
+                            if (Unsupported(m.transform, wall, out var why)) { c[1]++; sb.AppendLine($"{story}/{level} {kind} em ({m.transform.position.x:0.0},{m.transform.position.y:0.00},{m.transform.position.z:0.0}) yaw={m.transform.eulerAngles.y:0}: {why}"); }
+                        }
+                    Object.Destroy(app.gameObject);
+                    yield return null;
+                }
+            var head = new StringBuilder("== SEM APOIO por tipo (sem apoio / total) ==\n");
+            foreach (var kv in perType) head.AppendLine($"{kv.Key}: {kv.Value[1]} / {kv.Value[0]}");
+            File.WriteAllText(report, head + "\n" + sb);
+        }
+
+        private static bool Unsupported(Transform t, bool wall, out string why)
+        {
+            why = null;
+            if (wall)
+            {
+                if (t.Find("Post") != null) return false;   // tocha firmada num poste até o chão
+                // placa a 1,6 m: precisa de superfície a até 0,35 m atrás (a placa fica 0,05 atrás do ponto)
+                var o = t.position + Vector3.up * 1.6f;
+                foreach (var h in Physics.RaycastAll(o, -t.forward, 0.6f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!h.transform.IsChildOf(t) && h.collider is not CharacterController && h.distance < 0.35f) return false;
+                why = "sem parede atrás";
+                return true;
+            }
+            var min = float.MaxValue; var any = false; Bounds box = default;
+            foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (!r.enabled || r.name.StartsWith("Glow") || r.GetComponent<ParticleSystem>() != null) continue;
+                if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
+            }
+            if (!any) return false;
+            min = box.min.y;
+            var best = float.MaxValue;
+            var pts = new[] { box.center, box.center + new Vector3(box.extents.x * 0.7f, 0, 0), box.center - new Vector3(box.extents.x * 0.7f, 0, 0), box.center + new Vector3(0, 0, box.extents.z * 0.7f), box.center - new Vector3(0, 0, box.extents.z * 0.7f) };
+            foreach (var p in pts)
+            {
+                var from = new Vector3(p.x, min + 0.1f, p.z);
+                foreach (var h in Physics.RaycastAll(from, Vector3.down, 30f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!h.transform.IsChildOf(t) && h.collider is not CharacterController) best = Mathf.Min(best, min - h.point.y);
+            }
+            if (best > 0.05f) { why = best == float.MaxValue ? "nada embaixo" : $"vão de {best:0.00} m"; return true; }
+            return false;
+        }
+
         // Enfeite sozinho (BENTO_PISCA_PROP="@stall,@hut"): varre as peças do desenho e escreve os pares em BENTO_PISCA_PROP_OUT.
         [UnityTest]
         public IEnumerator Pisca114_prop()
