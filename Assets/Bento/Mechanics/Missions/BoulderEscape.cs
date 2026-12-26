@@ -22,7 +22,6 @@ namespace Bento.Mechanics
         private const float RumbleEveryS = 1.2f;
         private const float CrashS = 0.8f;              // tempo virando pó na saída
         private const float WaitBobM = 0.08f;
-        private const float IntroRollAtS = 1.2f;        // na cena de apresentação, a pedra começa a rolar aqui
         private static readonly Color Rock = new Color(0.6f, 0.57f, 0.62f);
         private static readonly Color RockDark = new Color(0.42f, 0.4f, 0.47f);
 
@@ -200,15 +199,17 @@ namespace Bento.Mechanics
         protected override MechanicIntroSpec IntroSpec()
         {
             var last = 0f;
+            var ahead = new List<Vector3>(_path);   // o robozinho corre à frente da pedra, não dentro dela
+            if (ahead.Count > 2) ahead.RemoveAt(0);
             return new MechanicIntroSpec
             {
-                Danger = _path[0], DangerActor = _boulder, Goal = ExitPoint, ActionIcon = "escape", GoalIcon = "flag",
+                Danger = _path[0], DangerActor = _boulder, Goal = ExitPoint, ActionIcon = "escape", GoalIcon = "flag", Ghost = ahead,
                 Pose = (t, intro) =>
                 {
                     var dt = Mathf.Max(0f, t - last);
                     last = t;
-                    if (t < IntroRollAtS) { _ball.localPosition = Vector3.up * (_radius + Mathf.Abs(Mathf.Sin(t * 12f)) * WaitBobM); return; }
-                    if (t - dt < IntroRollAtS) Game.Audio.Play(Cue.Rumble, _boulder.position, 0.8f);
+                    if (t < intro.ActionAtS) { _ball.localPosition = Vector3.up * (_radius + Mathf.Abs(Mathf.Sin(t * 12f)) * WaitBobM); return; }
+                    if (t - dt < intro.ActionAtS) Game.Audio.Play(Cue.Rumble, _boulder.position, 0.8f);
                     Roll(Speed * dt);
                 }
             };

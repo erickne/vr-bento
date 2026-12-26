@@ -210,6 +210,8 @@ namespace Bento.Core
         public Func<string, string> TextLoader { get; set; } = path => Resources.Load<TextAsset>(path)?.text;
         /// <summary>Carrega o áudio da fala (os testes trocam por um gerado no código).</summary>
         public Func<string, AudioClip> ClipLoader { get; set; } = path => Resources.Load<AudioClip>(path);
+        /// <summary>A historinha de onde saem as falas (pasta narration).</summary>
+        public string Story => _story;
         /// <summary>O save já tem esta cena como vista?</summary>
         public Func<string, bool> IsSeen { get; set; }
         /// <summary>Marca a cena como vista no save (chamado quando ela acaba ou é pulada; interrompida não conta).</summary>
@@ -606,8 +608,9 @@ namespace Bento.Core
             _props = new GameObject("CutsceneProps").transform;
             _props.SetParent(root, false);
 
-            var voice = _custom ? 0f : LoadVoice(def);
-            var plan = voice > 0f ? PlanSpeakers(def) : null;
+            // Cena montada no código só tem voz se trouxer falas (apresentação das missões); as tomadas dela ficam como foram escritas.
+            var voice = _custom && def.lines.Length == 0 ? 0f : LoadVoice(def);
+            var plan = voice > 0f && !_custom ? PlanSpeakers(def) : null;
             _duration = Mathf.Max(def.seconds, voice > 0f ? (plan != null ? EstablishSeconds + voice + ClosingSeconds : voice + VoiceTailSeconds) : 0f, SkipAfterSeconds + 0.5f);
             if (plan != null) { _voiceWait = EstablishSeconds; LayoutSpeakers(def, plan); }
             else { _shots = def.shots; Schedule(def); }
