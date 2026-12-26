@@ -67,6 +67,10 @@ namespace Bento.Tests
                     yield return null;
                     continue;
                 }
+                var loaded = new System.Collections.Generic.List<string>();
+                var loader = game.Cutscenes.ClipLoader;
+                game.Cutscenes.ClipLoader = path => { loaded.Add(Path.GetFileName(path)); return loader(path); };
+                var talk = 0f;
                 var next = 0;
                 var t0 = Time.time;
                 var tBegan = -1f;
@@ -79,8 +83,10 @@ namespace Bento.Tests
                         Hud109Tela.Capture(game.Camera.Camera, Path.Combine(dir, kind + "-" + next + ".ppm"));
                         next++;
                     }
+                    if (game.Cutscenes.Talking) talk += Time.deltaTime;
                     yield return null;
                 }
+                log.AppendLine("   clipes pedidos: " + string.Join(",", loaded) + "; falando " + talk.ToString("0.0") + " s");
                 log.AppendLine(level + ": " + kind + " fotos=" + next + " espera=" + (tBegan - t0).ToString("0.0") + " s cena=" + (Time.time - tBegan).ToString("0.0") + " s total=" + (Time.time - t0).ToString("0.0") + " s");
                 File.WriteAllText(Path.Combine(dir, "resultado.txt"), log.ToString());
                 UnityEngine.Object.Destroy(app.gameObject);

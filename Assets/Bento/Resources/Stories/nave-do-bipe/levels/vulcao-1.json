@@ -368,6 +368,14 @@
    "z": -0.45,
    "yaw": 180,
    "args": ""
+  },
+  {
+   "type": "sneak",
+   "x": -35.0,
+   "y": 0.0,
+   "z": -7.0,
+   "yaw": 0.0,
+   "args": "id=vigia;lamps=8,4|15,-4;goal=22,0;speed=38"
   }
  ],
  "missions": [
@@ -375,9 +383,9 @@
    "id": "cinzas",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 3,
-     "icon": "nut"
+     "goal": "sneak:vigia",
+     "count": 1,
+     "icon": "eye"
     }
    ]
   },

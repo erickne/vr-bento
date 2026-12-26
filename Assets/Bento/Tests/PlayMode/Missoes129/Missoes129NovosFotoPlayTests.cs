@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -20,6 +21,7 @@ namespace Bento.Tests
     public class Missoes129NovosFotoPlayTests
     {
         private const string Story = "nave-do-bipe";
+        private static LevelDef _def;
         private const float RunMps = 5.5f;              // a corrida da criança
         private const float WinLimitS = 90f;            // tempo de jogo máximo para vencer
         private const float StepUpM = 1.3f;             // degrau mais alto que o pé procura
@@ -63,6 +65,7 @@ namespace Bento.Tests
                     runner.Restore(mission.id, Array.FindIndex(mission.steps, st => st.goal == challenge.Goal));
                     yield return new WaitForSeconds(0.6f);
                 }
+                _def = LevelLoader.Load(Story, level);
                 var name = level + "-" + kind;
                 log.AppendLine(level + ": " + kind + " cena pendente=" + challenge.IntroPending + " em " + challenge.transform.position);
 
@@ -107,6 +110,8 @@ namespace Bento.Tests
         private static IEnumerator Win(GameContext game, PlayerMotor motor, MissionChallenge c, Action tick)
         {
             Func<bool> done = () => { tick(); return c.Phase == ChallengePhase.Won; };
+            // Primeiro vai até a peça pelo mapa (contorna paredes), depois joga.
+            yield return Travel(motor, c.transform.position, () => done() || Vector3.Distance(motor.Body.position, c.transform.position) < 6f);
             switch (c)
             {
                 case PetEscort e:
@@ -131,11 +136,34 @@ namespace Bento.Tests
                     }
                     break;
                 case SearchlightSneak s:
-                    // Anda reto até a bandeira; se pego, o jogo volta ao começo e ele tenta de novo.
-                    for (var tries = 0; tries < 6 && !done(); tries++)
+                    // Fica no começo até a prova começar (depois de pego há uma pausa), anda até a bandeira e, se pego, de novo.
+                    for (var tries = 0; tries < 8 && !done(); tries++)
                     {
-                        yield return Walk(motor, () => s.GoalPoint, done, 30f, 0.4f, 2.4f);
-                        yield return null;
+                        var until = Time.time + 40f;
+                        while (!done() && c.Phase != ChallengePhase.Running && Time.time < until)
+                        {
+                            yield return Walk(motor, () => s.StartPoint, () => done() || c.Phase == ChallengePhase.Running, 3f, 1.5f);
+                            yield return null;
+                        }
+                        // Anda só quando a luz não pega o pedaço logo à frente (a criança espera a luz passar).
+                        var end = Time.time + 40f;
+                        while (!done() && c.Phase == ChallengePhase.Running && Time.time < end)
+                        {
+                            var at = motor.Body.position;
+                            var flat = new Vector3(s.GoalPoint.x - at.x, 0f, s.GoalPoint.z - at.z);
+                            if (flat.magnitude < 0.4f) { yield return null; continue; }
+                            var dir = flat.normalized;
+                            var lit = false;
+                            for (var i = 0; i < s.LampCount; i++) lit |= s.Lit(i, at + dir * 1.2f) || s.Lit(i, at + dir * 2.8f) || s.Lit(i, at);
+                            if (!lit)
+                            {
+                                var nxt = at + dir * Mathf.Min(flat.magnitude, 3.2f * Time.deltaTime);
+                                nxt.y = GroundUnder(nxt, at.y, motor.Body);
+                                motor.Teleport(nxt, Quaternion.LookRotation(dir).eulerAngles.y);
+                            }
+                            yield return null;
+                        }
+                        Debug.Log("NOVOS sneak try " + tries + " fase=" + c.Phase + " fails=" + c.Fails);
                     }
                     break;
                 case CargoCarry g:
@@ -149,6 +177,51 @@ namespace Bento.Tests
                     break;
             }
             yield return new WaitForSeconds(0.2f);
+        }
+
+        private static IEnumerator Travel(PlayerMotor motor, Vector3 target, Func<bool> stop)
+        {
+            foreach (var p in Route(motor.Body.position, target))
+            {
+                if (stop()) yield break;
+                var q = p;
+                yield return Walk(motor, () => q, () => stop() || new Vector3(q.x - motor.Body.position.x, 0f, q.z - motor.Body.position.z).magnitude <= 0.5f, 30f, 0.5f);
+            }
+        }
+
+        // Células do mapa com degrau de no máximo 1, sem buraco nem água.
+        private static List<Vector3> Route(Vector3 from, Vector3 to)
+        {
+            var list = new List<Vector3>();
+            var def = _def;
+            if (def == null || def.Rows == 0) return list;
+            (int r, int c) Cell(Vector3 p) => (Mathf.RoundToInt((def.Rows - 1) * 0.5f - p.z / def.cell), Mathf.RoundToInt(p.x / def.cell + (def.Columns - 1) * 0.5f));
+            bool Ok(int r, int c) => def.HeightAt(r, c) >= 0 && !def.IsWater(r, c);
+            var a = Cell(from);
+            var b = Cell(to);
+            if (!Ok(a.r, a.c) || !Ok(b.r, b.c)) return list;
+            var prev = new Dictionary<(int, int), (int, int)>();
+            var queue = new Queue<(int r, int c)>();
+            queue.Enqueue(a);
+            prev[a] = a;
+            var steps = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+            while (queue.Count > 0)
+            {
+                var cur = queue.Dequeue();
+                if (cur == b) break;
+                foreach (var (dr, dc) in steps)
+                {
+                    var n = (cur.r + dr, cur.c + dc);
+                    if (prev.ContainsKey(n) || !Ok(n.Item1, n.Item2)) continue;
+                    if (Mathf.Abs(def.HeightAt(n.Item1, n.Item2) - def.HeightAt(cur.r, cur.c)) > 1) continue;
+                    prev[n] = cur;
+                    queue.Enqueue(n);
+                }
+            }
+            if (!prev.ContainsKey(b)) return list;
+            for (var at = b; at != a; at = prev[at]) list.Add(def.CellCenter(at.Item1, at.Item2));
+            list.Reverse();
+            return list;
         }
 
         // Anda em linha reta até perto do alvo; se empaca, é posto um pouco adiante.
