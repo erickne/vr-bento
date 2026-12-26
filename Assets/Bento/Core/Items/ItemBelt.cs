@@ -26,15 +26,16 @@ namespace Bento.Core
         // O que a criança escolheu por último (fica no save), mesmo se a fase atual não deixa usar.
         private string _preferred = Bubbler;
         // Barra de ferramentas (cartão 112): só no normal e no difícil. Tudo guardado em contadores do inventário,
-        // "bar:item" (1 na barra, 2 guardada) e "off:item" (1 desligada), então o save não muda de formato.
+        // "bar:item" (1 na barra, 2 guardada, 3 guardada pelo jogo por falta de lugar no difícil) e "off:item" (1 desligada), então o save não muda de formato.
         private Inventory _inventory;
         private BarMode _mode = BarMode.Free;
         private readonly HashSet<string> _useful = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Prefixo do contador "na barra (1) ou guardada (2)".</summary>
+        /// <summary>Prefixo do contador "na barra (1), guardada (2) ou sem lugar no difícil (3, volta no normal)".</summary>
         public const string BarKey = "bar:";
         /// <summary>Prefixo do contador "desligada" (só no difícil).</summary>
         public const string OffKey = "off:";
+        private const int AutoStoredHard = 3;
         /// <summary>Lugares da barra no normal.</summary>
         public const int MediumSlots = 5;
         /// <summary>Lugares da barra no difícil.</summary>
@@ -190,9 +191,12 @@ namespace Bento.Core
                 if (item != Bubbler && Owns(item) && _inventory.Get(BarKey + item) == 1) pinned++;
             foreach (var item in _registered)
             {
-                if (item == Bubbler || !Owns(item) || _inventory.Get(BarKey + item) != 0) continue;
+                if (item == Bubbler || !Owns(item)) continue;
+                var mark = _inventory.Get(BarKey + item);
+                // A marca do difícil (3) volta à barra no normal; o que a criança guardou (2) fica guardado.
+                if (mark != 0 && !(mark == AutoStoredHard && _mode == BarMode.Bar)) continue;
                 var room = pinned < Slots - 1;
-                _inventory.Set(BarKey + item, room ? 1 : 2);
+                _inventory.Set(BarKey + item, room ? 1 : _mode == BarMode.BarToggle ? AutoStoredHard : 2);
                 if (room) pinned++;
             }
         }

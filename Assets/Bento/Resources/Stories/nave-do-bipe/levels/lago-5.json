@@ -183,7 +183,7 @@
   {
    "key": "w",
    "type": "thief",
-   "args": "steal=gear;speed=3.5;camp=8,8"
+   "args": "steal=gear;speed=4.1;camp=8,8"
   },
   {
    "key": "e",

@@ -202,7 +202,7 @@ namespace Bento.Core
         private void UpdateBlink()
         {
             var hide = Time.time < _blinkUntil && Mathf.Repeat(Time.time * BlinkHz, 1f) < 0.5f;
-            if (hide != _avatar.BlinkHidden) _avatar.SetBlinkHidden(hide);
+            if (hide || _avatar.BlinkHidden) _avatar.SetBlinkHidden(hide);
         }
 
         private void Update()

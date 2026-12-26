@@ -323,7 +323,7 @@
    "y": 0.0,
    "z": 29.0,
    "yaw": 0,
-   "args": "steal=gear;speed=3.5;camp=0,12"
+   "args": "steal=gear;speed=4.1;camp=0,12"
   },
   {
    "type": "vinewall",

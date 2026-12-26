@@ -223,7 +223,7 @@
   {
    "key": "h",
    "type": "thief",
-   "args": "steal=gear;speed=3;camp=0,10"
+   "args": "steal=gear;speed=3.5;camp=0,10"
   },
   {
    "key": "j",

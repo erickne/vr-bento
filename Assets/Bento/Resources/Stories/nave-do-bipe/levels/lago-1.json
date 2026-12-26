@@ -394,7 +394,7 @@
    "y": 1.0,
    "z": -28.0,
    "yaw": 0.0,
-   "args": "id=caranguejo;look=crab;speed=3.1;time=45;reward=nut;amount=5;path=8,1|14,-1|8,-3.5|-2,-3|-10,-2|-8,2|0,4"
+   "args": "id=caranguejo;look=crab;speed=3.6;time=45;reward=nut;amount=5;path=8,1|14,-1|8,-3.5|-2,-3|-10,-2|-8,2|0,4"
   }
  ],
  "missions": [

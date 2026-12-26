@@ -52,7 +52,7 @@ namespace Bento.Mechanics
         private const float BubbleFollowM = 1.6f;
         private const float BubbleQueueStepM = 0.8f;
         private const float BubbleSmoothPerS = 5f;
-        private const float BubbleLifeS = 25f;
+        private const float BubbleLifeS = 50f;   // s na bolha até escapar (pedido do pai: eram 25)
         private const float BubbleRingRadiusM = 0.55f;
         private const float BubbleRingSpinDegPerS = 90f;
         private const int BubbleRingBeads = 10;

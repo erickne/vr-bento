@@ -6,5 +6,7 @@
  "deserto-1/nozes": "o primeiro passo (coletar 4 nozes) virou transporte; mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)",
  "gelo-2/nozes": "o primeiro passo (coletar 4 nozes) virou escolta; mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)",
  "vulcao-1/nozes": "o primeiro passo (coletar nozes) virou furtividade (luz lenta, esconderijos azuis); mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)",
- "gelo-3/nozes": "o primeiro passo (coletar nozes) virou furtividade (luz lenta, esconderijos azuis); mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)"
+ "gelo-3/nozes": "o primeiro passo (coletar nozes) virou furtividade (luz lenta, esconderijos azuis); mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)",
+ "inventario/bar:": "o contador bar:<item> ganhou o valor 3 (sem lugar na barra do difícil, volta no normal); 1 e 2 de saves antigos não mudam, e versão antiga lê 3 como guardado",
+ "vulcao-1/cinzas": "o objetivo do primeiro passo mudou (furtividade); mesmo id e mesmo número de passos, então um save parado nessa missão recomeça no começo dela e nenhuma fase concluída se perde (pedido do Erick: mais tipos de missão, 26/12)"
 }

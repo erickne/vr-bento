@@ -42,7 +42,7 @@ namespace Bento.Mechanics
         protected override string Type => "pickpocket";
         protected override string Voice => "monkey";
         protected override BaddieSize Size => BaddieSize.Small;
-        protected override float DefaultSpeedMps => 2.6f;
+        protected override float DefaultSpeedMps => 3f;
         protected override float DefaultSightM => 9f;
 
         protected override BaddieLook BuildLook(Params args, Color? color) => BaddieLook.Build(Model, "monkey", color ?? Purple);
