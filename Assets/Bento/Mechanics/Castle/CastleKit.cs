@@ -130,6 +130,10 @@ namespace Bento.Mechanics
         public readonly List<Vector3> Route = new List<Vector3>();
         public readonly List<CastlePad> Pads = new List<CastlePad>();
         public readonly List<CastleLink> Links = new List<CastleLink>();
+        /// <summary>Quantas paredes já saíram neste prédio (cada uma engrossa um pouco, para as dos cantos não ficarem coplanares).</summary>
+        public int WallSeq;
+        /// <summary>Postes de corrimão já desenhados (posição em 5 cm), para o poste de canto não sair duas vezes.</summary>
+        public readonly HashSet<Vector3Int> Posts = new HashSet<Vector3Int>();
         public CastleSeeThrough Fader;
         public int Colliders;
 

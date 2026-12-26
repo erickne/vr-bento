@@ -113,13 +113,15 @@ namespace Bento.Mechanics
 
         // Um lado, no lugar da parede: x ao longo dela, z para fora (a face de fora fica em z = wallT / 2).
         // O lado +x é o da lanterna da House; a placa vai no outro.
+        private const float BeamLiftM = 0.02f;
+
         private static void Side(Transform group, Vector3 center, Vector3 normal, float length, bool corners, bool hasDoor, float wallHeight,
             float floorH, int floors, bool tent, float wallT, float doorW, float doorH)
         {
             var side = StructureMechanics.Group(group, "Lado", center);
             side.localRotation = Quaternion.LookRotation(normal);
             var thick = wallT + 2f * ProudM;
-            Box(side, new Vector3(length, BeamM, thick), new Vector3(0f, wallHeight - BeamM * 0.5f, 0f), Wood);
+            Box(side, new Vector3(length, BeamM, thick), new Vector3(0f, wallHeight - BeamM * 0.5f + BeamLiftM, 0f), Wood);   // cartão 114: viga 2 cm acima do topo da parede, para não brigar com ele
             if (corners)
                 for (var s = -1; s <= 1; s += 2)
                     Art.Soft(Post(PostRadiusM, wallHeight + 0.03f), side, new Vector3(s * (length * 0.5f - wallT * 0.5f), 0f, 0f), Wood);

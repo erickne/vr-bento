@@ -31,6 +31,8 @@ namespace Bento.Mechanics
         public const float BarPipM = 0.6f;
         public const float BarGapM = 0.8f;
         public const float GateRiseS = 0.6f;
+        /// <summary>Quanto o portão fica enterrado, em metros, antes de subir (esconde a ponta dele no chão).</summary>
+        public const float GateSinkM = 0.2f;
         public const float PartyS = 3f;
         public const int PartyBits = 36;
         public const float SightFactor = 2.5f;     // o chefão enxerga o anel inteiro
@@ -388,14 +390,17 @@ namespace Bento.Mechanics
             var closed = State == ArenaState.Fighting;
             _gateT = Mathf.MoveTowards(_gateT, closed ? 1f : 0f, dt / GateRiseS);
             _gate.gameObject.SetActive(_gateT > 0f);
-            _gate.localPosition = new Vector3(0f, _wallH * (_gateT - 0.5f), _radius);
+            // Cartão 114: o topo do portão sobe de baixo da terra (e não de y=0): com o chão em relevo, a lasca de 3 cm
+            // que sobrava na abertura enquanto a cena do chefe segura o tempo brigava com o terreno (cinza e verde piscando).
+            var top = Mathf.Lerp(-GateSinkM, _wallH, _gateT);
+            _gate.localPosition = new Vector3(0f, top - _wallH * 0.5f, _radius);
         }
 
         private void Begin()
         {
             State = ArenaState.Fighting;
             _gateT = Mathf.Max(_gateT, 0.01f);
-            _gate.gameObject.SetActive(true);
+            AnimateGate(0f);
             _oldRespawn = Player.RespawnPoint;
             Player.RespawnPoint = SafePoint;
             _boss = Place(_bossName, BossSpot(), _bossArgs, 0f);

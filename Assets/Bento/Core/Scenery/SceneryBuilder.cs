@@ -9,6 +9,7 @@ namespace Bento.Core
     {
         private const int WallHeight = 9;             // degraus: parede de cenário, ninguém sobe
 
+        private const float GroundSinkM = 0.03f;     // m que o enfeite afunda no chão (cartão 114)
         private const float MaxOffset = 0.3f;        // fração do lado da célula
         private const float SizeVariation = 0.2f;    // ±20% no tamanho
         // O dono achou o chão poluído de coisinhas brilhantes: bem menos enfeite pequeno e menos pedra.
@@ -237,6 +238,8 @@ namespace Bento.Core
                 var at = def.CellCenter(cell.x, cell.y);
                 at.y = onWater ? TerrainMesher.WaterSurfaceY + LilyLift : TerrainMesher.TopY(def, cell.x, cell.y);
                 at += new Vector3(dx, 0f, dz);
+                // Cartão 114: a base lisa das pedras/crateras fica 3 cm dentro do chão: rente, ela brigava com o topo do terreno.
+                if (!onWater) at.y -= GroundSinkM;
                 used.Add(cell);
                 // Tom e tamanho variam pela célula (sem sorteio a mais): as posições ficam as mesmas de antes.
                 var varied = tints != null && tints.Length > 0;
@@ -603,7 +606,7 @@ namespace Bento.Core
                 {
                     var a = Mathf.PI * (i + 0.5f) / RainbowSegments;
                     var go = Art.Part(PrimitiveType.Cube, arc, new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f),
-                        new Vector3(RainbowBand, piece, 0.4f), RainbowColors[band]);
+                        new Vector3(RainbowBand, piece, 0.4f + (i % 2) * 0.04f), RainbowColors[band]);   // cartão 114: pedaços vizinhos se cruzam; os ímpares são 2 cm mais grossos por face
                     go.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg);
                     NoShadow(go);
                     go.GetComponent<Renderer>().receiveShadows = false;

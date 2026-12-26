@@ -36,12 +36,15 @@ namespace Bento.Mechanics
             list.Sort((x, y) => x.At.CompareTo(y.At));
             var from = 0f;
             var i = 0;
+            // Cartão 114: paredes que se cruzam no canto têm o mesmo topo e as mesmas faces; cada parede do prédio engrossa o desenho
+            // (só o desenho, o colisor fica como está) em passos de 6 mm, e as faces deixam de ser coplanares.
+            var grow = 0.006f * (b.WallSeq++ % 5);
             void Box(float s0, float s1, float y0, float y1)
             {
                 if (s1 - s0 < 0.01f || y1 - y0 < 0.01f) return;
                 var mid = a + u * ((s0 + s1) * 0.5f) + Vector3.up * ((y0 + y1) * 0.5f);
                 var size = new Vector3(t, y1 - y0, s1 - s0);
-                if (g != null) b.Cube(mid, size, b.Style.Vary(color, CastleKit.Hash(i++, (int)(s0 * 10f)) * 0.5f), yaw, g);
+                if (g != null) b.Cube(mid, size + new Vector3(grow * 2f, grow * 2f, 0f), b.Style.Vary(color, CastleKit.Hash(i++, (int)(s0 * 10f)) * 0.5f), yaw, g);
                 if (solid) b.Solid(mid, size, yaw);
             }
             foreach (var hole in list)
@@ -91,7 +94,12 @@ namespace Bento.Mechanics
             b.Cube(mid + Vector3.up * 0.45f, new Vector3(0.06f, 0.06f, length), color, yaw, g);
             var posts = Mathf.Max(1, Mathf.RoundToInt(length / 1.5f));
             for (var k = 0; k <= posts; k++)
-                b.Cube(a + u * (length * k / posts) + Vector3.up * (baseY - a.y + 0.45f), new Vector3(0.1f, 0.9f, 0.1f), color, yaw, g);
+            {
+                var at = a + u * (length * k / posts) + Vector3.up * (baseY - a.y + 0.45f);
+                // Cartão 114: o poste do canto é de dois corrimãos; só o primeiro o desenha (dois iguais no mesmo lugar brigam).
+                if (!b.Posts.Add(Vector3Int.RoundToInt(at * 20f))) continue;
+                b.Cube(at, new Vector3(0.1f, 0.9f, 0.1f), color, yaw, g);
+            }
             b.Solid(mid + Vector3.up * (CastleKit.GuardM * 0.5f), new Vector3(0.15f, CastleKit.GuardM, length), yaw);
         }
 
