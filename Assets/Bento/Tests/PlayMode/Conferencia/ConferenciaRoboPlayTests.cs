@@ -44,6 +44,7 @@ namespace Bento.Tests
         private readonly List<string> _errors = new List<string>();
         private readonly List<string> _sounds = new List<string>();
         private readonly List<string> _voices = new List<string>();
+        private int _levelVoiceMark;   // onde a lista de falas estava quando a fase começou: a cena de apresentação carrega as falas ao ser montada, antes de tocar
         private int _slowFrames;
         private float _worstFrame;
 
@@ -167,6 +168,7 @@ namespace Bento.Tests
             var inner = game.Audio;
             game.Audio = new Recorder(inner, _sounds);
             Try(() => WrapNarration(app));
+            _levelVoiceMark = _voices.Count;
             app.Enter(level);
             app.Story.Advance(999f);
             yield return Frames(30);
@@ -240,7 +242,7 @@ namespace Bento.Tests
                 if (began >= 0 && Time.time > began + 2f && !_explained.Contains(level + tag)) { _explained.Add(level + tag); Shot(game.Camera.Camera, "missao-explicacao-" + kind, level); }
                 yield return null; Track();
             }
-            var spoke = _voices.Count(v => v.StartsWith("missao-")) > voicesBefore;
+            var spoke = _voices.Count(v => v.StartsWith("missao-")) > voicesBefore || _voices.Skip(_levelVoiceMark).Any(v => v.StartsWith("missao-" + kind + "-"));
             Metric("voz", level, "voz-da-missao-" + kind, spoke, spoke ? "fala tocou antes do jogo" : "NENHUMA fala missao-* tocou durante a cena (cena " + (began >= 0 ? "durou " + (Time.time - began).ToString("0.0") + " s" : "não começou") + ")");
         }
 
@@ -264,6 +266,8 @@ namespace Bento.Tests
         // Seta de direção (a "Compass" do guia): nas 8 direções em volta da câmera, a parte dela que fica atrás do robô não pode cobri-lo.
         private IEnumerator Arrows(GameApp app, GameContext game, string level)
         {
+            // O guia congela enquanto o mundo está em pausa (cena de história): espera a pausa acabar antes de medir.
+            for (var w = 0; w < 30 * 60 && game.Pause.Active; w++) { yield return null; Track(); }
             var guide = app.GetComponentInChildren<GoalGuide>(true);
             if (guide == null || game.Player == null) { Metric("seta", level, "guia", false, "sem GoalGuide na fase"); yield break; }
             // Um alvo de mentira que responde a qualquer objetivo, com a maior prioridade: o guia aponta para ele e mais nada.
