@@ -400,14 +400,6 @@
    "z": 26.2,
    "yaw": 0,
    "args": "id=deserto_estrela"
-  },
-  {
-   "type": "carry",
-   "x": -35.0,
-   "y": 0.0,
-   "z": -25.0,
-   "yaw": 0.0,
-   "args": "id=ninho;time=60;pick=3,3|3,-3|8,0;nest=19,0"
   }
  ],
  "missions": [
@@ -415,9 +407,9 @@
    "id": "nozes",
    "steps": [
     {
-     "goal": "carry:ninho",
-     "count": 1,
-     "icon": "backpack"
+     "goal": "collect:nut",
+     "count": 4,
+     "icon": "nut"
     }
    ]
   },
