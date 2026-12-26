@@ -347,10 +347,10 @@
    "como": "foto",
    "regras": [],
    "fotos": [
-    "inicio@floresta-1",
+    "hud-99999@*",
     "loja@-"
    ],
-   "observacao": "HudCartaoFotoPlayTests fotografa iPad e iPhone"
+   "observacao": "o robô põe 99999 porcas e engrenagens no HUD (foto hud-99999) e na loja"
   },
   {
    "id": "pausa-sempre-visivel",
@@ -360,9 +360,9 @@
    "como": "foto",
    "regras": [],
    "fotos": [
-    "inicio@floresta-1"
+    "hud-controle@*"
    ],
-   "observacao": "HudCartaoFotoPlayTests fotografa iPad e iPhone"
+   "observacao": "o robô esconde os controles de toque, como com o joystick em uso (foto hud-controle)"
   },
   {
    "id": "fade-e-abertura-pretos",
