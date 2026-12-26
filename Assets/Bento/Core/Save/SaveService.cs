@@ -154,7 +154,32 @@ namespace Bento.Core
         private void Write(string level, MissionRunner missions) => Store(Capture(level, missions));
 
         // Grava a historinha atual sem perder o progresso das outras do mesmo perfil.
-        private void Store(SaveData data) => _store.Save(_slot, StoryProgress.Merge(_store.Load(_slot), data));
+        private void Store(SaveData data)
+        {
+            var before = StoryProgress.ForStory(_store.Load(_slot), data.story);
+            Remember(before, data);
+            _store.Save(_slot, StoryProgress.Merge(_store.Load(_slot), data));
+        }
+
+        // Cada fase guarda o próprio ponto. E rejogar uma fase já feita não tira o ponto da fase mais avançada
+        // (ainda não terminada) do perfil: ela continua sendo a "fase de agora" do mapa.
+        private static void Remember(SaveData before, SaveData data)
+        {
+            var points = new List<LevelPoint>(before?.levelPoints ?? Array.Empty<LevelPoint>());
+            if (!string.IsNullOrEmpty(data.level))
+            {
+                points.RemoveAll(p => p.level == data.level);
+                points.Add(new LevelPoint { level = data.level, mission = data.mission, step = data.step, x = data.respawnX, y = data.respawnY, z = data.respawnZ });
+            }
+            data.levelPoints = points.ToArray();
+            var replaying = before != null && !string.IsNullOrEmpty(before.level) && before.level != data.level
+                && Array.IndexOf(before.completedLevels ?? Array.Empty<string>(), data.level) >= 0
+                && Array.IndexOf(before.completedLevels ?? Array.Empty<string>(), before.level) < 0;
+            if (!replaying) return;
+            data.level = before.level; data.mission = before.mission; data.step = before.step;
+            data.respawnX = before.respawnX; data.respawnY = before.respawnY; data.respawnZ = before.respawnZ;
+            data.hasRespawn = before.hasRespawn;
+        }
 
         private void AddCompleted(string level)
         {
