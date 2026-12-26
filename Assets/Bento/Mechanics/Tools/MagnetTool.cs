@@ -25,6 +25,9 @@ namespace Bento.Mechanics
         public override string Item => Name;
         protected override string Icon => "magnet";
         protected override float CooldownS => 2.5f;
+        /// <summary>Desligado na barra (difícil): o puxão que estava agindo acaba.</summary>
+        protected override void OnSwitchedOff() => Game.Player?.Abilities.Cancel(Stat.Magnet);
+
         protected override void Use(Vector3 origin, Vector3 direction, Component target)
         {
             var player = Game.Player;

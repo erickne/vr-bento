@@ -111,6 +111,8 @@ namespace Bento.Core
         public Button[] ProfileButtons { get; } = new Button[ProfileCount];
         /// <summary>Área dos pais (para testes).</summary>
         public ParentsPanel Parents => _parents;
+        /// <summary>Quando devolve verdadeiro, o joystick não mexe na tela (há uma explicação na frente).</summary>
+        public System.Func<bool> Blocked { get; set; }
         /// <summary>Lugar livre de 420x110 px embaixo dos pedestais, para outro controle (dificuldade).</summary>
         public RectTransform ExtraSlot { get; private set; }
         /// <summary>O palco 3D de fundo (para testes).</summary>
@@ -528,6 +530,8 @@ namespace Bento.Core
             var tool = frame.SwitchToolPressed && !_toolWasDown;
             _jumpWasDown = frame.JumpPressed;
             _toolWasDown = frame.SwitchToolPressed;
+            // A explicação da dificuldade fica na frente: o botão que a fecha não pode também começar o jogo.
+            if (Blocked != null && Blocked()) return;
 
             // Uma troca por empurrão: só rearma quando o eixo volta perto do meio.
             var x = frame.Move.x;

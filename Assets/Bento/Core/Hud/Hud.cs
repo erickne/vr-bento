@@ -143,6 +143,9 @@ namespace Bento.Core
 
         /// <summary>A fileira de ícones do cinto de itens.</summary>
         public ItemBar ItemBar { get; private set; }
+        /// <summary>A barra de ferramentas do normal e do difícil (embaixo no meio).</summary>
+        public ToolBar ToolBar { get; private set; }
+        private RectTransform _status;
         /// <summary>Ícone do item na mão, no anel de recarga (o painel do óculos lê daqui).</summary>
         public string ActiveItemIcon { get; private set; } = "bubble";
 
@@ -212,6 +215,7 @@ namespace Bento.Core
             BuildBossBar();
             BuildStatus();
             ItemBar = ItemBar.Create(game, _safe);
+            ToolBar = ToolBar.Create(game, _safe);
             _subs.Add(game.Events.Subscribe<BeltChanged>(e => ShowActiveItem(e.Active)));
             _subs.Add(game.Events.Subscribe<BossHealthChanged>(OnBoss));
             _checklist = UiKit.Anchored("Checklist", _safe, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -(TopRowPx + Estilo.Space4)), new Vector2(120f, 700f));
@@ -625,6 +629,7 @@ namespace Bento.Core
         {
             var bottom = new Vector2(0.5f, 0f);
             var status = UiKit.Anchored("Status", _safe, bottom, bottom, new Vector2(0f, StatusBottomPx), new Vector2(600f, 140f));
+            _status = status;
             var middle = new Vector2(0.5f, 0.5f);
             var recharge = UiKit.Picture("Recharge", status, Estilo.SpriteDisc(Estilo.Surface), bottom, bottom, Vector2.zero, Vector2.one * (RechargePx + 16f));
             _rechargeRoot = recharge.gameObject;
@@ -642,6 +647,12 @@ namespace Bento.Core
         // Anel de recarga (fora do toque, que tem o anel no próprio botão) e barra de fôlego (só quando não está cheio).
         private void UpdateStatus()
         {
+            // Com a barra de ferramentas embaixo, o anel de recarga e o fôlego sobem para ficar em cima dela.
+            if (_status != null)
+            {
+                var lift = ToolBar != null && ToolBar.Shown ? ToolBar.HeightPx + Estilo.Space3 : 0f;
+                if (!Mathf.Approximately(_status.anchoredPosition.y, StatusBottomPx + lift)) _status.anchoredPosition = new Vector2(0f, StatusBottomPx + lift);
+            }
             var touch = _game.Input != null && _game.Input.Device == InputDeviceKind.Touch;
             var goggles = _game.Camera != null && _game.Camera.Goggles;
             var showRecharge = _sawRecharge && (!touch || goggles);

@@ -88,7 +88,7 @@ namespace Bento.Mechanics
             Firing = false;
             Gliding = false;
             if (player == null || player.Body == null) return;
-            var inHand = _game.Items.IsActive(Name);
+            var inHand = _game.Items.InHand(Name);
             EnsurePack(player.Body);
             _pack.gameObject.SetActive(inHand);
             var dt = Time.deltaTime;

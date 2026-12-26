@@ -149,6 +149,10 @@ namespace Bento.Core
 
         /// <summary>Centro do botão de pular, em pixels da tela (útil para testes).</summary>
         public Vector2 JumpCenter { get { EnsureLayout(); return _jump.Center; } }
+        /// <summary>Os botões de toque estão na tela agora.</summary>
+        public bool ControlsShown => _canvas != null && _canvas.gameObject.activeSelf;
+        /// <summary>Borda esquerda dos botões (o de correr é o mais à esquerda), em pixels de tela.</summary>
+        public float ControlsLeftEdgePx { get { EnsureLayout(); return _run.Center.x - _buttonDiameter * 0.55f; } }
         /// <summary>Centro do botão de usar (disparo), em pixels de tela.</summary>
         public Vector2 UseCenter { get { EnsureLayout(); return _use.Center; } }
         /// <summary>Centro do botão de correr (interruptor), em pixels de tela.</summary>

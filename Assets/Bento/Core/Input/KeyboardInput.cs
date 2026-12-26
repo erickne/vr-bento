@@ -31,6 +31,8 @@ namespace Bento.Core
                 frame.ActionHeld = kb.fKey.isPressed;
                 frame.InteractPressed = kb.eKey.wasPressedThisFrame;
                 frame.SwitchToolPressed = kb.qKey.wasPressedThisFrame;
+                frame.ItemPrevPressed = kb.leftBracketKey.wasPressedThisFrame;
+                frame.ItemNextPressed = kb.rightBracketKey.wasPressedThisFrame;
                 frame.PausePressed = kb.escapeKey.wasPressedThisFrame;
                 frame.Run = kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame; // interruptor
                 // Teclas 1 a 4: as dancinhas (no joystick é o direcional).

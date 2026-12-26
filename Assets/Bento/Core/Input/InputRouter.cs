@@ -15,6 +15,20 @@ namespace Bento.Core
         public InputFrame Frame { get; private set; }
         public InputDeviceKind Device => _sources.Length > 0 ? _sources[_active].Device : InputDeviceKind.Touch;
 
+        /// <summary>
+        /// Borda esquerda (pixels de tela) da área ocupada pelos botões de toque, ou o infinito se eles não aparecem.
+        /// A barra de ferramentas fica à esquerda dela para nunca ficar atrás de um botão.
+        /// </summary>
+        public float TouchControlsLeftEdgePx
+        {
+            get
+            {
+                foreach (var source in _sources)
+                    if (source is TouchInput touch && touch.ControlsShown) return touch.ControlsLeftEdgePx;
+                return float.PositiveInfinity;
+            }
+        }
+
         /// <summary>Cria o roteador, registra em game.Input e começa na primeira fonte.</summary>
         public static InputRouter Create(GameContext game, Transform parent, params IInputSource[] sources)
         {
@@ -43,6 +57,11 @@ namespace Bento.Core
         private void Update()
         {
             if (_sources.Length == 0) return;
+
+            // Barra de ferramentas: com ela, os ombros do joystick trocam de ferramenta em vez de usar/correr.
+            var cycles = _game?.Items != null && _game.Items.Mode != BarMode.Free;
+            foreach (var source in _sources)
+                if (source is GamepadInput pad) pad.ShouldersCycleItems = cycles;
 
             // Lê todas uma vez só: "Pressed" some depois do quadro.
             var frames = new InputFrame[_sources.Length];
@@ -88,6 +107,6 @@ namespace Bento.Core
             f.Move.magnitude > ActivityThreshold || f.Look.magnitude > ActivityThreshold
             || f.JumpPressed || f.JumpHeld || f.UsePressed || f.UseHeld || f.InteractPressed
             || f.ActionPressed || f.ActionHeld || f.Run
-            || f.SwitchToolPressed || f.PausePressed || f.Dance > 0;
+            || f.SwitchToolPressed || f.ItemPrevPressed || f.ItemNextPressed || f.PausePressed || f.Dance > 0;
     }
 }

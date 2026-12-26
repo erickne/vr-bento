@@ -52,6 +52,9 @@ namespace Bento.Core
             _events?.Publish(new BuffStarted { Stat = stat, Multiplier = multiplier, Seconds = seconds });
         }
 
+        /// <summary>Acaba com o efeito temporário na hora (a ferramenta foi desligada na barra do difícil).</summary>
+        public void Cancel(string stat) => _buffs.RemoveAll(b => b.Stat == stat);
+
         /// <summary>Multiplicador atual do stat (1 quando não há efeito).</summary>
         public float Multiplier(string stat)
         {

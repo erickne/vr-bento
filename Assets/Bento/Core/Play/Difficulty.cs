@@ -36,6 +36,30 @@ namespace Bento.Core
             return DifficultyLevel.Easy;
         }
 
+        /// <summary>Nome do contador "a explicação da dificuldade já foi mostrada" (como as dicas tip:).</summary>
+        public const string GuideKind = "tip:difficulty";
+
+        /// <summary>Lê um contador qualquer do perfil (0 se não há save ou contador).</summary>
+        public static int LoadCounter(ISaveStore store, int slot, string kind)
+        {
+            var data = store?.Load(slot);
+            if (data?.inventory == null) return 0;
+            foreach (var counter in data.inventory) if (counter.kind == kind) return counter.total;
+            return 0;
+        }
+
+        /// <summary>Guarda um contador no perfil sem mexer no resto do save.</summary>
+        public static void SaveCounter(ISaveStore store, int slot, string kind, int total)
+        {
+            if (store == null) return;
+            var data = store.Load(slot) ?? new SaveData();
+            var counters = new System.Collections.Generic.List<SaveData.Counter>(data.inventory ?? Array.Empty<SaveData.Counter>());
+            counters.RemoveAll(c => c.kind == kind);
+            counters.Add(new SaveData.Counter { kind = kind, total = total });
+            data.inventory = counters.ToArray();
+            store.Save(slot, data);
+        }
+
         /// <summary>Guarda o nível no perfil sem mexer no resto do save.</summary>
         public static void Save(ISaveStore store, int slot, DifficultyLevel level)
         {

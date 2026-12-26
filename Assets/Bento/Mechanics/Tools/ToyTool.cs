@@ -52,12 +52,20 @@ namespace Bento.Mechanics
         /// <summary>Segura a recarga por mais um tempo (o bumerangue só recarrega depois de voltar).</summary>
         protected void HoldRecharge(float seconds) => _cooldown = Mathf.Max(_cooldown, seconds);
 
+        private bool _wasOff;
+
+        /// <summary>A criança desligou esta ferramenta na barra (difícil): acabe com o que ela deixou agindo (escudo, luz, ímã, prancha).</summary>
+        protected virtual void OnSwitchedOff() { }
+
         protected virtual void Update()
         {
             if (Game == null) return;
+            var off = Game.Items.IsOff(Item);
+            if (off && !_wasOff) { _queuedFor = 0f; _pendingMiss = false; OnSwitchedOff(); }
+            _wasOff = off;
             var wasRecharging = _cooldown > 0f;
             _cooldown = Mathf.Max(0f, _cooldown - Time.deltaTime);
-            var inHand = Game.Items.IsActive(Item);
+            var inHand = Game.Items.InHand(Item);
             if (wasRecharging && inHand) Game.Events.Publish(new ToolRecharge { Tool = Item, Left = RechargeLeft });
             if (!inHand || Game.Input == null) { _queuedFor = 0f; return; }
             if (Game.Input.Frame.UsePressed) { _queuedFor = QueueS; _pendingMiss = _cooldown <= 0f && !Ready; }

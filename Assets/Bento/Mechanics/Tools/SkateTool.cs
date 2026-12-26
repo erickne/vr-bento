@@ -38,6 +38,14 @@ namespace Bento.Mechanics
             Burst.Play(Game.LevelRoot, Game.Player.Body.position - Game.Player.Body.forward * 0.6f + Vector3.up * 0.4f, Wind, 14, 4f, 0.6f, 0.25f, 0f);
         }
 
+        /// <summary>Desligado na barra (difícil): a corrida de skate para.</summary>
+        protected override void OnSwitchedOff()
+        {
+            if (_ride <= 0f) return;
+            _ride = 0f;
+            Game.Player?.Abilities.Cancel(Stat.Speed);
+        }
+
         protected override void Update()
         {
             base.Update();

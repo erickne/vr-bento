@@ -45,7 +45,7 @@ namespace Bento.Mechanics
             base.Update();
             var player = Game?.Player;
             if (player == null || player.Body == null) return;
-            var worn = Game.Items.IsActive(Name);
+            var worn = Game.Items.InHand(Name);
             if (!worn && _boots == null) return;
             EnsureBoots(player.Body);
             _boots.gameObject.SetActive(worn);

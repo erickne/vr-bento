@@ -24,6 +24,9 @@ namespace Bento.Core
         public bool ActionPressed;
         public bool ActionHeld;
         public bool SwitchToolPressed;
+        /// <summary>Barra de ferramentas (cartão 112): ombro esquerdo/direito do joystick, teclas [ e ]. Só valem no normal e no difícil.</summary>
+        public bool ItemPrevPressed;
+        public bool ItemNextPressed;
         public bool PausePressed;
         /// <summary>Verdadeiro quando a criança tocou num ponto do mundo (só no toque). AimPoint é esse ponto.</summary>
         public bool HasAimPoint;

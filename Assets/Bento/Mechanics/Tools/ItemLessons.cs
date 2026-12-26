@@ -127,6 +127,16 @@ namespace Bento.Mechanics
                 _game.Events.Publish(new Signal { Name = pulse ? PulseOn : PulseOff });
             }
 
+            // Barra de ferramentas (cartão 112): cada ferramenta da barra brilha quando a situação dela vale e ela está pronta.
+            // O jogo só mostra: quem escolhe a ferramenta é sempre a criança.
+            if (_game.Items.Mode != BarMode.Free)
+                foreach (var item in _game.Items.BarItems())
+                {
+                    var lesson = Find(item);
+                    var useful = lesson != null && lesson.Situation != Near.None && Holds(lesson, lesson.RangeM) && RechargeLeft(item) <= 0f;
+                    _game.Items.SetUseful(item, useful);
+                }
+
             // Primeira vez que a situação aparece com o item no cinto e ainda sem usar: a lição volta uma vez.
             foreach (var l in Table)
             {

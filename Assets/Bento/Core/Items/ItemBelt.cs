@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Bento.Core
 {
+    /// <summary>Como a dificuldade trata o cinto: solto como sempre (fácil), barra com N lugares (normal) ou barra que também liga e desliga (difícil).</summary>
+    public enum BarMode { Free, Bar, BarToggle }
+
     /// <summary>
     /// O cinto de itens de uso: quais itens existem (cada mecânica registra o seu, com ícone), quais a criança tem,
     /// quais a fase deixa usar e qual está na mão. O botão de usar vale só para o item ativo.
@@ -22,6 +25,37 @@ namespace Bento.Core
         private readonly List<string> _available = new List<string>();
         // O que a criança escolheu por último (fica no save), mesmo se a fase atual não deixa usar.
         private string _preferred = Bubbler;
+        // Barra de ferramentas (cartão 112): só no normal e no difícil. Tudo guardado em contadores do inventário,
+        // "bar:item" (1 na barra, 2 guardada) e "off:item" (1 desligada), então o save não muda de formato.
+        private Inventory _inventory;
+        private BarMode _mode = BarMode.Free;
+        private readonly HashSet<string> _useful = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Prefixo do contador "na barra (1) ou guardada (2)".</summary>
+        public const string BarKey = "bar:";
+        /// <summary>Prefixo do contador "desligada" (só no difícil).</summary>
+        public const string OffKey = "off:";
+        /// <summary>Lugares da barra no normal.</summary>
+        public const int MediumSlots = 5;
+        /// <summary>Lugares da barra no difícil.</summary>
+        public const int HardSlots = 3;
+
+        /// <summary>O jeito do cinto nesta partida (vem da dificuldade).</summary>
+        public BarMode Mode => _mode;
+        /// <summary>Lugares da barra (0 quando o cinto é solto). A bolha ocupa um.</summary>
+        public int Slots => _mode == BarMode.Bar ? MediumSlots : _mode == BarMode.BarToggle ? HardSlots : 0;
+
+        /// <summary>O jeito do cinto para uma dificuldade.</summary>
+        public static BarMode ModeOf(DifficultyLevel level) =>
+            level == DifficultyLevel.Normal ? BarMode.Bar : level == DifficultyLevel.Hard ? BarMode.BarToggle : BarMode.Free;
+
+        /// <summary>Liga o cinto à dificuldade e ao inventário onde a barra guarda suas escolhas. Refaz a lista.</summary>
+        public void Configure(BarMode mode, Inventory inventory)
+        {
+            _mode = mode;
+            _inventory = inventory;
+            Rebuild(true);
+        }
 
         public ItemBelt(EventBus events)
         {
@@ -130,12 +164,150 @@ namespace Bento.Core
         private void Rebuild(bool publish)
         {
             _available.Clear();
-            foreach (var item in _registered)
-                if (Owns(item) && Allowed(item)) _available.Add(item);
+            if (_mode == BarMode.Free || _inventory == null)
+            {
+                foreach (var item in _registered)
+                    if (Owns(item) && Allowed(item)) _available.Add(item);
+            }
+            else
+            {
+                AssignBarDefaults();
+                foreach (var item in _registered)
+                    if (Owns(item) && Allowed(item) && OnBar(item)) _available.Add(item);
+            }
             if (_available.Count == 0) _available.Add(Bubbler);
             var want = _available.Find(a => string.Equals(a, _preferred, StringComparison.OrdinalIgnoreCase)) ?? _available[0];
             Active = want;
             if (publish) Publish();
+        }
+
+        // Quem ainda não tem escolha guardada entra na barra se há lugar, senão fica guardado. Save antigo (sem "bar:") cai aqui:
+        // todos os itens achados entram na ordem do cinto até encher; o item da mão continua o mesmo se couber.
+        private void AssignBarDefaults()
+        {
+            var pinned = 0;
+            foreach (var item in _registered)
+                if (item != Bubbler && Owns(item) && _inventory.Get(BarKey + item) == 1) pinned++;
+            foreach (var item in _registered)
+            {
+                if (item == Bubbler || !Owns(item) || _inventory.Get(BarKey + item) != 0) continue;
+                var room = pinned < Slots - 1;
+                _inventory.Set(BarKey + item, room ? 1 : 2);
+                if (room) pinned++;
+            }
+        }
+
+        /// <summary>O item está na barra? A bolha sempre; os outros, na ordem do cinto, até caber nos lugares.</summary>
+        public bool OnBar(string item)
+        {
+            if (_mode == BarMode.Free || string.Equals(item, Bubbler, StringComparison.OrdinalIgnoreCase)) return Owns(item);
+            if (_inventory == null || !Owns(item) || _inventory.Get(BarKey + item) != 1) return false;
+            var rank = 0;
+            foreach (var other in _registered)
+            {
+                if (other == Bubbler || !Owns(other) || _inventory.Get(BarKey + other) != 1) continue;
+                if (string.Equals(other, item, StringComparison.OrdinalIgnoreCase)) return rank < Slots - 1;
+                rank++;
+            }
+            return false;
+        }
+
+        /// <summary>Itens na barra (a bolha primeiro), mesmo os que esta fase não deixa usar: quem desenha a barra mostra todos.</summary>
+        public List<string> BarItems()
+        {
+            var list = new List<string>();
+            foreach (var item in _registered)
+                if (Owns(item) && OnBar(item)) list.Add(item);
+            return list;
+        }
+
+        /// <summary>Esquece o que a barra guardou (perfil novo ou trocado): o save, se houver, devolve as escolhas dele.</summary>
+        public void ClearBarChoices()
+        {
+            if (_inventory == null) return;
+            foreach (var item in _registered)
+            {
+                if (_inventory.Get(BarKey + item) != 0) _inventory.Set(BarKey + item, 0);
+                if (_inventory.Get(OffKey + item) != 0) _inventory.Set(OffKey + item, 0);
+            }
+        }
+
+        /// <summary>Quantos itens estão na barra agora (a bolha conta).</summary>
+        public int BarCount
+        {
+            get
+            {
+                var n = 1;
+                foreach (var item in _registered) if (item != Bubbler && OnBar(item)) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Tem lugar livre na barra?</summary>
+        public bool BarHasRoom => _mode != BarMode.Free && BarCount < Slots;
+
+        /// <summary>Guarda o item longe da barra (a bolha não sai). Falso se não mudou nada.</summary>
+        public bool StoreAway(string item)
+        {
+            if (_mode == BarMode.Free || _inventory == null || !Owns(item) || string.Equals(item, Bubbler, StringComparison.OrdinalIgnoreCase)) return false;
+            if (_inventory.Get(BarKey + item) == 2) return false;
+            _inventory.Set(BarKey + item, 2);
+            Rebuild(true);
+            return true;
+        }
+
+        /// <summary>Devolve o item à barra se há lugar. Falso (e nada muda) com a barra cheia.</summary>
+        public bool ReturnToBar(string item)
+        {
+            if (_mode == BarMode.Free || _inventory == null || !Owns(item) || string.Equals(item, Bubbler, StringComparison.OrdinalIgnoreCase)) return false;
+            if (OnBar(item)) return false;
+            // Itens que sobraram da barra maior (normal virou difícil) ficam marcados na barra mas sem lugar: guarda um para dar espaço só se pedido.
+            if (BarCount >= Slots) return false;
+            _inventory.Set(BarKey + item, 1);
+            Rebuild(true);
+            return true;
+        }
+
+        /// <summary>O item está desligado (só no difícil)? Desligado fica na barra, cinza, e não age.</summary>
+        public bool IsOff(string item) =>
+            _mode == BarMode.BarToggle && _inventory != null && item != null
+            && !string.Equals(item, Bubbler, StringComparison.OrdinalIgnoreCase) && _inventory.Get(OffKey + item) != 0;
+
+        /// <summary>O item está na mão e ligado: é este que age.</summary>
+        public bool InHand(string item) => IsActive(item) && !IsOff(item);
+
+        /// <summary>Liga ou desliga o item. Falso fora do difícil, para a bolha ou para item que a criança não tem.</summary>
+        public bool SetOff(string item, bool off)
+        {
+            if (_mode != BarMode.BarToggle || _inventory == null || !Owns(item) || string.Equals(item, Bubbler, StringComparison.OrdinalIgnoreCase)) return false;
+            if (IsOff(item) == off) return true;
+            _inventory.Set(OffKey + item, off ? 1 : 0);
+            Publish();
+            return true;
+        }
+
+        /// <summary>A fase deixa usar e ele está na barra (dá para pôr na mão).</summary>
+        public bool CanUse(string item) => _available.Exists(a => string.Equals(a, item, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Liga ou desliga o item da mão.</summary>
+        public bool ToggleActive() => SetOff(Active, !IsOff(Active));
+
+        /// <summary>A situação do item vale agora (a barra faz ele brilhar). Quem sabe é a mecânica da lição.</summary>
+        public void SetUseful(string item, bool useful)
+        {
+            if (item == null) return;
+            if (useful) _useful.Add(item); else _useful.Remove(item);
+        }
+
+        /// <summary>O item serve aqui e agora (a mecânica das lições avisa).</summary>
+        public bool IsUseful(string item) => item != null && _useful.Contains(item);
+
+        /// <summary>Passa para o item anterior da barra (volta ao último antes do primeiro).</summary>
+        public void Previous()
+        {
+            if (_available.Count < 2) return;
+            var index = _available.IndexOf(Active);
+            Select(_available[(index - 1 + _available.Count) % _available.Count]);
         }
 
         private void Publish() => _events?.Publish(new BeltChanged { Active = Active, Available = _available.Count });

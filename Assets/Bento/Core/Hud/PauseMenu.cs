@@ -34,6 +34,7 @@ namespace Bento.Core
         private readonly List<Action<bool>> _focusables = new List<Action<bool>>();
         private readonly List<Button> _focusButtons = new List<Button>();
         private int _focus;
+        private int _infoFocusCount;
 
         /// <summary>Verdadeiro com o menu aberto.</summary>
         public bool IsOpen { get; private set; }
@@ -106,8 +107,18 @@ namespace Bento.Core
         public void Bind(LevelBrief brief)
         {
             _brief = brief;
+            // Os chips da caixa de ferramentas moram no fim da ordem do foco: saem com a fase e voltam com a nova.
+            if (_infoFocusCount > 0)
+            {
+                _focusButtons.RemoveRange(_focusButtons.Count - _infoFocusCount, _infoFocusCount);
+                _focusables.RemoveRange(_focusables.Count - _infoFocusCount, _infoFocusCount);
+                _infoFocusCount = 0;
+                if (_focus >= _focusables.Count) _focus = Mathf.Max(0, _focusables.Count - 1);
+            }
             if (_info != null) { _info.Dispose(); UiKit.Kill(_info.Root.gameObject); _info = null; }
             if (brief != null) _info = new PauseInfo(_game, brief, _infoHost, _stageW);
+            if (_info != null)
+                foreach (var f in _info.Focusables) { AddFocus(f.Button, f.Focus); _infoFocusCount++; }
         }
 
         public void Open()

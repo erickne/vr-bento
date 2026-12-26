@@ -21,6 +21,10 @@ namespace Bento.Core
             ["tree"] = Tree, ["peak"] = Peak, ["snow"] = Snow, ["sun"] = Sun, ["wave"] = Wave, ["flame"] = Flame,
             ["cloud"] = Cloud, ["moon-glyph"] = MoonGlyph, ["rock"] = Rock, ["planet"] = Planet, ["pin"] = Pin,
             ["swipe"] = Swipe, ["tick"] = Tick,
+            // Cartão 112: controle com o ombro/gatilho aceso, dedo que toca, interruptor e gaveta (ferramenta guardada).
+            ["bumper-l"] = r => Controller(r, 0), ["bumper-r"] = r => Controller(r, 1), ["trigger-r"] = r => Controller(r, 2),
+            ["button-n"] = r => Controller(r, 3), ["finger"] = Finger, ["switch-on"] = r => Switch(r, true), ["switch-off"] = r => Switch(r, false),
+            ["drawer"] = Drawer, ["no"] = NoMark, ["question"] = Question, ["infinity"] = Infinity,
         };
 
         /// <summary>Verdadeiro se o desenho é daqui (não dos ícones do jogo).</summary>

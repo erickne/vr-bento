@@ -53,6 +53,9 @@ namespace Bento.Mechanics
             }
         }
 
+        /// <summary>Desligada na barra (difícil): a luz apaga na hora.</summary>
+        protected override void OnSwitchedOff() => _lit = 0f;
+
         protected override void Update()
         {
             base.Update();

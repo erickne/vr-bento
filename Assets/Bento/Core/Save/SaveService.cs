@@ -16,6 +16,7 @@ namespace Bento.Core
         private readonly List<string> _heard = new List<string>();
         private readonly List<string> _seen = new List<string>();
         private bool _bound;
+        private bool _applying;
         private string _boundLevel;
         private MissionRunner _boundMissions;
 
@@ -64,6 +65,7 @@ namespace Bento.Core
         public void Apply(SaveData data)
         {
             if (data == null) return;
+            _applying = true;   // não grava no meio da leitura: o cinto ainda está se acertando
             foreach (var counter in data.inventory ?? Array.Empty<SaveData.Counter>())
                 _game.Inventory.Set(counter.kind, counter.total);
             if (_game.Player != null)
@@ -79,6 +81,7 @@ namespace Bento.Core
             // Cenas de história vistas: o mesmo jeito (save antigo não tem o campo).
             foreach (var id in data.seen ?? Array.Empty<string>())
                 if (!string.IsNullOrEmpty(id) && !_seen.Contains(id)) _seen.Add(id);
+            _applying = false;
         }
 
         /// <summary>A cena de história já foi vista neste perfil e historinha?</summary>
@@ -126,6 +129,12 @@ namespace Bento.Core
             }));
             _subscriptions.Add(_game.Events.Subscribe<AbilityGranted>(_ => Write(level, missions)));
             _subscriptions.Add(_game.Events.Subscribe<ItemGranted>(_ => Write(level, missions)));
+            // Barra de ferramentas (cartão 112): guardar, devolver ou desligar uma ferramenta grava na hora (os contadores bar: e off:).
+            _subscriptions.Add(_game.Events.Subscribe<InventoryChanged>(e =>
+            {
+                if (_applying || e.Kind == null) return;
+                if (e.Kind.StartsWith(ItemBelt.BarKey) || e.Kind.StartsWith(ItemBelt.OffKey)) Write(level, missions);
+            }));
             _subscriptions.Add(_game.Events.Subscribe<MissionCompleted>(_ => Write(level, missions)));
             _subscriptions.Add(_game.Events.Subscribe<LevelCompleted>(e =>
             {

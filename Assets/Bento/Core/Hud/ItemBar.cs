@@ -64,7 +64,7 @@ namespace Bento.Core
         private void Update()
         {
             if (_game?.Input == null || _game.Player == null || _game.Player.Frozen) return;
-            if (_game.Input.Frame.SwitchToolPressed) _game.Items.Next();
+            if (_game.Items.Mode == BarMode.Free && _game.Input.Frame.SwitchToolPressed) _game.Items.Next();
         }
 
         /// <summary>Centro do ícone do item em pixels de tela (para testes de toque). Zero se não está na fileira.</summary>
@@ -103,12 +103,12 @@ namespace Bento.Core
             // Trocou o item da mão: um "clique" curto confirma sem precisar olhar.
             if (_key != null && Highlighted != belt.Active) _game.Audio.Play(Cue.ItemSwitch);
             Highlighted = belt.Active;
-            var key = string.Join(",", items) + "|" + belt.Active;
+            var key = string.Join(",", items) + "|" + belt.Active + "|" + belt.Mode;
             if (key == _key) return;
             _key = key;
             foreach (var chip in _chips) UiKit.Kill(chip.Chip.gameObject);
             _chips.Clear();
-            var show = items.Count > 1;
+            var show = items.Count > 1 && belt.Mode == BarMode.Free;
             _row.gameObject.SetActive(show);
             if (!show) return;
 

@@ -30,7 +30,15 @@ namespace Bento.Mechanics
         protected override float CooldownS => RechargeS;
 
         /// <summary>A bolha está de pé em volta da criança?</summary>
-        public static bool Up(GameContext game) => game?.Player != null && game.Player.Abilities.SecondsLeft(Buff) > 0f;
+        public static bool Up(GameContext game) => game?.Player != null && !game.Items.IsOff(Name) && game.Player.Abilities.SecondsLeft(Buff) > 0f;
+
+        /// <summary>Desligada na barra (difícil): a bolha some e não protege mais.</summary>
+        protected override void OnSwitchedOff()
+        {
+            var abilities = Game.Player?.Abilities;
+            abilities?.Cancel(Buff);
+            abilities?.Cancel(GraceBuff);
+        }
 
         /// <summary>
         /// Um vilão ia pegar a criança: verdadeiro se a bolha segurou (ela estoura e empurra quem está perto) ou se
@@ -41,6 +49,7 @@ namespace Bento.Mechanics
             var player = game?.Player;
             if (player == null) return false;
             var abilities = player.Abilities;
+            if (game.Items.IsOff(Name)) return false;
             if (abilities.SecondsLeft(GraceBuff) > 0f) return true;
             if (abilities.SecondsLeft(Buff) <= 0f) return false;
             abilities.AddBuff(Buff, 1f, 0f);

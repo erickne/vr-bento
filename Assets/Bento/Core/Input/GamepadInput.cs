@@ -16,6 +16,12 @@ namespace Bento.Core
         private bool _analogSeen;
         /// <summary>O analógico esquerdo já foi usado: o direcional faz dancinhas em vez de andar.</summary>
         public bool DpadDances => _analogSeen;
+        /// <summary>
+        /// Com a barra de ferramentas (normal e difícil) os ombros trocam de ferramenta: L1 anterior, R1 próxima.
+        /// Usar fica só no gatilho direito (a mochila a jato também) e correr no gatilho esquerdo ou no clique do analógico.
+        /// No fácil nada muda: ombro direito usa, ombro esquerdo corre.
+        /// </summary>
+        public bool ShouldersCycleItems { get; set; }
 
         public InputFrame Read()
         {
@@ -45,15 +51,21 @@ namespace Bento.Core
                 frame.JumpHeld = pad.buttonSouth.isPressed;
                 // Oeste (X/quadrado) é a ação; o Usar fica no gatilho direito.
                 // O botão de ombro vale igual ao gatilho: em alguns controles o gatilho é duro ou não existe.
-                frame.UsePressed = pad.rightTrigger.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame;
-                frame.UseHeld = pad.rightTrigger.isPressed || pad.rightShoulder.isPressed;
+                var shoulderUses = !ShouldersCycleItems;
+                frame.UsePressed = pad.rightTrigger.wasPressedThisFrame || (shoulderUses && pad.rightShoulder.wasPressedThisFrame);
+                frame.UseHeld = pad.rightTrigger.isPressed || (shoulderUses && pad.rightShoulder.isPressed);
+                if (ShouldersCycleItems)
+                {
+                    frame.ItemPrevPressed = pad.leftShoulder.wasPressedThisFrame;
+                    frame.ItemNextPressed = pad.rightShoulder.wasPressedThisFrame;
+                }
                 frame.ActionPressed = pad.buttonWest.wasPressedThisFrame;
                 frame.ActionHeld = pad.buttonWest.isPressed;
                 frame.InteractPressed = pad.buttonEast.wasPressedThisFrame;
                 frame.SwitchToolPressed = pad.buttonNorth.wasPressedThisFrame;
                 frame.PausePressed = pad.startButton.wasPressedThisFrame;
                 // Correr é interruptor: um toque no gatilho ou no ombro esquerdo, ou um clique no analógico, liga e desliga.
-                frame.Run = pad.leftTrigger.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame || pad.leftStickButton.wasPressedThisFrame;
+                frame.Run = pad.leftTrigger.wasPressedThisFrame || (shoulderUses && pad.leftShoulder.wasPressedThisFrame) || pad.leftStickButton.wasPressedThisFrame;
             }
 
             var joy = Joystick.current;

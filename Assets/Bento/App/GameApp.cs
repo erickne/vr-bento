@@ -199,6 +199,7 @@ namespace Bento.App
             _difficulty = DifficultyPicker.Create(_title.ExtraSlot, _store, _title.Slot);
             // O seletor nasce grande (botões de 300 px); aqui ele cabe no espaço que a abertura reservou.
             _difficulty.transform.localScale = Vector3.one * DifficultyScale;
+            _title.Blocked = () => _difficulty.GuideOpen;
             _outOfLives = Game.Events.Subscribe<OutOfLives>(_ => StartCoroutine(Retry()));
             // Criado aqui e não no campo: o relógio lê o PlayerPrefs, que o Unity não deixa usar em inicializador.
             _clock = new SessionClock();
@@ -414,8 +415,13 @@ namespace Bento.App
             JourneyRestart.Run(_store, _slot);
             // O perfil guarda cada historinha à parte: aqui vem só a escolhida.
             _saved = StoryProgress.ForStory(_store.Load(_slot), _story);
+            Game.Items.Configure(BarMode.Free, Game.Inventory);
+            Game.Items.ClearBarChoices();   // as escolhas da barra são de cada perfil
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
             if (_saved != null) _save.Apply(_saved);
+            // Cartão 112: fácil = cinto solto como sempre; normal = barra de 5; difícil = barra de 3 com liga/desliga.
+            // Save antigo não tem bar:/off: e entra com todos os itens achados na barra até encher.
+            Game.Items.Configure(ItemBelt.ModeOf(Difficulty.Load(_store, _slot)), Game.Inventory);
             // O pulo duplo vem desde o começo (pedido do dono): criança pequena espera que o segundo toque pule.
             Game.Player.Abilities.Grant(Ability.DoubleJump);
             // A vista também mora no inventário (como a dificuldade): o próximo save não a apaga.

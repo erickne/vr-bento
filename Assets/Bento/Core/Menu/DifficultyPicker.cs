@@ -28,7 +28,11 @@ namespace Bento.Core
 
         private static readonly Dictionary<string, Sprite> Sprites = new Dictionary<string, Sprite>();
 
+        private const float HelpPx = 170f;           // o "?" (vira 93 px na tela, acima do toque mínimo)
         private ISaveStore _store;
+        private DifficultyGuide _guide;
+        private Estilo.Btn _help;
+        private int _autoShownSlot = -1;
         private readonly Image[] _rings = new Image[3];
         private readonly Image[] _cards = new Image[3];
 
@@ -38,6 +42,12 @@ namespace Bento.Core
         public int Slot { get; private set; }
         /// <summary>Os três botões, na ordem fácil, normal, difícil (para testes).</summary>
         public Button[] Buttons { get; } = new Button[3];
+        /// <summary>A explicação está aberta (a tela de título para de ouvir o joystick).</summary>
+        public bool GuideOpen => _guide != null && _guide.IsOpen;
+        /// <summary>A explicação desta tela (para testes).</summary>
+        public DifficultyGuide Guide => _guide;
+        /// <summary>O botão "?" que reabre a explicação (para testes).</summary>
+        public Button HelpButton => _help.Button;
         /// <summary>Avisa quando a criança troca de nível (já guardado no perfil).</summary>
         public event Action<DifficultyLevel> Changed;
 
@@ -68,6 +78,33 @@ namespace Bento.Core
             Difficulty.Save(_store, Slot, level);
             Refresh();
             Changed?.Invoke(level);
+            // Trocar de nível explica de novo o que muda nas ferramentas.
+            ShowGuide();
+        }
+
+        /// <summary>Abre a explicação do nível de agora e guarda no perfil que ela foi vista (contadores tip:difficulty e tip:difficulty0..2).</summary>
+        public void ShowGuide()
+        {
+            if (_guide == null) return;
+            _guide.Open(Level);
+            Difficulty.SaveCounter(_store, Slot, Difficulty.GuideKind, 1);
+            var kind = Difficulty.GuideKind + (int)Level;
+            Difficulty.SaveCounter(_store, Slot, kind, Difficulty.LoadCounter(_store, Slot, kind) + 1);
+        }
+
+        // A tela do seletor some (começou a fase): a explicação não fica para trás.
+        private void OnDisable() { if (_guide != null && _guide.IsOpen) _guide.Close(); }
+
+        // Primeira vez de cada perfil: a explicação abre sozinha. Se a tela do seletor some, a explicação some junto.
+        private void Update()
+        {
+            if (_guide == null) return;
+            if (!isActiveAndEnabled || !gameObject.activeInHierarchy) { if (_guide.IsOpen) _guide.Close(); return; }
+            if (_autoShownSlot != Slot)
+            {
+                _autoShownSlot = Slot;
+                if (Difficulty.LoadCounter(_store, Slot, Difficulty.GuideKind) == 0) ShowGuide();
+            }
         }
 
         private void Init(ISaveStore store, int slot)
@@ -91,6 +128,11 @@ namespace Bento.Core
                 Buttons[i].onClick.AddListener(() => Select(level));
                 Decorate(level, card.transform);
             }
+            _guide = DifficultyGuide.Create(transform.root);
+            // O "?" fica no canto de cima do último cartão, sem tomar espaço de ninguém.
+            _help = Estilo.Button(transform, "Help", Estilo.Primary, "question", center, center,
+                new Vector2(ButtonPx * 1.5f + GapPx - 24f, ButtonPx * 0.5f - 6f), HelpPx);
+            _help.Button.onClick.AddListener(ShowGuide);
             Refresh();
         }
 

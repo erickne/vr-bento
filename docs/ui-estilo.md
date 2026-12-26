@@ -40,3 +40,11 @@ Joystick: empurrar para o lado move o foco, pulo aperta o botão com foco, inter
 
 ## Regra para tela nova
 Use `Estilo` para cores, cantos e medidas; não crie cor solta nem retângulo chapado. Sem texto: ícone, forma, cor e número.
+
+## Barra de ferramentas e explicação das dificuldades (cartão 112)
+
+- `ToolBar` (Core/Hud): embaixo no meio, só no Normal (5 lugares, a bolha ocupa um) e no Difícil (3 lugares). O Fácil segue com `ItemBar` em cima. Ferramenta na mão = disco amarelo maior; a que serve agora = halo verde que respira; desligada (Difícil) = cinza com ✕ e interruptor embaixo. Encolhe e sai para a esquerda para não bater nos botões de toque.
+- Comandos: Normal/Difícil — L1 volta, R1 avança, gatilho direito usa (o R1 deixou de usar; o jetpack é só no gatilho), Y/Q alterna a próxima (Normal) ou liga/desliga (Difícil); `[` e `]` no teclado. Toque: tocar no ícone escolhe, tocar no interruptor liga/desliga.
+- Pausa: no Normal/Difícil as ferramentas viram botões (toque guarda na gaveta ou devolve à barra; barra cheia balança).
+- `DifficultyGuide` (Core/Menu): três cartões animados sem texto; abre na primeira vez do perfil, ao trocar de nível e pelo "?" do seletor. Guarda `tip:difficulty` e `tip:difficulty0..2`.
+- Save: só contadores `bar:<item>` (1 na barra, 2 guardada) e `off:<item>`; o Fácil nunca os escreve.

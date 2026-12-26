@@ -50,7 +50,7 @@ namespace Bento.Mechanics
             var player = _game?.Player;
             Open = false;
             if (player == null || player.Body == null) return;
-            var inHand = _game.Items.IsActive(Name);
+            var inHand = _game.Items.InHand(Name);
             var dt = Time.deltaTime;
             var wasFull = Left >= OpenS;
             if (player.Grounded) Left = Mathf.Min(OpenS, Left + GroundRefillPerS * OpenS * dt);
