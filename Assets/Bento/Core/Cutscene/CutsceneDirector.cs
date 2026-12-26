@@ -148,10 +148,12 @@ namespace Bento.Core
         private bool _wasDown;
         // Relógio da cena (cartão 117): espera a tela, corta quadro travado; a fala espera ele começar.
         private readonly IntroClock _clock = new IntroClock();
-        private readonly List<(AudioClip clip, string who)> _voice = new List<(AudioClip, string)>();
+        private readonly List<(AudioClip clip, string who, string name)> _voice = new List<(AudioClip, string, string)>();
         private int _voiceNext;           // a próxima fala a tocar
         private float _voiceWait;         // espera antes dela (s de cena)
         private string _speaker = "";     // quem fala agora
+        private float _voiceLeft;        // quanto falta da fala que toca (s de cena)
+        private string _speaking = "";    // o áudio que toca agora
         private bool _completed;          // acabou ou foi pulada (só então vai para o save como vista)
         private string _endWhy = "";
         private string _skipBy = "";
@@ -245,9 +247,11 @@ namespace Bento.Core
         /// <summary>Tocando ou com cena esperando a vez: as outras falas esperam.</summary>
         public bool Busy => _def != null || _queue.Count > 0 || _entering;
         /// <summary>A fala da cena está tocando (a música abaixa e o Bipe mexe a boca).</summary>
-        public bool Talking => _def != null && !_returning && _source != null && _source.isPlaying;
+        public bool Talking => _def != null && !_returning && _speaker != "";
         /// <summary>Quem está falando agora (bipe, heroi, ...); vazio se ninguém.</summary>
         public string Speaker => Talking ? _speaker : "";
+        /// <summary>O nome do áudio que toca agora (null se nenhum).</summary>
+        public string SpeakingClip => Talking ? _speaking : null;
         /// <summary>É o Bipe quem fala agora (ele mexe a boca só nas falas dele).</summary>
         public bool BipeTalking => Talking && (string.IsNullOrEmpty(_speaker) || _speaker == Narration.Bipe);
         /// <summary>Segundos de cena desde o começo (relógio da cena).</summary>
@@ -619,13 +623,13 @@ namespace Bento.Core
             if (def.lines.Length == 0)
             {
                 var one = ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
-                if (one != null) _voice.Add((one, Narration.Bipe));
+                if (one != null) _voice.Add((one, Narration.Bipe, def.Clip));
             }
             else
                 foreach (var line in def.lines)
                 {
                     var clip = line != null && !string.IsNullOrEmpty(line.clip) ? ClipLoader?.Invoke(Narration.ClipPath(_story, line.clip)) : null;
-                    if (clip != null) _voice.Add((clip, string.IsNullOrEmpty(line.speaker) ? Narration.Bipe : line.speaker));
+                    if (clip != null) _voice.Add((clip, string.IsNullOrEmpty(line.speaker) ? Narration.Bipe : line.speaker, line.clip));
                 }
             var total = 0f;
             foreach (var v in _voice) total += v.clip.length;
@@ -636,14 +640,21 @@ namespace Bento.Core
         // um quadro travado não deixa a voz na frente da imagem.
         private void PlayVoice(float step)
         {
-            if (_source.isPlaying) return;
-            if (_speaker != "") { _speaker = ""; _voiceWait = LineGapSeconds; }
+            // O fim da fala conta no relógio da cena (não no do áudio): a pausa e a próxima fala andam com a imagem.
+            if (_speaker != "")
+            {
+                _voiceLeft -= step;
+                if (_voiceLeft > 0f) return;
+                _speaker = ""; _speaking = ""; _voiceWait = LineGapSeconds;
+            }
             if (_voiceNext >= _voice.Count) return;
             _voiceWait -= step;
             if (_voiceWait > 0f) return;
             var next = _voice[_voiceNext++];
             _source.clip = next.clip;
             _speaker = next.who;
+            _speaking = next.name;
+            _voiceLeft = next.clip.length;
             _source.Play();
         }
 
@@ -657,6 +668,7 @@ namespace Bento.Core
             _returnT = 0f;
             _returnLength = _firstPerson ? FirstPersonReturnSeconds : ReturnSeconds;
             _source.Stop();
+            _speaker = ""; _speaking = "";
             Sfx(Cue.SceneClose, StingerVolume);
             if (_moodOn) { _moodOn = false; _game.Audio?.Battle(false); }
             ClearEmotes();

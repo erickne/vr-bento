@@ -420,7 +420,7 @@ namespace Bento.App
             }
             if (_title.Visible && _difficulty.Slot != _title.Slot) _difficulty.SetSlot(_title.Slot);
             // Entrada de chefão: some o HUD e os botões do toque (fica só a pausa e o convite); volta no "vai" e se a cena abortar.
-            var cinema = _cutscene.CustomPlaying && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
+            var cinema = _cutscene.Playing && !_cutscene.Returning || _opening.Playing || _films.Playing && !_films.Returning;
             if (_hud != null) _hud.Cinema = cinema;
             if (_touch != null) _touch.Cinema = cinema;
             if (_touch != null) _touch.Playing = !_title.Visible && !_map.Visible && !_wardrobeScreen.Visible;
