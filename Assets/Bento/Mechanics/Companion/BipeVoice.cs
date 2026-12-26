@@ -56,7 +56,8 @@ namespace Bento.Mechanics
             _subs.Add(e.Subscribe<CreatureEscaped>(_ => Say("escaped", false)));
             _subs.Add(e.Subscribe<CreatureDelivered>(_ => Say("delivered", false)));
             _subs.Add(e.Subscribe<Signal>(s => { if (s.Name == "workshop_need") Say("need_nuts", true); }));
-            _subs.Add(e.Subscribe<AbilityGranted>(a => Say(a.Ability == Ability.Glide ? "glide" : "double_jump", true)));
+            // O pulo duplo vem desde o começo, dado a cada carregamento: o Bipe não anuncia (só a planada, que é achada na fase).
+            _subs.Add(e.Subscribe<AbilityGranted>(a => { if (a.Ability == Ability.Glide) Say("glide", true); }));
             _subs.Add(e.Subscribe<LevelCompleted>(_ => Say("done", true)));
             _subs.Add(e.Subscribe<PlayerRespawned>(_ => Say("again", false)));
         }
