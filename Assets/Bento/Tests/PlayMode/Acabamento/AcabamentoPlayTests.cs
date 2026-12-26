@@ -31,7 +31,9 @@ namespace Bento.Tests
                 Assert.IsFalse(avatar.FullSuit);
                 Assert.AreEqual(ClassicSuitParts, avatar.SuitParts.Count);
 
+                // Cartão 127: os personagens do espaço não pedem mais o macacão inteiro; o boneco ainda sabe montá-lo.
                 var astronaut = StoryCatalog.Find("espaco").Characters[0];
+                astronaut = new CharacterDef { Id = astronaut.Id, Main = astronaut.Main, Accent = astronaut.Accent, Head = astronaut.Head, FullSuit = true };
                 avatar.SetCharacter(astronaut);
                 yield return null;
                 Assert.IsTrue(avatar.FullSuit);

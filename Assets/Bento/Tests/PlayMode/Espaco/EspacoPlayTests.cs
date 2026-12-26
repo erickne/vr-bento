@@ -35,9 +35,8 @@ namespace Bento.Tests
             yield return null;
             try
             {
-                // O seletor da abertura tem o botão da viagem; tocar nele troca os robôs dos pedestais.
-                var listed = StoryCatalog.Listed();
-                app.Title.StoryButtons[System.Array.FindIndex(listed, s => s.Id == Story)].onClick.Invoke();
+                // Cartão 127: a viagem se escolhe depois do perfil; escolher troca os robôs dos pedestais.
+                app.Title.SelectStory(Story);
                 Assert.AreEqual(Story, app.Title.Story);
                 yield return null;
                 var robots = app.Title.Stage.GetComponentsInChildren<PlayerAvatar>(true);

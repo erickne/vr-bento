@@ -16,11 +16,12 @@ namespace Bento.Tests
         // ---------------------------------------------------------------- 1. personagens
 
         [Test]
-        public void PersonagensDoEspacoVestemOMacacaoInteiroEDiferentes()
+        public void PersonagensDoEspacoTemOMesmoCorpoDosRobosEDiferentes()
         {
             var all = StoryCatalog.Find(Espaco).Characters;
             Assert.AreEqual(3, all.Length);
-            Assert.IsTrue(all.All(c => c.FullSuit && c.InGame));
+            // Cartão 127: sem macacão inteiro e sem tamanho maior (os robôs do modo estrela ficavam gordos).
+            Assert.IsTrue(all.All(c => !c.FullSuit && c.InGame && Mathf.Approximately(c.Scale, 1f)));
             // Laranja, rosa e verde: cores bem distantes entre si e do macacão azul clássico.
             var colors = all.Select(c => c.Main).Append(CharacterRoster.ClassicMain).ToArray();
             for (var i = 0; i < colors.Length; i++)
