@@ -145,7 +145,24 @@ namespace Bento.Tests
                             yield return Walk(motor, () => s.StartPoint, () => done() || c.Phase == ChallengePhase.Running, 3f, 1.5f);
                             yield return null;
                         }
-                        yield return Walk(motor, () => s.GoalPoint, () => done() || c.Phase != ChallengePhase.Running, 30f, 0.4f, 2.4f);
+                        // Anda só quando a luz não pega o pedaço logo à frente (a criança espera a luz passar).
+                        var end = Time.time + 40f;
+                        while (!done() && c.Phase == ChallengePhase.Running && Time.time < end)
+                        {
+                            var at = motor.Body.position;
+                            var flat = new Vector3(s.GoalPoint.x - at.x, 0f, s.GoalPoint.z - at.z);
+                            if (flat.magnitude < 0.4f) { yield return null; continue; }
+                            var dir = flat.normalized;
+                            var lit = false;
+                            for (var i = 0; i < s.LampCount; i++) lit |= s.Lit(i, at + dir * 1.2f) || s.Lit(i, at + dir * 2.8f) || s.Lit(i, at);
+                            if (!lit)
+                            {
+                                var nxt = at + dir * Mathf.Min(flat.magnitude, 3.2f * Time.deltaTime);
+                                nxt.y = GroundUnder(nxt, at.y, motor.Body);
+                                motor.Teleport(nxt, Quaternion.LookRotation(dir).eulerAngles.y);
+                            }
+                            yield return null;
+                        }
                         Debug.Log("NOVOS sneak try " + tries + " fase=" + c.Phase + " fails=" + c.Fails);
                     }
                     break;
