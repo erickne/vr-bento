@@ -37,7 +37,8 @@ namespace Bento.Mechanics
             "mudcrown", "lantern", "bigshadow", "embereyes", "charger", "ferrugem", "dronequeen", "portrait", "saucer",
             "saucerbeam", "nutplanet", "painting1", "painting2", "painting3", "smokehand", "ship", "zuca", "yeti",
             "bunny", "cloak", "junk", "lever", "magmastone", "musicbox", "homelight", "tinbaby", "fire", "oildrop",
-            "magma", "stars", "volcano", "wingshadow", "icerock", "worldmap", "bolt", "burrow", "oldtin", "redrock"
+            "magma", "stars", "volcano", "wingshadow", "icerock", "worldmap", "bolt", "burrow", "oldtin", "redrock",
+            "crab", "ghost", "mole", "snowman", "giant", "monkey",
         };
 
         /// <summary>Monta o adereço kind sob parent. Tipo desconhecido devolve null (o diretor põe um enfeite simples).</summary>
@@ -102,6 +103,8 @@ namespace Bento.Mechanics
                 case "bolt": P(PrimitiveType.Cylinder, t, new Vector3(0f, 0.05f, 0f), new Vector3(0.1f, 0.05f, 0.1f), OldTin); break;
                 case "burrow": Burrow(t); break;
                 case "oldtin": BaddieLook.Build(t, "hopper", OldTin); t.localScale = Vector3.one * 0.7f; break;
+                // Os bichos de lata das fases, para as cenas de transição (cartão 126).
+                case "crab": case "ghost": case "mole": case "snowman": case "giant": case "monkey": BaddieLook.Build(t, kind); break;
             }
             return root;
         }

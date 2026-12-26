@@ -97,11 +97,620 @@
     {"level": "vulcao-4", "kind": "outro", "text": "Você conseguiu! O Rei Magma esfriou, virou uma pedra quentinha e voltou a dormir. A fumaça sumiu, e o céu ficou azul!", "icons": ["star", "villain"]}
   ],
   "opening": [
-    {"clip": "abertura-1", "text": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.", "icons": ["robot", "star"]},
-    {"clip": "abertura-2", "text": "Mas uma fumaça escura agarrou a minha nave!", "icons": ["villain"]},
-    {"clip": "abertura-3", "text": "A nave caiu, e as engrenagens voaram pra todo lado!", "icons": ["gear"]},
-    {"clip": "abertura-4", "text": "Ai, ai, ai... que tombo!", "icons": ["ship"]},
-    {"clip": "abertura-5", "text": "Oi, parceiro! Olha aqui: sem as engrenagens, a nave não voa.", "icons": ["gear"]},
-    {"clip": "abertura-6", "text": "Você me ajuda a achar todas? Vamos por aqui!", "icons": ["gear", "star"]}
+    {"clip": "abertura-01-bipe", "speaker": "bipe", "shot": 1, "text": "Oi! Eu sou o Bipe. Eu estava voando pra casa, lá no espaço.", "icons": ["robot", "star"]},
+    {"clip": "abertura-02-bipe", "speaker": "bipe", "shot": 2, "text": "Mas uma fumaça escura agarrou a minha nave!", "icons": ["villain"]},
+    {"clip": "abertura-03-bipe", "speaker": "bipe", "shot": 3, "text": "A nave caiu, e as engrenagens voaram pra todo lado!", "icons": ["gear"]},
+    {"clip": "abertura-04-bipe", "speaker": "bipe", "shot": 4, "text": "Ai, ai, ai... que tombo!", "icons": ["ship"]},
+    {"clip": "abertura-05-heroi", "speaker": "heroi", "shot": 5, "text": "Ei! Você está bem?", "icons": ["heart"]},
+    {"clip": "abertura-06-bipe", "speaker": "bipe", "shot": 5, "text": "Oi, parceiro! Sem as engrenagens, a nave não voa.", "icons": ["gear"]},
+    {"clip": "abertura-07-bipe", "speaker": "bipe", "shot": 6, "text": "Você me ajuda a achar todas?", "icons": ["gear", "star"]},
+    {"clip": "abertura-08-heroi", "speaker": "heroi", "shot": 6, "text": "Ajudo, sim! Vamos lá!", "icons": ["check"]}
+  ],
+  "films": [
+    {"id": "cap2", "level": "lago-2", "lines": [
+      {"clip": "cap2-01-bipe", "speaker": "bipe", "shot": 1, "text": "Tem alguém seguindo a gente. Eu vi um capuz roxo atrás daquela árvore...", "icons": ["eye", "villain"]},
+      {"clip": "cap2-02-heroi", "speaker": "heroi", "shot": 3, "text": "Eu fico de olho!", "icons": ["eye"]}
+    ]},
+    {"id": "cap3", "level": "deserto-1", "lines": [
+      {"clip": "cap3", "speaker": "bipe", "shot": 1, "text": "As pegadas da Turma do Capuz vão pra areia. Lá longe, a montanha de fogo solta fumaça. Segura o chapéu, que vai esquentar!", "icons": ["paw", "firestone"]}
+    ]},
+    {"id": "cap4", "level": "montanha-1", "lines": [
+      {"clip": "cap4", "speaker": "bipe", "shot": 1, "text": "Do deserto pra neve! Meu radar apita lá no alto da montanha. Vista o casaco, parceiro!", "icons": ["antenna", "flag"]}
+    ]},
+    {"id": "cap5", "level": "floresta-4", "lines": [
+      {"clip": "cap5", "speaker": "bipe", "shot": 1, "text": "Anoiteceu. O disco voador passou baixinho por cima das árvores e sumiu. Fique pertinho de mim, parceiro.", "icons": ["saucer", "heart"]}
+    ]},
+    {"id": "cap6", "level": "floresta-5", "lines": [
+      {"clip": "cap6", "speaker": "bipe", "shot": 1, "text": "Agora a gente tem amigos! Falta ficar forte pra enfrentar o vulcão. Vamos pras minhas oficinas!", "icons": ["friends", "firestone", "gear"]}
+    ]},
+    {"id": "cap7", "level": "floresta-6", "lines": [
+      {"clip": "cap7-01-bipe", "speaker": "bipe", "shot": 2, "text": "Ai, minha antena... Caímos longe, muito longe. Olha o tamanho dessas árvores!", "icons": ["antenna", "ship"]},
+      {"clip": "cap7-02-heroi", "speaker": "heroi", "shot": 3, "text": "A gente já fez isso uma vez. Faz de novo!", "icons": ["gear"]},
+      {"clip": "cap7-03-bipe", "speaker": "bipe", "shot": 3, "text": "Vamos, parceiro!", "icons": ["star"]}
+    ]},
+    {"id": "cap8", "level": "nuvens-4", "lines": [
+      {"clip": "cap8-01-bipe", "speaker": "bipe", "shot": 2, "text": "Faltam poucas engrenagens, e todas estão com o Rei Magma. Chegou a hora. Eu não saio do seu lado.", "icons": ["gear", "villain", "heart"]},
+      {"clip": "cap8-02-heroi", "speaker": "heroi", "shot": 3, "text": "Nem eu do seu!", "icons": ["heart"]}
+    ]},
+    {"id": "final", "level": "", "lines": [
+      {"clip": "final-01-bipe", "speaker": "bipe", "shot": 1, "text": "A nave está inteira! E todos os amigos vieram dar tchau.", "icons": ["ship", "friends"]},
+      {"clip": "final-02-zuca", "speaker": "zuca", "shot": 2, "text": "Volta pra gente apostar corrida!", "icons": ["speed"]},
+      {"clip": "final-03-ferrugem", "speaker": "ferrugem", "shot": 2, "text": "Obrigado pela gota de óleo.", "icons": ["heart"]},
+      {"clip": "final-04-capuz", "speaker": "capuz", "shot": 2, "text": "Tchau! A gente não rouba mais!", "icons": ["heart"]},
+      {"clip": "final-05-bipe", "speaker": "bipe", "shot": 3, "text": "Três, dois, um... decolar!", "icons": ["ship"]},
+      {"clip": "final-06-heroi", "speaker": "heroi", "shot": 4, "text": "Vamos pra sua casa, Bipe!", "icons": ["home"]}
+    ]},
+    {"id": "transicao-01-02-saida", "level": "floresta-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-01-02-01-bipe", "speaker": "bipe", "shot": 1, "text": "O motor ligou!", "icons": []},
+      {"clip": "transicao-01-02-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ela já voa?", "icons": []},
+      {"clip": "transicao-01-02-03-bipe", "speaker": "bipe", "shot": 1, "text": "Voar, não. Mas já dá uns pulinhos. Segura!", "icons": []}
+    ]},
+    {"id": "transicao-01-02-entrada", "level": "lago-1", "cast": ["heroi", "bipe", "crab"], "shots": [
+      {"preset": "pouso", "camera": "aberto", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-01-02-04-bipe", "speaker": "bipe", "shot": 1, "text": "Meu radar apita lá nas ilhas.", "icons": []},
+      {"clip": "transicao-01-02-05-heroi", "speaker": "heroi", "shot": 1, "text": "Olha, um caranguejo andando de lado!", "icons": []}
+    ]},
+    {"id": "transicao-02-03-saida", "level": "lago-1", "cast": ["heroi", "bipe", "gear"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-02-03-01-heroi", "speaker": "heroi", "shot": 1, "text": "Ih... escapou!", "icons": []},
+      {"clip": "transicao-02-03-02-bipe", "speaker": "bipe", "shot": 1, "text": "Rolou pra dentro daquela caverna.", "icons": []}
+    ]},
+    {"id": "transicao-02-03-entrada", "level": "caverna-1", "cast": ["heroi", "bipe", "ghost"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-02-03-03-heroi", "speaker": "heroi", "shot": 1, "text": "É bem escuro lá dentro.", "icons": []},
+      {"clip": "transicao-02-03-04-bipe", "speaker": "bipe", "shot": 1, "text": "As tochas mostram o caminho. E eu acendo a minha luz!", "icons": []}
+    ]},
+    {"id": "transicao-03-04-saida", "level": "caverna-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-03-04-01-heroi", "speaker": "heroi", "shot": 1, "text": "De quem são essas pegadas?", "icons": []},
+      {"clip": "transicao-03-04-02-bipe", "speaker": "bipe", "shot": 1, "text": "De casco. E são grandes...", "icons": []}
+    ]},
+    {"id": "transicao-03-04-entrada", "level": "floresta-2", "cast": ["heroi", "bipe", "deer"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-03-04-03-bipe", "speaker": "bipe", "shot": 1, "text": "É o Cervo Dourado, o guardião da floresta. Ele acha que a gente veio bagunçar tudo.", "icons": []},
+      {"clip": "transicao-03-04-04-heroi", "speaker": "heroi", "shot": 1, "text": "Então é melhor correr!", "icons": []}
+    ]},
+    {"id": "transicao-04-05-saida", "level": "floresta-2", "cast": ["heroi", "bipe", "deer"], "shots": [
+      {"preset": "nave", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-04-05-01-heroi", "speaker": "heroi", "shot": 1, "text": "Ufa! Ele ficou pra trás.", "icons": []},
+      {"clip": "transicao-04-05-02-bipe", "speaker": "bipe", "shot": 1, "text": "Ele não é mau. Só está assustado.", "icons": []}
+    ]},
+    {"id": "transicao-04-05-entrada", "level": "pantano-1", "cast": ["heroi", "bipe", "tinfrog"], "shots": [
+      {"preset": "pouso", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-04-05-03-heroi", "speaker": "heroi", "shot": 1, "text": "Esse sapo fez barulho de panela!", "icons": []},
+      {"clip": "transicao-04-05-04-bipe", "speaker": "bipe", "shot": 1, "text": "Não é sapo de verdade. Alguém construiu ele... Vamos descobrir quem.", "icons": []}
+    ]},
+    {"id": "transicao-05-06-saida", "level": "pantano-1", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-05-06-01-bipe", "speaker": "bipe", "shot": 1, "text": "Tem alguém seguindo a gente. Vi um capuz roxo ali!", "icons": []},
+      {"clip": "transicao-05-06-02-heroi", "speaker": "heroi", "shot": 1, "text": "Eu fico de olho!", "icons": []}
+    ]},
+    {"id": "transicao-05-06-entrada", "level": "lago-2", "chapter": "cap2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "pouso", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-05-06-03-heroi", "speaker": "heroi", "shot": 1, "text": "Tem alguma coisa pra eu me defender?", "icons": []},
+      {"clip": "transicao-05-06-04-bipe", "speaker": "bipe", "shot": 1, "text": "Tem um brinquedo novo te esperando por aqui!", "icons": []}
+    ]},
+    {"id": "transicao-06-07-saida", "level": "lago-2", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-06-07-01-heroi", "speaker": "heroi", "shot": 1, "text": "Ele fugiu pra caverna!", "icons": []},
+      {"clip": "transicao-06-07-02-bipe", "speaker": "bipe", "shot": 1, "text": "Atrás dele!", "icons": []}
+    ]},
+    {"id": "transicao-06-07-entrada", "level": "caverna-2", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-06-07-03-heroi", "speaker": "heroi", "shot": 1, "text": "Ei! Fechou a porta na nossa cara!", "icons": []},
+      {"clip": "transicao-06-07-04-bipe", "speaker": "bipe", "shot": 1, "text": "Esta caverna é cheia de portas. A gente acha outro caminho.", "icons": []}
+    ]},
+    {"id": "transicao-07-08-saida", "level": "caverna-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-07-08-01-heroi", "speaker": "heroi", "shot": 1, "text": "Ele deixou cair um mapa!", "icons": []},
+      {"clip": "transicao-07-08-02-bipe", "speaker": "bipe", "shot": 1, "text": "Tem um xis bem no meio do pântano.", "icons": []}
+    ]},
+    {"id": "transicao-07-08-entrada", "level": "pantano-2", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-07-08-03-heroi", "speaker": "heroi", "shot": 1, "text": "Hoje a gente pega um deles.", "icons": []},
+      {"clip": "transicao-07-08-04-bipe", "speaker": "bipe", "shot": 1, "text": "E pergunta quem manda nessa turma!", "icons": []}
+    ]},
+    {"id": "transicao-08-09-saida", "level": "pantano-2", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-08-09-01-heroi", "speaker": "heroi", "shot": 1, "text": "Rei Magma... quem é esse?", "icons": []},
+      {"clip": "transicao-08-09-02-bipe", "speaker": "bipe", "shot": 1, "text": "Pra descobrir, a gente precisa olhar de bem alto.", "icons": []}
+    ]},
+    {"id": "transicao-08-09-entrada", "level": "floresta-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-08-09-03-heroi", "speaker": "heroi", "shot": 1, "text": "Lá em cima?!", "icons": []},
+      {"clip": "transicao-08-09-04-bipe", "speaker": "bipe", "shot": 1, "text": "Nas copas! De lá se vê o mundo todo. Cuidado com os pássaros de lata.", "icons": []}
+    ]},
+    {"id": "transicao-09-10-saida", "level": "floresta-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-09-10-01-bipe", "speaker": "bipe", "shot": 1, "text": "A fumaça sai daquela montanha de fogo, depois do deserto.", "icons": []},
+      {"clip": "transicao-09-10-02-heroi", "speaker": "heroi", "shot": 1, "text": "É lá que mora o Rei Magma.", "icons": []}
+    ]},
+    {"id": "transicao-09-10-entrada", "level": "lago-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-09-10-03-heroi", "speaker": "heroi", "shot": 1, "text": "Por que está todo mundo triste?", "icons": []},
+      {"clip": "transicao-09-10-04-bipe", "speaker": "bipe", "shot": 1, "text": "A Turma do Capuz levou as engrenagens do moinho. Vamos ajudar a vila!", "icons": []}
+    ]},
+    {"id": "transicao-10-11-saida", "level": "lago-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-10-11-01-bipe", "speaker": "bipe", "shot": 1, "text": "O moinho voltou a girar!", "icons": []},
+      {"clip": "transicao-10-11-02-heroi", "speaker": "heroi", "shot": 1, "text": "E onde a Turma se esconde?", "icons": []},
+      {"clip": "transicao-10-11-03-bipe", "speaker": "bipe", "shot": 1, "text": "No coração do pântano.", "icons": []}
+    ]},
+    {"id": "transicao-10-11-entrada", "level": "pantano-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-10-11-04-heroi", "speaker": "heroi", "shot": 1, "text": "Que barulho foi esse?", "icons": []},
+      {"clip": "transicao-10-11-05-bipe", "speaker": "bipe", "shot": 1, "text": "Não sei... mas eu estou com você.", "icons": []}
+    ]},
+    {"id": "transicao-11-12-saida", "level": "pantano-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-11-12-01-heroi", "speaker": "heroi", "shot": 1, "text": "O esconderijo ficou vazio!", "icons": []},
+      {"clip": "transicao-11-12-02-capuz", "speaker": "capuz", "shot": 1, "text": "Pro deserto, turma! Rápido!", "icons": []},
+      {"clip": "transicao-11-12-03-bipe", "speaker": "bipe", "shot": 1, "text": "Fugiram com as engrenagens. As pegadas vão pra areia.", "icons": []}
+    ]},
+    {"id": "transicao-11-12-entrada", "level": "deserto-1", "chapter": "cap3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-11-12-04-heroi", "speaker": "heroi", "shot": 1, "text": "Ufa, que calor!", "icons": []},
+      {"clip": "transicao-11-12-05-bipe", "speaker": "bipe", "shot": 1, "text": "Segura o chapéu! Do alto da duna a gente acha o rastro.", "icons": []}
+    ]},
+    {"id": "transicao-12-13-saida", "level": "deserto-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-12-13-01-bipe", "speaker": "bipe", "shot": 1, "text": "Uma pirâmide enorme! Mas tem um buracão no caminho.", "icons": []},
+      {"clip": "transicao-12-13-02-heroi", "speaker": "heroi", "shot": 1, "text": "E agora?", "icons": []},
+      {"clip": "transicao-12-13-03-bipe", "speaker": "bipe", "shot": 1, "text": "Vamos por baixo da areia!", "icons": []}
+    ]},
+    {"id": "transicao-12-13-entrada", "level": "caverna-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-12-13-04-heroi", "speaker": "heroi", "shot": 1, "text": "Uau... não dá pra ver o fundo!", "icons": []},
+      {"clip": "transicao-12-13-05-bipe", "speaker": "bipe", "shot": 1, "text": "As plataformas se mexem. Espere a hora certa e pule!", "icons": []}
+    ]},
+    {"id": "transicao-13-14-saida", "level": "caverna-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-13-14-01-heroi", "speaker": "heroi", "shot": 1, "text": "Atravessamos!", "icons": []},
+      {"clip": "transicao-13-14-02-bipe", "speaker": "bipe", "shot": 1, "text": "Você pula muito bem. Olha a luz lá na frente!", "icons": []}
+    ]},
+    {"id": "transicao-13-14-entrada", "level": "deserto-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-13-14-03-heroi", "speaker": "heroi", "shot": 1, "text": "O que é aquilo brilhando?", "icons": []},
+      {"clip": "transicao-13-14-04-bipe", "speaker": "bipe", "shot": 1, "text": "Um bumerangue! Ele vai, acerta os malvados e volta pra sua mão.", "icons": []}
+    ]},
+    {"id": "transicao-14-15-saida", "level": "deserto-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-14-15-01-bipe", "speaker": "bipe", "shot": 1, "text": "A montanha de fogo está pertinho. Vamos espiar!", "icons": []},
+      {"clip": "transicao-14-15-02-heroi", "speaker": "heroi", "shot": 1, "text": "Só espiar, né?", "icons": []}
+    ]},
+    {"id": "transicao-14-15-entrada", "level": "vulcao-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-14-15-03-magma", "speaker": "magma", "shot": 1, "text": "Quem... pisa... na minha montanha?", "icons": []},
+      {"clip": "transicao-14-15-04-heroi", "speaker": "heroi", "shot": 1, "text": "Bipe... o chão falou?", "icons": []},
+      {"clip": "transicao-14-15-05-bipe", "speaker": "bipe", "shot": 1, "text": "Foi só um ronco. Eu acho... Não encoste na lava!", "icons": []}
+    ]},
+    {"id": "transicao-15-16-saida", "level": "vulcao-1", "cast": ["heroi", "bipe", "ferrugem=ferrugem"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-15-16-01-ferrugem", "speaker": "ferrugem", "shot": 1, "text": "Intrusos! Levem as engrenagens pra pirâmide!", "icons": []},
+      {"clip": "transicao-15-16-02-bipe", "speaker": "bipe", "shot": 1, "text": "Ouviu? Esconderam tudo na pirâmide. Vamos buscar!", "icons": []}
+    ]},
+    {"id": "transicao-15-16-entrada", "level": "deserto-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-15-16-03-heroi", "speaker": "heroi", "shot": 1, "text": "Cuidado! Uma pedra gigante!", "icons": []},
+      {"clip": "transicao-15-16-04-bipe", "speaker": "bipe", "shot": 1, "text": "Pula pro lado! As nossas engrenagens estão lá dentro.", "icons": []}
+    ]},
+    {"id": "transicao-16-17-saida", "level": "deserto-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-16-17-01-bipe", "speaker": "bipe", "shot": 1, "text": "A nave ficou mais forte! Meu radar apita no alto da montanha de neve.", "icons": []},
+      {"clip": "transicao-16-17-02-heroi", "speaker": "heroi", "shot": 1, "text": "Do deserto pra neve?", "icons": []}
+    ]},
+    {"id": "transicao-16-17-entrada", "level": "montanha-1", "chapter": "cap4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-16-17-03-heroi", "speaker": "heroi", "shot": 1, "text": "Brrr, que frio!", "icons": []},
+      {"clip": "transicao-16-17-04-bipe", "speaker": "bipe", "shot": 1, "text": "Vista o casaco, parceiro!", "icons": []},
+      {"clip": "transicao-16-17-05-heroi", "speaker": "heroi", "shot": 1, "text": "Bipe... aquela pedra se mexeu.", "icons": []}
+    ]},
+    {"id": "transicao-17-18-saida", "level": "montanha-1", "cast": ["heroi", "bipe", "giant"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-17-18-01-heroi", "speaker": "heroi", "shot": 1, "text": "Subimos o primeiro pedaço!", "icons": []},
+      {"clip": "transicao-17-18-02-bipe", "speaker": "bipe", "shot": 1, "text": "Lá em cima é tudo gelo. Segure firme!", "icons": []}
+    ]},
+    {"id": "transicao-17-18-entrada", "level": "gelo-1", "cast": ["heroi", "bipe", "snowman"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-17-18-03-heroi", "speaker": "heroi", "shot": 1, "text": "Opa! Eita! O chão escorrega!", "icons": []},
+      {"clip": "transicao-17-18-04-bipe", "speaker": "bipe", "shot": 1, "text": "Devagar, parceiro. E olha: aquele boneco de neve joga bolinha!", "icons": []}
+    ]},
+    {"id": "transicao-18-19-saida", "level": "gelo-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-18-19-01-bipe", "speaker": "bipe", "shot": 1, "text": "Mais uma engrenagem! Pra subir mais, só de teleférico.", "icons": []},
+      {"clip": "transicao-18-19-02-heroi", "speaker": "heroi", "shot": 1, "text": "Nunca andei num. É alto?", "icons": []}
+    ]},
+    {"id": "transicao-18-19-entrada", "level": "montanha-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-18-19-03-bipe", "speaker": "bipe", "shot": 1, "text": "Bem alto! Segure na roldana e não olhe pra baixo.", "icons": []},
+      {"clip": "transicao-18-19-04-heroi", "speaker": "heroi", "shot": 1, "text": "Já olhei!", "icons": []}
+    ]},
+    {"id": "transicao-19-20-saida", "level": "montanha-2", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-19-20-01-heroi", "speaker": "heroi", "shot": 1, "text": "A Turma do Capuz também está subindo a montanha. Por quê?", "icons": []},
+      {"clip": "transicao-19-20-02-bipe", "speaker": "bipe", "shot": 1, "text": "Boa pergunta...", "icons": []}
+    ]},
+    {"id": "transicao-19-20-entrada", "level": "gelo-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-19-20-03-bipe", "speaker": "bipe", "shot": 1, "text": "Uma vila inteira congelada!", "icons": []},
+      {"clip": "transicao-19-20-04-heroi", "speaker": "heroi", "shot": 1, "text": "Os pinguins estão apontando pro iglu.", "icons": []},
+      {"clip": "transicao-19-20-05-bipe", "speaker": "bipe", "shot": 1, "text": "Trancaram uma engrenagem lá dentro. Vamos abrir!", "icons": []}
+    ]},
+    {"id": "transicao-20-21-saida", "level": "gelo-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-20-21-01-bipe", "speaker": "bipe", "shot": 1, "text": "A vila está livre!", "icons": []},
+      {"clip": "transicao-20-21-02-heroi", "speaker": "heroi", "shot": 1, "text": "Os pinguins disseram que uma rainha de lata mora no cume.", "icons": []}
+    ]},
+    {"id": "transicao-20-21-entrada", "level": "montanha-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-20-21-03-heroi", "speaker": "heroi", "shot": 1, "text": "Aquilo é uma mochila a jato?!", "icons": []},
+      {"clip": "transicao-20-21-04-bipe", "speaker": "bipe", "shot": 1, "text": "É! Segure o botão e ela te levanta.", "icons": []},
+      {"clip": "transicao-20-21-05-heroi", "speaker": "heroi", "shot": 1, "text": "Eu vou voar!", "icons": []}
+    ]},
+    {"id": "transicao-21-22-saida", "level": "montanha-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-21-22-01-heroi", "speaker": "heroi", "shot": 1, "text": "Que zumbido é esse?", "icons": []},
+      {"clip": "transicao-21-22-02-bipe", "speaker": "bipe", "shot": 1, "text": "Vem do céu...", "icons": []}
+    ]},
+    {"id": "transicao-21-22-entrada", "level": "gelo-3", "cast": ["heroi", "bipe", "dronequeen"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-21-22-03-bipe", "speaker": "bipe", "shot": 1, "text": "É a Rainha Drone, a maior passarona de lata do Rei Magma!", "icons": []},
+      {"clip": "transicao-21-22-04-heroi", "speaker": "heroi", "shot": 1, "text": "Ela é enorme!", "icons": []},
+      {"clip": "transicao-21-22-05-bipe", "speaker": "bipe", "shot": 1, "text": "Espere ela pousar cansada. Aí é a sua vez!", "icons": []}
+    ]},
+    {"id": "transicao-22-23-saida", "level": "gelo-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-22-23-01-heroi", "speaker": "heroi", "shot": 1, "text": "Quem era aquele de três olhos?", "icons": []},
+      {"clip": "transicao-22-23-02-bipe", "speaker": "bipe", "shot": 1, "text": "Não sei. O disco dele foi pra floresta...", "icons": []}
+    ]},
+    {"id": "transicao-22-23-entrada", "level": "floresta-4", "chapter": "cap5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-22-23-03-bipe", "speaker": "bipe", "shot": 1, "text": "Anoiteceu. Fique pertinho de mim, parceiro.", "icons": []},
+      {"clip": "transicao-22-23-04-heroi", "speaker": "heroi", "shot": 1, "text": "Está tudo escuro!", "icons": []},
+      {"clip": "transicao-22-23-05-bipe", "speaker": "bipe", "shot": 1, "text": "Uma fogueira resolve. Vamos juntar lenha!", "icons": []}
+    ]},
+    {"id": "transicao-23-24-saida", "level": "floresta-4", "cast": ["heroi", "bipe", "deer", "alienkid"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-23-24-01-bipe", "speaker": "bipe", "shot": 1, "text": "Os alienzinhos caíram do céu, igual a mim.", "icons": []},
+      {"clip": "transicao-23-24-02-heroi", "speaker": "heroi", "shot": 1, "text": "Os pais devem estar procurando lá em cima.", "icons": []}
+    ]},
+    {"id": "transicao-23-24-entrada", "level": "nuvens-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-23-24-03-heroi", "speaker": "heroi", "shot": 1, "text": "Uhuu! A nuvem faz pular!", "icons": []},
+      {"clip": "transicao-23-24-04-bipe", "speaker": "bipe", "shot": 1, "text": "É fofa! Suba no farol do céu. E cuidado com a beirada!", "icons": []}
+    ]},
+    {"id": "transicao-24-25-saida", "level": "nuvens-1", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-24-25-01-bipe", "speaker": "bipe", "shot": 1, "text": "O disco desceu naquele buraco no chão!", "icons": []},
+      {"clip": "transicao-24-25-02-heroi", "speaker": "heroi", "shot": 1, "text": "Vamos atrás!", "icons": []}
+    ]},
+    {"id": "transicao-24-25-entrada", "level": "caverna-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-24-25-03-heroi", "speaker": "heroi", "shot": 1, "text": "Que lugar antigo...", "icons": []},
+      {"clip": "transicao-24-25-04-bipe", "speaker": "bipe", "shot": 1, "text": "Tem desenhos nas paredes, lá no alto. O que será que eles contam?", "icons": []}
+    ]},
+    {"id": "transicao-25-26-saida", "level": "caverna-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-25-26-01-heroi", "speaker": "heroi", "shot": 1, "text": "O disco voltou pro céu!", "icons": []},
+      {"clip": "transicao-25-26-02-bipe", "speaker": "bipe", "shot": 1, "text": "Vamos contar que os filhotes estão bem.", "icons": []}
+    ]},
+    {"id": "transicao-25-26-entrada", "level": "nuvens-2", "cast": ["heroi", "bipe", "alienkid"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-25-26-03-heroi", "speaker": "heroi", "shot": 1, "text": "Ele está vindo pra cá. E parece bravo!", "icons": []},
+      {"clip": "transicao-25-26-04-bipe", "speaker": "bipe", "shot": 1, "text": "Ih... ele pensa que a gente levou os filhotes!", "icons": []}
+    ]},
+    {"id": "transicao-26-27-saida", "level": "nuvens-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-26-27-01-bipe", "speaker": "bipe", "shot": 1, "text": "Eu tentei explicar, mas ele não escutou.", "icons": []},
+      {"clip": "transicao-26-27-02-heroi", "speaker": "heroi", "shot": 1, "text": "O disco foi pro lago!", "icons": []}
+    ]},
+    {"id": "transicao-26-27-entrada", "level": "lago-4", "cast": ["heroi", "bipe", "saucer"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-26-27-03-heroi", "speaker": "heroi", "shot": 1, "text": "O raio está puxando tudo pra cima!", "icons": []},
+      {"clip": "transicao-26-27-04-bipe", "speaker": "bipe", "shot": 1, "text": "Eles procuram os filhotes. Desligue o raio lá no farol!", "icons": []}
+    ]},
+    {"id": "transicao-27-28-saida", "level": "lago-4", "cast": ["heroi", "bipe", "alienkid"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-27-28-01-bipe", "speaker": "bipe", "shot": 1, "text": "Agora a gente tem amigos!", "icons": []},
+      {"clip": "transicao-27-28-02-heroi", "speaker": "heroi", "shot": 1, "text": "Já dá pra enfrentar o vulcão?", "icons": []},
+      {"clip": "transicao-27-28-03-bipe", "speaker": "bipe", "shot": 1, "text": "Ainda não. Primeiro, ficar forte!", "icons": []}
+    ]},
+    {"id": "transicao-27-28-entrada", "level": "floresta-5", "chapter": "cap6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-27-28-04-heroi", "speaker": "heroi", "shot": 1, "text": "Você tem uma oficina?!", "icons": []},
+      {"clip": "transicao-27-28-05-bipe", "speaker": "bipe", "shot": 1, "text": "Tenho várias! Junte porcas e eu melhoro o seu pulo.", "icons": []}
+    ]},
+    {"id": "transicao-28-29-saida", "level": "floresta-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-28-29-01-heroi", "speaker": "heroi", "shot": 1, "text": "Meu pulo ficou demais!", "icons": []},
+      {"clip": "transicao-28-29-02-bipe", "speaker": "bipe", "shot": 1, "text": "Falta uma coisa pra enfrentar o vulcão: aprender a planar.", "icons": []}
+    ]},
+    {"id": "transicao-28-29-entrada", "level": "caverna-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-28-29-03-heroi", "speaker": "heroi", "shot": 1, "text": "Só tem caminho pra cima!", "icons": []},
+      {"clip": "transicao-28-29-04-bipe", "speaker": "bipe", "shot": 1, "text": "É uma chaminé gigante. Lá no alto tem outra oficina.", "icons": []}
+    ]},
+    {"id": "transicao-29-30-saida", "level": "caverna-5", "cast": ["heroi", "bipe", "saucer"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-29-30-01-heroi", "speaker": "heroi", "shot": 1, "text": "Olha, eu estou planando!", "icons": []},
+      {"clip": "transicao-29-30-02-bipe", "speaker": "bipe", "shot": 1, "text": "Os Três-Olhos chamaram a gente pro castelo deles!", "icons": []}
+    ]},
+    {"id": "transicao-29-30-entrada", "level": "nuvens-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-29-30-03-bipe", "speaker": "bipe", "shot": 1, "text": "Aquele é o Zóio. Ele não quis fazer as pazes.", "icons": []},
+      {"clip": "transicao-29-30-04-heroi", "speaker": "heroi", "shot": 1, "text": "E o que ele fez?", "icons": []},
+      {"clip": "transicao-29-30-05-bipe", "speaker": "bipe", "shot": 1, "text": "Trancou a engrenagem na torre. Teimoso!", "icons": []}
+    ]},
+    {"id": "transicao-30-31-saida", "level": "nuvens-3", "cast": ["heroi", "bipe", "saucer"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-30-31-01-heroi", "speaker": "heroi", "shot": 1, "text": "Eu pilotei um disco voador!", "icons": []},
+      {"clip": "transicao-30-31-02-bipe", "speaker": "bipe", "shot": 1, "text": "E lá de cima eles viram outra oficina minha.", "icons": []}
+    ]},
+    {"id": "transicao-30-31-entrada", "level": "lago-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-30-31-03-heroi", "speaker": "heroi", "shot": 1, "text": "Tem um navio afundado!", "icons": []},
+      {"clip": "transicao-30-31-04-bipe", "speaker": "bipe", "shot": 1, "text": "A oficina é bem do lado. Cuidado com o ladrãozinho de engrenagem!", "icons": []}
+    ]},
+    {"id": "transicao-31-32-saida", "level": "lago-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "nave", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-31-32-01-bipe", "speaker": "bipe", "shot": 1, "text": "Só falta a engrenagem grande. Ela está com o Ferrugem, lá no vulcão.", "icons": []}
+    ]},
+    {"id": "transicao-31-32-entrada", "level": "vulcao-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-31-32-02-ferrugem", "speaker": "ferrugem", "shot": 1, "text": "Venham buscar, se tiverem coragem!", "icons": []},
+      {"clip": "transicao-31-32-03-heroi", "speaker": "heroi", "shot": 1, "text": "A gente tem!", "icons": []},
+      {"clip": "transicao-31-32-04-bipe", "speaker": "bipe", "shot": 1, "text": "Pise só nas pedras, parceiro.", "icons": []}
+    ]},
+    {"id": "transicao-32-33-saida", "level": "vulcao-2", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-32-33-01-bipe", "speaker": "bipe", "shot": 1, "text": "Passamos o rio de fogo!", "icons": []}
+    ]},
+    {"id": "transicao-32-33-entrada", "level": "montanha-4", "cast": ["heroi", "bipe", "zuca=zuca"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-32-33-02-zuca", "speaker": "zuca", "shot": 1, "text": "Ei, vocês! Aposto que chego no mirante primeiro!", "icons": []},
+      {"clip": "transicao-32-33-03-heroi", "speaker": "heroi", "shot": 1, "text": "Quem é você?", "icons": []},
+      {"clip": "transicao-32-33-04-zuca", "speaker": "zuca", "shot": 1, "text": "Zuca, o guaxinim mais rápido da montanha!", "icons": []},
+      {"clip": "transicao-32-33-05-bipe", "speaker": "bipe", "shot": 1, "text": "Se você ganhar, ele vira nosso amigo.", "icons": []}
+    ]},
+    {"id": "transicao-33-34-saida", "level": "montanha-4", "cast": ["heroi", "bipe", "zuca=zuca"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-33-34-01-zuca", "speaker": "zuca", "shot": 1, "text": "Tá bom, você ganhou! Vou te mostrar um atalho.", "icons": []},
+      {"clip": "transicao-33-34-02-heroi", "speaker": "heroi", "shot": 1, "text": "Valeu, Zuca!", "icons": []}
+    ]},
+    {"id": "transicao-33-34-entrada", "level": "vulcao-3", "cast": ["heroi", "bipe", "ferrugem=ferrugem"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-33-34-03-ferrugem", "speaker": "ferrugem", "shot": 1, "text": "Parem aí! Esta engrenagem é do Rei Magma!", "icons": []},
+      {"clip": "transicao-33-34-04-bipe", "speaker": "bipe", "shot": 1, "text": "Respira fundo, parceiro. É agora!", "icons": []}
+    ]},
+    {"id": "transicao-34-35-saida", "level": "vulcao-3", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-34-35-01-heroi", "speaker": "heroi", "shot": 1, "text": "A engrenagem grande é nossa!", "icons": []},
+      {"clip": "transicao-34-35-02-bipe", "speaker": "bipe", "shot": 1, "text": "Vamos pro cume. De lá a nave decola!", "icons": []}
+    ]},
+    {"id": "transicao-34-35-entrada", "level": "montanha-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "pouso", "camera": "aberto", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-34-35-03-heroi", "speaker": "heroi", "shot": 1, "text": "Você vai pra casa, Bipe?", "icons": []},
+      {"clip": "transicao-34-35-04-bipe", "speaker": "bipe", "shot": 1, "text": "A gente vai! Faltam só as últimas engrenagens.", "icons": []}
+    ]},
+    {"id": "transicao-35-36-saida", "level": "montanha-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-35-36-01-magma", "speaker": "magma", "shot": 1, "text": "Ninguém... sai... do meu mundo!", "icons": []}
+    ]},
+    {"id": "transicao-35-36-entrada", "level": "floresta-6", "chapter": "cap7", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "pouso", "camera": "aberto", "look": "engrenagem", "seconds": 6.8}
+    ], "lines": [
+      {"clip": "transicao-35-36-02-bipe", "speaker": "bipe", "shot": 1, "text": "Ai, minha antena... Caímos longe, muito longe.", "icons": []},
+      {"clip": "transicao-35-36-03-heroi", "speaker": "heroi", "shot": 1, "text": "Olha o tamanho dessas árvores!", "icons": []},
+      {"clip": "transicao-35-36-04-bipe", "speaker": "bipe", "shot": 1, "text": "As engrenagens se espalharam de novo.", "icons": []},
+      {"clip": "transicao-35-36-05-heroi", "speaker": "heroi", "shot": 1, "text": "A gente já fez isso uma vez. Faz de novo!", "icons": []}
+    ]},
+    {"id": "transicao-36-37-saida", "level": "floresta-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-36-37-01-bipe", "speaker": "bipe", "shot": 1, "text": "Primeira engrenagem de volta! Estou vendo um farol no mar.", "icons": []}
+    ]},
+    {"id": "transicao-36-37-entrada", "level": "lago-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-36-37-02-heroi", "speaker": "heroi", "shot": 1, "text": "Ei! A gaivota levou a minha porca!", "icons": []},
+      {"clip": "transicao-36-37-03-bipe", "speaker": "bipe", "shot": 1, "text": "Essas gaivotas são ladras! Bolha nelas.", "icons": []},
+      {"clip": "transicao-36-37-04-heroi", "speaker": "heroi", "shot": 1, "text": "E aquilo no navio... é um polvo?!", "icons": []}
+    ]},
+    {"id": "transicao-37-38-saida", "level": "lago-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-37-38-01-bipe", "speaker": "bipe", "shot": 1, "text": "Meu radar apitou forte pra aquele moinho!", "icons": []},
+      {"clip": "transicao-37-38-02-heroi", "speaker": "heroi", "shot": 1, "text": "No meio do brejo escuro?", "icons": []},
+      {"clip": "transicao-37-38-03-bipe", "speaker": "bipe", "shot": 1, "text": "Lá mesmo.", "icons": []}
+    ]},
+    {"id": "transicao-37-38-entrada", "level": "pantano-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-37-38-04-heroi", "speaker": "heroi", "shot": 1, "text": "Tem uma luzinha andando ali...", "icons": []},
+      {"clip": "transicao-37-38-05-bipe", "speaker": "bipe", "shot": 1, "text": "É o rabinho de uma centopeia. Só ele sente o golpe!", "icons": []}
+    ]},
+    {"id": "transicao-38-39-saida", "level": "pantano-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-38-39-01-bipe", "speaker": "bipe", "shot": 1, "text": "O moinho soltou a engrenagem!", "icons": []},
+      {"clip": "transicao-38-39-02-heroi", "speaker": "heroi", "shot": 1, "text": "Tem areia no vento...", "icons": []}
+    ]},
+    {"id": "transicao-38-39-entrada", "level": "deserto-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-38-39-03-bipe", "speaker": "bipe", "shot": 1, "text": "Vamos atravessar de bondinho.", "icons": []},
+      {"clip": "transicao-38-39-04-heroi", "speaker": "heroi", "shot": 1, "text": "Bipe... tem uma barbatana na areia.", "icons": []},
+      {"clip": "transicao-38-39-05-bipe", "speaker": "bipe", "shot": 1, "text": "Quando o chão tremer, saia do lugar!", "icons": []}
+    ]},
+    {"id": "transicao-39-40-saida", "level": "deserto-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-39-40-01-heroi", "speaker": "heroi", "shot": 1, "text": "Olha lá no alto: luzes!", "icons": []},
+      {"clip": "transicao-39-40-02-bipe", "speaker": "bipe", "shot": 1, "text": "É uma mina. Vamos subir!", "icons": []}
+    ]},
+    {"id": "transicao-39-40-entrada", "level": "montanha-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-39-40-03-heroi", "speaker": "heroi", "shot": 1, "text": "A ponte acaba no nada!", "icons": []},
+      {"clip": "transicao-39-40-04-bipe", "speaker": "bipe", "shot": 1, "text": "Não acaba, não. Ela é invisível! Ande devagar e confie.", "icons": []}
+    ]},
+    {"id": "transicao-40-41-saida", "level": "montanha-6", "cast": ["heroi", "bipe", "ferrugem=ferrugem"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-40-41-01-ferrugem", "speaker": "ferrugem", "shot": 1, "text": "Por que vocês me ajudaram?", "icons": []},
+      {"clip": "transicao-40-41-02-heroi", "speaker": "heroi", "shot": 1, "text": "Porque você precisava.", "icons": []}
+    ]},
+    {"id": "transicao-40-41-entrada", "level": "gelo-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-40-41-03-heroi", "speaker": "heroi", "shot": 1, "text": "Que rugido!", "icons": []},
+      {"clip": "transicao-40-41-04-bipe", "speaker": "bipe", "shot": 1, "text": "É o Iéti, um monstrão peludo. Ele guarda uma engrenagem.", "icons": []}
+    ]},
+    {"id": "transicao-41-42-saida", "level": "gelo-4", "cast": ["heroi", "bipe", "yeti"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-41-42-01-heroi", "speaker": "heroi", "shot": 1, "text": "Olha o céu!", "icons": []},
+      {"clip": "transicao-41-42-02-bipe", "speaker": "bipe", "shot": 1, "text": "O Rei Magma mandou uma tempestade. As últimas engrenagens estão com ele.", "icons": []}
+    ]},
+    {"id": "transicao-41-42-entrada", "level": "nuvens-4", "chapter": "cap8", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 6.3}
+    ], "lines": [
+      {"clip": "transicao-41-42-03-magma", "speaker": "magma", "shot": 1, "text": "Venham... se tiverem coragem!", "icons": []},
+      {"clip": "transicao-41-42-04-bipe", "speaker": "bipe", "shot": 1, "text": "Chegou a hora. Eu não saio do seu lado.", "icons": []},
+      {"clip": "transicao-41-42-05-heroi", "speaker": "heroi", "shot": 1, "text": "Nem eu do seu!", "icons": []}
+    ]},
+    {"id": "transicao-42-43-saida", "level": "nuvens-4", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-42-43-01-heroi", "speaker": "heroi", "shot": 1, "text": "A tempestade acabou!", "icons": []},
+      {"clip": "transicao-42-43-02-bipe", "speaker": "bipe", "shot": 1, "text": "E o dirigível é nosso! Vamos descer naquela baía.", "icons": []}
+    ]},
+    {"id": "transicao-42-43-entrada", "level": "lago-7", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "chegada", "camera": "dois", "look": "engrenagem", "seconds": 5.4}
+    ], "lines": [
+      {"clip": "transicao-42-43-03-heroi", "speaker": "heroi", "shot": 1, "text": "Que buzina é essa?", "icons": []},
+      {"clip": "transicao-42-43-04-bipe", "speaker": "bipe", "shot": 1, "text": "Gansos! Eles voam em fila. Pule por cima!", "icons": []}
+    ]},
+    {"id": "transicao-43-44-saida", "level": "lago-7", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-43-44-01-bipe", "speaker": "bipe", "shot": 1, "text": "Mais uma engrenagem! Só faltam quatro lugares.", "icons": []},
+      {"clip": "transicao-43-44-02-heroi", "speaker": "heroi", "shot": 1, "text": "E o próximo?", "icons": []},
+      {"clip": "transicao-43-44-03-bipe", "speaker": "bipe", "shot": 1, "text": "É escuro. Bem escuro...", "icons": []}
+    ]},
+    {"id": "transicao-43-44-entrada", "level": "caverna-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-43-44-04-heroi", "speaker": "heroi", "shot": 1, "text": "Não estou vendo nada!", "icons": []},
+      {"clip": "transicao-43-44-05-bipe", "speaker": "bipe", "shot": 1, "text": "Eu ilumino. Shhh... as corujas acordam no escuro.", "icons": []}
+    ]},
+    {"id": "transicao-44-45-saida", "level": "caverna-6", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-44-45-01-heroi", "speaker": "heroi", "shot": 1, "text": "A gruta toda se acendeu!", "icons": []},
+      {"clip": "transicao-44-45-02-bipe", "speaker": "bipe", "shot": 1, "text": "E lá no fundo tem um castelo. É a casa da Turma do Capuz.", "icons": []}
+    ]},
+    {"id": "transicao-44-45-entrada", "level": "floresta-7", "cast": ["heroi", "bipe", "capuz=hooded"], "shots": [
+      {"preset": "horizonte", "camera": "sobe", "look": "elenco", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-44-45-03-capuz", "speaker": "capuz", "shot": 1, "text": "Quem ousa entrar no meu castelo?", "icons": []},
+      {"clip": "transicao-44-45-04-heroi", "speaker": "heroi", "shot": 1, "text": "É o Grão-Capuz!", "icons": []},
+      {"clip": "transicao-44-45-05-bipe", "speaker": "bipe", "shot": 1, "text": "Coragem. Eu estou aqui!", "icons": []}
+    ]},
+    {"id": "transicao-45-46-saida", "level": "floresta-7", "cast": ["heroi", "bipe", "capuz=bunny"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-45-46-01-capuz", "speaker": "capuz", "shot": 1, "text": "Toma o mapa da fábrica. E desculpa pelas engrenagens!", "icons": []},
+      {"clip": "transicao-45-46-02-heroi", "speaker": "heroi", "shot": 1, "text": "Tudo bem, coelhinho!", "icons": []}
+    ]},
+    {"id": "transicao-45-46-entrada", "level": "deserto-5", "cast": ["heroi", "bipe"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.0}
+    ], "lines": [
+      {"clip": "transicao-45-46-03-bipe", "speaker": "bipe", "shot": 1, "text": "A Grande Fábrica do Rei Magma.", "icons": []},
+      {"clip": "transicao-45-46-04-heroi", "speaker": "heroi", "shot": 1, "text": "Vamos desligar tudo!", "icons": []}
+    ]},
+    {"id": "transicao-46-47-saida", "level": "deserto-5", "cast": ["heroi", "bipe", "ferrugem=ferrugem"], "shots": [
+      {"preset": "conversa", "camera": "close", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-46-47-01-ferrugem", "speaker": "ferrugem", "shot": 1, "text": "Eu conheço o caminho até o Rei Magma. Posso ir junto?", "icons": []},
+      {"clip": "transicao-46-47-02-bipe", "speaker": "bipe", "shot": 1, "text": "Pode, Ferrugem!", "icons": []}
+    ]},
+    {"id": "transicao-46-47-entrada", "level": "vulcao-4", "cast": ["heroi", "bipe", "ferrugem=ferrugem"], "shots": [
+      {"preset": "conversa", "camera": "aberto", "look": "engrenagem", "seconds": 5.9}
+    ], "lines": [
+      {"clip": "transicao-46-47-03-magma", "speaker": "magma", "shot": 1, "text": "Vocês... desligaram... a minha fábrica!", "icons": []},
+      {"clip": "transicao-46-47-04-heroi", "speaker": "heroi", "shot": 1, "text": "Só falta um lugar.", "icons": []},
+      {"clip": "transicao-46-47-05-bipe", "speaker": "bipe", "shot": 1, "text": "O último. Eu acredito em você!", "icons": []}
+    ]}
   ]
 }

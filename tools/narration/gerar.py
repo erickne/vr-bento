@@ -28,6 +28,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STORIES = os.path.join(ROOT, "Assets", "Bento", "Resources", "Stories")
 CUTSCENES = os.path.join(ROOT, "docs", "historia", "cutscenes.json")
 CHARACTERS = os.path.join(ROOT, "docs", "historia", "falas-personagens.json")
+TRANSITIONS = os.path.join(ROOT, "docs", "historia", "transicoes.json")
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voz.sh")
 HASHES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gerados.json")
 
@@ -98,6 +99,12 @@ def jobs():
     if os.path.exists(CHARACTERS):
         for scene in load(CHARACTERS)["cenas"]:
             story = stories.get(scene["id"], "espaco" if scene["id"].startswith("espaco") else "nave-do-bipe")
+            for line in scene["falas"]:
+                out.append((story, line["clip"], line["texto"].strip(), line["personagem"]))
+    # As transições entre fases (cartão 126): o mesmo formato de fala por personagem.
+    if os.path.exists(TRANSITIONS):
+        for scene in load(TRANSITIONS)["cenas"]:
+            story = scene.get("historia") or "nave-do-bipe"
             for line in scene["falas"]:
                 out.append((story, line["clip"], line["texto"].strip(), line["personagem"]))
     return out

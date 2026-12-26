@@ -1,0 +1,4101 @@
+{
+ "regras": [
+  "Uma cena por transição, entre o fim de uma fase e o começo da seguinte. Dura de 8 a 15 segundos, pode ser pulada depois de 2 segundos e toca uma vez por perfil.",
+  "A cena substitui a fala de saída da fase que acabou e a fala de entrada da fase seguinte na primeira vez. Ao repetir a fase, toca só a fala de entrada antiga.",
+  "Onde há cena_de_capitulo, a transição já inclui a cena de capítulo: não tocar as duas.",
+  "As cenas do meio da fase (cutscenes.json) continuam valendo; as transições não repetem o que elas contam.",
+  "Toda tomada usa só cenário, personagens e câmera que o jogo já tem. A tomada do mapa usa a tela do mapa das fases.",
+  "Nas fases 1 a 8 as falas falam do objetivo, não de missões exatas."
+ ],
+ "cameras": {
+  "perto": "Câmera perto dos personagens.",
+  "geral": "Câmera aberta, mostrando o lugar.",
+  "aponta": "Câmera sai dos personagens e vai até o que eles olham.",
+  "seguir": "Câmera acompanha quem se mexe.",
+  "mapa": "Tela do mapa das fases."
+ },
+ "personagens": {
+  "bipe": {
+   "nome": "Bipe",
+   "voz": "Narrador. Voz atual do jogo: aguda, alegre, de robozinho."
+  },
+  "heroi": {
+   "nome": "Robô do jogador",
+   "voz": "Voz de criança, clara e decidida. Diferente da do Bipe: um pouco mais grave e sem efeito de robô forte. Fala pouco e curto."
+  },
+  "magma": {
+   "nome": "Rei Magma",
+   "voz": "Bem grave e lenta, com eco de caverna. Pausas entre as palavras. Nunca grita."
+  },
+  "ferrugem": {
+   "nome": "Ferrugem",
+   "voz": "Robô velho: rouca, metálica, com rangido. Gagueja quando fala com o Rei Magma."
+  },
+  "capuz": {
+   "nome": "Grão-Capuz",
+   "voz": "Fininha e rápida, de coelhinho. Antes de o disfarce cair, tenta falar grosso e não consegue."
+  },
+  "zuca": {
+   "nome": "Zuca",
+   "voz": "Animada e veloz, de moleque esportista. Chama o herói de campeão."
+  }
+ },
+ "cenas": [
+  {
+   "id": "transicao-01-02",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 1,
+    "fase": "floresta-1",
+    "titulo": "Clareira"
+   },
+   "para": {
+    "numero": 2,
+    "fase": "lago-1",
+    "titulo": "Ilhas e pontes"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "Na clareira, o herói encaixa a engrenagem na nave. O motor tosse e solta uma fumacinha."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-1",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, um caranguejo",
+     "acao": "A nave pousa na beira do lago. A câmera mostra as ilhas e as pontes. Um caranguejo passa andando de lado."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O motor ligou!",
+     "tomada": 1,
+     "clip": "transicao-01-02-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Ela já voa?",
+     "tomada": 1,
+     "clip": "transicao-01-02-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Voar, não. Mas já dá uns pulinhos. Segura!",
+     "tomada": 1,
+     "clip": "transicao-01-02-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Meu radar apita lá nas ilhas.",
+     "tomada": 3,
+     "clip": "transicao-01-02-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Olha, um caranguejo andando de lado!",
+     "tomada": 3,
+     "clip": "transicao-01-02-05-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-02-03",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 2,
+    "fase": "lago-1",
+    "titulo": "Ilhas e pontes"
+   },
+   "para": {
+    "numero": 3,
+    "fase": "caverna-1",
+    "titulo": "Boca da Caverna"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-1",
+     "ponto": "fim da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, uma engrenagem",
+     "acao": "No lago, uma engrenagem escapa da mão do herói, rola pela ponte e some dentro da boca de uma caverna."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-1",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, o fantasma envergonhado",
+     "acao": "Na entrada da caverna, as tochas acendem uma a uma. Lá no fundo, um fantasminha espia e tapa a cara."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Ih... escapou!",
+     "tomada": 1,
+     "clip": "transicao-02-03-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Rolou pra dentro daquela caverna.",
+     "tomada": 1,
+     "clip": "transicao-02-03-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "É bem escuro lá dentro.",
+     "tomada": 3,
+     "clip": "transicao-02-03-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "As tochas mostram o caminho. E eu acendo a minha luz!",
+     "tomada": 3,
+     "clip": "transicao-02-03-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-03-04",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 3,
+    "fase": "caverna-1",
+    "titulo": "Boca da Caverna"
+   },
+   "para": {
+    "numero": 4,
+    "fase": "floresta-2",
+    "titulo": "Rio das Molas"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "Na saída da caverna, a câmera desce até o chão: pegadas grandes de casco seguem para fora."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-2",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, Cervo Dourado",
+     "acao": "Do outro lado do rio, o Cervo Dourado bate o casco no chão e bufa, olhando para os dois."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "De quem são essas pegadas?",
+     "tomada": 1,
+     "clip": "transicao-03-04-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "De casco. E são grandes...",
+     "tomada": 1,
+     "clip": "transicao-03-04-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "É o Cervo Dourado, o guardião da floresta. Ele acha que a gente veio bagunçar tudo.",
+     "tomada": 3,
+     "clip": "transicao-03-04-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Então é melhor correr!",
+     "tomada": 3,
+     "clip": "transicao-03-04-04-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-04-05",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 4,
+    "fase": "floresta-2",
+    "titulo": "Rio das Molas"
+   },
+   "para": {
+    "numero": 5,
+    "fase": "pantano-1",
+    "titulo": "Atoleiro Manso"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-2",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, a nave, Cervo Dourado",
+     "acao": "A nave sobe às pressas. Na margem do rio, o cervo fica parado, olhando."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "pantano-1",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, um sapo de lata",
+     "acao": "A nave pousa na lama do pântano. Um sapo de lata pula perto dela e faz barulho de metal."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Ufa! Ele ficou pra trás.",
+     "tomada": 1,
+     "clip": "transicao-04-05-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Ele não é mau. Só está assustado.",
+     "tomada": 1,
+     "clip": "transicao-04-05-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Esse sapo fez barulho de panela!",
+     "tomada": 3,
+     "clip": "transicao-04-05-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Não é sapo de verdade. Alguém construiu ele... Vamos descobrir quem.",
+     "tomada": 3,
+     "clip": "transicao-04-05-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-05-06",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 5,
+    "fase": "pantano-1",
+    "titulo": "Atoleiro Manso"
+   },
+   "para": {
+    "numero": 6,
+    "fase": "lago-2",
+    "titulo": "Palafitas"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "pantano-1",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, um encapuzado",
+     "acao": "No pântano, ao lado da nave. Atrás de uma árvore, um capuz roxo espia e se esconde quando o herói vira."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-2",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A nave pousa entre as casinhas em cima da água. Um vulto roxo cruza uma ponte ao fundo."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Tem alguém seguindo a gente. Vi um capuz roxo ali!",
+     "tomada": 1,
+     "clip": "transicao-05-06-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Eu fico de olho!",
+     "tomada": 1,
+     "clip": "transicao-05-06-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Tem alguma coisa pra eu me defender?",
+     "tomada": 3,
+     "clip": "transicao-05-06-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Tem um brinquedo novo te esperando por aqui!",
+     "tomada": 3,
+     "clip": "transicao-05-06-04-bipe"
+    }
+   ],
+   "cena_de_capitulo": "cap2"
+  },
+  {
+   "id": "transicao-06-07",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 6,
+    "fase": "lago-2",
+    "titulo": "Palafitas"
+   },
+   "para": {
+    "numero": 7,
+    "fase": "caverna-2",
+    "titulo": "Salas dos Botões"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-2",
+     "ponto": "fim da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, um encapuzado",
+     "acao": "Nas palafitas, o encapuzado corre pelas pontes e some na entrada de uma caverna."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-2",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, um encapuzado",
+     "acao": "Dentro da caverna, o encapuzado passa por uma porta, que se fecha bem na frente dos dois."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Ele fugiu pra caverna!",
+     "tomada": 1,
+     "clip": "transicao-06-07-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Atrás dele!",
+     "tomada": 1,
+     "clip": "transicao-06-07-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Ei! Fechou a porta na nossa cara!",
+     "tomada": 3,
+     "clip": "transicao-06-07-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Esta caverna é cheia de portas. A gente acha outro caminho.",
+     "tomada": 3,
+     "clip": "transicao-06-07-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-07-08",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 7,
+    "fase": "caverna-2",
+    "titulo": "Salas dos Botões"
+   },
+   "para": {
+    "numero": 8,
+    "fase": "pantano-2",
+    "titulo": "Cipoal"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "Na caverna, um papel caído no chão. O herói pega: é um mapa com um xis."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "pantano-2",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, um encapuzado",
+     "acao": "No cipoal, a câmera passa pelos cipós e para num capuz roxo escondido entre as folhas."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Ele deixou cair um mapa!",
+     "tomada": 1,
+     "clip": "transicao-07-08-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Tem um xis bem no meio do pântano.",
+     "tomada": 1,
+     "clip": "transicao-07-08-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Hoje a gente pega um deles.",
+     "tomada": 3,
+     "clip": "transicao-07-08-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "E pergunta quem manda nessa turma!",
+     "tomada": 3,
+     "clip": "transicao-07-08-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-08-09",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 8,
+    "fase": "pantano-2",
+    "titulo": "Cipoal"
+   },
+   "para": {
+    "numero": 9,
+    "fase": "floresta-3",
+    "titulo": "Nas Copas"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "pantano-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, o encapuzado capturado",
+     "acao": "Ao lado da nave, o encapuzado pequenininho espia de dentro da mochila do herói."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, um pássaro de lata",
+     "acao": "A câmera sobe pelo tronco de árvores altíssimas até as tirolesas. Um pássaro de lata cruza o céu."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Rei Magma... quem é esse?",
+     "tomada": 1,
+     "clip": "transicao-08-09-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Pra descobrir, a gente precisa olhar de bem alto.",
+     "tomada": 1,
+     "clip": "transicao-08-09-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Lá em cima?!",
+     "tomada": 3,
+     "clip": "transicao-08-09-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Nas copas! De lá se vê o mundo todo. Cuidado com os pássaros de lata.",
+     "tomada": 3,
+     "clip": "transicao-08-09-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-09-10",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 9,
+    "fase": "floresta-3",
+    "titulo": "Nas Copas"
+   },
+   "para": {
+    "numero": 10,
+    "fase": "lago-3",
+    "titulo": "Vila de pescadores"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-3",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "No alto das copas, a câmera vira para o horizonte: uma montanha solta fumaça escura, depois da areia."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-3",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, os bichos da vila",
+     "acao": "A vila de pescadores. Os bichos estão de cabeça baixa e o moinho está parado."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "A fumaça sai daquela montanha de fogo, depois do deserto.",
+     "tomada": 1,
+     "clip": "transicao-09-10-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "É lá que mora o Rei Magma.",
+     "tomada": 1,
+     "clip": "transicao-09-10-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Por que está todo mundo triste?",
+     "tomada": 3,
+     "clip": "transicao-09-10-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "A Turma do Capuz levou as engrenagens do moinho. Vamos ajudar a vila!",
+     "tomada": 3,
+     "clip": "transicao-09-10-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-10-11",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 10,
+    "fase": "lago-3",
+    "titulo": "Vila de pescadores"
+   },
+   "para": {
+    "numero": 11,
+    "fase": "pantano-3",
+    "titulo": "Coração do Pântano"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-3",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, os bichos da vila",
+     "acao": "O moinho gira de novo e os bichos comemoram. Um pato aponta com a asa para o pântano."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "pantano-3",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "O coração do pântano, escuro. Olhos brilham entre as raízes e se ouve um barulho estranho."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O moinho voltou a girar!",
+     "tomada": 1,
+     "clip": "transicao-10-11-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "E onde a Turma se esconde?",
+     "tomada": 1,
+     "clip": "transicao-10-11-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "No coração do pântano.",
+     "tomada": 1,
+     "clip": "transicao-10-11-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Que barulho foi esse?",
+     "tomada": 3,
+     "clip": "transicao-10-11-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Não sei... mas eu estou com você.",
+     "tomada": 3,
+     "clip": "transicao-10-11-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-11-12",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 11,
+    "fase": "pantano-3",
+    "titulo": "Coração do Pântano"
+   },
+   "para": {
+    "numero": 12,
+    "fase": "deserto-1",
+    "titulo": "Oásis de Partida"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "pantano-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "O esconderijo vazio no pântano. No chão, pegadas pequenas seguem para fora, em direção à areia."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "deserto-1",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, uma raposinha",
+     "acao": "O oásis no deserto, com o ar tremendo de calor. Uma raposinha espia de trás de uma palmeira. Ao fundo, uma duna grande."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "O esconderijo ficou vazio!",
+     "tomada": 1,
+     "clip": "transicao-11-12-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "capuz",
+     "texto": "Pro deserto, turma! Rápido!",
+     "tomada": 1,
+     "clip": "transicao-11-12-02-capuz",
+     "tom": "voz ao longe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Fugiram com as engrenagens. As pegadas vão pra areia.",
+     "tomada": 1,
+     "clip": "transicao-11-12-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Ufa, que calor!",
+     "tomada": 3,
+     "clip": "transicao-11-12-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Segura o chapéu! Do alto da duna a gente acha o rastro.",
+     "tomada": 3,
+     "clip": "transicao-11-12-05-bipe"
+    }
+   ],
+   "cena_de_capitulo": "cap3"
+  },
+  {
+   "id": "transicao-12-13",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 12,
+    "fase": "deserto-1",
+    "titulo": "Oásis de Partida"
+   },
+   "para": {
+    "numero": 13,
+    "fase": "caverna-3",
+    "titulo": "Abismo das Plataformas"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "deserto-1",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Do alto da duna, a câmera vai até uma pirâmide enorme ao longe e desce para um buracão no meio do caminho."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-3",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "Dentro do abismo. Plataformas sobem e descem sozinhas sobre o escuro."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Uma pirâmide enorme! Mas tem um buracão no caminho.",
+     "tomada": 1,
+     "clip": "transicao-12-13-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "E agora?",
+     "tomada": 1,
+     "clip": "transicao-12-13-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Vamos por baixo da areia!",
+     "tomada": 1,
+     "clip": "transicao-12-13-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Uau... não dá pra ver o fundo!",
+     "tomada": 3,
+     "clip": "transicao-12-13-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "As plataformas se mexem. Espere a hora certa e pule!",
+     "tomada": 3,
+     "clip": "transicao-12-13-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-13-14",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 13,
+    "fase": "caverna-3",
+    "titulo": "Abismo das Plataformas"
+   },
+   "para": {
+    "numero": 14,
+    "fase": "deserto-2",
+    "titulo": "Ruínas do Sol Poente"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "O fim do abismo. O herói pousa na última plataforma. Uma luz dourada entra pela saída."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "deserto-2",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "As ruínas no pôr do sol. A câmera vai até um bumerangue que brilha em cima de uma pedra."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Atravessamos!",
+     "tomada": 1,
+     "clip": "transicao-13-14-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Você pula muito bem. Olha a luz lá na frente!",
+     "tomada": 1,
+     "clip": "transicao-13-14-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "O que é aquilo brilhando?",
+     "tomada": 3,
+     "clip": "transicao-13-14-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Um bumerangue! Ele vai, acerta os malvados e volta pra sua mão.",
+     "tomada": 3,
+     "clip": "transicao-13-14-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-14-15",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 14,
+    "fase": "deserto-2",
+    "titulo": "Ruínas do Sol Poente"
+   },
+   "para": {
+    "numero": 15,
+    "fase": "vulcao-1",
+    "titulo": "Cratera Acordada"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "deserto-2",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Do alto das ruínas, a câmera vai até a montanha de fogo, agora bem perto."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "vulcao-1",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A cratera. O chão é escuro e quente, com rios de lava. O chão treme uma vez."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "A montanha de fogo está pertinho. Vamos espiar!",
+     "tomada": 1,
+     "clip": "transicao-14-15-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Só espiar, né?",
+     "tomada": 1,
+     "clip": "transicao-14-15-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "magma",
+     "texto": "Quem... pisa... na minha montanha?",
+     "tomada": 3,
+     "clip": "transicao-14-15-03-magma",
+     "tom": "voz que vem do chão, sem ele aparecer"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Bipe... o chão falou?",
+     "tomada": 3,
+     "clip": "transicao-14-15-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Foi só um ronco. Eu acho... Não encoste na lava!",
+     "tomada": 3,
+     "clip": "transicao-14-15-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-15-16",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 15,
+    "fase": "vulcao-1",
+    "titulo": "Cratera Acordada"
+   },
+   "para": {
+    "numero": 16,
+    "fase": "deserto-3",
+    "titulo": "Pirâmide do Sol"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "vulcao-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, Ferrugem",
+     "acao": "Na fabriquinha, o Ferrugem vê os dois, aponta para longe e os bichos de lata saem correndo com sacos."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "deserto-3",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe",
+     "acao": "A Pirâmide do Sol. Uma pedra gigante rola pela rampa e passa raspando pelos dois."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "ferrugem",
+     "texto": "Intrusos! Levem as engrenagens pra pirâmide!",
+     "tomada": 1,
+     "clip": "transicao-15-16-01-ferrugem"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Ouviu? Esconderam tudo na pirâmide. Vamos buscar!",
+     "tomada": 1,
+     "clip": "transicao-15-16-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Cuidado! Uma pedra gigante!",
+     "tomada": 3,
+     "clip": "transicao-15-16-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Pula pro lado! As nossas engrenagens estão lá dentro.",
+     "tomada": 3,
+     "clip": "transicao-15-16-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-16-17",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 16,
+    "fase": "deserto-3",
+    "titulo": "Pirâmide do Sol"
+   },
+   "para": {
+    "numero": 17,
+    "fase": "montanha-1",
+    "titulo": "Pé da Montanha"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "deserto-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "Na saída da pirâmide, o herói encaixa engrenagens na nave. Ela brilha e sobe mais alto que antes."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-1",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, cabras e pinguins",
+     "acao": "O pé da montanha de neve. Cabras e pinguins na neve. Ao fundo, uma pedra enorme se mexe: é um gigante."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "A nave ficou mais forte! Meu radar apita no alto da montanha de neve.",
+     "tomada": 1,
+     "clip": "transicao-16-17-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Do deserto pra neve?",
+     "tomada": 1,
+     "clip": "transicao-16-17-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Brrr, que frio!",
+     "tomada": 3,
+     "clip": "transicao-16-17-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Vista o casaco, parceiro!",
+     "tomada": 3,
+     "clip": "transicao-16-17-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Bipe... aquela pedra se mexeu.",
+     "tomada": 3,
+     "clip": "transicao-16-17-05-heroi"
+    }
+   ],
+   "cena_de_capitulo": "cap4"
+  },
+  {
+   "id": "transicao-17-18",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 17,
+    "fase": "montanha-1",
+    "titulo": "Pé da Montanha"
+   },
+   "para": {
+    "numero": 18,
+    "fase": "gelo-1",
+    "titulo": "Planície Congelada"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-1",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, o gigante de pedra",
+     "acao": "O gigante de pedra sentado, cansado. A câmera sobe pela encosta até onde tudo é gelo."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "gelo-1",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, um boneco de neve",
+     "acao": "A planície congelada. O herói escorrega e gira. Um boneco de neve prepara uma bolinha."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Subimos o primeiro pedaço!",
+     "tomada": 1,
+     "clip": "transicao-17-18-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Lá em cima é tudo gelo. Segure firme!",
+     "tomada": 1,
+     "clip": "transicao-17-18-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Opa! Eita! O chão escorrega!",
+     "tomada": 3,
+     "clip": "transicao-17-18-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Devagar, parceiro. E olha: aquele boneco de neve joga bolinha!",
+     "tomada": 3,
+     "clip": "transicao-17-18-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-18-19",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 18,
+    "fase": "gelo-1",
+    "titulo": "Planície Congelada"
+   },
+   "para": {
+    "numero": 19,
+    "fase": "montanha-2",
+    "titulo": "Teleféricos"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "gelo-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "Na caverninha de gelo, o herói guarda a engrenagem. A câmera sobe pelos cabos que cruzam o céu."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-2",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe",
+     "acao": "A estação do teleférico. Uma roldana vazia passa balançando por cima do vale."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Mais uma engrenagem! Pra subir mais, só de teleférico.",
+     "tomada": 1,
+     "clip": "transicao-18-19-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Nunca andei num. É alto?",
+     "tomada": 1,
+     "clip": "transicao-18-19-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Bem alto! Segure na roldana e não olhe pra baixo.",
+     "tomada": 3,
+     "clip": "transicao-18-19-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Já olhei!",
+     "tomada": 3,
+     "clip": "transicao-18-19-04-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-19-20",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 19,
+    "fase": "montanha-2",
+    "titulo": "Teleféricos"
+   },
+   "para": {
+    "numero": 20,
+    "fase": "gelo-2",
+    "titulo": "Vila Congelada"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, um encapuzado capturado",
+     "acao": "Na saída da mina velha, o encapuzado pequenininho espia da mochila e olha para o cume."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "gelo-2",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, pinguins",
+     "acao": "A vila toda coberta de gelo. Os pinguins apontam com as asas para um iglu trancado."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "A Turma do Capuz também está subindo a montanha. Por quê?",
+     "tomada": 1,
+     "clip": "transicao-19-20-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Boa pergunta...",
+     "tomada": 1,
+     "clip": "transicao-19-20-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Uma vila inteira congelada!",
+     "tomada": 3,
+     "clip": "transicao-19-20-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Os pinguins estão apontando pro iglu.",
+     "tomada": 3,
+     "clip": "transicao-19-20-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Trancaram uma engrenagem lá dentro. Vamos abrir!",
+     "tomada": 3,
+     "clip": "transicao-19-20-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-20-21",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 20,
+    "fase": "gelo-2",
+    "titulo": "Vila Congelada"
+   },
+   "para": {
+    "numero": 21,
+    "fase": "montanha-3",
+    "titulo": "Caverna de Gelo"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "gelo-2",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, pinguins",
+     "acao": "Os pinguins comemoram e apontam para o cume da montanha, coberto de nuvens."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "A caverna de gelo, azul e brilhante. A câmera vai até uma mochila a jato em cima de uma pedra."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "A vila está livre!",
+     "tomada": 1,
+     "clip": "transicao-20-21-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Os pinguins disseram que uma rainha de lata mora no cume.",
+     "tomada": 1,
+     "clip": "transicao-20-21-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Aquilo é uma mochila a jato?!",
+     "tomada": 3,
+     "clip": "transicao-20-21-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "É! Segure o botão e ela te levanta.",
+     "tomada": 3,
+     "clip": "transicao-20-21-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Eu vou voar!",
+     "tomada": 3,
+     "clip": "transicao-20-21-05-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-21-22",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 21,
+    "fase": "montanha-3",
+    "titulo": "Caverna de Gelo"
+   },
+   "para": {
+    "numero": 22,
+    "fase": "gelo-3",
+    "titulo": "Cume Gelado"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "A saída da caverna de gelo, perto do cume. Os dois olham para cima. A neve treme com um zumbido."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "gelo-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, Rainha Drone",
+     "acao": "O cume gelado. A câmera sobe até a Rainha Drone, que voa em círculos em cima da arena."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Que zumbido é esse?",
+     "tomada": 1,
+     "clip": "transicao-21-22-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Vem do céu...",
+     "tomada": 1,
+     "clip": "transicao-21-22-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "É a Rainha Drone, a maior passarona de lata do Rei Magma!",
+     "tomada": 3,
+     "clip": "transicao-21-22-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Ela é enorme!",
+     "tomada": 3,
+     "clip": "transicao-21-22-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Espere ela pousar cansada. Aí é a sua vez!",
+     "tomada": 3,
+     "clip": "transicao-21-22-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-22-23",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 22,
+    "fase": "gelo-3",
+    "titulo": "Cume Gelado"
+   },
+   "para": {
+    "numero": 23,
+    "fase": "floresta-4",
+    "titulo": "Noite na Floresta"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "gelo-3",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "No cume, a câmera segue um disco voador que desce a montanha e some na direção da floresta. O sol se põe."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-4",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A floresta de noite. O disco passa baixinho por cima das árvores e some. Olhos brilham no mato."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Quem era aquele de três olhos?",
+     "tomada": 1,
+     "clip": "transicao-22-23-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Não sei. O disco dele foi pra floresta...",
+     "tomada": 1,
+     "clip": "transicao-22-23-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Anoiteceu. Fique pertinho de mim, parceiro.",
+     "tomada": 3,
+     "clip": "transicao-22-23-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Está tudo escuro!",
+     "tomada": 3,
+     "clip": "transicao-22-23-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Uma fogueira resolve. Vamos juntar lenha!",
+     "tomada": 3,
+     "clip": "transicao-22-23-05-bipe"
+    }
+   ],
+   "cena_de_capitulo": "cap5"
+  },
+  {
+   "id": "transicao-23-24",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 23,
+    "fase": "floresta-4",
+    "titulo": "Noite na Floresta"
+   },
+   "para": {
+    "numero": 24,
+    "fase": "nuvens-1",
+    "titulo": "Pula-Nuvens"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-4",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, alienzinhos, Cervo Dourado",
+     "acao": "Perto da fogueira, os alienzinhos olham para o céu. O cervo, agora amigo, fica ao lado deles. A câmera sobe até as nuvens."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "nuvens-1",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe",
+     "acao": "Em cima das nuvens. O herói pisa numa nuvem fofa e é jogado bem alto."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Os alienzinhos caíram do céu, igual a mim.",
+     "tomada": 1,
+     "clip": "transicao-23-24-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Os pais devem estar procurando lá em cima.",
+     "tomada": 1,
+     "clip": "transicao-23-24-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Uhuu! A nuvem faz pular!",
+     "tomada": 3,
+     "clip": "transicao-23-24-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "É fofa! Suba no farol do céu. E cuidado com a beirada!",
+     "tomada": 3,
+     "clip": "transicao-23-24-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-24-25",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 24,
+    "fase": "nuvens-1",
+    "titulo": "Pula-Nuvens"
+   },
+   "para": {
+    "numero": 25,
+    "fase": "caverna-4",
+    "titulo": "Ruínas Esquecidas"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "nuvens-1",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Do farol do céu, a câmera segue o disco voador, que desce e entra num buraco no chão."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-4",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "Ruínas antigas debaixo da terra, com casas de pedra. O Bipe acende a luz."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O disco desceu naquele buraco no chão!",
+     "tomada": 1,
+     "clip": "transicao-24-25-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Vamos atrás!",
+     "tomada": 1,
+     "clip": "transicao-24-25-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Que lugar antigo...",
+     "tomada": 3,
+     "clip": "transicao-24-25-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Tem desenhos nas paredes, lá no alto. O que será que eles contam?",
+     "tomada": 3,
+     "clip": "transicao-24-25-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-25-26",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 25,
+    "fase": "caverna-4",
+    "titulo": "Ruínas Esquecidas"
+   },
+   "para": {
+    "numero": 26,
+    "fase": "nuvens-2",
+    "titulo": "Três Andares de Vento"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-4",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Na saída das ruínas, o disco voador sobe de volta para as nuvens."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "nuvens-2",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, um Três-Olhos",
+     "acao": "Os três andares de nuvem. Um Três-Olhos vê os dois, aponta e vem flutuando depressa."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "O disco voltou pro céu!",
+     "tomada": 1,
+     "clip": "transicao-25-26-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Vamos contar que os filhotes estão bem.",
+     "tomada": 1,
+     "clip": "transicao-25-26-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Ele está vindo pra cá. E parece bravo!",
+     "tomada": 3,
+     "clip": "transicao-25-26-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Ih... ele pensa que a gente levou os filhotes!",
+     "tomada": 3,
+     "clip": "transicao-25-26-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-26-27",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 26,
+    "fase": "nuvens-2",
+    "titulo": "Três Andares de Vento"
+   },
+   "para": {
+    "numero": 27,
+    "fase": "lago-4",
+    "titulo": "Invasão dos alienígenas"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "nuvens-2",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Do andar mais alto das nuvens, o disco desce em direção ao lago."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-4",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, o disco voador",
+     "acao": "O lago. O disco parado no ar solta um raio de luz que puxa caixas e barris para cima."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Eu tentei explicar, mas ele não escutou.",
+     "tomada": 1,
+     "clip": "transicao-26-27-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "O disco foi pro lago!",
+     "tomada": 1,
+     "clip": "transicao-26-27-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "O raio está puxando tudo pra cima!",
+     "tomada": 3,
+     "clip": "transicao-26-27-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Eles procuram os filhotes. Desligue o raio lá no farol!",
+     "tomada": 3,
+     "clip": "transicao-26-27-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-27-28",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 27,
+    "fase": "lago-4",
+    "titulo": "Invasão dos alienígenas"
+   },
+   "para": {
+    "numero": 28,
+    "fase": "floresta-5",
+    "titulo": "Oficina do Pulo Duplo"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-4",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, os Três-Olhos",
+     "acao": "Na beira do lago, os Três-Olhos acenam do disco, que sobe devagar."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-5",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "A vila das árvores. A câmera vai até uma casinha com chaminé e ferramentas: a oficina do Bipe."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Agora a gente tem amigos!",
+     "tomada": 1,
+     "clip": "transicao-27-28-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Já dá pra enfrentar o vulcão?",
+     "tomada": 1,
+     "clip": "transicao-27-28-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Ainda não. Primeiro, ficar forte!",
+     "tomada": 1,
+     "clip": "transicao-27-28-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Você tem uma oficina?!",
+     "tomada": 3,
+     "clip": "transicao-27-28-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Tenho várias! Junte porcas e eu melhoro o seu pulo.",
+     "tomada": 3,
+     "clip": "transicao-27-28-05-bipe"
+    }
+   ],
+   "cena_de_capitulo": "cap6"
+  },
+  {
+   "id": "transicao-28-29",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 28,
+    "fase": "floresta-5",
+    "titulo": "Oficina do Pulo Duplo"
+   },
+   "para": {
+    "numero": 29,
+    "fase": "caverna-5",
+    "titulo": "A Grande Chaminé"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-5",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "Na oficina, que solta fumacinha colorida, o herói dá um pulo e outro no ar."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-5",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Dentro de uma chaminé de pedra gigante. A câmera sobe, sobe, e não chega no fim."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Meu pulo ficou demais!",
+     "tomada": 1,
+     "clip": "transicao-28-29-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Falta uma coisa pra enfrentar o vulcão: aprender a planar.",
+     "tomada": 1,
+     "clip": "transicao-28-29-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Só tem caminho pra cima!",
+     "tomada": 3,
+     "clip": "transicao-28-29-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "É uma chaminé gigante. Lá no alto tem outra oficina.",
+     "tomada": 3,
+     "clip": "transicao-28-29-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-29-30",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 29,
+    "fase": "caverna-5",
+    "titulo": "A Grande Chaminé"
+   },
+   "para": {
+    "numero": 30,
+    "fase": "nuvens-3",
+    "titulo": "Castelo no Céu"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-5",
+     "ponto": "fim da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, o disco voador",
+     "acao": "O herói sai planando pelo topo da chaminé. O disco dos amigos pisca as luzes no céu."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "nuvens-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, o Zóio",
+     "acao": "O castelo no céu. Na janela da torre, um Três-Olhos de braços cruzados vira a cara."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Olha, eu estou planando!",
+     "tomada": 1,
+     "clip": "transicao-29-30-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Os Três-Olhos chamaram a gente pro castelo deles!",
+     "tomada": 1,
+     "clip": "transicao-29-30-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Aquele é o Zóio. Ele não quis fazer as pazes.",
+     "tomada": 3,
+     "clip": "transicao-29-30-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "E o que ele fez?",
+     "tomada": 3,
+     "clip": "transicao-29-30-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Trancou a engrenagem na torre. Teimoso!",
+     "tomada": 3,
+     "clip": "transicao-29-30-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-30-31",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 30,
+    "fase": "nuvens-3",
+    "titulo": "Castelo no Céu"
+   },
+   "para": {
+    "numero": 31,
+    "fase": "lago-5",
+    "titulo": "Oficina do planador"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "nuvens-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, o disco voador",
+     "acao": "O disco pousa e o herói desce, tonto de alegria."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-5",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "O lago, com um navio afundado de lado. Ao lado dele, outra oficina."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Eu pilotei um disco voador!",
+     "tomada": 1,
+     "clip": "transicao-30-31-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "E lá de cima eles viram outra oficina minha.",
+     "tomada": 1,
+     "clip": "transicao-30-31-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Tem um navio afundado!",
+     "tomada": 3,
+     "clip": "transicao-30-31-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "A oficina é bem do lado. Cuidado com o ladrãozinho de engrenagem!",
+     "tomada": 3,
+     "clip": "transicao-30-31-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-31-32",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 31,
+    "fase": "lago-5",
+    "titulo": "Oficina do planador"
+   },
+   "para": {
+    "numero": 32,
+    "fase": "vulcao-2",
+    "titulo": "Rio de Fogo"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-5",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "Ao lado da oficina, a nave quase inteira. Falta um buraco redondo e grande no meio dela."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "vulcao-2",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "O rio de fogo, com pedras para pisar. Ao fundo, a forja acesa."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Só falta a engrenagem grande. Ela está com o Ferrugem, lá no vulcão.",
+     "tomada": 1,
+     "clip": "transicao-31-32-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "ferrugem",
+     "texto": "Venham buscar, se tiverem coragem!",
+     "tomada": 3,
+     "clip": "transicao-31-32-02-ferrugem",
+     "tom": "voz ao longe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "A gente tem!",
+     "tomada": 3,
+     "clip": "transicao-31-32-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Pise só nas pedras, parceiro.",
+     "tomada": 3,
+     "clip": "transicao-31-32-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-32-33",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 32,
+    "fase": "vulcao-2",
+    "titulo": "Rio de Fogo"
+   },
+   "para": {
+    "numero": 33,
+    "fase": "montanha-4",
+    "titulo": "Corrida até o Mirante"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "vulcao-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "O herói pula a última pedra do rio de fogo."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-4",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, Zuca",
+     "acao": "Na trilha da montanha, o Zuca se alonga na linha de largada e aponta para o mirante lá no alto."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Passamos o rio de fogo!",
+     "tomada": 1,
+     "clip": "transicao-32-33-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "zuca",
+     "texto": "Ei, vocês! Aposto que chego no mirante primeiro!",
+     "tomada": 3,
+     "clip": "transicao-32-33-02-zuca"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Quem é você?",
+     "tomada": 3,
+     "clip": "transicao-32-33-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "zuca",
+     "texto": "Zuca, o guaxinim mais rápido da montanha!",
+     "tomada": 3,
+     "clip": "transicao-32-33-04-zuca"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Se você ganhar, ele vira nosso amigo.",
+     "tomada": 3,
+     "clip": "transicao-32-33-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-33-34",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 33,
+    "fase": "montanha-4",
+    "titulo": "Corrida até o Mirante"
+   },
+   "para": {
+    "numero": 34,
+    "fase": "vulcao-3",
+    "titulo": "Boca do Vulcão"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-4",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, Zuca",
+     "acao": "No mirante, o Zuca, sem fôlego, aponta para uma trilha escondida que desce até o vulcão."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "vulcao-3",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, Ferrugem",
+     "acao": "A boca do vulcão. O Ferrugem segura a engrenagem grande em cima da cabeça."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "zuca",
+     "texto": "Tá bom, você ganhou! Vou te mostrar um atalho.",
+     "tomada": 1,
+     "clip": "transicao-33-34-01-zuca"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Valeu, Zuca!",
+     "tomada": 1,
+     "clip": "transicao-33-34-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "ferrugem",
+     "texto": "Parem aí! Esta engrenagem é do Rei Magma!",
+     "tomada": 3,
+     "clip": "transicao-33-34-03-ferrugem"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Respira fundo, parceiro. É agora!",
+     "tomada": 3,
+     "clip": "transicao-33-34-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-34-35",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 34,
+    "fase": "vulcao-3",
+    "titulo": "Boca do Vulcão"
+   },
+   "para": {
+    "numero": 35,
+    "fase": "montanha-5",
+    "titulo": "O Cume"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "vulcao-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "Na boca do vulcão, o herói levanta a engrenagem grande."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-5",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "O cume, o ponto mais alto do mundo. A nave espera no topo, apontada para o céu."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "A engrenagem grande é nossa!",
+     "tomada": 1,
+     "clip": "transicao-34-35-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Vamos pro cume. De lá a nave decola!",
+     "tomada": 1,
+     "clip": "transicao-34-35-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Você vai pra casa, Bipe?",
+     "tomada": 3,
+     "clip": "transicao-34-35-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "A gente vai! Faltam só as últimas engrenagens.",
+     "tomada": 3,
+     "clip": "transicao-34-35-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-35-36",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 35,
+    "fase": "montanha-5",
+    "titulo": "O Cume"
+   },
+   "para": {
+    "numero": 36,
+    "fase": "floresta-6",
+    "titulo": "A Floresta Gigante"
+   },
+   "segundos": 15,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-5",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Ninguém",
+     "acao": "O cume vazio. O céu escuro, e a fumaça se desfaz devagar."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-6",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "A nave caída entre árvores gigantes. O herói e o Bipe, pequenininhos, se levantam."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "magma",
+     "texto": "Ninguém... sai... do meu mundo!",
+     "tomada": 1,
+     "clip": "transicao-35-36-01-magma",
+     "tom": "voz que vem da fumaça"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Ai, minha antena... Caímos longe, muito longe.",
+     "tomada": 3,
+     "clip": "transicao-35-36-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Olha o tamanho dessas árvores!",
+     "tomada": 3,
+     "clip": "transicao-35-36-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "As engrenagens se espalharam de novo.",
+     "tomada": 3,
+     "clip": "transicao-35-36-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "A gente já fez isso uma vez. Faz de novo!",
+     "tomada": 3,
+     "clip": "transicao-35-36-05-heroi"
+    }
+   ],
+   "cena_de_capitulo": "cap7"
+  },
+  {
+   "id": "transicao-36-37",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 36,
+    "fase": "floresta-6",
+    "titulo": "A Floresta Gigante"
+   },
+   "para": {
+    "numero": 37,
+    "fase": "lago-6",
+    "titulo": "O Farol das Gaivotas"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-6",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Da vila nas copas gigantes, a câmera vai até um farol no mar."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-6",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, uma gaivota",
+     "acao": "O farol das gaivotas. Uma gaivota passa voando e leva a porca da mão do herói."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Primeira engrenagem de volta! Estou vendo um farol no mar.",
+     "tomada": 1,
+     "clip": "transicao-36-37-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Ei! A gaivota levou a minha porca!",
+     "tomada": 3,
+     "clip": "transicao-36-37-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Essas gaivotas são ladras! Bolha nelas.",
+     "tomada": 3,
+     "clip": "transicao-36-37-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "E aquilo no navio... é um polvo?!",
+     "tomada": 3,
+     "clip": "transicao-36-37-04-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-37-38",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 37,
+    "fase": "lago-6",
+    "titulo": "O Farol das Gaivotas"
+   },
+   "para": {
+    "numero": 38,
+    "fase": "pantano-4",
+    "titulo": "O Moinho do Brejo"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-6",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Do alto do farol, a câmera vai até um moinho velho no meio do brejo."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "pantano-4",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, a centopeia",
+     "acao": "O brejo escuro. Uma luzinha anda entre as raízes: é o rabinho de uma centopeia grande."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Meu radar apitou forte pra aquele moinho!",
+     "tomada": 1,
+     "clip": "transicao-37-38-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "No meio do brejo escuro?",
+     "tomada": 1,
+     "clip": "transicao-37-38-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Lá mesmo.",
+     "tomada": 1,
+     "clip": "transicao-37-38-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Tem uma luzinha andando ali...",
+     "tomada": 3,
+     "clip": "transicao-37-38-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "É o rabinho de uma centopeia. Só ele sente o golpe!",
+     "tomada": 3,
+     "clip": "transicao-37-38-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-38-39",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 38,
+    "fase": "pantano-4",
+    "titulo": "O Moinho do Brejo"
+   },
+   "para": {
+    "numero": 39,
+    "fase": "deserto-4",
+    "titulo": "O Abismo das Dunas"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "pantano-4",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "O moinho do brejo gira. O vento traz areia e a tela fica amarelada."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "deserto-4",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Um abismo gigante no deserto, com um bondinho. Na areia, uma barbatana passa e o chão treme."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O moinho soltou a engrenagem!",
+     "tomada": 1,
+     "clip": "transicao-38-39-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Tem areia no vento...",
+     "tomada": 1,
+     "clip": "transicao-38-39-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Vamos atravessar de bondinho.",
+     "tomada": 3,
+     "clip": "transicao-38-39-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Bipe... tem uma barbatana na areia.",
+     "tomada": 3,
+     "clip": "transicao-38-39-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Quando o chão tremer, saia do lugar!",
+     "tomada": 3,
+     "clip": "transicao-38-39-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-39-40",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 39,
+    "fase": "deserto-4",
+    "titulo": "O Abismo das Dunas"
+   },
+   "para": {
+    "numero": 40,
+    "fase": "montanha-6",
+    "titulo": "As Cristas da Mina"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "deserto-4",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Da pirâmide grande, a câmera sobe até luzes piscando no alto da serra."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "montanha-6",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "As cristas fininhas da montanha. A ponte termina no ar, sem nada na frente."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Olha lá no alto: luzes!",
+     "tomada": 1,
+     "clip": "transicao-39-40-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "É uma mina. Vamos subir!",
+     "tomada": 1,
+     "clip": "transicao-39-40-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "A ponte acaba no nada!",
+     "tomada": 3,
+     "clip": "transicao-39-40-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Não acaba, não. Ela é invisível! Ande devagar e confie.",
+     "tomada": 3,
+     "clip": "transicao-39-40-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-40-41",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 40,
+    "fase": "montanha-6",
+    "titulo": "As Cristas da Mina"
+   },
+   "para": {
+    "numero": 41,
+    "fase": "gelo-4",
+    "titulo": "O Castelo de Gelo e o Iéti"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "montanha-6",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, Ferrugem",
+     "acao": "Na mina, o Ferrugem, já destravado, mexe o braço devagar e olha para os dois."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "gelo-4",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Um castelo todo de gelo. Um rugido faz cair neve das torres."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "ferrugem",
+     "texto": "Por que vocês me ajudaram?",
+     "tomada": 1,
+     "clip": "transicao-40-41-01-ferrugem"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Porque você precisava.",
+     "tomada": 1,
+     "clip": "transicao-40-41-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Que rugido!",
+     "tomada": 3,
+     "clip": "transicao-40-41-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "É o Iéti, um monstrão peludo. Ele guarda uma engrenagem.",
+     "tomada": 3,
+     "clip": "transicao-40-41-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-41-42",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 41,
+    "fase": "gelo-4",
+    "titulo": "O Castelo de Gelo e o Iéti"
+   },
+   "para": {
+    "numero": 42,
+    "fase": "nuvens-4",
+    "titulo": "O Dirigível das Tempestades"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "gelo-4",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, Iéti",
+     "acao": "O Iéti acena, sentado perto da fogueira. A câmera sobe: nuvens pretas cobrem o céu."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "nuvens-4",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A tempestade, com raios. No meio dela, um dirigível escuro com a marca de chama."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "Olha o céu!",
+     "tomada": 1,
+     "clip": "transicao-41-42-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "O Rei Magma mandou uma tempestade. As últimas engrenagens estão com ele.",
+     "tomada": 1,
+     "clip": "transicao-41-42-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "magma",
+     "texto": "Venham... se tiverem coragem!",
+     "tomada": 3,
+     "clip": "transicao-41-42-03-magma",
+     "tom": "voz que vem do trovão"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Chegou a hora. Eu não saio do seu lado.",
+     "tomada": 3,
+     "clip": "transicao-41-42-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Nem eu do seu!",
+     "tomada": 3,
+     "clip": "transicao-41-42-05-heroi"
+    }
+   ],
+   "cena_de_capitulo": "cap8"
+  },
+  {
+   "id": "transicao-42-43",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 42,
+    "fase": "nuvens-4",
+    "titulo": "O Dirigível das Tempestades"
+   },
+   "para": {
+    "numero": 43,
+    "fase": "lago-7",
+    "titulo": "A Baía dos Gansos"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "nuvens-4",
+     "ponto": "fim da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "Em cima do dirigível. As nuvens pretas se abrem e aparece um arco-íris."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lago-7",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, os gansos",
+     "acao": "A baía. Uma fila de gansos passa voando baixo, um atrás do outro, buzinando."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "A tempestade acabou!",
+     "tomada": 1,
+     "clip": "transicao-42-43-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "E o dirigível é nosso! Vamos descer naquela baía.",
+     "tomada": 1,
+     "clip": "transicao-42-43-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Que buzina é essa?",
+     "tomada": 3,
+     "clip": "transicao-42-43-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Gansos! Eles voam em fila. Pule por cima!",
+     "tomada": 3,
+     "clip": "transicao-42-43-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-43-44",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 43,
+    "fase": "lago-7",
+    "titulo": "A Baía dos Gansos"
+   },
+   "para": {
+    "numero": 44,
+    "fase": "caverna-6",
+    "titulo": "A Gruta do Vaga-lume Gigante"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lago-7",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe",
+     "acao": "No alto do penhasco da baía, o herói guarda a engrenagem."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "caverna-6",
+     "ponto": "começo da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, corujas",
+     "acao": "Tudo preto. A luz do Bipe acende e mostra um pedacinho da gruta. Olhos de coruja se abrem no escuro."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Mais uma engrenagem! Só faltam quatro lugares.",
+     "tomada": 1,
+     "clip": "transicao-43-44-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "E o próximo?",
+     "tomada": 1,
+     "clip": "transicao-43-44-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "É escuro. Bem escuro...",
+     "tomada": 1,
+     "clip": "transicao-43-44-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Não estou vendo nada!",
+     "tomada": 3,
+     "clip": "transicao-43-44-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Eu ilumino. Shhh... as corujas acordam no escuro.",
+     "tomada": 3,
+     "clip": "transicao-43-44-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-44-45",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 44,
+    "fase": "caverna-6",
+    "titulo": "A Gruta do Vaga-lume Gigante"
+   },
+   "para": {
+    "numero": 45,
+    "fase": "floresta-7",
+    "titulo": "O Castelo da Noite"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "caverna-6",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "A gruta toda acesa. Pela saída do fundo se vê um castelo escuro."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "floresta-7",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, Grão-Capuz",
+     "acao": "O Castelo da Noite. Numa janela iluminada, uma sombra enorme de capuz pontudo."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "A gruta toda se acendeu!",
+     "tomada": 1,
+     "clip": "transicao-44-45-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "E lá no fundo tem um castelo. É a casa da Turma do Capuz.",
+     "tomada": 1,
+     "clip": "transicao-44-45-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "capuz",
+     "texto": "Quem ousa entrar no meu castelo?",
+     "tomada": 3,
+     "clip": "transicao-44-45-03-capuz",
+     "tom": "voz grossa, forçada"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "É o Grão-Capuz!",
+     "tomada": 3,
+     "clip": "transicao-44-45-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Coragem. Eu estou aqui!",
+     "tomada": 3,
+     "clip": "transicao-44-45-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-45-46",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 45,
+    "fase": "floresta-7",
+    "titulo": "O Castelo da Noite"
+   },
+   "para": {
+    "numero": 46,
+    "fase": "deserto-5",
+    "titulo": "A Fábrica do Deserto"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "floresta-7",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, o coelhinho",
+     "acao": "No castelo, o coelhinho entrega um mapa enrolado ao herói e abaixa as orelhas."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "deserto-5",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A Grande Fábrica no deserto: esteiras, serrinhas e chaminés soltando fumaça."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "capuz",
+     "texto": "Toma o mapa da fábrica. E desculpa pelas engrenagens!",
+     "tomada": 1,
+     "clip": "transicao-45-46-01-capuz"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Tudo bem, coelhinho!",
+     "tomada": 1,
+     "clip": "transicao-45-46-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "A Grande Fábrica do Rei Magma.",
+     "tomada": 3,
+     "clip": "transicao-45-46-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Vamos desligar tudo!",
+     "tomada": 3,
+     "clip": "transicao-45-46-04-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-46-47",
+   "tipo": "transicao",
+   "historia": "nave-do-bipe",
+   "de": {
+    "numero": 46,
+    "fase": "deserto-5",
+    "titulo": "A Fábrica do Deserto"
+   },
+   "para": {
+    "numero": 47,
+    "fase": "vulcao-4",
+    "titulo": "O Coração do Vulcão"
+   },
+   "segundos": 13,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "deserto-5",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, Ferrugem",
+     "acao": "A fábrica parada e em silêncio. O Ferrugem para na frente dos dois."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "vulcao-4",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, Ferrugem",
+     "acao": "A entrada do coração do vulcão, com um rio de lava. O chão treme."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "ferrugem",
+     "texto": "Eu conheço o caminho até o Rei Magma. Posso ir junto?",
+     "tomada": 1,
+     "clip": "transicao-46-47-01-ferrugem"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Pode, Ferrugem!",
+     "tomada": 1,
+     "clip": "transicao-46-47-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "magma",
+     "texto": "Vocês... desligaram... a minha fábrica!",
+     "tomada": 3,
+     "clip": "transicao-46-47-03-magma",
+     "tom": "voz que vem do fundo do vulcão"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Só falta um lugar.",
+     "tomada": 3,
+     "clip": "transicao-46-47-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "O último. Eu acredito em você!",
+     "tomada": 3,
+     "clip": "transicao-46-47-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-01-02",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 1,
+    "fase": "lua-1",
+    "titulo": "Primeiros Pulos"
+   },
+   "para": {
+    "numero": 2,
+    "fase": "marte-1",
+    "titulo": "Mochila a Jato"
+   },
+   "segundos": 10,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lua-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "Na Lua, o farol da nave acende."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "marte-1",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe, um latinha",
+     "acao": "O Planeta Vermelho. A porta da nave abre e um bicho de lata pula para fora e sai correndo."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "O farol da nave acendeu! Agora, combustível.",
+     "tomada": 1,
+     "clip": "transicao-espaco-01-02-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Ei! Alguma coisa pulou da nave!",
+     "tomada": 3,
+     "clip": "transicao-espaco-01-02-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Um latinha escondido! Ele veio junto!",
+     "tomada": 3,
+     "clip": "transicao-espaco-01-02-03-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-02-03",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 2,
+    "fase": "marte-1",
+    "titulo": "Mochila a Jato"
+   },
+   "para": {
+    "numero": 3,
+    "fase": "doces-1",
+    "titulo": "Gelatina Pula-Pula"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "marte-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "O herói fecha o tanque da nave e para, cheirando o ar."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "doces-1",
+     "ponto": "começo da fase",
+     "camera": "seguir",
+     "quem": "Herói, Bipe",
+     "acao": "O Planeta dos Doces. O herói pisa no chão de gelatina e quica."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Tanque cheio!",
+     "tomada": 1,
+     "clip": "transicao-espaco-02-03-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Ei... que cheiro bom é esse?",
+     "tomada": 1,
+     "clip": "transicao-espaco-02-03-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "O chão é de gelatina?!",
+     "tomada": 3,
+     "clip": "transicao-espaco-02-03-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "É! Mas não vale comer tudo: os doces são pra festa.",
+     "tomada": 3,
+     "clip": "transicao-espaco-02-03-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-03-04",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 3,
+    "fase": "doces-1",
+    "titulo": "Gelatina Pula-Pula"
+   },
+   "para": {
+    "numero": 4,
+    "fase": "lua-2",
+    "titulo": "Volta na Cratera"
+   },
+   "segundos": 14,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "doces-1",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "A nave cheia de doces. O farol dela pisca fraquinho."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lua-2",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "O outro lado da Lua, dentro de uma cratera enorme."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Primeira volta completa!",
+     "tomada": 1,
+     "clip": "transicao-espaco-03-04-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "A gente já chegou?",
+     "tomada": 1,
+     "clip": "transicao-espaco-03-04-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Ainda não. O farol está piscando fraquinho.",
+     "tomada": 1,
+     "clip": "transicao-espaco-03-04-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Que cratera enorme!",
+     "tomada": 3,
+     "clip": "transicao-espaco-03-04-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Os Três-Olhos mandaram recado: esperam a gente lá na frente!",
+     "tomada": 3,
+     "clip": "transicao-espaco-03-04-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-04-05",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 4,
+    "fase": "lua-2",
+    "titulo": "Volta na Cratera"
+   },
+   "para": {
+    "numero": 5,
+    "fase": "marte-2",
+    "titulo": "Volta no Cânion"
+   },
+   "segundos": 9,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lua-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "O farol da nave brilha forte."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "marte-2",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe, toupeiras",
+     "acao": "A beira de um cânion vermelho muito fundo. Lá embaixo, toupeiras correm de um latinha."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Farol forte de novo!",
+     "tomada": 1,
+     "clip": "transicao-espaco-04-05-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Que cânion fundo!",
+     "tomada": 3,
+     "clip": "transicao-espaco-04-05-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Voe com a mochila a jato. E ajude as toupeiras!",
+     "tomada": 3,
+     "clip": "transicao-espaco-04-05-03-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-05-06",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 5,
+    "fase": "marte-2",
+    "titulo": "Volta no Cânion"
+   },
+   "para": {
+    "numero": 6,
+    "fase": "doces-2",
+    "titulo": "Praça dos Pirulitos"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "marte-2",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, o latinha pequeno",
+     "acao": "O sapo de lata pequeno sobe na nave e senta na janela."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "doces-2",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe, um latinha",
+     "acao": "A Praça dos Pirulitos. Um latinha abraça um monte de doces."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "heroi",
+     "texto": "O latinha vem com a gente?",
+     "tomada": 1,
+     "clip": "transicao-espaco-05-06-01-heroi"
+    },
+    {
+     "ordem": 2,
+     "personagem": "bipe",
+     "texto": "Vem! Tem lugar pra todo mundo.",
+     "tomada": 1,
+     "clip": "transicao-espaco-05-06-02-bipe"
+    },
+    {
+     "ordem": 3,
+     "personagem": "heroi",
+     "texto": "Mais doces pra festa!",
+     "tomada": 3,
+     "clip": "transicao-espaco-05-06-03-heroi"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "Mas aquele ali quer tudo só pra ele. Guloso!",
+     "tomada": 3,
+     "clip": "transicao-espaco-05-06-04-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-06-07",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 6,
+    "fase": "doces-2",
+    "titulo": "Praça dos Pirulitos"
+   },
+   "para": {
+    "numero": 7,
+    "fase": "lua-3",
+    "titulo": "Escada de Meteoros"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "doces-2",
+     "ponto": "fim da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Da praça, a câmera vai até uma bolinha brilhante no céu, bem longe."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "lua-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "Na Lua, uma escada de meteoros sobe até sumir no céu."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Segunda volta completa!",
+     "tomada": 1,
+     "clip": "transicao-espaco-06-07-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Olha aquela bolinha lá longe!",
+     "tomada": 1,
+     "clip": "transicao-espaco-06-07-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "É o Planeta Parafuso! Falta só uma volta.",
+     "tomada": 1,
+     "clip": "transicao-espaco-06-07-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Uma escada de meteoros!",
+     "tomada": 3,
+     "clip": "transicao-espaco-06-07-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "Pule de pedra em pedra!",
+     "tomada": 3,
+     "clip": "transicao-espaco-06-07-05-bipe"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-07-08",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 7,
+    "fase": "lua-3",
+    "titulo": "Escada de Meteoros"
+   },
+   "para": {
+    "numero": 8,
+    "fase": "marte-3",
+    "titulo": "Serra Vermelha"
+   },
+   "segundos": 11,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "lua-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "O farol da nave, no máximo, ilumina a Lua toda."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "marte-3",
+     "ponto": "começo da fase",
+     "camera": "geral",
+     "quem": "Herói, Bipe",
+     "acao": "A Serra Vermelha, o ponto mais alto do Planeta Vermelho."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Farol no máximo!",
+     "tomada": 1,
+     "clip": "transicao-espaco-07-08-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "Dá pra ver de longe?",
+     "tomada": 1,
+     "clip": "transicao-espaco-07-08-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "Dá pra ver lá de casa!",
+     "tomada": 1,
+     "clip": "transicao-espaco-07-08-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "bipe",
+     "texto": "A Serra Vermelha. O último combustível.",
+     "tomada": 3,
+     "clip": "transicao-espaco-07-08-04-bipe"
+    },
+    {
+     "ordem": 5,
+     "personagem": "heroi",
+     "texto": "Estamos quase lá, Bipe!",
+     "tomada": 3,
+     "clip": "transicao-espaco-07-08-05-heroi"
+    }
+   ]
+  },
+  {
+   "id": "transicao-espaco-08-09",
+   "tipo": "transicao",
+   "historia": "espaco",
+   "de": {
+    "numero": 8,
+    "fase": "marte-3",
+    "titulo": "Serra Vermelha"
+   },
+   "para": {
+    "numero": 9,
+    "fase": "doces-3",
+    "titulo": "Torre de Bolo"
+   },
+   "segundos": 12,
+   "tomadas": [
+    {
+     "ordem": 1,
+     "lugar": "marte-3",
+     "ponto": "fim da fase",
+     "camera": "perto",
+     "quem": "Herói, Bipe, a nave",
+     "acao": "O tanque da nave transborda uma faísca."
+    },
+    {
+     "ordem": 2,
+     "lugar": "mapa",
+     "ponto": "mapa",
+     "camera": "mapa",
+     "quem": "A nave",
+     "acao": "No mapa do jogo, a nave dá um pulo do ponto desta fase até o ponto da próxima."
+    },
+    {
+     "ordem": 3,
+     "lugar": "doces-3",
+     "ponto": "começo da fase",
+     "camera": "aponta",
+     "quem": "Herói, Bipe",
+     "acao": "A câmera sobe por uma torre de bolo, andar por andar, até a cereja."
+    }
+   ],
+   "falas": [
+    {
+     "ordem": 1,
+     "personagem": "bipe",
+     "texto": "Tanque cheinho até a tampa!",
+     "tomada": 1,
+     "clip": "transicao-espaco-08-09-01-bipe"
+    },
+    {
+     "ordem": 2,
+     "personagem": "heroi",
+     "texto": "O que falta?",
+     "tomada": 1,
+     "clip": "transicao-espaco-08-09-02-heroi"
+    },
+    {
+     "ordem": 3,
+     "personagem": "bipe",
+     "texto": "O mais importante: o bolo da festa!",
+     "tomada": 1,
+     "clip": "transicao-espaco-08-09-03-bipe"
+    },
+    {
+     "ordem": 4,
+     "personagem": "heroi",
+     "texto": "Uma torre... de bolo?!",
+     "tomada": 3,
+     "clip": "transicao-espaco-08-09-04-heroi"
+    },
+    {
+     "ordem": 5,
+     "personagem": "bipe",
+     "texto": "É a última parada. Capricha, parceiro!",
+     "tomada": 3,
+     "clip": "transicao-espaco-08-09-05-bipe"
+    }
+   ]
+  }
+ ]
+}
