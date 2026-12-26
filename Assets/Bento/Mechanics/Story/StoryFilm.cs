@@ -83,6 +83,8 @@ namespace Bento.Mechanics
         public bool BipeTalking => Playing && _talk != null && _talk.BipeTalking;
         /// <summary>Quem fala agora (Narration.Bipe, Narration.Hero...), ou null.</summary>
         public string Speaker => Playing ? _talk?.Speaker : null;
+        /// <summary>O áudio da fala de agora (nome do clip), ou null (para quem monta o vídeo do filme).</summary>
+        public string SpeakingClip => Playing ? _talk?.Current?.Line?.clip : null;
         /// <summary>Segundos de filme já vistos.</summary>
         public float Elapsed => _clock.Time;
         /// <summary>Tamanho do filme em segundos (sem a volta).</summary>
