@@ -39,7 +39,7 @@ namespace Bento.Tests
             var screen = TitleScreen.Create(_game, _store, _root.transform);
             yield return null;
             Assert.IsTrue(screen.Stage.gameObject.activeSelf);
-            Assert.IsNotNull(screen.Stage.Texture);
+            Assert.IsNull(screen.Stage.Camera.targetTexture, "o palco desenha direto na tela (cartão 117)");
             screen.Hide();
             Assert.IsFalse(screen.Stage.gameObject.activeSelf);
             screen.Show();

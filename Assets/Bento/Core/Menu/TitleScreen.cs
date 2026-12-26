@@ -165,6 +165,13 @@ namespace Bento.Core
             _canvas.gameObject.SetActive(true);
             _stage.gameObject.SetActive(true);
             _stage.PlayIntro();
+            _backdrop.color = Color.clear;
+            if (DebugCapture.On)
+            {
+                DebugCapture.Info("título na tela " + DebugCapture.CameraLine("palco", _stage.Camera) + " | " + DebugCapture.CameraLine("jogo", _game.Camera?.Camera));
+                DebugCapture.BootShot("título na tela");
+                DebugCapture.BootShot("título +1 s", 1f);
+            }
             _playTime = 0f;
             _playClock.Restart();
             Fade(0f);
@@ -195,6 +202,7 @@ namespace Bento.Core
         public void SetCovered(bool covered)
         {
             if (_stage != null && _canvas.gameObject.activeSelf) _stage.gameObject.SetActive(!covered);
+            if (_stage != null && _backdrop != null) _backdrop.color = covered ? _stage.Backdrop : Color.clear;
         }
 
         /// <summary>
@@ -326,7 +334,9 @@ namespace Bento.Core
 
             // O palco fica fora do canvas (o canvas mexe na escala dos filhos); a tela mostra a foto dele.
             _stage = TitleStage.Create(transform.parent, ProfileColors);
-            _backdrop = UiKit.Backdrop("Stage", transform, _stage.Texture);
+            // O palco desenha direto na tela, atrás desta tela (cartão 117): o fundo fica transparente e só segura o toque.
+            // Com o palco desligado (loja por cima), vira a cor do céu dele, para nada do jogo aparecer por trás.
+            _backdrop = UiKit.Backdrop("Stage", transform, null);
             _backdrop.raycastTarget = true;   // toque fora dos botões não passa para o jogo
             _safe = MenuKit.SafeArea("Safe", transform);
 
@@ -574,7 +584,8 @@ namespace Bento.Core
         // Os botões dos pedestais seguem o palco (a câmera dele vai e vem); o de jogar chega quicando e pulsa.
         private void Follow()
         {
-            if (_backdrop.texture != _stage.Texture) _backdrop.texture = _stage.Texture;
+            var backdrop = _stage.gameObject.activeInHierarchy ? Color.clear : _stage.Backdrop;
+            if (_backdrop.color != backdrop) _backdrop.color = backdrop;
             var area = (RectTransform)transform;
             for (var i = 0; i < ProfileCount; i++)
                 _hit[i].anchoredPosition = MenuKit.ViewportToLocal(area, _stage.PedestalViewport(i));

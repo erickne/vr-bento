@@ -85,6 +85,8 @@ namespace Bento.Core
             progress.hasRespawn = false;
             // As falas da jornada nova tocam de novo.
             progress.heard = Array.Empty<string>();
+            // As cenas de história também: as vistas na ordem antiga eram puladas para sempre (cartão 117).
+            progress.seen = Array.Empty<string>();
             progress.journey = Current;
         }
     }

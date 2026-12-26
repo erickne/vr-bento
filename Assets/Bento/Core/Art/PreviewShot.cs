@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Bento.Core
 {
     /// <summary>
-    /// Caminho único das fotos de robô, bicho e item (palco do título, guarda-roupa, álbum): textura do tamanho do que aparece
+    /// Caminho único das fotos de robô, bicho e item (guarda-roupa, álbum, lojinha; o palco do título desenha na tela): textura do tamanho do que aparece
     /// na tela, serrilhado 4x, profundidade de 24 bits e contorno com a espessura do jogo. Antes cada tela criava a sua
     /// textura pequena, sem serrilhado e com 16 bits de profundidade, e o contorno (que mede pixels da textura) ficava
     /// fino demais ou se desmanchava em rabiscos.
@@ -21,7 +21,14 @@ namespace Bento.Core
         /// <summary>Contorno mínimo de uma foto pequena, em pixels da textura: abaixo disso ele vira pontilhado.</summary>
         public const float MinOutlinePx = 1.7f;
 
+        /// <summary>Lado máximo de uma foto supersampleada (px): acima disso fica no tamanho pedido.</summary>
+        public const int MaxSuperSide = 2048;
+        // Marca no nome da textura feita no dobro do tamanho (sem serrilhado no aparelho): o contorno dobra junto.
+        private const string SuperSuffix = "@2x";
+
         private static readonly int OutlinePxId = Shader.PropertyToID("_VrOutlinePx");
+        // Diagnóstico: cada nome de foto é anotado uma vez no info.txt (só com o DebugCapture ligado).
+        private static readonly System.Collections.Generic.HashSet<string> Logged = new System.Collections.Generic.HashSet<string>();
 
         /// <summary>Amostras de serrilhado em uso: 4x (2x no nível Off), cortadas no que o aparelho aguenta.</summary>
         public static int Msaa(int width, int height, int samples = 0)
@@ -43,19 +50,29 @@ namespace Bento.Core
             return Mathf.Clamp(Mathf.CeilToInt(uiPx * scale), min, max);
         }
 
-        /// <summary>Uma textura de foto: cor sRGB, 24 bits de profundidade, serrilhado, filtro suave.</summary>
+        /// <summary>
+        /// Uma textura de foto: cor sRGB, 24 bits de profundidade, serrilhado, filtro suave. O serrilhado de textura (MSAA)
+        /// o Unity resolve sozinho no Metal ao mostrar; se o aparelho não tiver nenhum, a foto sai no dobro do tamanho e o
+        /// RawImage a reduz com filtro suave (supersample 2x), e o contorno dobra junto (Render).
+        /// </summary>
         public static RenderTexture Create(string name, int width, int height, int samples = 0)
         {
             width = Mathf.Max(width, 16); height = Mathf.Max(height, 16);
+            var msaa = Msaa(width, height, samples);
+            var super = msaa < 2 && width * 2 <= MaxSuperSide && height * 2 <= MaxSuperSide;
+            if (super) { width *= 2; height *= 2; }
             var rt = new RenderTexture(width, height, DepthBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
-                name = name,
-                antiAliasing = Msaa(width, height, samples),
+                name = super ? name + SuperSuffix : name,
+                antiAliasing = msaa,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 useMipMap = false,
             };
             rt.Create();
+            if (DebugCapture.On && Logged.Add(name.Split('_')[0]))
+                DebugCapture.Info("foto " + rt.name + " " + rt.width + "x" + rt.height + " aa=" + rt.antiAliasing + " supersample=" + super
+                                  + " grafico=" + Grafico.Tier + " tela=" + Screen.width + "x" + Screen.height);
             return rt;
         }
 
@@ -87,6 +104,7 @@ namespace Bento.Core
         public static void Render(Camera cam, RenderTexture rt, float outlinePx)
         {
             cam.targetTexture = rt;
+            if (rt != null && rt.name.EndsWith(SuperSuffix)) outlinePx *= 2f;
             Shader.SetGlobalFloat(OutlinePxId, outlinePx);
             cam.Render();
             Shader.SetGlobalFloat(OutlinePxId, 0f);   // zero = o shader volta a medir o contorno pela altura da tela

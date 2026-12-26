@@ -25,10 +25,10 @@ namespace Bento.Core
         private const float SwaySeconds = 9f;
         private const float IdleYawDegrees = 14f;          // o robô parado vira um pouco para cada lado
         private const float IdleSeconds = 5f;              // um vai e volta            // um vai e volta
-        /// <summary>Largura máxima da textura, em pixels (o iPad não precisa de mais para o fundo).</summary>
-        private const int TitleSamples = 2;             // serrilhado do palco: 2x em tela quase cheia custa menos que 4x e some a escada
-        private const int MaxTextureWidthOff = 1024;    // px: o nível Off fica barato, mas sem escada
-        private const int MaxTextureWidth = 1600;        // px: a tela do iPad passa disso; 2x em 1600x1200 ≈ 38 MB; 4x em 1920x1440 eram ≈ 100 MB
+        // Cartão 117: o palco desenha direto na tela, como o jogo (sem textura no meio). Antes ia para uma textura de no
+        // máximo 1600 px esticada para os 2360 px do iPad: cada degrau e cada contorno ficavam 1,5x maiores e borrados.
+        /// <summary>Ordem da câmera do palco: depois da câmera do jogo (0), que ele cobre inteira com a cor de fundo.</summary>
+        public const float CameraDepth = 20f;
 
         // --- pedestais ---
         private const float PedestalGapM = 2.5f;
@@ -118,7 +118,6 @@ namespace Bento.Core
         private bool _sceneRich;
         private Pedestal[] _pedestals;
         private Camera _camera;
-        private RenderTexture _texture;
         private Transform _starRing;
         private Transform _waveArm;
         private float _time;
@@ -127,8 +126,8 @@ namespace Bento.Core
         private readonly IntroClock _introClock = new IntroClock();
         private bool _introLogged;
 
-        /// <summary>A foto do palco, para a tela de título mostrar de fundo.</summary>
-        public RenderTexture Texture => _texture;
+        /// <summary>Cor do céu do palco: o fundo da tela de título quando o palco sai do ar (loja por cima).</summary>
+        public Color Backdrop => _camera != null ? _camera.backgroundColor : Color.black;
         /// <summary>Câmera do palco.</summary>
         public Camera Camera => _camera;
         /// <summary>Perfil iluminado agora.</summary>
@@ -443,9 +442,13 @@ namespace Bento.Core
             _camera.farClipPlane = FarClip;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = theme.Fog;
-            _camera.depth = -10f;
-            EnsureTexture();
+            // Direto na tela, como a câmera do jogo: mesmo serrilhado (QualitySettings) e o contorno medido na tela de verdade.
+            _camera.depth = CameraDepth;
+            _camera.allowHDR = false;
+            _camera.allowMSAA = true;
+            _camera.targetTexture = null;
             PlaceCamera();
+            if (DebugCapture.On) DebugCapture.Info(DebugCapture.CameraLine("palco", _camera));
         }
 
         private void BuildSky(LevelTheme theme)
@@ -699,28 +702,6 @@ namespace Bento.Core
         private void AddPop(Transform t, float delay) =>
             _pops.Add(new Pop { T = t, Scale = t.localScale, Delay = delay });
 
-        // A foto do palco tem o tamanho da tela (nunca maior: seria memória à toa), com serrilhado 4x e 24 bits de profundidade.
-        // Antes: no máximo 1280 de largura, esticada na tela, só 2x de serrilhado.
-        private void EnsureTexture()
-        {
-            int sw = Mathf.Max(Screen.width, 16), sh = Mathf.Max(Screen.height, 16);
-            var w = Mathf.Min(sw, Grafico.Tier == Grafico.Level.Off ? MaxTextureWidthOff : MaxTextureWidth);
-            var h = Mathf.Max(1, Mathf.RoundToInt(w * (float)sh / sw));
-            if (_texture != null && _texture.width == w && _texture.height == h) return;
-            ReleaseTexture();
-            _texture = PreviewShot.Create("TitleStage", w, h, Grafico.Tier == Grafico.Level.Off ? 2 : TitleSamples);
-            _camera.targetTexture = _texture;
-            _camera.aspect = (float)w / h;
-        }
-
-        // Sai do palco, solta a foto (uns 100 MB num iPad): só vive com o título na tela.
-        private void ReleaseTexture()
-        {
-            if (_camera != null) _camera.targetTexture = null;
-            PreviewShot.Release(_texture);
-            _texture = null;
-        }
-
         private void PlaceCamera()
         {
             var a = _time * Mathf.PI * 2f / SwaySeconds;
@@ -730,11 +711,10 @@ namespace Bento.Core
             _camera.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(LookAt) - eye);
         }
 
-        private void OnDisable() => ReleaseTexture();
-
         private void OnEnable()
         {
-            if (_camera != null) EnsureTexture();
+            // A tela pode ter mudado de tamanho com o palco desligado: o aspecto volta a seguir a tela.
+            if (_camera != null) _camera.ResetAspect();
             if (_flora != null) Objetos.SetFlag(_sceneRich ? Grafico.Tier : Grafico.Level.Off);
         }
 
@@ -742,7 +722,6 @@ namespace Bento.Core
         {
             var dt = Time.unscaledDeltaTime;
             _time += dt;
-            EnsureTexture();
             PlaceCamera();
             if (_sceneTier != Grafico.Tier || _sceneRich != Rich) Restyle();
             UpdateIntro(dt);
@@ -776,8 +755,18 @@ namespace Bento.Core
                 _introLogged = true;
                 Debug.Log("BentoAbertura: entrada do título começou no quadro " + Time.frameCount
                     + " aos " + Time.realtimeSinceStartup.ToString("0.00") + " s");
+                if (DebugCapture.On)
+                {
+                    DebugCapture.Info("abertura: entrada do título começou (relógio da entrada em 0) " + DebugCapture.CameraLine("palco", _camera));
+                    DebugCapture.Info(DebugCapture.DeviceLine());
+                    DebugCapture.BootShot("entrada do título, primeiro quadro contado");
+                    DebugCapture.BootShot("entrada do título +1 s", 1f);
+                    DebugCapture.BootShot("entrada do título +2 s", 2f);
+                    DebugCapture.BootShot("entrada do título +4 s", 4f);
+                }
             }
             _introTime += step;
+            if (!Intro && DebugCapture.On) DebugCapture.Info("abertura: entrada do título acabou (" + IntroSeconds.ToString("0.0") + " s de relógio)");
             foreach (var pop in _pops)
                 if (pop.T != null) pop.T.localScale = pop.Scale * MenuKit.BackOut((_introTime - pop.Delay) / PopSeconds);
         }
@@ -844,7 +833,6 @@ namespace Bento.Core
         {
             Camera.onPreCull -= BeforeRender;
             Camera.onPostRender -= AfterRender;
-            ReleaseTexture();
         }
     }
 }
