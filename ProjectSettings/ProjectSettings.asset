@@ -17,8 +17,8 @@ PlayerSettings:
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.12156863, g: 0.12156863, b: 0.1254902, a: 1}
-  m_ShowUnitySplashScreen: 1
-  m_ShowUnitySplashLogo: 1
+  m_ShowUnitySplashScreen: 0
+  m_ShowUnitySplashLogo: 0
   m_SplashScreenOverlayOpacity: 1
   m_SplashScreenAnimation: 1
   m_SplashScreenLogoStyle: 1
@@ -220,7 +220,7 @@ PlayerSettings:
   tvOSTopShelfImageLayers2x: []
   tvOSTopShelfImageWideLayers: []
   tvOSTopShelfImageWideLayers2x: []
-  iOSLaunchScreenType: 1
+  iOSLaunchScreenType: 3
   iOSLaunchScreenPortrait: {fileID: 0}
   iOSLaunchScreenLandscape: {fileID: 2800000, guid: 7a2e4c9b1d6f48a3b5c0e8d1f2a63b97, type: 3}
   iOSLaunchScreenBackgroundColor:
@@ -228,15 +228,15 @@ PlayerSettings:
     rgba: 4292921228
   iOSLaunchScreenFillPct: 100
   iOSLaunchScreenSize: 100
-  iOSLaunchScreeniPadType: 1
+  iOSLaunchScreeniPadType: 3
   iOSLaunchScreeniPadImage: {fileID: 2800000, guid: 3c8d1f5e7a2b49d6b0e1f3a5c7d92e84, type: 3}
   iOSLaunchScreeniPadBackgroundColor:
     serializedVersion: 2
     rgba: 4292921228
   iOSLaunchScreeniPadFillPct: 100
   iOSLaunchScreeniPadSize: 100
-  iOSLaunchScreenCustomStoryboardPath: 
-  iOSLaunchScreeniPadCustomStoryboardPath: 
+  iOSLaunchScreenCustomStoryboardPath: Assets/Bento/Branding/LaunchScreen.storyboard
+  iOSLaunchScreeniPadCustomStoryboardPath: Assets/Bento/Branding/LaunchScreen.storyboard
   iOSDeviceRequirements: []
   iOSURLSchemes: []
   macOSURLSchemes: []

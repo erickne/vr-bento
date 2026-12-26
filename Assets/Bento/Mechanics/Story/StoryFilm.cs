@@ -163,6 +163,11 @@ namespace Bento.Mechanics
             _holdEnd = holdEnd;
             _holding = false;
             _wall = 0f;
+            ClearBackdrop = true;   // fundo livre é a regra; roteiro que quiser a câmera exata põe false
+            _backYaw = _backTarget = 0f;
+            _backNextAt = 0f;
+            _fg = null;
+            _burstOne = _burstTwo = false;
             _talk.Load(story, film.lines, script.Shots, ClipLoader);
             _starts = new float[script.Shots + 1];
             for (var i = 0; i < script.Shots; i++)
@@ -294,6 +299,7 @@ namespace Bento.Mechanics
                 if (_shot < 0) { try { Cut(0); _script.Tick(0, 0f, 0f); } catch (Exception e) { Broke("primeiro quadro", e); End(); } }
                 return;
             }
+            BurstShots();
             if (pressed) Skip();
             if (_returning || _holding) return;
             if (_clock.Time > _duration + OverrunS) { Broke("passou do tempo", null); End(); return; }
@@ -505,6 +511,17 @@ namespace Bento.Mechanics
             done?.Invoke();
         }
 
+        private const float BurstAtS = 3f, BurstLaterAtS = 9f;   // s de filme: duas rajadas de 10 quadros seguidos (só com o diagnóstico do aparelho ligado)
+        private const int BurstFrames = 10;
+        private bool _burstOne, _burstTwo;
+
+        private void BurstShots()
+        {
+            if (!DebugCapture.On) return;
+            if (!_burstOne && _clock.Time >= BurstAtS) { _burstOne = true; DebugCapture.Burst(Id + " " + BurstAtS.ToString("0") + " s", BurstFrames); }
+            if (!_burstTwo && _clock.Time >= BurstLaterAtS) { _burstTwo = true; DebugCapture.Burst(Id + " " + BurstLaterAtS.ToString("0") + " s", BurstFrames); }
+        }
+
         private void OnDestroy()
         {
             if (_fogKept) Shader.SetGlobalVector(FogRangeId, _keptFog);
@@ -516,7 +533,89 @@ namespace Bento.Mechanics
         public void Aim(Vector3 subject, Vector3 want, Vector3 look, bool solid = true)
         {
             _subject = subject;
+            if (ClearBackdrop) want = TurnFromWall(subject, want, solid);
+            want = PushFromForeground(subject, want);
             _pose = CutsceneCamera.Aim(Clear(subject, want, solid), look);
+        }
+
+        /// <summary>Regra geral de enquadramento (ligada por padrão): a lente gira em volta do assunto até o fundo atrás dele ser longe (sem paredão) e nenhuma peça da fase fica colada nela.</summary>
+        public bool ClearBackdrop = true;
+        private const float BackdropOkM = 16f, BackdropMaxYawDeg = 45f, BackdropStepDeg = 9f, BackdropLookM = 40f, BackdropYawCostM = 0.15f;
+        private const float BackdropKeepCostM = 0.08f, BackdropEveryS = 0.25f, BackdropTurnDegPerS = 90f;   // histerese, quanto se espera para medir de novo, giro máximo
+        private const float ForegroundMinM = 3.2f, ForegroundSubjectM = 2.5f, ForegroundPushM = 6f;       // peça mais perto que isto da lente é empurrada para longe, salvo se é do assunto
+        private float _backYaw, _backTarget, _backNextAt;
+        private List<Transform> _fg;
+
+        // Gira want em volta do assunto (pouco, para o rosto de frente continuar à vista). Mede a cada BackdropEveryS e gira devagar: sem corte nem tremor.
+        private Vector3 TurnFromWall(Vector3 subject, Vector3 want, bool solid)
+        {
+            var offset = want - subject;
+            var now = UnityEngine.Time.unscaledTime;
+            if (now >= _backNextAt)
+            {
+                _backNextAt = now + BackdropEveryS;
+                _backTarget = BestBackdropYaw(subject, offset, solid);
+            }
+            _backYaw = Mathf.MoveTowards(_backYaw, _backTarget, BackdropTurnDegPerS * UnityEngine.Time.unscaledDeltaTime);
+            return subject + Quaternion.Euler(0f, _backYaw, 0f) * offset;
+        }
+
+        private float BestBackdropYaw(Vector3 subject, Vector3 offset, bool solid)
+        {
+            var from = subject + Vector3.up * 1.2f;
+            var best = _backYaw;
+            var bestScore = float.MinValue;
+            for (var step = 0; step <= Mathf.RoundToInt(BackdropMaxYawDeg / BackdropStepDeg); step++)
+            {
+                foreach (var sign in step == 0 ? new[] { 1f } : new[] { 1f, -1f })
+                {
+                    var yaw = step * BackdropStepDeg * sign;
+                    var cand = subject + Quaternion.Euler(0f, yaw, 0f) * offset;
+                    // A lente que o desvio de parede puxaria para perto demais não serve (o quadro mudaria de tamanho).
+                    if ((Clear(subject, cand, solid) - subject).magnitude < offset.magnitude * 0.8f) continue;
+                    var view = FilmKit.Flat(subject - cand, Vector3.forward);
+                    var back = Reach(from, view, BackdropLookM);
+                    var score = Mathf.Min(back, BackdropOkM) - Mathf.Abs(yaw) * BackdropYawCostM - Mathf.Abs(yaw - _backYaw) * BackdropKeepCostM;
+                    if (score > bestScore) { bestScore = score; best = yaw; }
+                }
+            }
+            return best;
+        }
+
+        private static Vector3 PushFrom(Transform f, Vector3 subject, Vector3 want)
+        {
+            if (f == null || !f.gameObject.activeInHierarchy) return want;
+            var c = f.position + Vector3.up * 0.8f;
+            if (FilmKit.Flat(c - subject, Vector3.zero).magnitude < ForegroundSubjectM) return want;
+            var away = FilmKit.Flat(want - c, Vector3.zero);
+            var d = away.magnitude;
+            if (d >= ForegroundMinM) return want;
+            away = d > 0.01f ? away / d : FilmKit.Flat(want - subject, Vector3.forward).normalized;
+            return want + away * Mathf.Min(ForegroundPushM, ForegroundMinM - d);
+        }
+
+        // Peças da fase (bichos, vilões) coladas na lente tampam o quadro: empurra a lente para longe delas, menos das do próprio assunto.
+        private Vector3 PushFromForeground(Vector3 subject, Vector3 want)
+        {
+            if (_fg == null)
+            {
+                _fg = new List<Transform>();
+                if (_game.LevelRoot != null)
+                    foreach (var m in _game.LevelRoot.GetComponentsInChildren<MechanicBehaviour>()) if (m != null && !Ours(m.transform)) _fg.Add(m.transform);
+            }
+            for (var pass = 0; pass < 2; pass++)
+            {
+                foreach (var f in _fg) want = PushFrom(f, subject, want);
+                // O elenco e os adereços do próprio filme (um alien na frente da lente) contam do mesmo jeito.
+                if (_root != null)
+                    for (var i = 0; i < _root.childCount; i++)
+                    {
+                        var child = _root.GetChild(i);
+                        if (_rocket != null && child.IsChildOf(_rocket.transform)) continue;
+                        want = PushFrom(child, subject, want);
+                    }
+            }
+            return want;
         }
 
         /// <summary>Põe a câmera exatamente (sem desviar de parede).</summary>
@@ -731,13 +830,19 @@ namespace Bento.Mechanics
             return best;
         }
 
-        private bool Ignored(Collider c, bool solidRocket = false)
+        // Do filme: a criança, o Bipe e o elenco (não contam como obstáculo nem como peça em primeiro plano).
+        private bool Ours(Transform t)
         {
-            var t = c.transform;
             var body = _game.Player?.Body;
             if (body != null && t.IsChildOf(body)) return true;
             if (_bipe != null && t.IsChildOf(_bipe.transform)) return true;
-            if (_root != null && t.IsChildOf(_root)) return true;
+            return _root != null && t.IsChildOf(_root);
+        }
+
+        private bool Ignored(Collider c, bool solidRocket = false)
+        {
+            var t = c.transform;
+            if (Ours(t)) return true;
             return !solidRocket && _rocket != null && t.IsChildOf(_rocket.transform);
         }
 

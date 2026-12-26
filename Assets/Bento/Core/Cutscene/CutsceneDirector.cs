@@ -29,7 +29,9 @@ namespace Bento.Core
         private const float EstablishSeconds = 2.5f;     // cena com falantes: a primeira tomada do autor abre a cena antes da primeira fala
         private const float ClosingSeconds = 1.8f;        // e a última fecha depois da última fala
         private const float SpeakMinM = 2.4f, SpeakMaxM = 7f, SpeakPerHeight = 3f;   // close de quem fala: distância pela altura dele
-        private const float SpeakYawDeg = 18f, SpeakUpPerHeight = 0.55f;               // um pouco de lado e de cima, de frente: o chão aparece e o paredão sai do fundo
+        private const float SpeakBackOkM = 14f, SpeakBackLookM = 40f, SpeakTurnMaxDeg = 48f, SpeakTurnStepDeg = 12f, SpeakTurnCostM = 0.12f;   // fundo livre atrás do falante; quanto a lente pode girar
+        private const float StageStepDeg = 30f, StageGroundUpM = 2f, StageGroundDownM = 6f, StageGroundTolM = 2f, StageBackM = 10f;   // palco livre: passo do giro, sonda do chão e fundo livre atrás dos atores
+        private const float SpeakYawDeg = 18f, SpeakUpPerHeight = 0.85f;               // um pouco de lado e de cima, de frente: o chão aparece e o paredão sai do fundo
         private const float LineGapSeconds = 0.6f;        // pausa entre uma fala e a próxima (fala devagar, sem atropelar)
         private const float VoiceTailSeconds = 0.8f;      // respiro depois da fala antes de acabar
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
@@ -615,6 +617,7 @@ namespace Bento.Core
             _sceneForward = def.shots.Length > 0 && Resolve(def.shots[0].target, out var p, out _)
                 ? CutsceneCamera.SceneForward(_hero, _heroForward, p)
                 : CutsceneCamera.SceneForward(_hero, _heroForward, _hero);
+            if (def.stageFree) _sceneForward = FreeStage(def, _sceneForward);
             _acts = new Act[def.actions.Length];
 
             var cam = _game.Camera?.Camera;
@@ -1395,9 +1398,35 @@ namespace Bento.Core
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
             // O corpo inteiro e um pouco de chão: a câmera sobe e olha para o meio dele, de frente.
             var dist = Mathf.Clamp(Mathf.Max(height, halfWidth * 2f) * SpeakPerHeight, SpeakMinM, SpeakMaxM);
-            var pos = center + Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward * dist + Vector3.up * (height * SpeakUpPerHeight);
+            var pos = center + SpeakTurn(center, forward, dist, halfWidth) * dist + Vector3.up * (height * SpeakUpPerHeight);
             focus = center;
             return CutsceneCamera.Aim(pos, center - Vector3.up * (height * 0.1f));
+        }
+
+        // De frente para o falante, a lente gira pouco (o rosto segue à vista) até o fundo atrás dele ser longe: sem paredão.
+        private static Vector3 SpeakTurn(Vector3 center, Vector3 forward, float dist, float halfWidth)
+        {
+            var best = Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward;
+            var bestScore = float.MinValue;
+            var from = center + Vector3.up * 1.2f;
+            var steps = Mathf.RoundToInt(SpeakTurnMaxDeg / SpeakTurnStepDeg);
+            for (var i = 0; i <= steps; i++)
+            {
+                for (var k = 0; k < (i == 0 ? 1 : 2); k++)
+                {
+                    var yaw = SpeakYawDeg + i * SpeakTurnStepDeg * (k == 0 ? 1f : -1f);
+                    var dir = Quaternion.Euler(0f, yaw, 0f) * forward;
+                    var start = from + dir * (halfWidth + 0.2f);
+                    // A lente tem de caber: sem obstáculo entre o falante e ela.
+                    if (Physics.Raycast(start, dir, dist - halfWidth, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    var back = SpeakBackLookM;
+                    if (Physics.Raycast(from - dir * (halfWidth + 0.2f), -dir, out var hit, SpeakBackLookM, ~0, QueryTriggerInteraction.Ignore)) back = hit.distance;
+                    if (back >= SpeakBackOkM) return dir;
+                    var score = back - i * SpeakTurnStepDeg * SpeakTurnCostM;
+                    if (score > bestScore) { bestScore = score; best = dir; }
+                }
+            }
+            return best;
         }
 
         // ---------- câmera "autor": exatamente como antes do cartão 108 ----------
@@ -1698,6 +1727,43 @@ namespace Bento.Core
                 if (d >= bestD) continue;
                 best = go.transform;
                 bestD = d;
+            }
+            return best;
+        }
+
+        // Gira o quadro dos deslocamentos até todos os pontos onde os atores nascem terem chão firme, caminho livre até a
+        // criança e fundo longe atrás deles (a câmera vê o fundo por cima deles); o menor giro que servir.
+        private Vector3 FreeStage(CutsceneDef def, Vector3 forward)
+        {
+            var spots = new List<Vector3>();
+            foreach (var a in def.actions)
+                if (a != null && a.act == Cutscene.ActSpawn && (string.IsNullOrEmpty(a.target) || a.target == "hero")) spots.Add(a.offset);
+            if (spots.Count == 0) return forward;
+            var best = forward;
+            var bestScore = -1;
+            var steps = Mathf.RoundToInt(180f / StageStepDeg);
+            for (var i = 0; i <= steps; i++)
+            {
+                for (var k = 0; k < (i == 0 || i == steps ? 1 : 2); k++)
+                {
+                    var dir = Quaternion.Euler(0f, i * StageStepDeg * (k == 0 ? 1f : -1f), 0f) * forward;
+                    var ok = 0;
+                    foreach (var o in spots)
+                    {
+                        var p = _hero + Offset(o, dir);
+                        var away = p - _hero; away.y = 0f;
+                        if (away.sqrMagnitude < 0.01f) { ok++; continue; }
+                        away.Normalize();
+                        var eye = _hero + Vector3.up;
+                        var floorOk = Physics.Raycast(p + Vector3.up * StageGroundUpM, Vector3.down, out var floor, StageGroundUpM + StageGroundDownM, ~0, QueryTriggerInteraction.Ignore)
+                            && Mathf.Abs(floor.point.y - _hero.y) <= StageGroundTolM;
+                        var pathOk = !Physics.Linecast(eye, p + Vector3.up, ~0, QueryTriggerInteraction.Ignore);
+                        var backOk = !Physics.Raycast(p + Vector3.up, away, StageBackM, ~0, QueryTriggerInteraction.Ignore);
+                        if (floorOk && pathOk && backOk) ok++;
+                    }
+                    if (ok == spots.Count) return dir;
+                    if (ok > bestScore) { bestScore = ok; best = dir; }
+                }
             }
             return best;
         }

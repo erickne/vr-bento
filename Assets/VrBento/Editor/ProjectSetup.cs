@@ -28,17 +28,23 @@ namespace VrBento.EditorTools
         private const string XrSettingsPath = "Assets/XR/XRGeneralSettingsPerBuildTarget.asset";
         private const string CardboardLoader = "Google.XR.Cardboard.XRLoader";
 
-        // Launch screen do iOS (a do Unity, com imagem e cor de fundo); a logo do Unity continua como está.
+        /// <summary>Tela de lançamento do iOS: um storyboard só com cor lisa (sem imagem nem faixas).</summary>
+        public const string LaunchStoryboardPath = "Assets/Bento/Branding/LaunchScreen.storyboard";
+
+        // Sem tela da Unity e sem imagem de abertura: o iOS pede uma tela de lançamento, então fica uma cor lisa em tela cheia (iPad e iPhone).
         private static void ConfigureLaunchScreen()
         {
-            var pad = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashIpadPath);
-            var phone = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashPhonePath);
-            if (pad == null || phone == null) return;
-            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
-            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
-            PlayerSettings.iOS.SetLaunchScreenImage(phone, iOSLaunchScreenImageType.iPhoneLandscapeImage);
-            PlayerSettings.iOS.SetLaunchScreenImage(pad, iOSLaunchScreenImageType.iPadImage);
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            if (!File.Exists(LaunchStoryboardPath)) return;
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.CustomStoryboard);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.CustomStoryboard);
             var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            foreach (var key in new[] { "iOSLaunchScreenCustomStoryboardPath", "iOSLaunchScreeniPadCustomStoryboardPath" })
+            {
+                var property = settings.FindProperty(key);
+                if (property != null) property.stringValue = LaunchStoryboardPath;
+            }
             foreach (var key in new[] { "iOSLaunchScreenBackgroundColor", "iOSLaunchScreeniPadBackgroundColor" })
             {
                 var property = settings.FindProperty(key);

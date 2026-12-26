@@ -21,6 +21,18 @@ namespace Bento.Core
         /// <summary>Foto da tela em path, agora (fim do quadro) ou daqui a afterSeconds de tempo real.</summary>
         public void Capture(string path, float afterSeconds, string log, string name) => StartCoroutine(Take(path, afterSeconds, log, name));
 
+        /// <summary>count fotos em quadros seguidos: dir/prefix-K.png (K de 1).</summary>
+        public void Burst(string dir, string prefix, int count, string log) => StartCoroutine(BurstRoutine(dir, prefix, count, log));
+
+        private IEnumerator BurstRoutine(string dir, string prefix, int count, string log)
+        {
+            for (var k = 1; k <= count; k++)
+            {
+                StartCoroutine(Take(Path.Combine(dir, prefix + "-" + k + ".png"), 0f, log, prefix + "-" + k + ".png"));
+                yield return null;
+            }
+        }
+
         /// <summary>Começa a vigiar o logo do Unity e os quadros lentos do começo.</summary>
         public void WatchBoot()
         {

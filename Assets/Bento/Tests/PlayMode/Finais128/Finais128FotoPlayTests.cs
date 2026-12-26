@@ -74,6 +74,7 @@ namespace Bento.Tests
             log.AppendLine($"F128 {id} tocando={playing()}");
             var tag = id + "-video";
             var frame = 0;
+            var stride = int.TryParse(System.Environment.GetEnvironmentVariable("BENTO_F128_STRIDE"), out var sv) && sv > 1 ? sv : 1;   // grava 1 quadro a cada stride (folhas de contato)
             string clip = null, cena = null;
             var returning = false;
             while (playing())
@@ -91,11 +92,13 @@ namespace Bento.Tests
                     clip = now;
                     if (clip != null) log.AppendLine($"fala {clip} em {elapsed():0.00} s ({who()})");
                 }
-                Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame++:0000}.ppm"));
+                if (frame % stride == 0) Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame:0000}.ppm"));
+                frame++;
             }
             for (var i = 0; i < VideoFps; i++)
             {
-                Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame++:0000}.ppm"));
+                if (frame % stride == 0) Hud109Tela.Capture(app.Game.Camera.Camera, Path.Combine(dir, $"{tag}-{frame:0000}.ppm"));
+                frame++;
                 yield return null;
             }
             log.AppendLine($"quadros={frame}");

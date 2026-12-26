@@ -227,6 +227,7 @@ namespace Bento.Mechanics
             _duration = _starts[MinShotS.Length];
             Playing = true;
             _wall = 0f;
+            _burstOne = _burstTwo = false;
             _frames = new FilmFrameLog(FramesFile);
             Skipped = false;
             _returning = false;
@@ -528,11 +529,24 @@ namespace Bento.Mechanics
             var step = _clock.Tick(Time.deltaTime, IntroClock.ScreenReady && _game.Camera?.Camera != null && _game.Camera.Camera.isActiveAndEnabled);
             if (!_clock.Started) return;
             if (pressed) Skip();
+            BurstShots();
             if (_returning) return;
             if (_clock.Time > _duration + OverrunS) { Broke("passou do tempo", null); BeginReturn(); return; }
             // Uma tomada quebrada não prende a criança: sai pelo mesmo caminho do pulo.
             try { Tick(step); }
             catch (Exception e) { Broke("tomada", e); BeginReturn(); }
+        }
+
+ 
+        private const float BurstAtS = 3f, BurstLaterAtS = 9f;   // s de filme: duas rajadas de 10 quadros seguidos (só com o diagnóstico do aparelho ligado)
+        private const int BurstFrames = 10;
+        private bool _burstOne, _burstTwo;
+
+        private void BurstShots()
+        {
+            if (!DebugCapture.On) return;
+            if (!_burstOne && _clock.Time >= BurstAtS) { _burstOne = true; DebugCapture.Burst("abertura " + BurstAtS.ToString("0") + " s", BurstFrames); }
+            if (!_burstTwo && _clock.Time >= BurstLaterAtS) { _burstTwo = true; DebugCapture.Burst("abertura " + BurstLaterAtS.ToString("0") + " s", BurstFrames); }
         }
 
         private float _wall;
@@ -1134,7 +1148,6 @@ namespace Bento.Mechanics
             if (_beacon != null) _beacon.localScale = new Vector3(BeaconWidthM, BeaconHeightM * 0.5f, BeaconWidthM) * (1f + Mathf.Sin(u * 6f) * 0.12f);
             if (u > 0.8f && Once("point")) Sfx(Cue.Chime, 0.35f);
             var avatar = Avatar();
-            if (avatar != null) avatar.Glance(_gear, 1f);
             var side = Vector3.Cross(Vector3.up, _toGear);
             var mid = _meet + side * 0.45f + Vector3.up * 0.7f;
             // De frente enquanto os dois conversam (o Bipe pede, o herói responde "Ajudo, sim!"); depois a câmera sobe.
@@ -1155,7 +1168,8 @@ namespace Bento.Mechanics
                     if (e != null) _emotes.Add(e);
                     Sfx(Cue.Bloop, 0.4f);
                 }
-                // Os dois de frente para a câmera enquanto conversam.
+                // Os dois de frente para a câmera enquanto conversam (o herói olha para a lente, não para o caminho).
+                if (avatar != null) avatar.Glance(_meet + _frontDir * 3f + Vector3.up * 1f, 1f);
                 Stand(_meet, Quaternion.LookRotation(_frontDir).eulerAngles.y);
                 var c = Ease(u / frontEnd);
                 var across = Vector3.Cross(Vector3.up, _frontDir);
@@ -1179,6 +1193,7 @@ namespace Bento.Mechanics
                 var turn = Ease(Mathf.Clamp01((u - frontEnd) / TurnS));
                 var yaw = Mathf.LerpAngle(Quaternion.LookRotation(_frontDir).eulerAngles.y, _heroYaw, turn);
                 Stand(_meet, yaw);
+                if (avatar != null) avatar.Glance(_gear, turn);
                 if (_bipe != null) _bipe.Stage(_bipe.transform.position, Vector3.Lerp(_bipe.transform.position + _frontDir * 3f, _gear + Vector3.up, turn));
             }
             // Por trás e de cima: a câmera sobe e mostra o caminho até a engrenagem com o farol.
