@@ -67,6 +67,9 @@
       "itempickup": "coletável: tem de ser atravessável",
       "crank": "manivela: a criança aciona por distância",
       "ocultaentrance": "entrada escondida da fase secreta: passa de propósito"
-    }
+    },
+    "fases_historias": [
+      "espaco/doces-1"
+    ]
   }
 }

@@ -8,12 +8,12 @@ UNITY="/Applications/Unity/Hub/Editor/6000.3.31f1/Unity.app/Contents/MacOS/Unity
 SLOT="${BENTO_UNITY_SLOT:-/private/tmp/claude-501/s/229449644801/scratchpad/unity-slot.sh}"
 LARG=$(python3 -c "import json;print(json.load(open('$ROOT/docs/conferencia/config.json'))['revisor']['imagem_largura'])")
 if [ -z "$FASES" ]; then # as fases que mudaram; sem nada claro, a fase 1 e a quinta
-  FASES="$(grep -oE 'Stories/[^/]+/levels/[a-z0-9-]+\.json' "$RES/mudados.txt" 2>/dev/null | sed 's|.*/||; s|\.json||' | grep -v '^amostra' | sort -u | head -12 | paste -sd, -)"
+  FASES="$(grep -oE 'Stories/[^/]+/levels/[a-z0-9-]+\.json' "$RES/mudados.txt" 2>/dev/null | sed 's|Stories/\([^/]*\)/levels/\([a-z0-9-]*\)\.json|\1/\2|; s|^nave-do-bipe/||' | grep -v 'amostra' | sort -u | head -12 | paste -sd, -)"
   [ -z "$FASES" ] && FASES="floresta-1,pantano-1"
 fi
 # Um de cada tipo de missão, mesmo sem ter mudado: o critério "seis tipos" precisa ver todos (docs/conferencia/config.json, robo.fases_um_por_tipo).
 if [ -z "${3:-}" ]; then
-  TIPOS="$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('fases_um_por_tipo',[])))")"
+  TIPOS="$(python3 -c "import json;print(','.join(json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('fases_um_por_tipo',[])+json.load(open('$ROOT/docs/conferencia/config.json'))['robo'].get('fases_historias',[])))")"
   FASES="$(printf '%s,%s' "$FASES" "$TIPOS" | tr ',' '\n' | awk 'NF && !v[$0]++' | paste -sd, -)"
 fi
 echo "robô: fases $FASES"

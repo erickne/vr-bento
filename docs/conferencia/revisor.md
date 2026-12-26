@@ -16,10 +16,16 @@ O jogo é para uma criança de 6 anos que não lê: nada de texto para ler, tudo
 2. Procure também defeitos que ninguém pediu para olhar, em TODAS as fotos: texto ou ícone cortado na borda, elemento sobreposto a outro, robô afundado no chão ou flutuando, seta ou marca atravessando o robô, HUD aparecendo em cena, cena sem ninguém no quadro, parede ou fundo vazio, tela com texto para ler, cor chapada que parece erro (cinza ou verde piscando), diferença entre o iPad (4:3) e o iPhone (tela larga). Cada achado vira um item em `extras` com a foto e a descrição curta.
 3. Veredito: `reprovado` se qualquer critério estiver reprovado ou houver um extra de gravidade `alta`; `duvida` se sobrou dúvida e nada reprovado; senão `aprovado`.
 
-## Limites conhecidos do robô (não reprove por isso; registre como `baixa`)
-- As fotos `tela-inicial`, `escolha`, `dificuldade`, `configuracoes` e `loja` podem mostrar só o cenário atrás da tela: o robô ainda não abre o conteúdo delas.
+## Aceito de propósito (não reprove nem liste como extra)
+- Nas cenas aparecem o botão de **pausa** (canto de cima) e o de **pular** (canto de baixo): são controles, não o HUD do jogo (contadores, vidas, bússola, botões de ação). HUD de verdade em cena continua reprovando.
+- Listas que **rolam** (painel dos pais com "Limite por dia" e "Perfis", grade da loja e do guarda-roupa) podem ter a última linha cortada na borda: é a rolagem, não defeito. Corte em tela que não rola continua reprovando.
+- A **escolha da história** mostra os nomes (o Erick pediu), a **dificuldade** tem texto de apoio para os pais e a **tela inicial** tem os contadores de estrelas. Não são "texto para ler" proibido.
+
+## Limites conhecidos do robô (registre como `baixa`)
 - Só há uma foto por ponto: não dá para comparar dois quadros seguidos (superfície piscando).
 - `seta-*` são fotos do robô parado com um alvo de teste fixo; a medida de sobreposição já foi feita por script (`regras`/registro), a foto é só para conferir.
+- `abertura-atores@*` é tirada quando o robô entra inteiro no quadro do filme (pés visíveis); `cena-com-fala-*` é tirada depois que a câmera chega no falante. Se a foto mostra só parede ou fundo, sem o Bipe, a cena continua reprovada ("sem ninguém no quadro"): o robô também avisa isso nas medidas `falante-no-quadro-*`.
+- `inicio@doces-1` mostra os bonecos da Viagem ao espaço com o corpo do jogo.
 
 ## Formato da resposta (só este JSON, sem texto em volta)
 ```json

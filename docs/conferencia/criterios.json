@@ -205,6 +205,7 @@
     "pes-parados"
    ],
    "fotos": [
+    "abertura-atores@*",
     "cena-entre-fases-abertura@*"
    ],
    "observacao": "medidas do robô: pes-parados-* e pes-sem-afundar-* no jogo (reprovam) e na abertura e nas cenas (pes-cena: AVISO, sem reprovar até calibrar)",
@@ -214,7 +215,7 @@
    "id": "hud-visivel-em-cena",
    "data": "2026-12-26",
    "pedido": "Nas cenas o HUD fica escondido; no jogo, visível.",
-   "criterio": "Nenhum elemento do HUD aparece durante cena; todos aparecem no jogo.",
+   "criterio": "Nenhum elemento do HUD aparece durante cena; todos aparecem no jogo (exceto os botões de pausa e de pular, que são controles).",
    "como": "medida+foto",
    "regras": [
     "hud-em-cena"
@@ -259,7 +260,8 @@
     "configuracoes@-",
     "loja@-",
     "mapa@-",
-    "guarda-roupa@-"
+    "guarda-roupa@-",
+    "inicio@doces-1"
    ],
    "observacao": "o robô abre cada tela pelos botões de verdade (perfil com 900 porcas) e fotografa com o conteúdo, em iPad e iPhone",
    "prova": null
@@ -275,7 +277,7 @@
     "cena-entre-fases@*",
     "cena-com-fala-*@*"
    ],
-   "observacao": "",
+   "observacao": "cena com falante: o Bipe tem de aparecer inteiro no quadro (o robô avisa em falante-no-quadro-*); parede cinza ao fundo sem ninguém = reprovado",
    "prova": null
   },
   {
