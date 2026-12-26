@@ -20,14 +20,15 @@ namespace Bento.Mechanics
         private const float OrbitDegPerS = 14f;
         private static readonly Color RevealPuff = new Color(0.55f, 0.3f, 0.75f);
         // nave: o herói põe a engrenagem, o motor tosse, a nave dá pulinhos. pouso: a nave desce aos pulos e assenta.
-        private const float BesideShipM = 3.4f, ShipGapM = 1.8f, ShipRadiusMaxM = 4.5f;
+        private const float BesideShipM = 3.4f, ShipGapM = 1.8f, ShipRadiusMaxM = 4.5f, ShipSkinM = 0.7f;
+        private float _shipR;
         private const float GearFlyFromS = 0.6f, GearFlyS = 1.8f;   // devagar, para a criança ver a peça entrar
         private const float GearScale = 1.1f, GearArcM = 1.6f;
         private const float HopS = 0.55f, HopM = 0.9f;
         private const int Hops = 2;
         private const float LandFromM = 16f, LandS = 2f;
         private const float GearCloseM = 4.2f;
-        private const float HorizonRoomM = 4f, HorizonFacing = 40f, HorizonLookM = 5f;
+        private const float HorizonRoomM = 4f, HorizonFacing = 40f, HorizonLookM = 2.5f;
         private Vector3 _lookDir = Vector3.forward, _wideDir;
         private const float WideFacing = 60f;
         private const float WideM = 7.5f, WideUpM = 2.8f;   // alto o bastante para não entrar no morro da fase
@@ -92,7 +93,8 @@ namespace Bento.Mechanics
                 var ground = Film.Ground(Film.ShipCenter);
                 var away = FilmKit.Flat(Film.Spawn - ground, Quaternion.Euler(0f, Film.SpawnYaw, 0f) * Vector3.forward);
                 // Nave grande ou deitada: os dois ficam fora dela (a lente também), pelo tamanho de verdade.
-                var at = ground + away * Mathf.Max(BesideShipM, ShipRadius(ground) + ShipGapM);
+                _shipR = ShipRadius(ground);
+                var at = ground + away * Mathf.Max(BesideShipM, _shipR + ShipGapM);
                 StagePair(at, first == "nave" ? -away : away);
                 // Na nave a lente fica de lado (nunca do lado da nave, que a engoliria): o herói e a nave de perfil.
                 if (first == "nave") CamDir = Film.SkyDir(Pair, Ahead, 4f, Right, true, WideFacing);
@@ -309,11 +311,11 @@ namespace Bento.Mechanics
             if (flying)
             {
                 // Perto, de lado: a mão do herói e a porta da nave no mesmo quadro, a peça cruzando entre elas.
-                var path = Vector3.Lerp(HeroHead, center, 0.45f) + Vector3.up * 0.2f;
+                var path = OutsideShip(Vector3.Lerp(HeroHead, center, 0.45f), center) + Vector3.up * 0.2f;
                 var back = Mathf.Max(GearCloseM, Vector3.Distance(HeroHead, center) * 0.9f);
                 Film.Aim(path, path + CamDir * back + Vector3.up * 0.4f, path);
             }
-            else if (hopping || !Film.Voice.Talking) Wide(Vector3.Lerp(Pair, center, 0.45f), u, WideM);
+            else if (hopping || !Film.Voice.Talking) Wide(OutsideShip(Vector3.Lerp(Pair, center, 0.45f), center), u, WideM);
             else Speaker(0.5f);
         }
 
@@ -392,6 +394,17 @@ namespace Bento.Mechanics
             }
         }
 
+        // Ponto de mira fora do casco: dentro dele o desvio de parede da câmera não vê nada e a lente entra na nave.
+        private Vector3 OutsideShip(Vector3 p, Vector3 center)
+        {
+            var flat = p - center;
+            flat.y = 0f;
+            var keep = _shipR + ShipSkinM;
+            if (flat.magnitude >= keep) return p;
+            var dir = FilmKit.Flat(flat, FilmKit.Flat(Pair - center, Ahead));
+            return new Vector3(center.x, p.y, center.z) + dir * keep;
+        }
+
         // Quanto a nave ocupa no chão a partir do centro (raio horizontal das peças dela).
         private float ShipRadius(Vector3 ground)
         {
@@ -412,8 +425,8 @@ namespace Bento.Mechanics
         {
             var e = FilmKit.Ease(k);
             var side = Vector3.Cross(Vector3.up, _lookDir);
-            var want = Pair - _lookDir * (2.4f + 1.2f * e) + side * 1.0f + Vector3.up * (1.1f + 0.8f * e);
-            Film.Aim(Pair + Vector3.up * 0.4f, want, Pair + _lookDir * HorizonLookM + Vector3.up * 0.9f);
+            var want = Pair - _lookDir * (2.6f + 1.0f * e) + side * 0.9f + Vector3.up * (1.0f + 0.5f * e);
+            Film.Aim(Pair + Vector3.up * 0.4f, want, Pair + _lookDir * HorizonLookM + Vector3.up * 0.55f);
         }
 
         // Close de quem fala: herói, Bipe ou alguém do elenco; sem fala, os dois.
