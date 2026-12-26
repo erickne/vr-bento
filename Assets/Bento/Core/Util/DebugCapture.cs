@@ -26,7 +26,7 @@ namespace Bento.Core
         // Configuração do aparelho lida uma vez (como Grafico), não estado de partida.
         private static bool _checked, _on;
         private static string _dir = "";
-        private static int _boot, _scene;
+        private static int _boot, _scene, _burst;
         private static DebugCaptureRunner _runner;
 
         /// <summary>Verdadeiro com o marcador presente (lido uma vez por abertura do app).</summary>
@@ -47,7 +47,7 @@ namespace Bento.Core
         {
             _checked = false;
             _on = false;
-            _boot = _scene = 0;
+            _boot = _scene = _burst = 0;
         }
 
         private static void Init()
@@ -130,6 +130,16 @@ namespace Bento.Core
 
         /// <summary>Foto da tela para as cenas: cena-N.png, anotada em cenas.txt. Devolve o nome (vazio desligado).</summary>
         public static string SceneShot(string label, float afterSeconds = 0f) => Shot("cena", ++_scene, label, afterSeconds, ScenesFile);
+
+        /// <summary>Rajada: count fotos em quadros seguidos (rajada-N-K.png), para ver o que treme de um quadro para o outro. Devolve o prefixo (vazio desligado).</summary>
+        public static string Burst(string label, int count)
+        {
+            if (!On || count < 1) return "";
+            var n = ++_burst;
+            Append(ScenesFile, "rajada " + n + " de " + count + " quadros seguidos: " + label);
+            Runner().Burst(_dir, "rajada-" + n, count, ScenesFile);
+            return "rajada-" + n;
+        }
 
         private static string Shot(string prefix, int n, string label, float afterSeconds, string log)
         {

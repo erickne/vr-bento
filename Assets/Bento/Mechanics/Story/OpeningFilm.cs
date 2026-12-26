@@ -227,6 +227,7 @@ namespace Bento.Mechanics
             _duration = _starts[MinShotS.Length];
             Playing = true;
             _wall = 0f;
+            _burstOne = _burstTwo = false;
             _frames = new FilmFrameLog(FramesFile);
             Skipped = false;
             _returning = false;
@@ -528,11 +529,24 @@ namespace Bento.Mechanics
             var step = _clock.Tick(Time.deltaTime, IntroClock.ScreenReady && _game.Camera?.Camera != null && _game.Camera.Camera.isActiveAndEnabled);
             if (!_clock.Started) return;
             if (pressed) Skip();
+            BurstShots();
             if (_returning) return;
             if (_clock.Time > _duration + OverrunS) { Broke("passou do tempo", null); BeginReturn(); return; }
             // Uma tomada quebrada não prende a criança: sai pelo mesmo caminho do pulo.
             try { Tick(step); }
             catch (Exception e) { Broke("tomada", e); BeginReturn(); }
+        }
+
+ 
+        private const float BurstAtS = 3f, BurstLaterAtS = 9f;   // s de filme: duas rajadas de 10 quadros seguidos (só com o diagnóstico do aparelho ligado)
+        private const int BurstFrames = 10;
+        private bool _burstOne, _burstTwo;
+
+        private void BurstShots()
+        {
+            if (!DebugCapture.On) return;
+            if (!_burstOne && _clock.Time >= BurstAtS) { _burstOne = true; DebugCapture.Burst("abertura " + BurstAtS.ToString("0") + " s", BurstFrames); }
+            if (!_burstTwo && _clock.Time >= BurstLaterAtS) { _burstTwo = true; DebugCapture.Burst("abertura " + BurstLaterAtS.ToString("0") + " s", BurstFrames); }
         }
 
         private float _wall;

@@ -82,8 +82,6 @@ namespace Bento.Mechanics
         /// <inheritdoc/>
         public override void Setup()
         {
-            // Os finais ficam sem paredão no fundo; as passagens de fase seguem como estão.
-            Film.ClearBackdrop = !string.IsNullOrEmpty(Film.Id) && Film.Id.EndsWith("-final");
             var first = Preset(0);
             _ship = (first == "nave" || first == "pouso") && Film.Rocket != null ? Film.Rocket.Ship : null;
             if (_ship != null)
