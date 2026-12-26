@@ -38,6 +38,30 @@ namespace Bento.Tests
             Object.DestroyImmediate(game.LevelRoot.gameObject);
         }
 
+        private static int Level(SaveData data) =>
+            System.Array.Find(data.inventory, c => c.kind == Difficulty.SaveKind)?.total ?? -1;
+
+        [Test]
+        public void Historinha2DificuldadeDoPerfilNovoNaoSeApaga()
+        {
+            var store = new MemorySaveStore();
+            Difficulty.Save(store, 0, DifficultyLevel.Hard);
+            StoryProgress.Switch(store, 0, "espaco");
+            Assert.AreEqual((int)DifficultyLevel.Hard, Level(store.Load(0)));
+        }
+
+        [Test]
+        public void Historinha2DificuldadeDeAgoraValeAoTrocar()
+        {
+            var store = new MemorySaveStore();
+            store.Save(0, SaveData.FromJson(OldProfile));
+            StoryProgress.Switch(store, 0, "espaco");
+            Difficulty.Save(store, 0, DifficultyLevel.Hard);
+            StoryProgress.Switch(store, 0, "nave-do-bipe");
+            Assert.AreEqual((int)DifficultyLevel.Hard, Level(store.Load(0)));
+            Assert.AreEqual("caverna-1", store.Load(0).level);
+        }
+
         [Test]
         public void Historinha2SaveAntigoDaNaveDoBipeAbreComTudoQueTinha()
         {

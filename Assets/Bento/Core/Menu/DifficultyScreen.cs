@@ -33,7 +33,7 @@ namespace Bento.Core
         private readonly Image[] _cards = new Image[3];
         private readonly Image[] _rings = new Image[3];
         private Estilo.Btn _ok;
-        private bool _armed, _jumpWas, _pauseWas;
+        private bool _armed, _jumpWas, _pauseWas, _interactWas;
 
         /// <summary>Perfil que está escolhendo.</summary>
         public int Slot { get; private set; }
@@ -92,6 +92,7 @@ namespace Bento.Core
             var f = Frame();
             _jumpWas = f.JumpPressed;
             _pauseWas = f.PausePressed;
+            _interactWas = f.InteractPressed;
             _armed = false;
         }
 
@@ -166,15 +167,16 @@ namespace Bento.Core
 
         private InputFrame Frame() => _game?.Input != null ? _game.Input.Frame : default;
 
-        // Joystick: esquerda e direita trocam o cartão, A guarda, pausa volta.
+        // Joystick: esquerda e direita trocam o cartão, A guarda, B ou pausa volta.
         private void Update()
         {
             if (!Visible) return;
             var f = Frame();
             var jump = f.JumpPressed && !_jumpWas;
-            var back = f.PausePressed && !_pauseWas;
+            var back = (f.PausePressed && !_pauseWas) || (f.InteractPressed && !_interactWas);
             _jumpWas = f.JumpPressed;
             _pauseWas = f.PausePressed;
+            _interactWas = f.InteractPressed;
             var x = f.Move.x;
             if (Mathf.Abs(x) < ChoiceKit.AxisRelease) _armed = true;
             else if (_armed && Mathf.Abs(x) >= ChoiceKit.AxisPush)
