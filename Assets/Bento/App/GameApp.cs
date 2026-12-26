@@ -682,7 +682,8 @@ namespace Bento.App
             if (levelId != HubLevel && levelId != SecretLevel) { _saved = null; _lastLevel = levelId; }
             Game.Player.Frozen = false;
             // A abertura passa antes de tudo; o tutorial espera ela acabar. Vista de novo pelo título, volta para o título.
-            if (film && _opening.Play(_story, _narration.Book.opening, () => { if (replay) Game.TransitForce(TransitionKind.Cut, ShowTitle); else StartCoach(levelId); })) return;
+            // A fala do começo da fase repetiria o filme e seguraria a criança parada logo depois dele: o filme a substitui.
+            if (film && _opening.Play(_story, _narration.Book.opening, () => { if (replay) Game.TransitForce(TransitionKind.Cut, ShowTitle); else { _narration.Silence(Narration.ClipName(levelId, Narration.Intro)); StartCoach(levelId); } })) return;
             StartCoach(levelId);
         }
 

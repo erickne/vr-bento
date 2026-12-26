@@ -98,6 +98,9 @@ namespace Bento.Mechanics
         /// <summary>A narração está falando: o corpo pulsa como quem fala.</summary>
         public bool Talking { get; set; }
 
+        /// <summary>Filme de história: o balão de cima da cabeça fica escondido (o filme põe os próprios balões ao lado).</summary>
+        public bool BalloonHeld { get; set; }
+
         /// <summary>Mostra um ícone no balão por alguns segundos (a narração usa para os ícones da fala).</summary>
         public void ShowIcon(string icon)
         {
@@ -374,6 +377,7 @@ namespace Bento.Mechanics
             else if (_overrideT > 0f) icon = _override;
             else if (_stepShowT > 0f && _stepIcon.Length > 0) { icon = _stepIcon; withDots = _count > 1; }
 
+            if (BalloonHeld) icon = "";
             var changed = icon != BalloonIcon;
             BalloonIcon = icon;
             if (_balloon == null) return;

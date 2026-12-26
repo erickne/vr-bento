@@ -7,8 +7,9 @@ namespace Bento.Mechanics
 {
     /// <summary>
     /// A abertura da jornada em 3D, dentro da primeira fase: a nave do Bipe voa no espaço, a mão de fumaça a agarra,
-    /// as engrenagens caem pelo mundo, a nave tomba na clareira, o herói chega e o Bipe mostra o caminho. A voz do Bipe
-    /// conta cada tomada. Pula só com um aperto novo do A ou um toque no botão do canto, depois de 2 s.
+    /// as engrenagens caem num planetinha de verdade (vulcão, neve, deserto, pântano, floresta), a nave tomba na
+    /// clareira, o herói chega e o Bipe mostra o caminho. A voz do Bipe conta cada tomada. Pula só com um aperto novo
+    /// do A ou um toque no botão do canto, depois de 2 s.
     /// </summary>
     [DefaultExecutionOrder(1001)]
     public sealed class OpeningFilm : MonoBehaviour
@@ -16,43 +17,65 @@ namespace Bento.Mechanics
         // ---------- tempo ----------
         /// <summary>Segundos antes de poder pular.</summary>
         public const float SkipAfterSeconds = 2f;
-        private const float VoiceLeadS = 0.35f;            // a fala entra um pouco depois do corte
+        // A fala entra este tanto depois do corte (na queda, só quando o Bipe já saiu tonto da nave).
+        private static readonly float[] VoiceLeadS = { 0.35f, 0.35f, 0.35f, 2.4f, 0.35f, 0.35f };
         private const float VoiceTailS = 0.6f;             // respiro depois da fala antes do próximo corte
-        private static readonly float[] MinShotS = { 5.6f, 5.2f, 5.4f, 5.2f, 6.4f, 5.6f };
+        private static readonly float[] MinShotS = { 5.6f, 5.6f, 5.6f, 6.0f, 6.6f, 6.0f };
         private const float ReturnS = 1.2f;                // mistura de volta para a câmera do jogo
         private const float BarsInS = 0.5f;
 
         // ---------- lugares (m) ----------
         private const float SpaceUpM = 420f;               // o espaço fica bem acima da fase (fora do plano de corte dela)
-        private const float MapDownM = 150f;               // o mapa do mundo fica abaixo do espaço
-        private const float MapScale = 1.6f;               // o disco do mundo (60 m) cresce para encher a tela de cima
+        private const float PlanetDownM = 150f;            // o planetinha fica abaixo do espaço
+        private const float PlanetR = 9f;                  // raio do planetinha (a sombra do sol alcança 32 m da câmera)
+        private const float PlanetCamM = 21f;              // distância da câmera ao planetinha
         private const float CruiseSpeed = 4.5f;            // m/s da nave no espaço
-        private const float StarShellM = 86f;
-        private const int StarTotal = 150;
+        private const float StarShellM = 80f;              // as estrelas ficam nesta distância da câmera (corte em 120 m)
+        private const int StarTotal = 170;
         private const float FovDeg = 48f;
         private const float CamPadM = 0.5f;                // a câmera fica este tanto antes de uma parede
+        private const float CamRadiusM = 0.7f;             // folga da lente contra o cenário (m)
         private const float ShipCenterM = 2.25f;           // meio da nave (altura 4,5 m)
+        private const float HandSizeM = 11f;                // mão de fumaça: da palma à ponta do dedo do meio
+        private const float CloseBipeM = 1.9f;             // close do Bipe: o rosto enche um terço da tela
+        private const float CloseHeroM = 1.7f;             // close do herói
+        private const float BipeFaceUpM = 0.3f;            // do pivô do Bipe ao rosto
 
         // ---------- ritmo de efeitos ----------
         private const float FlameEveryS = 0.05f;
-        private const float SparkEveryS = 0.22f;
+        private const float SparkEveryS = 0.2f;
         private const float SmokeEveryS = 0.09f;
+        private const float HandSmokeEveryS = 0.12f;
         private const float AlarmHz = 3f;
         private const float AlarmIntensity = 5f;
         private const float ShakeM = 0.18f;
-        private const float GrabAtS = 1.5f, LetGoAtS = 3.1f;
-        private const float ImpactAtS = 1.5f;              // tomada 4: a nave bate no chão
-        private const float BipeOutAtS = 2.2f;
-        private const float WalkS = 2.6f;                  // tomada 5: o herói chega
+        private const float GrabAtS = 1.3f, LetGoAtS = 3.9f;   // tomada 2
+        private const float ImpactAtS = 1.3f;              // tomada 4: a nave bate no chão
+        private const float BipeOutAtS = 1.8f;
+        private const float BipeCloseAtS = 2.2f;           // tomada 4: corta para o close do Bipe tonto
+        private const float WalkS = 2.2f;                  // tomada 5: o herói chega
+        private const float HeroCloseEndS = 3.7f;          // tomada 5: close do herói até aqui, depois o Bipe pede ajuda
+        private const float FrontEndS = 2.6f;              // tomada 6: os dois de frente, depois a câmera sobe
         private const float GlintEveryS = 0.55f;
+        private const float TwinkleHz = 1.3f;
 
         private static readonly Color Orange = new Color(1f, 0.55f, 0.12f);
         private static readonly Color Yellow = new Color(1f, 0.9f, 0.35f);
         private static readonly Color SmokeGrey = new Color(0.32f, 0.3f, 0.34f);
+        private static readonly Color HandSmoke = new Color(0.16f, 0.1f, 0.18f);
         private static readonly Color Dirt = new Color(0.55f, 0.42f, 0.28f);
         private static readonly Color GearColor = new Color(1f, 0.55f, 0.1f);
         private static readonly Color Gold = new Color(1f, 0.8f, 0.2f);
         private static readonly Color SpaceColor = new Color(0.03f, 0.025f, 0.11f);   // fundo do espaço (a câmera limpa com ele)
+        private static readonly Color Ocean = new Color(0.18f, 0.55f, 0.95f);
+        private static readonly Color Grass = new Color(0.36f, 0.75f, 0.3f);
+        private static readonly Color Sand = new Color(0.96f, 0.82f, 0.5f);
+        private static readonly Color Snow = new Color(0.95f, 0.97f, 1f);
+        private static readonly Color Rock = new Color(0.55f, 0.56f, 0.62f);
+        private static readonly Color Ash = new Color(0.4f, 0.28f, 0.24f);
+        private static readonly Color Swamp = new Color(0.32f, 0.48f, 0.26f);
+        private static readonly Color Pond = new Color(0.25f, 0.62f, 0.6f);
+        private static readonly Color TreeTint = new Color(0.22f, 0.62f, 0.22f, 0.75f);   // a luz azul do mar deixava as árvores turquesa
         private static readonly Vector4 NoFog = new Vector4(100000f, 200000f, 0f, 0f);
         private static readonly int FogRangeId = Shader.PropertyToID("_VrFogRange");
 
@@ -70,10 +93,11 @@ namespace Bento.Mechanics
         private bool _returning;
         private float _returnT;
         private bool _wasDown;
-        private bool _savedFrozen;
         private float _savedFov;
         private Pose _pose, _last;
+        private Vector3 _subject;
         private float _shakeLeft;
+        private bool _heroHidden;
 
         // cenário e atores
         private Transform _root;
@@ -82,32 +106,45 @@ namespace Bento.Mechanics
         private Vector3 _rocketPos, _shipLocalPos;
         private Quaternion _rocketRot, _shipLocalRot;
         private Vector3 _restCenter, _port;
-        private Vector3 _spawn, _toSpawn, _side, _gear, _toGear, _meet;
+        private Vector3 _spawn, _toSpawn, _side, _gear, _toGear, _meet, _bipeSpot, _dizzySpot;
         private float _heroYaw;
-        private Vector3 _spaceO, _mapO;
-        private Transform _flame, _grabPoint, _dizzy, _rocketSlot;
-        private Light _alarm;
+        private Vector3 _spaceO, _planetC;
+        private Transform _flame, _grabPoint, _dizzy;
+        private Light _alarm, _handRim, _handRed;
         private SmokeHand _hand;
         private SkyDome _levelDome;
         private CameraClearFlags _savedClear;
         private Color _savedBack;
         private bool _clearKept;
-        private Vector3 _crashDir, _meetDir;
+        private Vector3 _crashDir, _meetDir, _closeDir;
         private Vector4 _keptFog;
         private bool _fogKept;
         private CutsceneFrame _frame;
         private CutsceneLights _lights;
         private readonly List<CutsceneEmote> _emotes = new List<CutsceneEmote>();
+        private readonly List<Tie> _ties = new List<Tie>();
         private readonly List<Transform> _flyGears = new List<Transform>();
         private readonly List<Vector3> _gearFrom = new List<Vector3>(), _gearTo = new List<Vector3>();
-        private Vector3 _fallFrom, _fallVel;
-        private float _fxT, _sparkT, _smokeT, _glintT;
+        private readonly List<Vector3> _gearUp = new List<Vector3>();
+        private Vector3 _fallFrom, _fallVel, _forestTop, _forestUp;
+        private float _fxT, _sparkT, _smokeT, _glintT, _handSmokeT;
         private readonly HashSet<string> _fired = new HashSet<string>();
         private CutsceneSkipButton _skip;
         private Light _glintLamp;
-        private GameObject _map;
+        private GameObject _planet;
         private Transform _beacon, _beaconGear;
         private const float BeaconHeightM = 7f, BeaconWidthM = 0.22f;
+        private Transform _starRoot;
+        private ParticleSystem _stars;
+        private ParticleSystem.Particle[] _starP;
+        private float[] _starSize, _starPhase;
+
+        // Balão de ícone preso ao lado de um ator (nunca em cima do rosto).
+        private struct Tie
+        {
+            public Transform Anchor, Who;
+            public float Up, Side;
+        }
 
         /// <summary>A abertura está passando (inclui a volta para a câmera do jogo).</summary>
         public bool Playing { get; private set; }
@@ -147,9 +184,12 @@ namespace Bento.Mechanics
         /// <summary>Verdadeiro se a historinha tem falas de abertura (sem elas não há filme).</summary>
         public static bool Has(NarrationBook book) => book != null && book.opening != null && book.opening.Length > 0;
 
-        /// <summary>Tamanho de cada tomada: o mínimo dela ou a fala com folga.</summary>
-        public static float ShotSeconds(int shot, float voiceSeconds) =>
-            Mathf.Max(MinShotS[Mathf.Clamp(shot, 0, MinShotS.Length - 1)], voiceSeconds + VoiceLeadS + VoiceTailS);
+        /// <summary>Tamanho de cada tomada: o mínimo dela ou a fala (com a entrada e o respiro).</summary>
+        public static float ShotSeconds(int shot, float voiceSeconds)
+        {
+            var i = Mathf.Clamp(shot, 0, MinShotS.Length - 1);
+            return Mathf.Max(MinShotS[i], voiceSeconds + VoiceLeadS[i] + VoiceTailS);
+        }
 
         /// <summary>Começa a abertura na fase já aberta; done roda quando a câmera voltou para o jogo.</summary>
         public bool Play(string story, NarrationLine[] lines, Action done)
@@ -215,7 +255,6 @@ namespace Bento.Mechanics
         private void Setup()
         {
             var player = _game.Player;
-            _savedFrozen = player.Frozen;
             player.Frozen = true;
             _game.Pause.Hold(this);
 
@@ -234,25 +273,23 @@ namespace Bento.Mechanics
             _side = Vector3.Cross(Vector3.up, _toSpawn);
             _gear = NearestGear(_restCenter);
             _meet = Ground(_restCenter + _toSpawn * 3.4f);
+            _bipeSpot = Ground(_restCenter + _toSpawn * 1.6f) + Vector3.up * 0.75f;
             _toGear = Flat(_gear - _meet, -_toSpawn);
             _heroYaw = Quaternion.LookRotation(_toGear).eulerAngles.y;
-            // A câmera da clareira fica do lado aberto (sem paredão na cara) e com fundo longe atrás da nave.
-            // A fase põe a criança de frente para o campo aberto (spawnYaw): o paredão fica atrás dela. A câmera fica de
-            // lado, um pouco para o lado do paredão, e olha para o campo; o fundo é a clareira, não a pedra.
-            var facing = Flat(player.Body.forward, _toSpawn);
-            var across = Vector3.Cross(Vector3.up, facing);
-            var lift = _restCenter + Vector3.up * 1.2f;
-            if (Reach(lift, -across, 14f) > Reach(lift, across, 14f)) across = -across;
-            _crashDir = (across - facing * 0.55f).normalized;
-            _meetDir = (across - facing * 0.7f).normalized;
+            // A câmera da clareira fica do lado em que, atrás do assunto, o fundo é longe (céu, árvores), não o paredão.
+            _crashDir = SkyDir(_restCenter, Vector3.zero, 9f);
+            _meetDir = SkyDir(Vector3.Lerp(_meet, _bipeSpot, 0.5f), _toSpawn, 5f, default, true);
+            // Tonto, o Bipe fica do lado da câmera da queda: no close, atrás dele está a nave e o céu.
+            // O close só pede 3 m de folga: pode olhar mais para o fundo longo (o corredor da clareira) que o plano aberto.
+            _closeDir = SkyDir(_restCenter, Vector3.zero, 3f);
+            _dizzySpot = Ground(_restCenter + _closeDir * 2f) + Vector3.up * 0.9f;
 
             _grabPoint = Child("GrabPoint", _ship, new Vector3(0f, ShipCenterM, 0f));
-            _rocketSlot = Child("Slot", _root, _restCenter + Vector3.up * 0.4f, true);
 
             _spaceO = _rocketPos + Vector3.up * SpaceUpM;
-            _mapO = _spaceO + Vector3.down * MapDownM;
+            _planetC = _spaceO + Vector3.down * PlanetDownM;
             BuildSpace();
-            BuildMap();
+            BuildPlanet();
 
             _levelDome = _game.LevelRoot.GetComponentInChildren<SkyDome>(true);
             var cam = _game.Camera?.Camera;
@@ -265,26 +302,20 @@ namespace Bento.Mechanics
             _frame.Show(0f);
             _lights = CutsceneLights.Create(_root, Grafico.Effective(_game));
             _skip = new CutsceneSkipButton(transform, Skip);
-            if (_bipe != null) _bipe.gameObject.SetActive(false);
+            if (_bipe != null)
+            {
+                _bipe.BalloonHeld = true;
+                _bipe.gameObject.SetActive(false);
+            }
             // O Bipe está dentro da nave; o herói ainda não chegou.
+            _heroHidden = true;
             Hero(false);
         }
 
         private void BuildSpace()
         {
             var space = Child("Space", _root, _spaceO, true);
-
-            var stars = Child("Stars", space, _spaceO, true);
-            var rng = new System.Random(121);
-            for (var i = 0; i < StarTotal; i++)
-            {
-                var dir = new Vector3((float)rng.NextDouble() * 2f - 1f, (float)rng.NextDouble() * 1.6f - 0.6f, (float)rng.NextDouble() * 2f - 0.6f);
-                if (dir.sqrMagnitude < 0.05f) dir = Vector3.forward;
-                var size = 0.5f + (float)rng.NextDouble() * 0.6f;
-                var tint = i % 7 == 0 ? new Color(1f, 0.85f, 0.55f) : i % 5 == 0 ? new Color(0.75f, 0.85f, 1f) : new Color(1f, 1f, 0.96f);
-                Art.Part(PrimitiveType.Sphere, stars, dir.normalized * (StarShellM - (float)rng.NextDouble() * 12f), Vector3.one * size, tint);
-            }
-            Art.Merge(stars, "openingStars");
+            BuildStars();
 
             // Planeta de anel (laranja), lua roxa e o planeta da história (azul e verde) embaixo.
             var ringed = Child("Ringed", space, _spaceO + new Vector3(30f, 9f, 66f), true);
@@ -304,6 +335,47 @@ namespace Bento.Mechanics
             Continent(home, new Vector3(0.05f, 0.99f, 0.1f), 22f, Color.white);
         }
 
+        // Estrelas são pontinhos de luz (partícula que brilha), numa casca que anda com a câmera, e piscam devagar.
+        private void BuildStars()
+        {
+            _starRoot = Child("Stars", _root, _spaceO, true);
+            _stars = Fx.NewSystem("StarPoints", _starRoot, Vector3.zero, StarTotal);
+            var main = _stars.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = 100000f;
+            Fx.Style(_stars, Fx.Look.Dot, false, true, Fx.NoGround, 1f, 1.6f);
+            _stars.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.1f;
+            _stars.Play();
+            var rng = new System.Random(121);
+            _starSize = new float[StarTotal];
+            _starPhase = new float[StarTotal];
+            for (var i = 0; i < StarTotal; i++)
+            {
+                var dir = new Vector3((float)rng.NextDouble() * 2f - 1f, (float)rng.NextDouble() * 2f - 1f, (float)rng.NextDouble() * 2f - 1f);
+                if (dir.sqrMagnitude < 0.05f) dir = Vector3.forward;
+                var big = i % 9 == 0;
+                _starSize[i] = big ? 4.5f + (float)rng.NextDouble() * 2f : 1.4f + (float)rng.NextDouble() * 1.8f;
+                _starPhase[i] = (float)rng.NextDouble() * Mathf.PI * 2f;
+                var tint = i % 7 == 0 ? new Color(1f, 0.85f, 0.55f) : i % 5 == 0 ? new Color(0.7f, 0.82f, 1f) : new Color(1f, 1f, 0.95f);
+                _stars.Emit(new ParticleSystem.EmitParams
+                {
+                    position = dir.normalized * (StarShellM - (float)rng.NextDouble() * 10f),
+                    startSize = _starSize[i], startColor = tint, startLifetime = 100000f, velocity = Vector3.zero,
+                    applyShapeToPosition = false,
+                }, 1);
+            }
+            _starP = new ParticleSystem.Particle[StarTotal];
+        }
+
+        private void Twinkle(float t)
+        {
+            if (_stars == null || _starP == null) return;
+            var n = _stars.GetParticles(_starP);
+            for (var i = 0; i < n && i < _starSize.Length; i++)
+                _starP[i].startSize = _starSize[i] * (0.7f + 0.3f * Mathf.Sin(t * TwinkleHz * Mathf.PI * 2f * (0.6f + (i % 5) * 0.2f) + _starPhase[i]));
+            _stars.SetParticles(_starP, n);
+        }
+
         private static void Continent(Transform planet, Vector3 dir, float size, Color color)
         {
             var d = dir.normalized;
@@ -311,13 +383,109 @@ namespace Bento.Mechanics
             part.transform.localRotation = Quaternion.LookRotation(d);
         }
 
-        private void BuildMap()
+        // ---------- o planetinha ----------
+
+        private static readonly Vector3 ForestN = new Vector3(-0.5f, 0.85f, -0.3f);
+        private static readonly Vector3[] GearBiomeN =
         {
-            var map = StoryProps.Build("worldmap", _root);
-            map.transform.position = _mapO;
-            map.transform.localScale = Vector3.one * MapScale;
-            map.SetActive(false);
-            _map = map;
+            new Vector3(0.15f, 0.8f, -0.6f),    // deserto
+            new Vector3(0.6f, 0.8f, -0.05f),    // neve
+            new Vector3(0.05f, 1f, 0.35f),      // vulcão
+            new Vector3(-0.45f, 0.85f, 0.35f),  // pântano
+        };
+
+        // Um mundo pequeno com relevo de verdade, iluminado pelo sol da fase: oceano, e em cima cinco lugares da jornada.
+        private void BuildPlanet()
+        {
+            var p = Child("Planet", _root, _planetC, true);
+            _planet = p.gameObject;
+            Art.Part(PrimitiveType.Sphere, p, Vector3.zero, Vector3.one * PlanetR * 2f, Ocean);
+
+            var forest = Patch(p, ForestN, Grass, 5.4f);
+            var trees = new[] { "tree_pineTallA_detailed", "tree_detailed", "tree_oak_dark", "tree_pineRoundC", "tree_tall" };
+            var rng = new System.Random(7);
+            for (var i = 0; i < 10; i++)
+            {
+                var a = i * 2.4f;
+                var r = 0.6f + (i % 4) * 0.6f;
+                if (i == 0) continue;   // o meio fica livre: é onde a nave cai
+                Art.Model(trees[i % trees.Length], forest, new Vector3(Mathf.Cos(a) * r, 0.55f, Mathf.Sin(a) * r), 1.4f + (float)rng.NextDouble() * 0.8f, (float)rng.NextDouble() * 360f, TreeTint);
+            }
+            _forestUp = forest.up;
+            _forestTop = forest.TransformPoint(new Vector3(0f, 0.7f, 0f));
+
+            // Deserto: dunas e pedra vermelha.
+            var desert = Patch(p, GearBiomeN[0], Sand, 5f);
+            for (var i = 0; i < 4; i++)
+            {
+                var a = i * 1.7f + 0.4f;
+                Art.Part(PrimitiveType.Sphere, desert, new Vector3(Mathf.Cos(a) * 1.4f, 0.45f, Mathf.Sin(a) * 1.4f), new Vector3(2.1f, 0.9f, 1.3f), new Color(0.93f, 0.74f, 0.42f))
+                    .transform.localRotation = Quaternion.Euler(0f, a * 57f, 0f);
+            }
+            Art.Rock(desert, new Vector3(1.6f, 0.9f, -1f), new Vector3(0.9f, 1.4f, 0.8f), new Color(0.8f, 0.42f, 0.25f));
+
+            // Neve: montanhas de pedra com o pico branco.
+            var snow = Patch(p, GearBiomeN[1], Snow, 5f);
+            Peak(snow, new Vector3(-0.6f, 0.4f, 0.4f), 3.4f);
+            Peak(snow, new Vector3(0.9f, 0.4f, -0.5f), 2.6f);
+            Peak(snow, new Vector3(0.6f, 0.4f, 1.3f), 2.1f);
+
+            // Vulcão: cone escuro com a boca acesa e fumaça.
+            var volcano = Patch(p, GearBiomeN[2], Ash, 5f);
+            Art.Cone(volcano, new Vector3(0f, 0.4f, 0f), new Vector3(3.8f, 3.6f, 3.8f), new Color(0.36f, 0.24f, 0.2f));
+            var crater = Art.Part(PrimitiveType.Cylinder, volcano, new Vector3(0f, 3.75f, 0f), new Vector3(1.1f, 0.12f, 1.1f), new Color(1f, 0.45f, 0.1f));
+            Glow(crater, new Color(1f, 0.45f, 0.1f));
+            var lava = new GameObject("Lava").AddComponent<Light>();
+            lava.transform.SetParent(volcano, false);
+            lava.transform.localPosition = new Vector3(0f, 4.4f, 0f);
+            lava.type = LightType.Point; lava.color = new Color(1f, 0.45f, 0.15f); lava.range = 6f; lava.intensity = 3f;
+            Fx.Smoke(volcano, new Vector3(0f, 4f, 0f), new Color(0.35f, 0.3f, 0.3f), 4f, 1.5f, 0.6f);
+
+            // Pântano: verde-escuro com laguinhos e cogumelos.
+            var swamp = Patch(p, GearBiomeN[3], Swamp, 5f);
+            Art.Part(PrimitiveType.Cylinder, swamp, new Vector3(-0.8f, 0.62f, 0.3f), new Vector3(1.8f, 0.05f, 1.3f), Pond);
+            Art.Part(PrimitiveType.Cylinder, swamp, new Vector3(1f, 0.6f, -0.6f), new Vector3(1.2f, 0.05f, 1f), Pond);
+            Art.Model("mushroom_tanGroup", swamp, new Vector3(0.7f, 0.55f, 0.9f), 0.9f);
+            Art.Model("tree_thin", swamp, new Vector3(-1.4f, 0.55f, -1f), 1.6f, 0f, TreeTint);
+            Art.Model("plant_bushLargeTriangle", swamp, new Vector3(1.6f, 0.55f, 0.6f), 0.9f);
+
+            // Nuvenzinhas em volta.
+            for (var i = 0; i < 6; i++)
+            {
+                var a = i * 1.05f + 0.3f;
+                var d = new Vector3(Mathf.Cos(a), 0.35f + (i % 3) * 0.2f, Mathf.Sin(a)).normalized;
+                var cloud = Child("Cloud", p, _planetC + d * (PlanetR + 2.2f), true);
+                Art.Part(PrimitiveType.Sphere, cloud, Vector3.zero, new Vector3(2.2f, 0.8f, 1.4f), Color.white);
+                Art.Part(PrimitiveType.Sphere, cloud, new Vector3(0.8f, 0.2f, 0f), new Vector3(1.3f, 0.7f, 1f), Color.white);
+            }
+            _planet.SetActive(false);
+        }
+
+        // Um "terreno" sobre o oceano, virado para fora do planeta (o eixo y do objeto aponta para cima do lugar).
+        private Transform Patch(Transform planet, Vector3 normal, Color color, float size)
+        {
+            var n = normal.normalized;
+            var t = Child("Patch", planet, _planetC + n * (PlanetR - 0.25f), true);
+            t.rotation = Quaternion.FromToRotation(Vector3.up, n);
+            Art.Part(PrimitiveType.Sphere, t, Vector3.zero, new Vector3(size, 1.4f, size), color);
+            return t;
+        }
+
+        private static void Peak(Transform at, Vector3 pos, float height)
+        {
+            Art.Cone(at, pos, new Vector3(height * 0.75f, height, height * 0.75f), Rock);
+            Art.Cone(at, pos + Vector3.up * height * 0.58f, new Vector3(height * 0.33f, height * 0.43f, height * 0.33f), Snow);
+        }
+
+        // Peça que brilha sozinha (a boca do vulcão): sem sombra, cor cheia.
+        private static void Glow(GameObject part, Color color)
+        {
+            var r = part.GetComponent<Renderer>();
+            if (r == null) return;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var m = r.material;
+            if (m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", color * 1.5f); }
+            m.color = Color.Lerp(color, Color.white, 0.25f);
         }
 
         // ---------- quadro a quadro ----------
@@ -350,13 +518,11 @@ namespace Bento.Mechanics
             shot = Mathf.Clamp(shot, 0, MinShotS.Length - 1);
             if (shot != _shot) Cut(shot);
             var u = t - _starts[shot];
-            if (!_voiced && u >= VoiceLeadS && _clips[shot] != null)
+            if (!_voiced && u >= VoiceLeadS[shot] && _clips[shot] != null)
             {
                 _voiced = true;
                 _voice.clip = _clips[shot];
                 _voice.Play();
-                var line = shot < _lines.Length ? _lines[shot] : null;
-                if (shot != 4 && line?.icons != null && line.icons.Length > 0 && _bipe != null && _bipe.gameObject.activeSelf) _bipe.ShowIcon(line.icons[0]);
             }
             _frame?.Show(Mathf.Clamp01(t / BarsInS));
             if (t >= SkipAfterSeconds) _skip?.Show(true);
@@ -378,15 +544,18 @@ namespace Bento.Mechanics
             }
             if (_dizzy != null && _bipe != null)
             {
-                _dizzy.position = _bipe.transform.position + Vector3.up * 0.55f;
+                _dizzy.position = _bipe.transform.position + Vector3.up * 0.62f;
                 _dizzy.Rotate(0f, 300f * dt, 0f, Space.World);
             }
-            _lights?.Follow(Subject(shot), _pose, dt);
+            if (shot <= 2) Twinkle(t);
+            _lights?.Follow(_subject, _pose, dt);
         }
 
         private void LateUpdate()
         {
             if (!Playing) return;
+            // O motor do herói mostra o boneco a cada quadro; até a tomada 5 ele não pode aparecer.
+            if (_heroHidden) Hero(false);
             var cam = _game.Camera?.Camera;
             if (cam == null) return;
             if (_returning)
@@ -400,7 +569,7 @@ namespace Bento.Mechanics
                 return;
             }
             if (!_clock.Started || _shot < 0) return;
-            var shaken = CutsceneCamera.Widen(_pose, Subject(_shot), cam.aspect);
+            var shaken = CutsceneCamera.Widen(_pose, _subject, cam.aspect);
             if (_shakeLeft > 0f)
             {
                 var n = Time.time * 23f;
@@ -410,6 +579,8 @@ namespace Bento.Mechanics
             _last = shaken;
             cam.fieldOfView = FovDeg;
             cam.transform.SetPositionAndRotation(shaken.position, shaken.rotation);
+            if (_starRoot != null) _starRoot.position = shaken.position;
+            Ties(cam);
         }
 
         // ---------- cortes ----------
@@ -420,16 +591,17 @@ namespace Bento.Mechanics
             _voiced = false;
             if (_voice.isPlaying) _voice.Stop();
             if (shot > 0) Sfx(Cue.Whoosh, 0.35f);
-            var space = shot <= 1;
-            var high = shot <= 2;
+            var space = shot <= 2;
             SpaceSky(space);
             if (_levelDome != null) _levelDome.gameObject.SetActive(!space);
-            if (high && !_fogKept) { _keptFog = Shader.GetGlobalVector(FogRangeId); _fogKept = true; Shader.SetGlobalVector(FogRangeId, NoFog); }
-            if (!high && _fogKept) { Shader.SetGlobalVector(FogRangeId, _keptFog); _fogKept = false; }
-            if (_map != null) _map.SetActive(shot == 2);
+            if (_starRoot != null) _starRoot.gameObject.SetActive(space);
+            if (space && !_fogKept) { _keptFog = Shader.GetGlobalVector(FogRangeId); _fogKept = true; Shader.SetGlobalVector(FogRangeId, NoFog); }
+            if (!space && _fogKept) { Shader.SetGlobalVector(FogRangeId, _keptFog); _fogKept = false; }
+            if (_planet != null) _planet.SetActive(shot == 2);
             switch (shot)
             {
                 case 0: EnterCruise(); break;
+                case 1: EnterGrab(); break;
                 case 2: EnterScatter(); break;
                 case 3: EnterCrash(); break;
                 case 4: EnterMeet(); break;
@@ -467,6 +639,7 @@ namespace Bento.Mechanics
             var k = Ease(u / ShotLength(0));
             var from = center + new Vector3(-6.5f, 1.6f, -8.5f);
             var to = center + new Vector3(2.5f, 0.4f, -8f);
+            _subject = center;
             _pose = CutsceneCamera.Aim(Vector3.Lerp(from, to, k), center + Vector3.right * Mathf.Lerp(1.5f, 0.2f, k) + Vector3.up * 0.4f);
         }
 
@@ -483,22 +656,27 @@ namespace Bento.Mechanics
             Burst.Play(_root, nozzle, Yellow, 2, 1.2f, 0.4f, 0.2f, 0f);
         }
 
-        // Tomada 2: a mão de fumaça do Rei Magma sobe e agarra a nave; alarme, faíscas, a nave gira e cai.
+        // Tomada 2: a mão de fumaça do Rei Magma sobe por baixo, enorme, e fecha os dedos em volta da nave; a nave
+        // se debate (fogo falhando, faíscas, alarme), a mão a puxa para baixo e solta: a nave cai rodando.
+        private Vector3 _grabStart;
+
+        private void EnterGrab()
+        {
+            _grabStart = CruiseAt(ShotLength(0));
+            _hand = SmokeHand.Create(_root, Vector3.zero, HandSizeM);
+            _hand.transform.position = _grabStart + new Vector3(5f, -15f, 6.5f);
+            _hand.Reach(_grabPoint, GrabAtS);
+            _alarm = Lamp("Alarm", _ship, new Vector3(0f, ShipCenterM * 1.2f, 1.4f), new Color(1f, 0.15f, 0.1f), 8f, 0f);
+            // Contorno roxo atrás da mão e brasa vermelha embaixo: ela parece perigosa contra o céu escuro.
+            _handRim = Lamp("HandRim", _root, _grabStart + new Vector3(3f, 2f, 7f), new Color(0.65f, 0.25f, 1f), 16f, 4f);
+            _handRed = Lamp("HandRed", _root, _grabStart + new Vector3(1f, -5f, 2f), new Color(1f, 0.25f, 0.1f), 12f, 3f);
+            Sfx(Cue.VillainScreech, 0.5f);
+        }
+
         private void Grab(float u, float dt)
         {
             var rt = _rocket.transform;
-            var start = CruiseAt(ShotLength(0));
-            if (Once("hand"))
-            {
-                _hand = SmokeHand.Create(_root, Vector3.zero, 5.5f);
-                _hand.transform.position = start + new Vector3(9f, -9f, 5f);
-                _hand.Reach(_grabPoint, GrabAtS);
-                _alarm = new GameObject("Alarm").AddComponent<Light>();
-                _alarm.transform.SetParent(_ship, false);
-                _alarm.transform.localPosition = new Vector3(0f, ShipCenterM * 1.2f, 1.4f);
-                _alarm.type = LightType.Point; _alarm.color = new Color(1f, 0.15f, 0.1f); _alarm.range = 8f; _alarm.intensity = 0f;
-                Sfx(Cue.VillainScreech, 0.4f);
-            }
+            var start = _grabStart;
             if (u < GrabAtS)
             {
                 // Ainda voa, cada vez mais devagar: a mão chega por baixo.
@@ -511,15 +689,25 @@ namespace Bento.Mechanics
                 if (Once("grab"))
                 {
                     _hand.Grab();
-                    _shakeLeft = 1.4f;
-                    Sfx(Cue.Clank, 0.7f);
-                    if (_flame != null) { Destroy(_flame.gameObject); _flame = null; }
+                    _shakeLeft = 1.6f;
+                    Sfx(Cue.Clank, 0.8f);
                     _fallFrom = rt.position;
                 }
-                var shake = Mathf.Sin(u * 55f) * 0.08f;
-                rt.position = _fallFrom + new Vector3(shake, Mathf.Sin(u * 41f) * 0.06f, 0f);
-                rt.rotation *= Quaternion.Euler(0f, 0f, Mathf.Sin(u * 30f) * 1.5f);
+                // A nave se debate: sacode, torce e o fogo falha. A mão a puxa um pouco para baixo.
+                var w = u - GrabAtS;
+                var pull = Mathf.SmoothStep(0f, 1.6f, w / (LetGoAtS - GrabAtS));
+                rt.position = _fallFrom + new Vector3(Mathf.Sin(u * 47f) * 0.14f, Mathf.Sin(u * 39f) * 0.1f - pull, 0f);
+                rt.rotation = Quaternion.FromToRotation(Vector3.up, Vector3.right)
+                    * Quaternion.Euler(Mathf.Sin(u * 13f) * 9f, 0f, Mathf.Sin(u * 17f) * 7f);
+                if (_flame != null)
+                {
+                    var sputter = Mathf.Repeat(u * 5f, 1f) < 0.55f;
+                    _flame.gameObject.SetActive(sputter);
+                    if (sputter) Engine(dt);
+                }
+                if (w > 1.4f && _flame != null && Once("flameout")) { Destroy(_flame.gameObject); _flame = null; Sfx(Cue.PartFall, 0.4f); }
                 Sparks(dt);
+                HandSmokeVolume(dt);
             }
             else
             {
@@ -529,7 +717,7 @@ namespace Bento.Mechanics
                     _fallVel = new Vector3(1.5f, -4f, 1.5f);
                     Sfx(Cue.PartFall, 0.6f);
                 }
-                if (u > LetGoAtS + 0.3f && Once("dissolve")) _hand.Dissolve(1.6f);
+                if (u > LetGoAtS + 0.3f && Once("dissolve")) _hand.Dissolve(1.4f);
                 _fallVel += Vector3.down * 6f * dt;
                 rt.position += _fallVel * dt;
                 rt.rotation = Quaternion.AngleAxis(420f * dt, new Vector3(0.3f, 0.2f, 1f).normalized) * rt.rotation;
@@ -537,11 +725,28 @@ namespace Bento.Mechanics
                 Trail(dt);
             }
             if (_alarm != null) _alarm.intensity = u > GrabAtS * 0.7f && Mathf.Repeat(u * AlarmHz, 1f) < 0.5f ? AlarmIntensity : 0f;
-            var center = start + Vector3.right * 2f;
+            if (_handRed != null) _handRed.intensity = 2.5f + Mathf.Sin(u * 9f) * 1f;
+            var shipC = _ship.TransformPoint(new Vector3(0f, ShipCenterM, 0f));
+            var center = start + Vector3.right * 3f;
             var k = Ease(u / ShotLength(1));
-            var camAt = Vector3.Lerp(center + new Vector3(-7f, 2.2f, -10.5f), center + new Vector3(-5f, 0.2f, -9f), k);
-            var look = Vector3.Lerp(center + new Vector3(2.5f, -1.5f, 1.5f), _ship.TransformPoint(new Vector3(0f, ShipCenterM, 0f)), Mathf.Clamp01((u - LetGoAtS) / 1.2f));
+            // A nave grande desde o primeiro quadro (a 6 m), a mão entra por baixo e enche o lado direito.
+            var camAt = Vector3.Lerp(center + new Vector3(-2.6f, 1f, -5.4f), center + new Vector3(-1.8f, -0.6f, -5.6f), k);
+            // Depois de solta, a câmera desce junto com a nave: o fundo continua o espaço, não o planeta de perto.
+            if (u >= LetGoAtS) camAt += (shipC - (_fallFrom + Vector3.right * ShipCenterM)) * 0.75f;
+            var look = u < LetGoAtS ? Vector3.Lerp(center + new Vector3(0.4f, -0.4f, 0f), center + new Vector3(0.8f, -1.6f, 0.5f), k)
+                : Vector3.Lerp(center + new Vector3(0.8f, -1.6f, 0.5f), shipC, Mathf.Clamp01((u - LetGoAtS) / 0.8f));
+            _subject = shipC;
             _pose = CutsceneCamera.Aim(camAt, look);
+        }
+
+        private void HandSmokeVolume(float dt)
+        {
+            _handSmokeT -= dt;
+            if (_handSmokeT > 0f || _hand == null) return;
+            _handSmokeT = HandSmokeEveryS;
+            var palm = _hand.Palm;
+            var at = palm + new Vector3(UnityEngine.Random.Range(-2f, 2f), UnityEngine.Random.Range(-1f, 2.5f), UnityEngine.Random.Range(-1f, 2f));
+            Burst.Play(_root, at, HandSmoke, 3, 0.8f, 1.5f, 1.1f, -0.6f);
         }
 
         private void Sparks(float dt)
@@ -562,75 +767,94 @@ namespace Bento.Mechanics
             Burst.Play(_root, _ship.TransformPoint(new Vector3(0f, 0.4f, 0f)), SmokeGrey, 4, 0.8f, 1.3f, 0.55f, -0.5f);
         }
 
-        // Tomada 3: do alto do mundo, a nave cai rodando e as engrenagens voam cada uma para um lugar.
+        // Tomada 3: no planetinha, a nave cai rodando na floresta e as engrenagens voam cada uma para um lugar.
+        private const float PlanetRocketScale = 0.6f;
+
         private void EnterScatter()
         {
             if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
-            _fallFrom = _mapO + new Vector3(6f, 38f, 4f);
-            var targets = new[]
-            {
-                new Vector3(-12f, 0.8f, -10f), new Vector3(12f, 0.8f, -10f), new Vector3(-12f, 0.8f, 12f), new Vector3(13f, 0.8f, 12f),
-            };
-            _flyGears.Clear(); _gearFrom.Clear(); _gearTo.Clear();
-            foreach (var p in targets)
+            if (_handRim != null) Destroy(_handRim.gameObject);
+            if (_handRed != null) Destroy(_handRed.gameObject);
+            if (_flame != null) { Destroy(_flame.gameObject); _flame = null; }
+            _handRim = _handRed = null;
+            _fallFrom = _planetC + new Vector3(-10f, PlanetR + 9f, -5f);
+            _flyGears.Clear(); _gearFrom.Clear(); _gearTo.Clear(); _gearUp.Clear();
+            foreach (var n in GearBiomeN)
             {
                 var g = Art.Soft(PecaMesh.Gear(), _root, _fallFrom, GearColor).transform;
-                g.localScale = Vector3.one * 3.2f;
+                g.localScale = Vector3.one * 1.6f;
                 g.gameObject.SetActive(false);
                 _flyGears.Add(g);
-                _gearTo.Add(_mapO + p * MapScale);
+                var up = n.normalized;
+                _gearUp.Add(up);
+                _gearTo.Add(_planetC + up * (PlanetR + 0.8f));
             }
+            _rocket.transform.localScale = Vector3.one * PlanetRocketScale;
         }
 
         private void Scatter(float u, float dt)
         {
             var rt = _rocket.transform;
-            var landAt = _mapO + new Vector3(-12f, 0.6f, -10f) * MapScale;
-            const float FallS = 2.6f, OutS = 0.5f, FlyS = 2.2f;
+            var landAt = _forestTop;
+            const float FallS = 2.4f, OutS = 0.9f, FlyS = 2.0f;
             var f = Mathf.Clamp01(u / FallS);
-            rt.position = Vector3.Lerp(_fallFrom, landAt + Vector3.up * 2f, f * f);
-            rt.rotation = Quaternion.AngleAxis(500f * dt, new Vector3(0.2f, 0.4f, 1f).normalized) * rt.rotation;
-            rt.localScale = Vector3.one * 1.6f;
-            if (u < FallS) Trail(dt);
-            if (u >= FallS && Once("mapland"))
+            if (rt.gameObject.activeSelf)
             {
-                Burst.Play(_root, landAt + Vector3.up, SmokeGrey, 20, 5f, 1.2f, 0.9f, 2f);
+                rt.position = Vector3.Lerp(_fallFrom, landAt + _forestUp * 0.6f, f * f);
+                rt.rotation = Quaternion.AngleAxis(480f * dt, new Vector3(0.2f, 0.4f, 1f).normalized) * rt.rotation;
+                if (u < FallS) Trail(dt);
+            }
+            if (u >= FallS && Once("planetland"))
+            {
+                Burst.Play(_root, landAt + _forestUp * 0.5f, SmokeGrey, 20, 3f, 1.2f, 0.6f, 1f);
                 Sfx(Cue.Boom, 0.45f);
                 rt.gameObject.SetActive(false);
+                var smoke = Fx.Smoke(_root, landAt, new Color(0.35f, 0.33f, 0.35f), 2.5f, 1.5f, 0.6f);
+                smoke.transform.rotation = Quaternion.FromToRotation(Vector3.up, _forestUp);
             }
             for (var i = 0; i < _flyGears.Count; i++)
             {
                 var g = _flyGears[i];
-                var t0 = OutS + i * 0.25f;
+                var t0 = OutS + i * 0.22f;
                 if (u < t0) continue;
-                if (!g.gameObject.activeSelf)
+                if (!g.gameObject.activeSelf && Once("gearout" + i))
                 {
                     _gearFrom.Add(rt.position);
                     g.gameObject.SetActive(true);
                     Sfx(Cue.Whoosh, 0.3f);
                 }
+                if (Fired("landed" + i)) continue;
                 var from = i < _gearFrom.Count ? _gearFrom[i] : rt.position;
                 var k = Mathf.Clamp01((u - t0) / FlyS);
-                var arc = Vector3.Lerp(from, _gearTo[i], Ease(k)) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 9f);
+                var lift = (_planetC - from).normalized * -1f;
+                var arc = Vector3.Lerp(from, _gearTo[i], Ease(k)) + (lift + _gearUp[i]).normalized * (Mathf.Sin(k * Mathf.PI) * 4f);
                 g.position = arc;
                 g.Rotate(200f * dt, 340f * dt, 0f, Space.Self);
-                if (k < 1f && Mathf.Repeat(u * 12f + i, 1f) < 0.35f) Burst.Play(_root, arc, Gold, 2, 0.6f, 0.6f, 0.35f, 0f);
+                if (k < 1f && Mathf.Repeat(u * 12f + i, 1f) < 0.35f) Burst.Play(_root, arc, Gold, 2, 0.5f, 0.6f, 0.25f, 0f);
                 if (k >= 1f && Once("landed" + i))
                 {
                     var glint = StoryProps.Build("glint", _root);
-                    glint.transform.position = _gearTo[i];
-                    glint.transform.localScale = Vector3.one * 2.6f;
+                    glint.transform.position = _gearTo[i] - _gearUp[i] * 0.6f;
+                    glint.transform.rotation = Quaternion.FromToRotation(Vector3.up, _gearUp[i]);
+                    glint.transform.localScale = Vector3.one * 1.1f;
                     g.gameObject.SetActive(false);
-                    Sparkle.Play(_root, _gearTo[i] + Vector3.up * 2f, 14);
+                    Sparkle.Play(_root, _gearTo[i] + _gearUp[i] * 0.8f, 14);
                     Sfx(Cue.Chime, 0.35f);
                 }
             }
+            // A câmera gira devagar em volta do planetinha, um pouco de cima.
             var c = Ease(u / ShotLength(2));
-            var camAt = Vector3.Lerp(_mapO + new Vector3(4f, 50f, -44f), _mapO + new Vector3(-2f, 40f, -34f), c);
-            _pose = CutsceneCamera.Aim(camAt, _mapO + new Vector3(0f, 0f, 4f));
+            var az = Mathf.Lerp(-24f, 10f, c) * Mathf.Deg2Rad;
+            var el = Mathf.Lerp(62f, 52f, c) * Mathf.Deg2Rad;
+            var dist = Mathf.Lerp(PlanetCamM, PlanetCamM - 4f, c);
+            var dir = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el));
+            var look = _planetC + Vector3.up * PlanetR * 0.72f;
+            _subject = look;
+            _pose = CutsceneCamera.Aim(look + dir * dist, look);
         }
 
-        // Tomada 4: na clareira, a nave chega do céu, bate de lado, levanta poeira e solta fumaça; o Bipe sai tonto.
+        // Tomada 4: na clareira, a nave risca o céu, bate de lado, levanta poeira e solta fumaça; o Bipe sai tonto
+        // e a câmera corta para o rosto dele, de perto.
         private void EnterCrash()
         {
             foreach (var g in _flyGears) if (g != null) Destroy(g.gameObject);
@@ -638,7 +862,8 @@ namespace Bento.Mechanics
             var rt = _rocket.transform;
             rt.gameObject.SetActive(true);
             rt.localScale = Vector3.one;
-            _fallFrom = _restCenter + _side * -16f - _toSpawn * 4f + Vector3.up * 24f;
+            var right = Vector3.Cross(Vector3.up, -_crashDir);
+            _fallFrom = _restCenter - right * 16f - _crashDir * 6f + Vector3.up * 22f;
             _ship.localPosition = Vector3.zero;
             _ship.localRotation = Quaternion.identity;
             if (_alarm != null) { Destroy(_alarm.gameObject); _alarm = null; }
@@ -680,65 +905,124 @@ namespace Bento.Mechanics
             {
                 _bipe.gameObject.SetActive(true);
                 _bipe.transform.position = _port;
-                _bipe.Stage(_restCenter + _toSpawn * 2.2f + _side * 0.6f + Vector3.up * 0.5f, _pose.position);
+                _bipe.Stage(_dizzySpot, _dizzySpot + _closeDir);
                 _dizzy = DizzyStars(_root);
-                _bipe.ShowIcon("ship");
                 Burst.Play(_root, _port, Color.white, 10, 3f, 0.5f, 0.15f, 2f);
                 Sfx(Cue.BipeChirp, 0.6f);
                 Sfx(Cue.VillainDizzy, 0.35f);
             }
-            var c = Ease(u / ShotLength(3));
-            var want = _restCenter + _crashDir * 9.5f + Vector3.Cross(Vector3.up, _crashDir) * 2.5f + Vector3.up * 1.6f;
-            var camAt = Clear(_restCenter + Vector3.up * 0.5f, Vector3.Lerp(want + Vector3.up * 1.2f, want - _crashDir * 2f + Vector3.up * 0.4f, c));
-            var look = u < ImpactAtS ? Vector3.Lerp(rt.position, _restCenter, Mathf.Clamp01(u / ImpactAtS) * 0.7f + 0.3f) : _restCenter + Vector3.up * 0.2f;
-            _pose = CutsceneCamera.Aim(camAt, look);
+            if (u < BipeCloseAtS)
+            {
+                // Plano aberto, baixo, olhando um pouco para cima: a nave contra o céu.
+                var c = Ease(u / BipeCloseAtS);
+                var right = Vector3.Cross(Vector3.up, -_crashDir);
+                var want = Ground(_restCenter + _crashDir * 10f + right * 1.5f) + Vector3.up * 1.3f;
+                var camAt = Clear(_restCenter + Vector3.up * 0.5f, Vector3.Lerp(want + Vector3.up * 0.8f, want - _crashDir * 1.5f, c));
+                var look = u < ImpactAtS ? Vector3.Lerp(rt.position, _restCenter + Vector3.up * 0.8f, Mathf.Clamp01(u / ImpactAtS) * 0.6f + 0.4f)
+                    : _restCenter + Vector3.up * 0.8f;
+                _subject = _restCenter;
+                _pose = CutsceneCamera.Aim(camAt, look);
+                return;
+            }
+            // Close do Bipe tonto: o rosto enche um terço da tela; ele balança e as estrelinhas giram.
+            if (_bipe != null && Fired("bipeout"))
+            {
+                var sway = u - BipeCloseAtS;
+                var toCam = _closeDir;
+                var right = Vector3.Cross(Vector3.up, toCam);
+                _bipe.Stage(_dizzySpot + right * (Mathf.Sin(sway * 3.2f) * 0.12f) + Vector3.up * (Mathf.Sin(sway * 6.4f) * 0.04f),
+                    _dizzySpot + toCam * 3f + right * Mathf.Sin(sway * 2.1f) * 1.5f);
+                var face = _bipe.transform.position + Vector3.up * BipeFaceUpM;
+                // Um pouco de baixo: atrás do rosto ficam a nave e o céu.
+                var camAt = Clear(face, face + toCam * CloseBipeM + right * 0.35f - Vector3.up * 0.35f);
+                _subject = face;
+                _pose = CutsceneCamera.Aim(camAt, face + right * 0.12f);
+            }
         }
 
-        // Tomada 5: o herói chega correndo, o Bipe mostra o buraco na nave e o balão com a engrenagem.
+        // Tomada 5: o herói chega; close dele reagindo; o Bipe, na frente da nave, pede ajuda com o balão da engrenagem.
         private Vector3 _walkFrom;
 
         private void EnterMeet()
         {
-            _walkFrom = Ground(_meet + _toSpawn * 5.5f - _side * 1.5f);
+            if (_dizzy != null) { Destroy(_dizzy.gameObject); _dizzy = null; }
+            _walkFrom = Ground(_meet + _toSpawn * 4.5f + _meetDir * 1.2f);
+            _heroHidden = false;
             Hero(true);
             _game.Player.Teleport(_walkFrom, Quaternion.LookRotation(Flat(_meet - _walkFrom, -_toSpawn)).eulerAngles.y);
-            if (_bipe != null) _bipe.Stage(_restCenter + _toSpawn * 2.2f + _side * 0.6f + Vector3.up * 0.5f, _walkFrom + Vector3.up);
+            if (_bipe != null)
+            {
+                _bipe.transform.position = _bipeSpot;
+                _bipe.Stage(_bipeSpot, _walkFrom + Vector3.up);
+            }
         }
 
         private void Meet(float u, float dt)
         {
             var k = Mathf.Clamp01(u / WalkS);
             var at = Ground(Vector3.Lerp(_walkFrom, _meet, Mathf.SmoothStep(0f, 1f, k)));
-            var yaw = Quaternion.LookRotation(k < 1f ? Flat(_meet - _walkFrom, -_toSpawn) : Flat(_restCenter - _meet, -_toSpawn)).eulerAngles.y;
+            var toBipe = Flat(_bipeSpot - _meet, -_toSpawn);
+            var yaw = Quaternion.LookRotation(k < 1f ? Flat(_meet - _walkFrom, -_toSpawn) : toBipe).eulerAngles.y;
             _game.Player.Teleport(at, yaw);
-            var avatar = _game.Player.Body.GetComponentInChildren<PlayerAvatar>();
+            var avatar = Avatar();
+            if (_bipe != null) _bipe.Stage(_bipeSpot, at + Vector3.up * 0.9f);
             if (u >= WalkS && Once("arrive"))
             {
-                if (_dizzy != null) { Destroy(_dizzy.gameObject); _dizzy = null; }
-                if (_bipe != null)
-                {
-                    _bipe.Stage(_restCenter + _toSpawn * 1.3f + _side * 1.2f + Vector3.up * 0.6f, _restCenter);
-                }
                 Sfx(Cue.BipeHappy, 0.5f);
+                var e = CutsceneEmote.Create(_root, TieTo(_game.Player.Body, 1.15f, 0.45f), "heart", HeroCloseEndS - WalkS + 0.4f);
+                if (e != null) _emotes.Add(e);
             }
-            GearBalloon(dt);
-            if (avatar != null && u >= WalkS) avatar.Glance(_restCenter, 1f);
-            var mid = Vector3.Lerp(at, _restCenter, 0.45f);
-            var want = mid + _meetDir * 7.2f + Vector3.up * 1.4f;
-            var c = Ease(u / ShotLength(4));
-            var camAt = Clear(mid + Vector3.up, Vector3.Lerp(want + _meetDir * 1.5f + Vector3.up * 0.4f, want, c));
-            _pose = CutsceneCamera.Aim(camAt, Vector3.Lerp(at + Vector3.up * 0.9f, mid + Vector3.up * 0.9f, c));
+            if (u >= HeroCloseEndS && Once("ask") && _bipe != null)
+            {
+                var e = CutsceneEmote.Create(_root, TieTo(_bipe.transform, 0.55f, 0.55f), "gear", ShotLength(4) - u + 6f);
+                if (e != null) _emotes.Add(e);
+                Sfx(Cue.Bloop, 0.5f);
+            }
+            if (avatar != null && u >= WalkS) avatar.Glance(_bipe != null ? _bipe.transform.position : _restCenter, 1f);
+            var head = avatar != null && avatar.HeadAnchor != null ? avatar.HeadAnchor.position : at + Vector3.up * 0.95f;
+            var bipeFace = (_bipe != null ? _bipe.transform.position : _bipeSpot) + Vector3.up * BipeFaceUpM;
+            var side = Vector3.Cross(Vector3.up, toBipe);
+            if (Vector3.Dot(side, _meetDir) < 0f) side = -side;
+            if (u < WalkS)
+            {
+                // Plano médio dos dois: o herói chega, o Bipe espera na frente da nave.
+                var mid = Vector3.Lerp(at, _bipeSpot, 0.5f) + Vector3.up * 0.55f;
+                var c = Ease(u / WalkS);
+                var want = mid + _meetDir * Mathf.Lerp(5.2f, 4.2f, c) + Vector3.up * 0.6f;
+                _subject = mid;
+                _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid);
+            }
+            else if (u < HeroCloseEndS)
+            {
+                // Close do herói, olhando para o Bipe (a câmera fica do lado do Bipe).
+                var c = Ease((u - WalkS) / (HeroCloseEndS - WalkS));
+                var want = head + toBipe * CloseHeroM + side * Mathf.Lerp(0.75f, 0.6f, c) + Vector3.up * 0.05f;
+                _subject = head;
+                _pose = CutsceneCamera.Aim(Clear(head, want, true), head - Vector3.up * 0.12f);
+            }
+            else
+            {
+                // Por cima do ombro do herói: o Bipe grande, na frente da nave, com o balão ao lado.
+                var c = Ease((u - HeroCloseEndS) / (ShotLength(4) - HeroCloseEndS));
+                var want = head - toBipe * 1.1f + side * 0.75f + Vector3.up * 0.25f;
+                var look = Vector3.Lerp(bipeFace, head, 0.25f) + Vector3.up * 0.1f;
+                _subject = bipeFace;
+                _pose = CutsceneCamera.Aim(Clear(look, Vector3.Lerp(want, want + toBipe * 0.5f, c), true), look);
+            }
         }
 
-        // Tomada 6: o Bipe aponta o caminho; a câmera sobe e mostra a primeira engrenagem brilhando lá longe.
+        // Tomada 6: os dois de frente, o Bipe olha para o caminho; a câmera sobe por trás e mostra a engrenagem lá longe.
         private void EnterPath()
         {
             _game.Player.Teleport(_meet, _heroYaw);
-            if (_bipe != null) _bipe.Stage(_meet + _toGear * 1.1f + Vector3.Cross(Vector3.up, _toGear) * 0.9f + Vector3.up * 1.5f, _gear + Vector3.up);
-            _glintLamp = new GameObject("GearGlint").AddComponent<Light>();
-            _glintLamp.transform.SetParent(_root, false);
-            _glintLamp.transform.position = _gear + Vector3.up * 1.2f;
-            _glintLamp.type = LightType.Point; _glintLamp.color = Gold; _glintLamp.range = 6f; _glintLamp.intensity = 3f;
+            var side = Vector3.Cross(Vector3.up, _toGear);
+            if (_bipe != null)
+            {
+                var at = _meet + side * 0.95f + _toGear * 0.3f + Vector3.up * 0.75f;
+                _bipe.transform.position = at;
+                _bipe.Stage(at, _gear + Vector3.up);
+            }
+            _glintLamp = Lamp("GearGlint", _root, _gear + Vector3.up * 1.2f, Gold, 6f, 3f);
             // Farol dourado em cima da engrenagem: de longe a criança vê onde ela está.
             _beacon = Art.Part(PrimitiveType.Cylinder, _root, Vector3.zero, new Vector3(BeaconWidthM, BeaconHeightM * 0.5f, BeaconWidthM), Gold).transform;
             _beacon.position = _gear + Vector3.up * (BeaconHeightM * 0.5f + 0.6f);
@@ -749,7 +1033,6 @@ namespace Bento.Mechanics
 
         private void Path(float u, float dt)
         {
-            GearBalloon(dt);
             _game.Player.Teleport(_meet, _heroYaw);
             _glintT -= dt;
             if (_glintT <= 0f)
@@ -761,14 +1044,32 @@ namespace Bento.Mechanics
             if (_beaconGear != null) _beaconGear.Rotate(0f, 120f * dt, 0f, Space.World);
             if (_beacon != null) _beacon.localScale = new Vector3(BeaconWidthM, BeaconHeightM * 0.5f, BeaconWidthM) * (1f + Mathf.Sin(u * 6f) * 0.12f);
             if (u > 0.8f && Once("point")) Sfx(Cue.Chime, 0.35f);
-            var c = Ease(u / ShotLength(5));
+            var avatar = Avatar();
+            if (avatar != null) avatar.Glance(_gear, 1f);
             var side = Vector3.Cross(Vector3.up, _toGear);
-            if (Vector3.Dot(side, _restCenter - _meet) > 0f) side = -side;   // a câmera fica do lado sem a nave
-            var from = _meet - _toGear * 3.6f + side * 1.8f + Vector3.up * 1.5f;
-            var to = _meet - _toGear * 6f + side * 2.6f + Vector3.up * 3.8f;
-            var camAt = Clear(_meet + Vector3.up * 1.2f, Vector3.Lerp(from, to, c));
-            // Termina com o herói embaixo e a engrenagem com o farol lá na frente, os dois no quadro.
-            var look = Vector3.Lerp(_meet + Vector3.up * 1.2f + _toGear * 2.5f, Vector3.Lerp(_meet, _gear, 0.4f) + Vector3.up * 1f, c);
+            var mid = _meet + side * 0.45f + Vector3.up * 0.7f;
+            if (u < FrontEndS)
+            {
+                // De frente: os dois grandes, olhando para o caminho (para além da câmera).
+                if (Once("pathbubble") && _bipe != null)
+                {
+                    var e = CutsceneEmote.Create(_root, TieTo(_bipe.transform, 0.55f, -0.55f), "star", FrontEndS - u);
+                    if (e != null) _emotes.Add(e);
+                }
+                var c = Ease(u / FrontEndS);
+                var want = mid + _toGear * Mathf.Lerp(3.3f, 2.9f, c) - side * 0.6f + Vector3.up * 0.35f;
+                _subject = mid;
+                _pose = CutsceneCamera.Aim(Clear(mid, want, true), mid + Vector3.up * 0.05f);
+                return;
+            }
+            // Por trás e de cima: a câmera sobe e mostra o caminho até a engrenagem com o farol.
+            var k = Ease((u - FrontEndS) / (ShotLength(5) - FrontEndS));
+            var awaySide = Vector3.Dot(side, _restCenter - _meet) > 0f ? -side : side;   // a câmera fica do lado sem a nave
+            var from = _meet - _toGear * 2.6f + awaySide * 1.2f + Vector3.up * 1.5f;
+            var to = _meet - _toGear * 5.5f + awaySide * 2.2f + Vector3.up * 3.8f;
+            var camAt = Clear(_meet + Vector3.up * 1.2f, Vector3.Lerp(from, to, k), true);
+            var look = Vector3.Lerp(_meet + Vector3.up * 1f + _toGear * 2.5f, Vector3.Lerp(_meet, _gear, 0.4f) + Vector3.up * 1f, k);
+            _subject = _meet + Vector3.up;
             _pose = CutsceneCamera.Aim(camAt, look);
         }
 
@@ -800,17 +1101,20 @@ namespace Bento.Mechanics
             if (_grabPoint != null) Destroy(_grabPoint.gameObject);
             if (_flame != null) Destroy(_flame.gameObject);
             if (_alarm != null) Destroy(_alarm.gameObject);
-            _grabPoint = null; _flame = null; _alarm = null;
+            _grabPoint = null; _flame = null; _alarm = null; _handRim = null; _handRed = null; _hand = null;
             foreach (var e in _emotes) e.Destroy();
             _emotes.Clear();
+            _ties.Clear();
             _lights?.Destroy();
             _lights = null;
             if (_fogKept) { Shader.SetGlobalVector(FogRangeId, _keptFog); _fogKept = false; }
             if (_levelDome != null) _levelDome.gameObject.SetActive(true);
             if (_root != null) Destroy(_root.gameObject);
             _root = null;
+            _stars = null; _starRoot = null; _planet = null;
             SpaceSky(false);
             _dizzy = null;
+            _heroHidden = false;
             if (_game.Player?.Body != null)
             {
                 Hero(true);
@@ -819,6 +1123,7 @@ namespace Bento.Mechanics
             if (_bipe != null)
             {
                 _bipe.gameObject.SetActive(true);
+                _bipe.BalloonHeld = false;
                 _bipe.Stage(null, null);
             }
             _skip?.Show(false);
@@ -835,7 +1140,8 @@ namespace Bento.Mechanics
             _skip = null;
             var cam = _game.Camera?.Camera;
             if (cam != null && _savedFov > 0f) cam.fieldOfView = _savedFov;
-            if (_game.Player != null) _game.Player.Frozen = _savedFrozen;
+            // A criança anda logo que a câmera volta (quem precisar segurar de novo, segura).
+            if (_game.Player != null) _game.Player.Frozen = false;
             _game.Pause.Release(this);
             var done = _done;
             _done = null;
@@ -855,18 +1161,41 @@ namespace Bento.Mechanics
 
         private bool Once(string key) => _fired.Add(key);
 
+        private bool Fired(string key) => _fired.Contains(key);
+
         private void Sfx(string cue, float volume) => _game.Audio?.Play(cue, null, volume);
 
-        private Vector3 Subject(int shot)
+        private PlayerAvatar Avatar() => _game.Player?.Body != null ? _game.Player.Body.GetComponentInChildren<PlayerAvatar>(true) : null;
+
+        // Luz de ponto: at é local de parent, ou do mundo quando parent é o cenário do filme.
+        private Light Lamp(string name, Transform parent, Vector3 at, Color color, float range, float intensity)
         {
-            switch (shot)
+            var lamp = new GameObject(name).AddComponent<Light>();
+            lamp.transform.SetParent(parent, false);
+            if (parent == _root) lamp.transform.position = at; else lamp.transform.localPosition = at;
+            lamp.type = LightType.Point; lamp.color = color; lamp.range = range; lamp.intensity = intensity;
+            return lamp;
+        }
+
+        // Âncora de balão ao lado de quem fala, do lado da tela que side pede (positivo = direita da câmera).
+        private Transform TieTo(Transform who, float up, float side)
+        {
+            var anchor = Child("BubbleTie", _root, who.position, true);
+            _ties.Add(new Tie { Anchor = anchor, Who = who, Up = up, Side = side });
+            return anchor;
+        }
+
+        // O balão da cena fica 1,35 m acima da âncora vazia (altura padrão do ator mais a folga): a âncora desconta isso.
+        private const float EmoteLiftM = 1.35f;
+
+        private void Ties(Camera cam)
+        {
+            var right = cam.transform.right;
+            for (var i = _ties.Count - 1; i >= 0; i--)
             {
-                case 0:
-                case 1: return _ship != null ? _ship.TransformPoint(new Vector3(0f, ShipCenterM, 0f)) : _spaceO;
-                case 2: return _mapO;
-                case 3: return _restCenter;
-                case 4: return Vector3.Lerp(_meet, _restCenter, 0.4f) + Vector3.up;
-                default: return _meet + Vector3.up;
+                var tie = _ties[i];
+                if (tie.Anchor == null || tie.Who == null) { _ties.RemoveAt(i); continue; }
+                tie.Anchor.position = tie.Who.position + Vector3.up * (tie.Up - EmoteLiftM) + right * tie.Side;
             }
         }
 
@@ -900,8 +1229,8 @@ namespace Bento.Mechanics
         }
 
         // A câmera não entra em árvore nem parede: para antes do primeiro obstáculo entre o assunto e ela.
-        private const float CamRadiusM = 0.7f;   // folga da lente contra o cenário (m)
-        private Vector3 Clear(Vector3 subject, Vector3 want)
+        // solid: a nave também barra a câmera (para quem está fora dela; de dentro, o raio sairia batendo nela).
+        private Vector3 Clear(Vector3 subject, Vector3 want, bool solid = false)
         {
             var dir = want - subject;
             var dist = dir.magnitude;
@@ -911,18 +1240,20 @@ namespace Bento.Mechanics
             var near = dist;
             foreach (var h in hits)
             {
-                if (Ignored(h.collider)) continue;
+                // Distância zero é a esfera já encostada no começo (o chão sob o assunto): não é obstáculo no caminho.
+                if (h.distance <= 0.001f || Ignored(h.collider, solid)) continue;
                 near = Mathf.Min(near, h.distance - CamPadM);
             }
-            return subject + dir / dist * Mathf.Max(2.5f, near);
+            return subject + dir / dist * Mathf.Max(Mathf.Min(1.2f, dist), near);
         }
 
-        private bool Ignored(Collider c)
+        private bool Ignored(Collider c, bool solidRocket = false)
         {
             var t = c.transform;
             var body = _game.Player?.Body;
             if (body != null && t.IsChildOf(body)) return true;
-            return _rocket != null && t.IsChildOf(_rocket.transform);
+            if (_bipe != null && t.IsChildOf(_bipe.transform)) return true;
+            return !solidRocket && _rocket != null && t.IsChildOf(_rocket.transform);
         }
 
         private Vector3 NearestGear(Vector3 from)
@@ -935,16 +1266,6 @@ namespace Bento.Mechanics
                 if (d < bestD) { bestD = d; best = g.transform.position; }
             }
             return best;
-        }
-
-        // O balão do Bipe fica na engrenagem (o que falta na nave) até o fim, sem voltar para o ícone da missão.
-        private float _balloonT;
-        private void GearBalloon(float dt)
-        {
-            _balloonT -= dt;
-            if (_balloonT > 0f || _bipe == null) return;
-            _balloonT = 2.5f;
-            _bipe.ShowIcon("gear");
         }
 
         // Céu do espaço: a câmera limpa com azul quase preto e o domo de dia da fase some.
@@ -964,59 +1285,42 @@ namespace Bento.Mechanics
             }
         }
 
-        // Para onde a câmera olha a partir do assunto: o lado com espaço livre na frente (até 10 m) e fundo longe atrás.
-        private Vector3 OpenDir(Vector3 center, Vector3 prefer, float sideWeight)
+        // De que lado do assunto a câmera fica (direção do assunto para ela): espaço livre na frente da lente e,
+        // atrás do assunto, o fundo mais longe (céu e árvores, não o paredão). across: o eixo dos atores, que a
+        // câmera deve olhar de lado (zero = qualquer direção).
+        private Vector3 SkyDir(Vector3 center, Vector3 across, float needM, Vector3 facing = default, bool solid = false)
         {
-            const int Samples = 16;
+            const int Samples = 24;
+            const float BackMaxM = 90f;
             var from = center + Vector3.up * 1.2f;
-            var best = prefer;
+            var best = _toSpawn;
             var bestScore = float.MinValue;
             for (var i = 0; i < Samples; i++)
             {
                 var d = Quaternion.Euler(0f, i * 360f / Samples, 0f) * Vector3.forward;
-                var front = Mathf.Min(Reach(from, d, 12f), 10f);
-                var back = Mathf.Min(Reach(from, -d, 40f), 40f);
-                var lean = sideWeight > 0f ? Mathf.Abs(Vector3.Dot(d, prefer)) * 3f * sideWeight : Vector3.Dot(d, prefer) * 2f;
-                var score = front + back * 0.25f + lean;
+                var room = Reach(from, d, needM + 1f, solid);
+                var behind = (-d + Vector3.up * 0.14f).normalized;   // um pouco para cima: paredão alto conta, chão não
+                var back = Reach(from, behind, BackMaxM);
+                var score = back + (room >= needM ? 60f : room * 4f);
+                if (across.sqrMagnitude > 0f) score -= Mathf.Abs(Vector3.Dot(d, across.normalized)) * 25f;
+                if (facing.sqrMagnitude > 0f) score += Mathf.Min(0.5f, Vector3.Dot(d, facing.normalized)) * 80f;   // vê o rosto de quem olha para lá
                 if (score > bestScore) { bestScore = score; best = d; }
             }
             return best;
         }
 
-        // Com um paredão perto, a câmera olha ao longo dele (um pouco afastada), não para ele: o paredão não enche a tela.
-        private Vector3 AlongWall(Vector3 center, Vector3 fallback, float away)
-        {
-            const int Samples = 24;
-            const float WallNearM = 9f;
-            var from = center + Vector3.up * 1.2f;
-            var wall = Vector3.zero;
-            var nearest = WallNearM;
-            for (var i = 0; i < Samples; i++)
-            {
-                var d = Quaternion.Euler(0f, i * 360f / Samples, 0f) * Vector3.forward;
-                var r = Reach(from, d, WallNearM);
-                if (r < nearest) { nearest = r; wall = d; }
-            }
-            if (wall == Vector3.zero) return fallback;
-            var along = Vector3.Cross(Vector3.up, wall);
-            Vector3 a = (along - wall * away).normalized, b = (-along - wall * away).normalized;
-            // O lado da câmera precisa de espaço; o fundo (do outro lado do assunto) quanto mais longe, melhor.
-            float Score(Vector3 d) => Mathf.Min(Reach(from, d, 12f), 10f) + Mathf.Min(Reach(from, -d, 40f), 40f) * 0.25f;
-            return Score(a) >= Score(b) ? a : b;
-        }
-
-        private float Reach(Vector3 from, Vector3 dir, float max)
+        private float Reach(Vector3 from, Vector3 dir, float max, bool solid = false)
         {
             var near = max;
             foreach (var h in Physics.RaycastAll(from, dir, max, ~0, QueryTriggerInteraction.Ignore))
-                if (!Ignored(h.collider)) near = Mathf.Min(near, h.distance);
+                if (!Ignored(h.collider, solid)) near = Mathf.Min(near, h.distance);
             return near;
         }
 
         // Esconde ou mostra o desenho do herói (o corpo e a câmera continuam no lugar).
         private void Hero(bool visible)
         {
-            var avatar = _game.Player?.Body != null ? _game.Player.Body.GetComponentInChildren<PlayerAvatar>(true) : null;
+            var avatar = Avatar();
             if (avatar != null) avatar.SetVisible(visible);
         }
 
