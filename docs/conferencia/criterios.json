@@ -15,7 +15,12 @@
     "missao-explicacao@pantano-1"
    ],
    "observacao": "",
-   "prova": null
+   "prova": {
+    "versao": "8fd3bce",
+    "resultado": "REPROVADO (pegou o defeito)",
+    "quando": "2026-12-26",
+    "onde": "docs/conferencia/prova-8fd3bce.md"
+   }
   },
   {
    "id": "missao-com-voz",
@@ -31,7 +36,12 @@
     "missao-explicacao@*"
    ],
    "observacao": "",
-   "prova": null
+   "prova": {
+    "versao": "8fd3bce",
+    "resultado": "REPROVADO (pegou o defeito)",
+    "quando": "2026-12-26",
+    "onde": "docs/conferencia/prova-8fd3bce.md"
+   }
   },
   {
    "id": "seta-nao-atravessa-robo",
@@ -43,10 +53,15 @@
     "seta-sobre-o-robo"
    ],
    "fotos": [
-    "seta@8-direcoes"
+    "seta@*"
    ],
    "observacao": "voltou com defeito: a seta já tinha sido subida antes",
-   "prova": null
+   "prova": {
+    "versao": "8fd3bce",
+    "resultado": "REPROVADO (pegou o defeito)",
+    "quando": "2026-12-26",
+    "onde": "docs/conferencia/prova-8fd3bce.md"
+   }
   },
   {
    "id": "seta-amarela-alta",
@@ -190,7 +205,7 @@
     "pes-parados"
    ],
    "fotos": [
-    "cena-entre-fases@abertura"
+    "cena-entre-fases-abertura@*"
    ],
    "observacao": "",
    "prova": null
@@ -235,15 +250,10 @@
    "data": "2026-12-26",
    "pedido": "Telas novas: inicial limpa, dificuldade depois do personagem com nome, escolha da história com nome, bonecos da Viagem ao espaço com o corpo do jogo, configurações refeitas.",
    "criterio": "As fotos das telas mostram esses elementos, na ordem pedida.",
-   "como": "foto+erick",
+   "como": "erick",
    "regras": [],
-   "fotos": [
-    "tela-inicial@*",
-    "escolha@*",
-    "dificuldade@*",
-    "configuracoes@*"
-   ],
-   "observacao": "",
+   "fotos": [],
+   "observacao": "o robô ainda fotografa só o cenário atrás dessas telas (não abre o conteúdo de verdade): conferir no aparelho",
    "prova": null
   },
   {
@@ -264,14 +274,12 @@
    "data": "2026-12-26",
    "pedido": "Sem superfícies piscando (cinza e verde) na passagem do portão e em outros lugares.",
    "criterio": "Duas fotos seguidas parado no mesmo lugar são iguais, fora o que se mexe de propósito.",
-   "como": "medida+foto",
+   "como": "erick",
    "regras": [
     "quadros-estaveis"
    ],
-   "fotos": [
-    "inicio@*"
-   ],
-   "observacao": "",
+   "fotos": [],
+   "observacao": "precisa de duas fotos seguidas no mesmo lugar; ainda não montado",
    "prova": null
   },
   {

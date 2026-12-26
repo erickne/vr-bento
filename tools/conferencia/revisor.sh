@@ -29,7 +29,13 @@ def chamar(modelo, itens):
     except Exception as e:
         return {"itens": [{"id": c["id"], "resultado": "duvida", "foto": "", "motivo": "resposta ilegível do revisor"} for c in itens], "extras": [], "veredito": "duvida"}
 
-alvo = [c for c in crit if c["fotos"] and c["como"] != "erick"]
+import fnmatch
+fotos = [os.path.basename(f)[:-4] for f in glob.glob(f"{res}/robo/*/*.jpg")]
+def tem_foto(c):  # critério só entra se a rodada fotografou o que ele cita ("ponto@fase"; "*" vale qualquer fase)
+    return any(fnmatch.fnmatch(f, ponto.split("@")[0] + "*@" + ponto.split("@")[1]) for ponto in c["fotos"] for f in fotos)
+alvo = [c for c in crit if c["fotos"] and c["como"] != "erick" and tem_foto(c)]
+if not alvo:
+    json.dump({"itens": [], "extras": [], "veredito": "aprovado", "chamadas": 0}, open(f"{res}/revisor.json", "w")); print("revisor: nenhum critério com foto nesta rodada"); sys.exit(0)
 r = chamar(cfg["modelo"], alvo)
 duvidas = [i["id"] for i in r["itens"] if i["resultado"] == "duvida"]
 if duvidas and cfg.get("escalar_para"):

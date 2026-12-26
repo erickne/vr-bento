@@ -16,6 +16,11 @@ O jogo é para uma criança de 6 anos que não lê: nada de texto para ler, tudo
 2. Procure também defeitos que ninguém pediu para olhar, em TODAS as fotos: texto ou ícone cortado na borda, elemento sobreposto a outro, robô afundado no chão ou flutuando, seta ou marca atravessando o robô, HUD aparecendo em cena, cena sem ninguém no quadro, parede ou fundo vazio, tela com texto para ler, cor chapada que parece erro (cinza ou verde piscando), diferença entre o iPad (4:3) e o iPhone (tela larga). Cada achado vira um item em `extras` com a foto e a descrição curta.
 3. Veredito: `reprovado` se qualquer critério estiver reprovado ou houver um extra de gravidade `alta`; `duvida` se sobrou dúvida e nada reprovado; senão `aprovado`.
 
+## Limites conhecidos do robô (não reprove por isso; registre como `baixa`)
+- As fotos `tela-inicial`, `escolha`, `dificuldade`, `configuracoes` e `loja` podem mostrar só o cenário atrás da tela: o robô ainda não abre o conteúdo delas.
+- Só há uma foto por ponto: não dá para comparar dois quadros seguidos (superfície piscando).
+- `seta-*` são fotos do robô parado com um alvo de teste fixo; a medida de sobreposição já foi feita por script (`regras`/registro), a foto é só para conferir.
+
 ## Formato da resposta (só este JSON, sem texto em volta)
 ```json
 {"itens":[{"id":"corrida-so-na-quinta","resultado":"aprovado|reprovado|duvida","foto":"inicio@floresta-1","motivo":"uma frase"}],
