@@ -23,15 +23,16 @@ namespace Bento.Tests
     {
         private const string Story = "nave-do-bipe";
         private const float RunMps = 5.5f;              // a corrida da criança (PlayerMotor.RunSpeed)
-        private const float WinLimitS = 90f;            // tempo de jogo máximo para vencer um desafio
+        private const float WinLimitS = 45f;            // tempo de jogo máximo para vencer um desafio
         private const float FailLimitS = 80f;
         private const float UnfreezeLimitS = 40f;       // cena ou abertura da fase segurando a criança
         private static readonly string[] Levels =
-            { "floresta-1", "lago-1", "caverna-1", "floresta-2", "pantano-1", "lago-2", "caverna-2", "pantano-2" };
+            { "floresta-1", "lago-1", "caverna-1", "floresta-2", "pantano-1", "lago-2", "caverna-2", "pantano-2", "floresta-3", "lago-3" };
 
         private readonly StringBuilder _log = new StringBuilder();
         private readonly HashSet<string> _shotKinds = new HashSet<string>();
         private string _dir;
+        private static LevelDef _def;   // a fase de agora, para o caminho por células (só dentro deste teste)
 
         [UnityTest]
         [Timeout(3600000)]
@@ -81,6 +82,7 @@ namespace Bento.Tests
             var runner = (MissionRunner)typeof(GameApp).GetField("_missions", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(app);
             if (challenge == null || runner == null) { Line(level + ": SEM DESAFIO"); UnityEngine.Object.Destroy(app.gameObject); yield break; }
             var def = LevelLoader.Load(Story, level);
+            _def = def;
             var mission = def.missions.First(m => m.steps.Any(s => s.goal == challenge.Goal));
             var stepIndex = Array.FindIndex(mission.steps, s => s.goal == challenge.Goal);
 
@@ -171,6 +173,8 @@ namespace Bento.Tests
                 case BoulderEscape e: return e.Rolling && Vector3.Distance(e.BoulderPosition, e.StartPoint) > 4f;
                 case ThiefChase t: return t.Fleeing;
                 case CampDefense d: return d.PestsAlive >= 2;
+                case BubbleTargets b: return b.Popped >= 2;
+                case CageRescue g: return g.Opened >= 2;
             }
             return false;
         }
@@ -208,12 +212,60 @@ namespace Bento.Tests
             return float.IsNegativeInfinity(best) ? y : best + 0.05f;
         }
 
+        // Vai até perto do alvo andando pelas células do mapa (degrau de no máximo 1, sem buraco nem água), como a
+        // criança faria contornando paredes; o último trecho é reto.
+        private static IEnumerator Travel(PlayerMotor motor, Vector3 target, Func<bool> stop)
+        {
+            var route = Route(motor.Body.position, target);
+            foreach (var p in route)
+            {
+                if (stop()) yield break;
+                var q = p;
+                yield return Walk(motor, () => q, stop, 30f, 0.5f);
+            }
+        }
+
+        private static List<Vector3> Route(Vector3 from, Vector3 to)
+        {
+            var list = new List<Vector3>();
+            var def = _def;
+            if (def == null || def.Rows == 0) return list;
+            (int r, int c) Cell(Vector3 p) => (Mathf.RoundToInt((def.Rows - 1) * 0.5f - p.z / def.cell), Mathf.RoundToInt(p.x / def.cell + (def.Columns - 1) * 0.5f));
+            bool Ok(int r, int c) => def.HeightAt(r, c) >= 0 && !def.IsWater(r, c);
+            var a = Cell(from);
+            var b = Cell(to);
+            if (!Ok(a.r, a.c) || !Ok(b.r, b.c)) return list;
+            var prev = new Dictionary<(int, int), (int, int)>();
+            var queue = new Queue<(int r, int c)>();
+            queue.Enqueue(a);
+            prev[a] = a;
+            var steps = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+            while (queue.Count > 0)
+            {
+                var cur = queue.Dequeue();
+                if (cur == b) break;
+                foreach (var (dr, dc) in steps)
+                {
+                    var n = (cur.r + dr, cur.c + dc);
+                    if (prev.ContainsKey(n) || !Ok(n.Item1, n.Item2)) continue;
+                    if (Mathf.Abs(def.HeightAt(n.Item1, n.Item2) - def.HeightAt(cur.r, cur.c)) > 1) continue;
+                    prev[n] = cur;
+                    queue.Enqueue(n);
+                }
+            }
+            if (!prev.ContainsKey(b)) return list;
+            for (var at = b; at != a; at = prev[at]) list.Add(def.CellCenter(at.Item1, at.Item2));
+            list.Reverse();
+            return list;
+        }
+
         private static IEnumerator Win(GameContext game, PlayerMotor motor, MissionChallenge c, Action tick)
         {
             Func<bool> done = () => { tick(); return c.Phase == ChallengePhase.Won; };
             switch (c)
             {
                 case RingRace r:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, r.RingAt(0), () => done() || c.Phase == ChallengePhase.Running);
                     for (var i = 0; i < r.Rings && c.Phase != ChallengePhase.Won; i++)
                     {
                         var k = i;
@@ -221,6 +273,7 @@ namespace Bento.Tests
                     }
                     break;
                 case BoulderEscape e:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, e.StartPoint, () => done() || c.Phase == ChallengePhase.Running);
                     yield return Walk(motor, () => e.StartPoint, () => done() || c.Phase == ChallengePhase.Running, WinLimitS);
                     for (var i = 2; i < e.Path.Count && c.Phase != ChallengePhase.Won; i++)
                     {
@@ -229,10 +282,31 @@ namespace Bento.Tests
                     }
                     break;
                 case ThiefChase t:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, t.ThiefPosition, () => done() || c.Phase == ChallengePhase.Running);
                     yield return Walk(motor, () => t.ThiefPosition, done, WinLimitS, 0.05f);
                     break;
                 case CampDefense d:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, d.transform.position, () => done() || c.Phase == ChallengePhase.Running);
                     yield return Walk(motor, () => Nearest(d), done, WinLimitS, 0.05f);
+                    break;
+                case BubbleTargets b:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, b.TargetAt(0), () => done() || c.Phase == ChallengePhase.Running);
+                    // Sem a bolha garantida num perfil novo: chega embaixo de cada alvo e acerta como uma bolha faria.
+                    for (var i = 0; i < b.Count && c.Phase != ChallengePhase.Won; i++)
+                    {
+                        var k = i;
+                        yield return Walk(motor, () => { var p = b.TargetAt(k); p.y = motor.Body.position.y; return p; }, () => done() || b.IsPopped(k), WinLimitS, 2.5f);
+                        if (!b.IsPopped(k) && c.Phase == ChallengePhase.Running) b.HitWithBubble(k);
+                        yield return null;
+                    }
+                    break;
+                case CageRescue g:
+                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, g.CageAt(0), () => done() || c.Phase == ChallengePhase.Running);
+                    for (var i = 0; i < g.Count && c.Phase != ChallengePhase.Won; i++)
+                    {
+                        var k = i;
+                        yield return Walk(motor, () => g.CageAt(k), () => done() || g.IsOpen(k), WinLimitS, 0.3f);
+                    }
                     break;
             }
             var end = Time.time + 2f;
@@ -258,6 +332,9 @@ namespace Bento.Tests
             var home = motor.Body.position;   // onde ela nasceu: chão seguro, longe da ação
             Func<bool> failed = () => c.Fails > fails;
             Func<bool> running = () => c.Phase == ChallengePhase.Running;
+            var start = c is RingRace r0 ? r0.RingAt(0) : c is BoulderEscape e0 ? e0.StartPoint : c is ThiefChase t0 ? t0.ThiefPosition
+                : c is BubbleTargets b0 ? b0.TargetAt(0) : c is CageRescue g0 ? g0.CageAt(0) : c.transform.position;
+            yield return Travel(motor, start, running);
             switch (c)
             {
                 case RingRace r:
@@ -272,10 +349,16 @@ namespace Bento.Tests
                 case CampDefense d:
                     yield return Walk(motor, () => d.transform.position, running, WinLimitS, 5f);
                     break;
+                case BubbleTargets b:
+                    yield return Walk(motor, () => b.TargetAt(0), running, WinLimitS, 4f);
+                    break;
+                case CageRescue g:
+                    yield return Walk(motor, () => g.CageAt(0), running, WinLimitS, 4f);
+                    break;
             }
             // Parada: na corrida e na pedra, onde está; no fujão e na defesa, longe da ação.
             // (andando de volta para onde nasceu, sem pular em buraco nem em água)
-            if (c is ThiefChase || c is CampDefense) yield return Walk(motor, () => home, () => failed() || c.Phase == ChallengePhase.Won, FailLimitS);
+            if (c is ThiefChase || c is CampDefense) yield return Travel(motor, home, () => failed() || c.Phase == ChallengePhase.Won);
             var end = Time.time + FailLimitS;
             while (!failed() && c.Phase != ChallengePhase.Won && Time.time < end) yield return null;
         }

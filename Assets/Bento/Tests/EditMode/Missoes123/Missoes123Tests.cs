@@ -209,6 +209,21 @@ namespace Bento.Tests
         }
 
         [Test]
+        public void Missoes123LevelsNineAndTenGetTargetsAndRescue()
+        {
+            foreach (var (level, goal) in new[] { ("floresta-3", "targets:baloes"), ("lago-3", "rescue:gaiolas") })
+            {
+                var def = LevelLoader.Load(Story, level);
+                var first = def.missions[0];
+                Assert.AreEqual("andar", first.id, level);
+                Assert.AreEqual(1, first.steps.Length, level);
+                Assert.AreEqual(goal, first.steps[0].goal, level);
+                var parts = goal.Split(':');
+                Assert.AreEqual(1, def.entities.Count(e => e.type == parts[0] && new Params(e.args).GetString("id", parts[0]) == parts[1]), level);
+            }
+        }
+
+        [Test]
         public void Missoes123CutsceneMissionsStillExist()
         {
             var expected = new[] { ("floresta-1", "colina"), ("floresta-2", "torre"), ("pantano-1", "mirante"), ("lago-2", "motor"), ("pantano-2", "vilao") };

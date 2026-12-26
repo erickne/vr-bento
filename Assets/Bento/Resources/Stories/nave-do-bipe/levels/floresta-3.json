@@ -395,6 +395,14 @@
    "z": -3.0,
    "yaw": 0,
    "args": "id=floresta_borboleta"
+  },
+  {
+   "type": "targets",
+   "x": -41.0,
+   "y": 0.0,
+   "z": -29.0,
+   "yaw": 0.0,
+   "args": "id=baloes;time=25;high=1.9;points=-2,2|3,5|6,0|1,-4|-5,-4"
   }
  ],
  "missions": [
@@ -402,9 +410,9 @@
    "id": "andar",
    "steps": [
     {
-     "goal": "collect:nut",
-     "count": 5,
-     "icon": "nut"
+     "goal": "targets:baloes",
+     "count": 1,
+     "icon": "targets"
     }
    ]
   },
