@@ -129,6 +129,21 @@ namespace Bento.Tests
         }
 
         [UnityTest]
+        public IEnumerator Missoes123EscapeBoulderAtBottomFirstLosesWithoutHeart()
+        {
+            var escape = Spawn<BoulderEscape>("escape", Vector3.zero, "id=p;speed=12;lead=0.2;path=0,-4|0,0|0,12");
+            StartStep("escape:p");
+            _player.Teleport(Vector3.zero, 0f);
+            yield return Frames(2);
+            Assert.AreEqual(ChallengePhase.Running, escape.Phase);
+            _player.Teleport(new Vector3(4f, 0f, 0f), 0f);   // desvia para o lado e fica: a pedra passa e chega embaixo
+            yield return new WaitForSeconds(4.5f);
+            Assert.AreEqual(1, _failed.Count, "a pedra embaixo antes da criança: perdeu");
+            Assert.AreEqual(0, _player.Respawns, "sem coração: ela não foi pega");
+            Assert.AreEqual(ChallengePhase.Armed, escape.Phase);
+        }
+
+        [UnityTest]
         public IEnumerator Missoes123ChaseCatchByTouchAndBubbleStuns()
         {
             var chase = Spawn<ThiefChase>("chase", Vector3.zero, "id=c;speed=2;time=30;amount=0;path=0,0|8,0|8,8|0,8");

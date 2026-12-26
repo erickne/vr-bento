@@ -143,6 +143,9 @@ namespace Bento.Mechanics
                 return;
             }
             Roll(Speed * dt);
+            // A pedra chegou embaixo antes da criança (ela ficou para trás ou desviou): perdeu a corrida, sem coração;
+            // a pedra volta ao topo e a fuga recomeça. Antes, a pedra parava lá e a fuga ficava correndo para sempre.
+            if (_next >= _path.Count) { Fail(false); return; }
             _rumbleT -= dt;
             if (_rumbleT <= 0f) { _rumbleT = RumbleEveryS; Game.Audio.Play(Cue.Rumble, _boulder.position, 0.7f); }
             var center = _boulder.position + Vector3.up * _radius;

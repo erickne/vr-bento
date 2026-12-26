@@ -34,6 +34,11 @@ namespace Bento.Tests
         private readonly HashSet<string> _introShot = new HashSet<string>();
         private string _dir;
         private static LevelDef _def;   // a fase de agora, para o caminho por células (só dentro deste teste)
+        private static int _rescues;    // quantas vezes o andador empacou e foi posto adiante (por fase)
+        private const float StuckS = 1.5f;              // sem chegar mais perto por este tempo: empacou
+        private const float StuckGainM = 0.25f;         // o mínimo que precisa ganhar nesse tempo
+        private const float StuckHopM = 1.5f;           // empacou: é posto este tanto adiante, no chão
+        private const float StateEveryS = 10f;          // falha de propósito: anota o estado a cada tanto
 
         [UnityTest]
         [Timeout(3600000)]
@@ -47,8 +52,11 @@ namespace Bento.Tests
             for (var i = 0; i < 20; i++) yield return null;
             _log.AppendLine("cartao 123: desafios de missao, dificuldade Normal, crianca de mentira a " + RunMps + " m/s");
 
+            // BENTO_MISSOES_FASES=lago-2,caverna-1 roda só essas (para refazer uma foto sem as dez fases).
+            var only = Environment.GetEnvironmentVariable("BENTO_MISSOES_FASES");
             foreach (var level in Levels)
             {
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(level)) continue;
                 var routine = PlayLevel(level);
                 while (true)
                 {
@@ -77,7 +85,11 @@ namespace Bento.Tests
             catch (Exception e) { Line(level + ": ERRO ao entrar " + e.Message); UnityEngine.Object.Destroy(app.gameObject); yield break; }
             yield return new WaitForSeconds(0.5f);
             var game = app.Game;
+            _rescues = 0;
             var challenge = game.LevelRoot.GetComponentsInChildren<MissionChallenge>(true).FirstOrDefault();
+            if (challenge != null)
+                Line(level + ":   na entrada: fase=" + challenge.Phase + " cena=" + challenge.IntroPending + " vista=" + MechanicIntro.Seen(game, MissionChallenge.IntroPrefix + challenge.Goal.Split(':')[0])
+                     + " congelada=" + game.Player.Frozen + " cenas=" + game.Cutscenes?.Busy + " passagem=" + (game.Transition != null && game.Transition.Running));
             // O desafio é o primeiro passo da fase: a cena de apresentação já espera a troca de tela acabar.
             if (challenge != null && challenge.IntroPending) yield return WatchIntro(app, level, challenge, challenge.Goal.Split(':')[0]);
             yield return new WaitForSeconds(1.5f);
@@ -111,8 +123,9 @@ namespace Bento.Tests
             {
                 var t0 = Time.time;
                 var fails = challenge.Fails;
-                yield return Lose(game, motor, challenge);
+                yield return Lose(game, motor, challenge, s => Line(level + ":   " + s));
                 var failed = challenge.Fails > fails;
+                if (!failed) Line(level + ":   falha NAO veio: " + State(game, motor, challenge));
                 Line(level + ":   falha de proposito: " + (failed ? "sim" : "nao") + " em " + (Time.time - t0).ToString("0.0") + " s, coracoes "
                      + game.Lives?.Left + "/" + game.Lives?.Max + ", trilha=" + challenge.TrailShown + ", mesmo passo=" + (runner.CurrentMission == mission.id && runner.CurrentStep == stepIndex));
                 // A pedra recomeça sozinha com a criança no começo: sem pausa, ela corre já.
@@ -129,11 +142,8 @@ namespace Bento.Tests
             });
             while (win.MoveNext()) yield return win.Current;
             var won = challenge.Phase == ChallengePhase.Won;
-            if (!won)
-                Line(level + ":   estado: fase=" + challenge.Phase + " congelada=" + game.Player.Frozen + " pausa=" + game.Pause.Active
-                     + " passagem=" + (game.Transition != null && game.Transition.Running) + " cenas=" + game.Cutscenes?.Busy
-                     + " crianca=" + motor.Body.position + " desafio=" + challenge.transform.position
-                     + (challenge is ThiefChase th ? " fujao=" + th.ThiefPosition : ""));
+            if (!won) Line(level + ":   estado: " + State(game, motor, challenge));
+            Line(level + ":   andador empacou e foi posto adiante " + _rescues + " vez(es)");
             var advanced = runner.CurrentMission != mission.id || runner.CurrentStep != stepIndex;
             Line(level + ":   completou: " + (won ? "sim" : "nao") + " em " + (Time.time - start).ToString("0.0") + " s, missao andou=" + advanced
                  + " (agora " + runner.CurrentMission + "/" + runner.CurrentStep + "), falhas=" + challenge.Fails);
@@ -148,16 +158,16 @@ namespace Bento.Tests
         {
             var game = app.Game;
             var first = !_introShot.Contains(kind);
-            _introShot.Add(kind);
 
             var t0 = Time.time;
             var shot = !first;
             var skip = level == "lago-1";
+            if (skip) first = false;   // pulada antes da foto: a foto da cena do fujão sai no lago-2
             var skipped = false;
             while (challenge.IntroPending && Time.time < t0 + 60f)
             {
                 var dir = game.Cutscenes;
-                if (!shot && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 3.2f) { shot = true; Shoot(app, kind + "-0-cena"); }
+                if (!shot && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 3.2f) { shot = true; _introShot.Add(kind); Shoot(app, kind + "-0-cena"); }
                 if (skip && !skipped && challenge.Intro != null && challenge.Intro.Began && dir.Elapsed >= 2.5f) skipped = dir.Skip();
                 yield return null;
             }
@@ -166,6 +176,13 @@ namespace Bento.Tests
                  + ", crianca livre=" + !game.Player.Frozen + ", pausa=" + game.Pause.Active);
             yield return new WaitForSeconds(0.3f);
                 }
+
+        private static string State(GameContext game, PlayerMotor motor, MissionChallenge c) =>
+            "fase=" + c.Phase + " falhas=" + c.Fails + " congelada=" + game.Player.Frozen + " pausa=" + game.Pause.Active
+            + " passagem=" + (game.Transition != null && game.Transition.Running) + " cenas=" + game.Cutscenes?.Busy
+            + " cena-desafio=" + c.IntroPending + " crianca=" + motor.Body.position + " desafio=" + c.transform.position
+            + (c is ThiefChase th ? " fujao=" + th.ThiefPosition + " fugindo=" + th.Fleeing + " tempo=" + th.TimeLeft.ToString("0.0") : "")
+            + (c is BoulderEscape be ? " pedra=" + be.BoulderPosition + " rolando=" + be.Rolling + " comeco=" + be.StartPoint : "");
 
         private static IEnumerator Unfreeze(GameContext game)
         {
@@ -193,12 +210,27 @@ namespace Bento.Tests
         private static IEnumerator Walk(PlayerMotor motor, Func<Vector3> target, Func<bool> stop, float limitS, float closeM = 0.3f)
         {
             var end = Time.time + limitS;
+            var bestM = float.MaxValue;
+            var bestT = Time.time;
             while (Time.time < end && !stop())
             {
                 var at = motor.Body.position;
                 var to = target();
                 var flat = new Vector3(to.x - at.x, 0f, to.z - at.z);
-                if (flat.magnitude <= closeM) { yield return null; continue; }
+                if (flat.magnitude <= closeM) { bestM = flat.magnitude; bestT = Time.time; yield return null; continue; }
+                if (flat.magnitude < bestM - StuckGainM) { bestM = flat.magnitude; bestT = Time.time; }
+                else if (Time.time - bestT > StuckS)
+                {
+                    // Empacou (parede, degrau, afundou): é posto um pouco adiante, no chão por cima, como quem pula.
+                    var hop = at + flat.normalized * Mathf.Min(StuckHopM, flat.magnitude);
+                    hop.y = GroundUnder(hop, Mathf.Max(at.y, to.y) + 2f, motor.Body);
+                    motor.Teleport(hop, Quaternion.LookRotation(flat).eulerAngles.y);
+                    _rescues++;
+                    bestM = new Vector3(to.x - hop.x, 0f, to.z - hop.z).magnitude;
+                    bestT = Time.time;
+                    yield return null;
+                    continue;
+                }
                 var stepM = Mathf.Min(flat.magnitude, RunMps * Time.deltaTime);
                 var next = at + flat.normalized * stepM;
                 // Pisa no chão de verdade (degraus da rampa): o raio desce de um pouco acima, como um pé que procura o degrau.
@@ -231,7 +263,10 @@ namespace Bento.Tests
             {
                 if (stop()) yield break;
                 var q = p;
-                yield return Walk(motor, () => q, stop, 30f, 0.5f);
+                // Chegou na célula: segue para a próxima (Walk sozinho fica parado perto do alvo até o tempo acabar,
+                // o que fazia cada célula custar 30 s e a falha de propósito do lago-1 levar 285 s).
+                Func<bool> there = () => stop() || new Vector3(q.x - motor.Body.position.x, 0f, q.z - motor.Body.position.z).magnitude <= 0.5f;
+                yield return Walk(motor, () => q, there, 30f, 0.5f);
             }
         }
 
@@ -283,12 +318,19 @@ namespace Bento.Tests
                     }
                     break;
                 case BoulderEscape e:
-                    if (c.Phase != ChallengePhase.Running) yield return Travel(motor, e.StartPoint, () => done() || c.Phase == ChallengePhase.Running);
-                    yield return Walk(motor, () => e.StartPoint, () => done() || c.Phase == ChallengePhase.Running, WinLimitS);
-                    for (var i = 2; i < e.Path.Count && c.Phase != ChallengePhase.Won; i++)
+                    // Até 3 tentativas: se a pedra pega (ou chega antes), volta ao começo e corre de novo.
+                    for (var tryN = 0; tryN < 3 && c.Phase != ChallengePhase.Won; tryN++)
                     {
-                        var k = i;
-                        yield return Walk(motor, () => e.Path[k], done, WinLimitS, 0.6f);
+                        var fails = c.Fails;
+                        Func<bool> lost = () => c.Fails > fails;
+                        if (c.Phase != ChallengePhase.Running) yield return Travel(motor, e.StartPoint, () => done() || c.Phase == ChallengePhase.Running);
+                        yield return Walk(motor, () => e.StartPoint, () => done() || c.Phase == ChallengePhase.Running, WinLimitS);
+                        for (var i = 2; i < e.Path.Count && c.Phase != ChallengePhase.Won && !lost(); i++)
+                        {
+                            var k = i;
+                            yield return Walk(motor, () => e.Path[k], () => done() || lost() || (k < e.Path.Count - 1 && Flat(e.Path[k], motor.Body.position) <= 0.8f), WinLimitS, 0.6f);
+                        }
+                        if (lost()) yield return new WaitForSeconds(0.2f);
                     }
                     break;
                 case ThiefChase t:
@@ -305,7 +347,9 @@ namespace Bento.Tests
                     for (var i = 0; i < b.Count && c.Phase != ChallengePhase.Won; i++)
                     {
                         var k = i;
-                        yield return Walk(motor, () => { var p = b.TargetAt(k); p.y = motor.Body.position.y; return p; }, () => done() || b.IsPopped(k), WinLimitS, 2.5f);
+                        Func<Vector3> under = () => { var p = b.TargetAt(k); p.y = motor.Body.position.y; return p; };
+                        // Chega embaixo (até 2,5 m) e para: Walk sozinho ficaria parado ali até o tempo dele acabar.
+                        yield return Walk(motor, under, () => done() || b.IsPopped(k) || Flat(under(), motor.Body.position) <= 2.5f, WinLimitS, 2.5f);
                         if (!b.IsPopped(k) && c.Phase == ChallengePhase.Running) b.HitWithBubble(k);
                         yield return null;
                     }
@@ -323,6 +367,8 @@ namespace Bento.Tests
             while (!done() && Time.time < end) yield return null;
         }
 
+        private static float Flat(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, 0f, a.z - b.z).magnitude;
+
         private static Vector3 Nearest(CampDefense d)
         {
             var best = d.transform.position;
@@ -336,41 +382,57 @@ namespace Bento.Tests
         }
 
         // Falha de propósito: começa o desafio e então fica parada longe (ou parada no caminho da pedra).
-        private static IEnumerator Lose(GameContext game, PlayerMotor motor, MissionChallenge c)
+        private static IEnumerator Lose(GameContext game, PlayerMotor motor, MissionChallenge c, Action<string> log)
         {
+            var watch = Watch(game, motor, c, log);
             var fails = c.Fails;
             var home = motor.Body.position;   // onde ela nasceu: chão seguro, longe da ação
             Func<bool> failed = () => c.Fails > fails;
             Func<bool> running = () => c.Phase == ChallengePhase.Running;
+            Func<bool> runningW = () => { watch.MoveNext(); return c.Phase == ChallengePhase.Running; };
             var start = c is RingRace r0 ? r0.RingAt(0) : c is BoulderEscape e0 ? e0.StartPoint : c is ThiefChase t0 ? t0.ThiefPosition
                 : c is BubbleTargets b0 ? b0.TargetAt(0) : c is CageRescue g0 ? g0.CageAt(0) : c.transform.position;
-            yield return Travel(motor, start, running);
+            yield return Travel(motor, start, runningW);
             switch (c)
             {
                 case RingRace r:
-                    yield return Walk(motor, () => r.RingAt(0), running, WinLimitS);
+                    yield return Walk(motor, () => r.RingAt(0), runningW, WinLimitS);
                     break;
                 case BoulderEscape e:
-                    yield return Walk(motor, () => e.StartPoint, running, WinLimitS);
+                    yield return Walk(motor, () => e.StartPoint, runningW, WinLimitS);
+                    // Fica bem no caminho da pedra, no começo da rampa: ela vem e pega.
+                    yield return Walk(motor, () => e.StartPoint, () => { watch.MoveNext(); return failed(); }, FailLimitS, 0.1f);
                     break;
                 case ThiefChase t:
-                    yield return Walk(motor, () => t.ThiefPosition, running, WinLimitS, 5f);
+                    yield return Walk(motor, () => t.ThiefPosition, runningW, WinLimitS, 5f);
                     break;
                 case CampDefense d:
-                    yield return Walk(motor, () => d.transform.position, running, WinLimitS, 5f);
+                    yield return Walk(motor, () => d.transform.position, runningW, WinLimitS, 5f);
                     break;
                 case BubbleTargets b:
-                    yield return Walk(motor, () => b.TargetAt(0), running, WinLimitS, 4f);
+                    yield return Walk(motor, () => b.TargetAt(0), runningW, WinLimitS, 4f);
                     break;
                 case CageRescue g:
-                    yield return Walk(motor, () => g.CageAt(0), running, WinLimitS, 4f);
+                    yield return Walk(motor, () => g.CageAt(0), runningW, WinLimitS, 4f);
                     break;
             }
             // Parada: na corrida e na pedra, onde está; no fujão e na defesa, longe da ação.
             // (andando de volta para onde nasceu, sem pular em buraco nem em água)
-            if (c is ThiefChase || c is CampDefense) yield return Travel(motor, home, () => failed() || c.Phase == ChallengePhase.Won);
+            if (c is ThiefChase || c is CampDefense) yield return Travel(motor, home, () => { watch.MoveNext(); return failed() || c.Phase == ChallengePhase.Won; });
             var end = Time.time + FailLimitS;
-            while (!failed() && c.Phase != ChallengePhase.Won && Time.time < end) yield return null;
+            while (!failed() && c.Phase != ChallengePhase.Won && Time.time < end) { watch.MoveNext(); yield return null; }
+        }
+
+        // Anota o estado a cada StateEveryS enquanto a falha de propósito não vem (para saber por que demora).
+        private static IEnumerator<bool> Watch(GameContext game, PlayerMotor motor, MissionChallenge c, Action<string> log)
+        {
+            var t0 = Time.time;
+            var next = t0 + StateEveryS;
+            while (true)
+            {
+                if (Time.time >= next) { next += StateEveryS; log("  t=" + (Time.time - t0).ToString("0") + " s " + State(game, motor, c)); }
+                yield return true;
+            }
         }
 
         private void Line(string text)

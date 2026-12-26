@@ -45,7 +45,9 @@ namespace Bento.Mechanics
         public const float DefaultSeconds = 6.5f;
         private const float MinSeconds = 5f;
         private const float MaxSeconds = 8f;
-        private const float WaitMaxS = 20f;             // esperando a troca de tela ou outra cena: depois disso desiste
+        private const float WaitMaxS = 20f;             // livre, mas o diretor não aceita a cena: depois disso desiste
+        private const float BlockedMaxS = 120f;         // esperando a troca de tela, outra cena ou o filme de abertura
+        private const float SettleS = 0.4f;             // o mundo livre por este tanto antes de começar (o filme pode entrar logo depois da fase)
         private const float DangerShare = 0.45f;        // parte da cena no perigo
         private const float GoalShare = 0.35f;          // parte da cena no objetivo (o resto é a volta à criança)
         private const float OrbitDistM = 8f;
@@ -65,7 +67,7 @@ namespace Bento.Mechanics
         private Transform _danger, _goal, _ghost;
         private CutsceneSkipButton _skip;
         private Step _step;
-        private float _waited;
+        private float _waited, _blocked, _free;
         private bool _began, _aborted;
 
         /// <summary>A cena ainda vai tocar ou está tocando.</summary>
@@ -150,10 +152,20 @@ namespace Bento.Mechanics
             switch (_step)
             {
                 case Step.Waiting:
+                    if (_dir == null || _game.Player?.Body == null) { Done(); return; }
+                    // Espera a vez: troca de tela, outra cena, ou quem segura a pausa do mundo (o filme de abertura da
+                    // primeira fase não é do diretor, mas segura a pausa). Tocar por cima dele marcaria como vista sem ver.
+                    if ((_game.Transition != null && _game.Transition.Running) || _dir.Busy || _game.Pause.Active)
+                    {
+                        _blocked += Time.deltaTime;
+                        _free = 0f;
+                        if (_blocked > BlockedMaxS) Done();
+                        return;
+                    }
+                    _free += Time.deltaTime;
+                    if (_free < SettleS) return;
                     _waited += Time.deltaTime;
-                    if (_waited > WaitMaxS || _dir == null || _game.Player?.Body == null) { Done(); return; }
-                    if (_game.Transition != null && _game.Transition.Running) return;
-                    if (_dir.Busy) return;
+                    if (_waited > WaitMaxS) { Done(); return; }
                     var actors = new Dictionary<string, Transform> { { "danger", _spec.DangerActor != null ? _spec.DangerActor : _danger }, { "goal", _goal } };
                     if (_ghost != null) actors["ghost"] = _ghost;
                     if (_dir.PlayCustom(_def, actors, OnBegan)) _step = Step.Playing;
