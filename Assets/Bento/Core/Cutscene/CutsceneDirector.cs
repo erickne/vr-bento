@@ -29,7 +29,8 @@ namespace Bento.Core
         private const float EstablishSeconds = 2.5f;     // cena com falantes: a primeira tomada do autor abre a cena antes da primeira fala
         private const float ClosingSeconds = 1.8f;        // e a última fecha depois da última fala
         private const float SpeakMinM = 2.4f, SpeakMaxM = 7f, SpeakPerHeight = 3f;   // close de quem fala: distância pela altura dele
-        private const float SpeakYawDeg = 18f, SpeakUpPerHeight = 0.55f;               // um pouco de lado e de cima, de frente: o chão aparece e o paredão sai do fundo
+        private const float SpeakBackOkM = 14f, SpeakBackLookM = 40f, SpeakTurnMaxDeg = 48f, SpeakTurnStepDeg = 12f, SpeakTurnCostM = 0.12f;   // fundo livre atrás do falante; quanto a lente pode girar
+        private const float SpeakYawDeg = 18f, SpeakUpPerHeight = 0.85f;               // um pouco de lado e de cima, de frente: o chão aparece e o paredão sai do fundo
         private const float LineGapSeconds = 0.6f;        // pausa entre uma fala e a próxima (fala devagar, sem atropelar)
         private const float VoiceTailSeconds = 0.8f;      // respiro depois da fala antes de acabar
         private const float EnterBlendSeconds = 0.9f;     // a câmera sai da criança
@@ -1392,9 +1393,35 @@ namespace Bento.Core
             forward = forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
             // O corpo inteiro e um pouco de chão: a câmera sobe e olha para o meio dele, de frente.
             var dist = Mathf.Clamp(Mathf.Max(height, halfWidth * 2f) * SpeakPerHeight, SpeakMinM, SpeakMaxM);
-            var pos = center + Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward * dist + Vector3.up * (height * SpeakUpPerHeight);
+            var pos = center + SpeakTurn(center, forward, dist, halfWidth) * dist + Vector3.up * (height * SpeakUpPerHeight);
             focus = center;
             return CutsceneCamera.Aim(pos, center - Vector3.up * (height * 0.1f));
+        }
+
+        // De frente para o falante, a lente gira pouco (o rosto segue à vista) até o fundo atrás dele ser longe: sem paredão.
+        private static Vector3 SpeakTurn(Vector3 center, Vector3 forward, float dist, float halfWidth)
+        {
+            var best = Quaternion.Euler(0f, SpeakYawDeg, 0f) * forward;
+            var bestScore = float.MinValue;
+            var from = center + Vector3.up * 1.2f;
+            var steps = Mathf.RoundToInt(SpeakTurnMaxDeg / SpeakTurnStepDeg);
+            for (var i = 0; i <= steps; i++)
+            {
+                for (var k = 0; k < (i == 0 ? 1 : 2); k++)
+                {
+                    var yaw = SpeakYawDeg + i * SpeakTurnStepDeg * (k == 0 ? 1f : -1f);
+                    var dir = Quaternion.Euler(0f, yaw, 0f) * forward;
+                    var start = from + dir * (halfWidth + 0.2f);
+                    // A lente tem de caber: sem obstáculo entre o falante e ela.
+                    if (Physics.Raycast(start, dir, dist - halfWidth, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    var back = SpeakBackLookM;
+                    if (Physics.Raycast(from - dir * (halfWidth + 0.2f), -dir, out var hit, SpeakBackLookM, ~0, QueryTriggerInteraction.Ignore)) back = hit.distance;
+                    if (back >= SpeakBackOkM) return dir;
+                    var score = back - i * SpeakTurnStepDeg * SpeakTurnCostM;
+                    if (score > bestScore) { bestScore = score; best = dir; }
+                }
+            }
+            return best;
         }
 
         // ---------- câmera "autor": exatamente como antes do cartão 108 ----------

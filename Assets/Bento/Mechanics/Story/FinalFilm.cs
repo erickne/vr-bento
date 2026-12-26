@@ -42,6 +42,7 @@ namespace Bento.Mechanics
         /// <inheritdoc/>
         public override void Setup()
         {
+            Film.ClearBackdrop = true;
             _ship = Film.Rocket.Ship;
             _shipRest = _ship.position;
             _shipRot = _ship.rotation;

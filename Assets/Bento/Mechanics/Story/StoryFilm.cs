@@ -163,6 +163,7 @@ namespace Bento.Mechanics
             _holdEnd = holdEnd;
             _holding = false;
             _wall = 0f;
+            ClearBackdrop = false;
             _talk.Load(story, film.lines, script.Shots, ClipLoader);
             _starts = new float[script.Shots + 1];
             for (var i = 0; i < script.Shots; i++)
@@ -516,7 +517,37 @@ namespace Bento.Mechanics
         public void Aim(Vector3 subject, Vector3 want, Vector3 look, bool solid = true)
         {
             _subject = subject;
+            if (ClearBackdrop) want = TurnFromWall(subject, want, solid);
             _pose = CutsceneCamera.Aim(Clear(subject, want, solid), look);
+        }
+
+        /// <summary>Ligado por roteiros que não querem paredão no fundo (os finais): Aim gira a lente em volta do assunto.</summary>
+        public bool ClearBackdrop;
+        private const float BackdropOkM = 16f, BackdropMaxYawDeg = 45f, BackdropStepDeg = 9f, BackdropLookM = 40f, BackdropYawCostM = 0.15f;
+
+        /// <summary>Gira want em volta do assunto (pouco, para o rosto de frente continuar à vista) até o fundo atrás dele ser longe.</summary>
+        private Vector3 TurnFromWall(Vector3 subject, Vector3 want, bool solid)
+        {
+            var offset = want - subject;
+            var from = subject + Vector3.up * 1.2f;
+            var best = want;
+            var bestScore = float.MinValue;
+            for (var step = 0; step <= Mathf.RoundToInt(BackdropMaxYawDeg / BackdropStepDeg); step++)
+            {
+                foreach (var sign in step == 0 ? new[] { 1f } : new[] { 1f, -1f })
+                {
+                    var yaw = step * BackdropStepDeg * sign;
+                    var cand = subject + Quaternion.Euler(0f, yaw, 0f) * offset;
+                    // A lente que o desvio de parede puxaria para perto demais não serve (o quadro mudaria de tamanho).
+                    if ((Clear(subject, cand, solid) - subject).magnitude < offset.magnitude * 0.8f) continue;
+                    var view = FilmKit.Flat(subject - cand, Vector3.forward);
+                    var back = Reach(from, view, BackdropLookM);
+                    if (back >= BackdropOkM) return cand;
+                    var score = back - Mathf.Abs(yaw) * BackdropYawCostM;
+                    if (score > bestScore) { bestScore = score; best = cand; }
+                }
+            }
+            return best;
         }
 
         /// <summary>Põe a câmera exatamente (sem desviar de parede).</summary>
