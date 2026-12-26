@@ -99,8 +99,9 @@ namespace Bento.Tests
             _director.ClockSpeed = 4f;
             Trigger();
             yield return UntilPlaying();
-            CollectionAssert.Contains(_seen, "s1", "marca como vista quando começa");
+            CollectionAssert.DoesNotContain(_seen, "s1", "só conta como vista quando acaba (cartão 117)");
             yield return UntilIdle();
+            CollectionAssert.Contains(_seen, "s1", "acabou: vista");
             Assert.AreEqual(1, _director.PlayedCount);
 
             Trigger();

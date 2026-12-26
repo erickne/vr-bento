@@ -8,7 +8,10 @@ namespace Bento.Core
     /// <summary>
     /// Toca as cenas de história de uma fase (cutscenes.json): espera o gatilho, pausa o mundo, tranca a criança,
     /// move a câmera pelas tomadas, faz as ações dos atores, toca a fala do Bipe e devolve tudo como estava.
-    /// Cada cena toca uma vez por perfil (IsSeen/MarkSeen ligam no save). Qualquer botão pula depois de 2 s.
+    /// Cada cena toca uma vez por perfil (IsSeen/MarkSeen ligam no save) e só conta como vista quando acaba ou é pulada:
+    /// a que a fase interrompeu toca de novo. Um botão apertado de novo pula depois de 2 s de cena vista.
+    /// O relógio da cena só anda com a tela no ar e nunca pula mais que IntroClock.MaxStepSeconds num quadro travado
+    /// (o primeiro quadro da cena monta adereços e carrega a fala); a fala começa junto com ele.
     /// Roda depois da câmera de terceira pessoa (ordem 1000) para a pose da cena valer naquele quadro.
     /// </summary>
     [DefaultExecutionOrder(1000)]
@@ -143,6 +146,15 @@ namespace Bento.Core
         private bool _savedFrozen;
         private bool _savedHeld;
         private bool _wasDown;
+        // Relógio da cena (cartão 117): espera a tela, corta quadro travado; a fala espera ele começar.
+        private readonly IntroClock _clock = new IntroClock();
+        private AudioClip _pendingClip;
+        private bool _completed;          // acabou ou foi pulada (só então vai para o save como vista)
+        private string _endWhy = "";
+        private string _skipBy = "";
+        private float _beganReal, _beganScaled;
+        private int _beganFrame;
+        private bool _shotOne;
         private Transform _props;
         private readonly RaycastHit[] _wallHits = new RaycastHit[WallHits];
         private readonly Dictionary<string, Transform> _named = new Dictionary<string, Transform>();
@@ -182,7 +194,7 @@ namespace Bento.Core
         public Func<string, AudioClip> ClipLoader { get; set; } = path => Resources.Load<AudioClip>(path);
         /// <summary>O save já tem esta cena como vista?</summary>
         public Func<string, bool> IsSeen { get; set; }
-        /// <summary>Marca a cena como vista no save (chamado quando ela começa).</summary>
+        /// <summary>Marca a cena como vista no save (chamado quando ela acaba ou é pulada; interrompida não conta).</summary>
         public Action<string> MarkSeen { get; set; }
         /// <summary>Outra voz falando agora: a cena espera ela acabar (até WaitVoiceMaxSeconds).</summary>
         public Func<bool> VoiceBusy { get; set; }
@@ -309,7 +321,7 @@ namespace Bento.Core
             _subs.Clear();
             _queue.Clear();
             _queueDelay.Clear();
-            if (_def != null) Finish();
+            if (_def != null) { if (!_completed) _endWhy = "a fase saiu (Clear)"; Finish(); }
             _level = null;
         }
 
@@ -342,13 +354,14 @@ namespace Bento.Core
         {
             if (_def == null || _returning || !_def.hold) return;
             _holding = false;
+            End("liberada (ReleaseHold)");
             BeginReturn();
         }
 
         /// <summary>Para uma cena montada no código na hora, sem volta suave (a fase saiu do ar com ela tocando). Devolve tudo como estava.</summary>
         public void Abort()
         {
-            if (_def != null && _custom) Finish();
+            if (_def != null && _custom) { _endWhy = "Abort"; Finish(); }
         }
 
         /// <summary>Esta fase e esta arena já tiveram a entrada do chefão tocada nesta sessão? (não vai para o save)</summary>
@@ -361,6 +374,7 @@ namespace Bento.Core
         public bool Skip()
         {
             if (_def == null || _returning || _t < SkipAfterSeconds || _def.hold) return false;
+            End("pulada (Skip)");
             BeginReturn();
             return true;
         }
@@ -401,7 +415,15 @@ namespace Bento.Core
                 return;
             }
 
-            var step = Time.deltaTime * Mathf.Max(0f, ClockSpeed);
+            var step = _clock.Tick(Time.deltaTime, IntroClock.ScreenReady) * Mathf.Max(0f, ClockSpeed);
+            if (_clock.Started && _pendingClip != null)
+            {
+                // A fala começa no mesmo quadro que o relógio: um quadro travado não deixa a voz na frente da imagem.
+                _source.clip = _pendingClip;
+                _source.Play();
+                _pendingClip = null;
+            }
+            if (DebugCapture.On && !_shotOne && _t >= 1f) { _shotOne = true; DebugCapture.SceneShot(_def.id + " +1 s"); }
             // O menu de pausa libera a criança ao fechar: numa cena montada ela continua parada até o fim.
             if (_custom && _game?.Player != null) _game.Player.Frozen = true;
             if (_returning)
@@ -415,12 +437,12 @@ namespace Bento.Core
             _t += step;
             _frame?.Show(_t / FrameInSeconds);
             if (_shakeLeft > 0f) _shakeLeft -= step;
-            if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { BeginReturn(); return; }
+            if (!_def.hold && SkipPressed() && _t >= SkipAfterSeconds) { End("pulada pelo botão " + _skipBy); BeginReturn(); return; }
             RunActions();
             RunMood();
             StepEmotes(step);
             if (_t < _duration) return;
-            if (!_def.hold) { BeginReturn(); return; }
+            if (!_def.hold) { End("acabou"); BeginReturn(); return; }
             // Hold: o relógio da cena para no fim (a última tomada fica como está) e a espera conta à parte.
             _t = _duration;
             _holding = true;
@@ -462,11 +484,15 @@ namespace Bento.Core
         private void Begin(CutsceneDef def)
         {
             _def = def;
-            if (!_custom)
-            {
-                _seenHere.Add(def.id);
-                MarkSeen?.Invoke(def.id);
-            }
+            // Nesta sessão não repete; no save, só quando acabar (Finish).
+            if (!_custom) _seenHere.Add(def.id);
+            _clock.Restart();
+            _completed = false;
+            _endWhy = "";
+            _shotOne = false;
+            _beganReal = Time.realtimeSinceStartup;
+            _beganScaled = Time.time;
+            _beganFrame = Time.frameCount;
             PlayedCount++;
             _t = 0f;
             _holding = false;
@@ -498,7 +524,7 @@ namespace Bento.Core
 
             var clip = _custom ? null : ClipLoader?.Invoke(Narration.ClipPath(_story, def.Clip));
             _duration = Mathf.Max(def.seconds, clip != null ? clip.length + VoiceTailSeconds : 0f, SkipAfterSeconds + 0.5f);
-            if (clip != null) { _source.clip = clip; _source.Play(); }
+            _pendingClip = clip;
 
             Schedule(def);
             _sceneForward = def.shots.Length > 0 && Resolve(def.shots[0].target, out var p, out _)
@@ -522,6 +548,13 @@ namespace Bento.Core
             RunActions();
             NextShot();
             Sfx(Cue.SceneOpen, StingerVolume);
+            if (DebugCapture.On)
+            {
+                DebugCapture.Scene("cena começou id=" + def.id + (_custom ? " (montada no código)" : "") + " fase=" + _levelId
+                                   + " duracao=" + _duration.ToString("0.00") + " s fala=" + (clip != null ? clip.length.ToString("0.00") + " s" : "nenhuma")
+                                   + " hold=" + def.hold);
+                DebugCapture.SceneShot(def.id + " começo", 0.1f);
+            }
             Started?.Invoke(def);
         }
 
@@ -552,10 +585,26 @@ namespace Bento.Core
             _game.Camera?.Snap();
         }
 
+        // Por que a cena acaba: só "acabou" e "pulada" contam como vista.
+        private void End(string why)
+        {
+            _completed = true;
+            _endWhy = why;
+        }
+
         private void Finish()
         {
             if (!_returning) BeginReturn();
             var def = _def;
+            if (def != null && !_custom && _completed) MarkSeen?.Invoke(def.id);
+            if (DebugCapture.On && def != null)
+            {
+                DebugCapture.Scene("cena acabou id=" + def.id + " motivo=" + (_completed ? _endWhy : "interrompida (" + (_endWhy.Length > 0 ? _endWhy : "?") + ")")
+                                   + " relogioCena=" + _t.ToString("0.00") + " s de " + _duration.ToString("0.00")
+                                   + " tempoJogo=" + (Time.time - _beganScaled).ToString("0.00") + " s tempoReal=" + (Time.realtimeSinceStartup - _beganReal).ToString("0.00")
+                                   + " s quadros=" + (Time.frameCount - _beganFrame) + " vista=" + (!_custom && _completed));
+                DebugCapture.SceneShot(def.id + " fim");
+            }
             _def = null;
             _returning = false;
             _holding = false;
@@ -604,6 +653,9 @@ namespace Bento.Core
             var f = _game.Input != null ? _game.Input.Frame : default;
             var down = f.JumpPressed || f.UsePressed || f.InteractPressed || f.ActionPressed || f.SwitchToolPressed || f.PausePressed;
             var pressed = down && !_wasDown;
+            if (pressed && DebugCapture.On)
+                _skipBy = (f.JumpPressed ? "pulo " : "") + (f.UsePressed ? "usar " : "") + (f.InteractPressed ? "interagir " : "") + (f.ActionPressed ? "acao " : "")
+                          + (f.SwitchToolPressed ? "ferramenta " : "") + (f.PausePressed ? "pausa " : "") + "(" + (_game.Input?.Device.ToString() ?? "?") + ")";
             _wasDown = down;
             return pressed;
         }

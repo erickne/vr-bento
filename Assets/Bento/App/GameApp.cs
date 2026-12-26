@@ -87,6 +87,9 @@ namespace Bento.App
         private FxDirector _fx;
         private TutorialCoach _coach;
         private const string TutorialDone = "tutorial:done";
+        // Cartão 117: as cenas vistas antes desta versão (marcadas já no começo, mesmo cortadas, e mantidas pela jornada
+        // nova) voltam a tocar uma vez. Mora no inventário, como o tutorial: o formato do save não muda.
+        private const string ScenesAgainKey = "cenas:de-novo:";
         public TutorialCoach Coach => _coach;
         private SessionClock _clock;
         private WardrobeScreen _wardrobeScreen;
@@ -442,6 +445,11 @@ namespace Bento.App
             Game.Items.ClearBarChoices();   // as escolhas da barra são de cada perfil
             Game.Items.Load(null, null); // perfil novo começa só com a bolha; o save, se houver, devolve os itens
             if (_saved != null) _save.Apply(_saved);
+            if (Game.Inventory.Get(ScenesAgainKey + _story) == 0)
+            {
+                _save.ClearSeen();
+                Game.Inventory.Set(ScenesAgainKey + _story, 1);
+            }
             // Cartão 112: fácil = cinto solto como sempre; normal = barra de 5; difícil = barra de 3 com liga/desliga.
             // Save antigo não tem bar:/off: e entra com todos os itens achados na barra até encher.
             Game.Items.Configure(ItemBelt.ModeOf(Difficulty.Load(_store, _slot)), Game.Inventory);
@@ -585,7 +593,9 @@ namespace Bento.App
         {
             _map.Hide();
             // Na primeira vez que a história começa, conta como a nave caiu.
-            if (levelId == _levels[0] && _done.Count == 0 && _saved == null && !_introSeen)
+            // O save que a jornada nova recomeçou (ou um perfil que só abriu a primeira fase) também é "a primeira vez":
+            // antes, qualquer save pulava a abertura, e no perfil de quem já jogava ela nunca mais aparecia.
+            if (levelId == _levels[0] && _done.Count == 0 && FreshStart(_saved) && !_introSeen)
             {
                 _introSeen = true;
                 _storyCard.PlayIntro(StoryCatalog.Find(_story)?.Intro, () => Begin(levelId));
@@ -593,6 +603,12 @@ namespace Bento.App
             }
             Begin(levelId);
         }
+
+        // Ainda no comecinho da história: sem save, ou parado na primeira fase sem missão andada nem ponto de volta.
+        private bool FreshStart(SaveData saved) =>
+            saved == null || ((saved.completedLevels == null || saved.completedLevels.Length == 0)
+                              && (string.IsNullOrEmpty(saved.level) || saved.level == _levels[0])
+                              && string.IsNullOrEmpty(saved.mission) && !saved.hasRespawn);
 
         private void Begin(string levelId)
         {

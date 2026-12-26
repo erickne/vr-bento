@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Bento.Core
@@ -107,6 +108,9 @@ namespace Bento.Core
         private float[] _starts = Array.Empty<float>();
         private GameObject _ground;
         private readonly IntroClock _clock = new IntroClock();
+        private float _beganReal;
+        private int _beganFrame;
+        private bool _shotOne;
 
         private Image[] _worlds, _gears, _smoke, _sparkles, _confetti;
         private RectTransform _rocket, _flameRoot, _bipe, _arm;
@@ -152,7 +156,7 @@ namespace Bento.Core
         public void Skip()
         {
             if (!Playing || Elapsed < SkipAfterSeconds) return;
-            Finish(false);
+            Finish(false, "pulada (toque)");
         }
 
         /// <summary>Avança a cena por seconds. O Update usa isto; os testes também.</summary>
@@ -163,7 +167,8 @@ namespace Bento.Core
             Elapsed = Mathf.Min(Elapsed + seconds, _duration);
             Render();
             PlaySounds(before, Elapsed);
-            if (Elapsed >= _duration) Finish(true);
+            if (DebugCapture.On && !_shotOne && Elapsed >= 1f) { _shotOne = true; DebugCapture.SceneShot("historinha " + Scene + " +1 s"); }
+            if (Elapsed >= _duration) Finish(true, "acabou");
         }
 
         // O relógio segura a cena enquanto a tela acaba de aparecer e não deixa um quadro travado cortar o começo.
@@ -177,7 +182,7 @@ namespace Bento.Core
         private void Begin(string scene, string[] frames, Action done)
         {
             // Uma cena nova termina a antiga: o done dela sai uma vez só.
-            if (Playing) Finish(false);
+            if (Playing) Finish(false, "outra cena começou");
             Scene = scene;
             _frames = frames;
             _starts = new float[frames.Length];
@@ -193,10 +198,24 @@ namespace Bento.Core
             Playing = true;
             _canvas.gameObject.SetActive(true);
             Render();
+            _beganReal = Time.realtimeSinceStartup;
+            _beganFrame = Time.frameCount;
+            _shotOne = false;
+            if (DebugCapture.On)
+            {
+                DebugCapture.Scene("cena começou id=historinha-" + scene + " quadros=" + string.Join(",", frames) + " duracao=" + _duration.ToString("0.00") + " s");
+                DebugCapture.SceneShot("historinha " + scene + " começo", 0.1f);
+            }
         }
 
-        private void Finish(bool natural)
+        private void Finish(bool natural, string why)
         {
+            if (DebugCapture.On)
+            {
+                DebugCapture.Scene("cena acabou id=historinha-" + Scene + " motivo=" + why + " relogioCena=" + Elapsed.ToString("0.00") + " s de " + _duration.ToString("0.00")
+                                   + " tempoReal=" + (Time.realtimeSinceStartup - _beganReal).ToString("0.00") + " s quadros=" + (Time.frameCount - _beganFrame));
+                DebugCapture.SceneShot("historinha " + Scene + " fim");
+            }
             var done = _done;
             var wasEnding = Scene == "ending";
             _done = null;
@@ -247,10 +266,12 @@ namespace Bento.Core
             var c = new Vector2(0.5f, 0.5f);
             // Céu de noite do mesmo jeito das outras telas (degradê, estrelas, nebulosas); tocar nele pula.
             MenuKit.NightSky(transform, StarSeed, StarCount, out var sky);
-            var tap = sky.gameObject.AddComponent<Button>();
-            tap.targetGraphic = sky;
-            tap.transition = Selectable.Transition.None;
-            tap.onClick.AddListener(Skip);
+            // Pula no instante em que o dedo encosta (um toque novo): um botão do joystick que a tela anterior deixou
+            // selecionado ("Submit") ou um dedo que já estava na tela antes da cena não pulam, como pulavam com Button.
+            var tap = sky.gameObject.AddComponent<EventTrigger>();
+            var down = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            down.callback.AddListener(_ => Skip());
+            tap.triggers.Add(down);
 
             BuildGround();
 
