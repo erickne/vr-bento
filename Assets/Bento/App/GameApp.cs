@@ -636,6 +636,8 @@ namespace Bento.App
             _map.SetSecret(Game.Inventory.Get(SecretKey) > 0, Game.Inventory.Get(SecretKey) > 1);
             // Sem fase indicada (saiu da nave, save antigo): volta para onde a criança estava, nunca para o começo.
             if (System.Array.IndexOf(_levels, current) < 0) current = _lastLevel;
+            // Historinha sem lista de fases (pacote de amostra, sem story.json): não há mapa para mostrar.
+            if (_levels.Length == 0) { Debug.LogWarning($"Bento: a historinha '{_story}' não tem fases no story.json."); return; }
             var index = System.Array.IndexOf(_levels, current);
             if (index < 0) { index = FirstOpen(); current = _levels[index]; }
             _lastLevel = current;

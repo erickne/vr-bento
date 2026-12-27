@@ -238,7 +238,10 @@ namespace Bento.Tests
             var level = slash > 0 ? spec.Substring(slash + 1) : spec;
             var store = new MemorySaveStore();
             Difficulty.Save(store, 0, DifficultyLevel.Normal);
-            var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
+            // Pacote de amostra (playground) não tem story.json: a lista é só a fase pedida, senão o mapa não abre.
+            var list = LevelLoader.Levels(Story);
+            if (list.Length == 0) list = new[] { level };
+            var app = GameApp.Create(store, Story, list);
             yield return null;
             // Uma historinha que não abre pelo mapa (ex.: playground) não pode derrubar a rodada inteira: registra e segue para a próxima fase.
             var opened = true;
