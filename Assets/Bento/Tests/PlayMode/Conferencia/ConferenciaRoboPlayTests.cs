@@ -32,6 +32,8 @@ namespace Bento.Tests
         private const float SolidReachM = 40f;         // só vale objeto a esta distância da criança
         private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private const float OpeningSampleS = 6f;       // quanto do filme de abertura o robô observa para medir os pés
+        private bool _sceneShot;                      // as cenas da história já foram fotografadas nesta tela
+        private static readonly string[] BetweenScenes = { "cena-turma-toda", "cena-reencontro" };   // cenas com vários atores, de cutscenes.json
         private bool _hudShot;                        // as fotos do HUD (99999 e joystick) já saíram nesta tela
         private bool _openActors;                     // a foto com os atores da abertura já saiu
         private const int OpeningSeekSteps = 40;       // quantos saltos o robô dá no filme procurando os atores
@@ -77,7 +79,7 @@ namespace Bento.Tests
                     Directory.CreateDirectory(Path.Combine(_dir, screen));
                     Hud109Tela.SetSize(size.x, size.y);
                     for (var i = 0; i < 20; i++) yield return null;
-                    _hudShot = false;
+                    _hudShot = false; _sceneShot = false;
                     yield return Menus();
                     foreach (var level in levels) yield return Level(level);
                 }
@@ -300,6 +302,12 @@ namespace Bento.Tests
             }
             yield return Arrows(app, game, level);
             yield return Missions(app, game, level);
+            if (!_sceneShot)
+            {
+                // Uma cena da história com vários atores (as "cenas entre fases"): foto com o falante enquadrado e os atores no chão.
+                _sceneShot = true;
+                foreach (var id in BetweenScenes) yield return StoryScene(game, level, id);
+            }
             UnityEngine.Object.Destroy(app.gameObject);
             yield return null;
         }
@@ -336,6 +344,32 @@ namespace Bento.Tests
                 yield return Frames(20);
                 Shot(game.Camera.Camera, "missao-vitoria-" + mission.id, level);
             }
+        }
+
+        // Toca uma cena da história e fotografa quando o falante está no quadro (até 5 s depois de começar a falar); depois pula para o fim.
+        private IEnumerator StoryScene(GameContext game, string level, string id)
+        {
+            if (game.Cutscenes == null || !game.Cutscenes.Play(id)) yield break;
+            var t0 = Time.time; var talkSince = -1f; var shot = false; var feet = new Dictionary<PlayerAvatar, FeetStat>();
+            while (Time.time < t0 + 40f && (game.Cutscenes.Playing || Time.time < t0 + 3f))
+            {
+                yield return null; Track();
+                if (game.Cutscenes.Playing) SampleFeet(feet);
+                if (!shot && game.Cutscenes.Talking && !string.IsNullOrEmpty(game.Cutscenes.Speaker))
+                {
+                    if (talkSince < 0f) talkSince = Time.time;
+                    var onScreen = SpeakerFrame(game, out var detail);
+                    if ((onScreen && Time.time > talkSince + 1f) || Time.time > talkSince + 5f)
+                    {
+                        shot = true; Shot(game.Camera.Camera, "cena-entre-fases-" + id.Replace("cena-", ""), level);
+                        Warn("cena", level, "falante-no-quadro-" + id, onScreen, detail);
+                        break;
+                    }
+                }
+            }
+            ReportFeet(feet, level, id);
+            if (game.Cutscenes.Playing) game.Cutscenes.Skip();
+            yield return Frames(30);
         }
 
         // A cena que explica o desafio: uma foto 2 s depois de começar, e espera acabar. Registra se a fala tocou antes de a criança jogar.
