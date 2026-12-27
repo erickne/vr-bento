@@ -33,7 +33,7 @@ namespace Bento.Tests
         private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private const float OpeningSampleS = 6f;       // quanto do filme de abertura o robô observa para medir os pés
         private bool _sceneShot;                      // as cenas da história já foram fotografadas nesta tela
-        private static readonly string[] BetweenScenes = { "cena-turma-toda", "cena-reencontro" };   // cenas com vários atores, de cutscenes.json
+        private static readonly string[] BetweenScenes = { "cena-reencontro" };   // cena com vários atores (cutscenes.json); a turma-toda tocada fora do gatilho sai sem a turma no quadro e não serve de prova
         private bool _hudShot;                        // as fotos do HUD (99999 e joystick) já saíram nesta tela
         private bool _openActors;                     // a foto com os atores da abertura já saiu
         private const int OpeningSeekSteps = 40;       // quantos saltos o robô dá no filme procurando os atores
