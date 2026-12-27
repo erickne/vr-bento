@@ -19,6 +19,7 @@ O jogo é para uma criança de 6 anos que não lê: nada de texto para ler, tudo
 ## Aceito de propósito (não reprove nem liste como extra)
 - Nas cenas aparecem o botão de **pausa** (canto de cima) e o de **pular** (canto de baixo): são controles, não o HUD do jogo (contadores, vidas, bússola, botões de ação). HUD de verdade em cena continua reprovando.
 - Listas que **rolam** (painel dos pais com "Limite por dia" e "Perfis", grade da loja e do guarda-roupa) podem ter a última linha cortada na borda: é a rolagem, não defeito. Corte em tela que não rola continua reprovando.
+- Na abertura, ícones redondos (estrela, engrenagem) perto dos atores são **balões de pensamento** da cena, não HUD. As pílulas de contador apagadas atrás das telas de menu (escolha, dificuldade) são o HUD do jogo escondido pelo painel: `baixa`.
 - A **escolha da história** mostra os nomes (o Erick pediu), a **dificuldade** tem texto de apoio para os pais e a **tela inicial** tem os contadores de estrelas. Não são "texto para ler" proibido.
 
 ## Limites conhecidos do robô (registre como `baixa`)

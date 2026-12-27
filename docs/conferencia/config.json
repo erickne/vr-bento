@@ -4,8 +4,9 @@
     "modelo": "haiku",
     "escalar_para": "sonnet",
     "imagem_largura": 640,
-    "max_fotos_por_chamada": 30,
-    "folha_largura": 1600
+    "max_fotos_por_chamada": 14,
+    "folha_largura": 1600,
+    "max_fotos_por_criterio": 4
   },
   "app_id": "br.com.erickne.vrbento",
   "primeira_fase_sem": [
@@ -70,7 +71,13 @@
       "campdefense": "acampamento do desafio de defender: mecânica por distância",
       "itempickup": "coletável: tem de ser atravessável",
       "crank": "manivela: a criança aciona por distância",
-      "ocultaentrance": "entrada escondida da fase secreta: passa de propósito"
+      "ocultaentrance": "entrada escondida da fase secreta: passa de propósito",
+      "boulder": "bola gigante: perigo que rola; encostar manda ao ponto seguro, por distância",
+      "snowman": "vilão boneco de neve: lógica própria por distância",
+      "snowball": "bola de neve: empurra por distância, rola num trilho",
+      "bomber": "vilão: lógica própria por distância",
+      "giant": "vilão gigante: lógica própria por distância",
+      "cannon": "canhão de brinquedo: objeto de uso por distância, como a manivela (a decidir se a criança deve ser barrada)"
     },
     "fases_historias": [
       "espaco/doces-1"

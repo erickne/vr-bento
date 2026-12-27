@@ -32,12 +32,13 @@ namespace Bento.Tests
         private const float SolidReachM = 40f;         // só vale objeto a esta distância da criança
         private static readonly string[] _solidOk = (Environment.GetEnvironmentVariable("BENTO_CONF_SOLIDOS_OK") ?? "").ToLower().Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
         private const float OpeningSampleS = 6f;       // quanto do filme de abertura o robô observa para medir os pés
+        private bool _hudShot;                        // as fotos do HUD (99999 e joystick) já saíram nesta tela
         private bool _openActors;                     // a foto com os atores da abertura já saiu
         private const int OpeningSeekSteps = 40;       // quantos saltos o robô dá no filme procurando os atores
         private const float OpeningSeekStepS = 1.5f;   // tamanho de cada salto, s
         private bool _openShot;                        // a foto de 3 s do filme já saiu nesta fase
         private const int FeetFrames = 90;               // quadros olhando os pés parados
-        private const float FeetShakeMaxM = 0.02f;       // quanto a sola pode oscilar parada, m
+        private const float FeetShakeMaxM = 0.03f;       // quanto a sola pode oscilar parada, m (a respiração do robô parado chega a 0,024 no lago-2; tremido de verdade passa de 0,5)
         private const float SolidMinHeightM = 0.8f, SolidMaxHeightM = 30f, SolidMinWidthM = 0.6f;   // o que parece sólido
         // Coisas que não são sólidas de propósito: céu, nuvem, brilho, água, fumaça, sinais de jogo.
         private static readonly string[] SoftWords = { "sky", "cloud", "glow", "water", "shadow", "blob", "beam", "mist", "fog", "smoke", "ray", "halo", "aura", "arrow", "beacon", "compass", "ring", "balloon", "mark", "hint", "grass", "flower", "leaf", "firefl", "light", "star", "bubble", "spark", "ghost", "intro", "probe", "nebula", "moon", "sun" };
@@ -76,6 +77,7 @@ namespace Bento.Tests
                     Directory.CreateDirectory(Path.Combine(_dir, screen));
                     Hud109Tela.SetSize(size.x, size.y);
                     for (var i = 0; i < 20; i++) yield return null;
+                    _hudShot = false;
                     yield return Menus();
                     foreach (var level in levels) yield return Level(level);
                 }
@@ -188,7 +190,7 @@ namespace Bento.Tests
             var store = new MemorySaveStore();
             var done = new string[Mathf.Min(4, levels.Length)]; Array.Copy(levels, done, done.Length);
             store.Save(0, new SaveData { story = Story, level = levels[Mathf.Min(3, levels.Length - 1)], completedLevels = done,
-                inventory = new[] { new SaveData.Counter { kind = "nut", total = 900 }, new SaveData.Counter { kind = "gear", total = 86 } } });
+                inventory = new[] { new SaveData.Counter { kind = "nut", total = 99999 }, new SaveData.Counter { kind = "gear", total = 99999 } } });
             for (var slot = 0; slot < 3; slot++) { Difficulty.Save(store, slot, DifficultyLevel.Normal); Difficulty.SaveCounter(store, slot, Difficulty.GuideKind, 1); }
             var app = GameApp.Create(store);
             yield return null;
@@ -238,7 +240,11 @@ namespace Bento.Tests
             Difficulty.Save(store, 0, DifficultyLevel.Normal);
             var app = GameApp.Create(store, Story, LevelLoader.Levels(Story));
             yield return null;
-            app.Play(0, ViewMode.Screen);
+            // Uma historinha que não abre pelo mapa (ex.: playground) não pode derrubar a rodada inteira: registra e segue para a próxima fase.
+            var opened = true;
+            try { app.Play(0, ViewMode.Screen); }
+            catch (Exception e) { opened = false; _errors.Add("robô: " + spec + " não abriu pelo mapa: " + e.GetType().Name + " " + e.Message.Split('\n')[0]); }
+            if (!opened) { UnityEngine.Object.Destroy(app.gameObject); yield return null; yield break; }
             var game = app.Game;
             var inner = game.Audio;
             game.Audio = new Recorder(inner, _sounds);
@@ -256,7 +262,14 @@ namespace Bento.Tests
                 // Os atores e os pés têm de aparecer em alguma foto da abertura: avança o filme aos poucos até o robô entrar inteiro no quadro.
                 for (var k = 0; k < OpeningSeekSteps && app.Opening.Playing; k++)
                 {
-                    if (ActorFrame(game, out var why)) { Shot(game.Camera.Camera, "abertura-atores", level); Warn("cena", level, "abertura-atores-no-quadro", true, "robô inteiro no quadro aos " + app.Opening.Elapsed.ToString("0.0") + " s"); _openActors = true; break; }
+                    if (ActorFrame(game, out var why))
+                    {
+                        // Duas fotos, com 4 s de filme entre elas: a nave em primeiro plano pode tapar o robô numa delas.
+                        Shot(game.Camera.Camera, _openActors ? "abertura-atores-2" : "abertura-atores", level);
+                        Warn("cena", level, "abertura-atores-no-quadro", true, "robô inteiro no quadro aos " + app.Opening.Elapsed.ToString("0.0") + " s");
+                        if (_openActors) break;
+                        _openActors = true; app.Opening.Advance(4f); yield return Frames(4); continue;
+                    }
                     app.Opening.Advance(OpeningSeekStepS);
                     yield return Frames(4);
                 }
@@ -265,7 +278,9 @@ namespace Bento.Tests
                 yield return Frames(30);
             }
             yield return Explain(game, level, "inicio");
-            yield return Frames(15);
+            // Algumas fases começam com a nave pousando ou outra cena: só mede e fotografa com a criança no chão e o mundo andando.
+            for (var w = 0; w < 15 * 60 && game.Player != null && (!game.Player.Grounded || game.Pause.Active || game.Cutscenes.Playing); w++) { yield return null; Track(); }
+            yield return Frames(30);
             var cam = game.Camera.Camera;
             Shot(cam, "inicio", level);
             CutOff("inicio", level);
@@ -273,6 +288,16 @@ namespace Bento.Tests
             yield return FeetStill(level);
             Solids(game, level);
             HudInScene(app, level);
+            if (!_hudShot)
+            {
+                // HUD com os contadores no máximo (99999) e com o joystick em uso (controles de toque somem, a pausa fica).
+                _hudShot = true;
+                game.Inventory.Set("nut", 99999); game.Inventory.Set("gear", 99999); game.Inventory.Set("villain", 12);
+                yield return new WaitForSeconds(0.6f); Track();
+                Shot(cam, "hud-99999", level); CutOff("hud-99999", level);
+                var touch = app.GetComponentInChildren<TouchInput>(true);
+                if (touch != null) { touch.SetVisible(false); yield return null; Shot(cam, "hud-controle", level); CutOff("hud-controle", level); touch.SetVisible(true); }
+            }
             yield return Arrows(app, game, level);
             yield return Missions(app, game, level);
             UnityEngine.Object.Destroy(app.gameObject);

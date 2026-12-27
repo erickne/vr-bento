@@ -18,8 +18,10 @@ if os.path.exists(f"{res}/robo/medidas.jsonl"):  # resumo das medidas do robô p
     resumo = {}
     for l in open(f"{res}/robo/medidas.jsonl"):
         if l.strip():
-            m = json.loads(l); k = resumo.setdefault(m["tipo"], [0, 0, set()]); k[0] += 1; k[1] += 0 if m["ok"] else 1; k[2].add(m["fase"])
-    medidas = "\n".join(f"medida {t}: {n} medidas, {f} falhas, fases {sorted(fs)}" for t, (n, f, fs) in resumo.items())
+            m = json.loads(l); k = resumo.setdefault(m["tipo"], [0, 0, 0, set()]); k[0] += 1
+            if not m["ok"]: k[2 if m.get("aviso") else 1] += 1   # aviso = medida ainda sem calibrar: não reprova, o revisor não conta como falha
+            k[3].add(m["fase"])
+    medidas = "\n".join(f"medida {t}: {n} medidas, {f} falhas, {av} avisos (não reprovam), fases {sorted(fs)}" for t, (n, f, av, fs) in resumo.items())
 roteiro = open(f"{root}/docs/conferencia/revisor.md").read()
 chamadas = {"n": 0, "modelos": {}}
 
@@ -43,6 +45,27 @@ def tem_foto(c):  # critério só entra se a rodada fotografou o que ele cita ("
 alvo = [c for c in crit if c["fotos"] and c["como"] != "erick" and tem_foto(c)]
 if not alvo:
     json.dump({"itens": [], "extras": [], "veredito": "aprovado", "chamadas": 0}, open(f"{res}/revisor.json", "w")); print("revisor: nenhum critério com foto nesta rodada"); sys.exit(0)
+# Folhas de prova: só as fotos que os critérios citam (no máximo max_fotos_por_criterio por ponto, espalhadas entre as fases), iPad e iPhone.
+# Antes o revisor recebia as 12 primeiras folhas da rodada inteira e as provas ficavam de fora.
+def montar_provas():
+    k = cfg.get("max_fotos_por_criterio", 4); escolhidas = []
+    for c in alvo:
+        for ponto in c["fotos"]:
+            pad = ponto.split("@")[0] + "*@" + ponto.split("@")[1]
+            ms = sorted(set(f for f in fotos if fnmatch.fnmatch(f, pad)))
+            kc = c.get("max_fotos", k)   # critério que precisa de uma foto por tipo/fase pode pedir mais
+            if len(ms) > kc: ms = [ms[round(i * (len(ms) - 1) / (kc - 1))] for i in range(kc)]
+            escolhidas += [m for m in ms if m not in escolhidas]
+    os.makedirs(f"{res}/provas", exist_ok=True)
+    for old in glob.glob(f"{res}/provas/*.jpg"): os.remove(old)
+    for tela in ("ipad", "iphone"):
+        arqs = [f"{res}/robo/{tela}/{n}.jpg" for n in escolhidas if os.path.exists(f"{res}/robo/{tela}/{n}.jpg")]
+        for i in range(0, len(arqs), 12):
+            lote = arqs[i:i + 12]; saida = f"{res}/provas/{tela}-{i // 12 + 1:02d}.jpg"
+            m = subprocess.run(["magick", "montage", "-font", "/System/Library/Fonts/Helvetica.ttc", "-label", "%t", "-pointsize", "14", "-tile", "4x", "-geometry", "+4+4"] + lote + ["miff:-"], capture_output=True)
+            subprocess.run(["magick", "-", "-resize", f"{cfg['folha_largura']}x>", "-quality", "70", saida], input=m.stdout, capture_output=True)
+    return sorted(glob.glob(f"{res}/provas/*.jpg"))
+folhas = montar_provas()
 r = chamar(cfg["modelo"], alvo)
 duvidas = [i["id"] for i in r["itens"] if i["resultado"] == "duvida"]
 if duvidas and cfg.get("escalar_para"):
