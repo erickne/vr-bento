@@ -190,10 +190,11 @@
     "um-tipo-novo-por-fase"
    ],
    "fotos": [
-    "missao-meio@*"
+    "missao-explicacao-*@*"
    ],
    "observacao": "",
-   "prova": null
+   "prova": null,
+   "max_fotos": 12
   },
   {
    "id": "tremido-abertura",

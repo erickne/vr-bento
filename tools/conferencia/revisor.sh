@@ -53,7 +53,8 @@ def montar_provas():
         for ponto in c["fotos"]:
             pad = ponto.split("@")[0] + "*@" + ponto.split("@")[1]
             ms = sorted(set(f for f in fotos if fnmatch.fnmatch(f, pad)))
-            if len(ms) > k: ms = [ms[round(i * (len(ms) - 1) / (k - 1))] for i in range(k)]
+            kc = c.get("max_fotos", k)   # critério que precisa de uma foto por tipo/fase pode pedir mais
+            if len(ms) > kc: ms = [ms[round(i * (len(ms) - 1) / (kc - 1))] for i in range(kc)]
             escolhidas += [m for m in ms if m not in escolhidas]
     os.makedirs(f"{res}/provas", exist_ok=True)
     for old in glob.glob(f"{res}/provas/*.jpg"): os.remove(old)
