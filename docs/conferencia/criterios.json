@@ -192,9 +192,9 @@
    "fotos": [
     "missao-explicacao-*@*"
    ],
-   "observacao": "",
+   "observacao": " Todas as fotos de explicação vão ao revisor (uma por tipo e fase), sem amostra: defend@floresta-2 tem de aparecer.",
    "prova": null,
-   "max_fotos": 12
+   "max_fotos": 20
   },
   {
    "id": "tremido-abertura",
